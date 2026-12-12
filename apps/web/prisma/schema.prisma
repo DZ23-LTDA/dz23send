@@ -525,6 +525,17 @@ model MailOutbox {
   @@index([teamId, createdAt])
 }
 
+/// Durable cursor for an external MTA log collector. The collector may replay
+/// a chunk; recipient updates are idempotent and the cursor advances only
+/// after the chunk has been reconciled.
+model MailLogCursor {
+  id        String   @id @default(cuid())
+  source    String   @unique
+  offset    BigInt   @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
 model CampaignEmail {
   campaignId String
   contactId  String

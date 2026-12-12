@@ -11,6 +11,7 @@ import {
   stageDeliveryRecipients,
 } from "./delivery-recipients";
 import { reconcilePostfixLogs } from "./postfix-reconciler";
+import { consumePostfixLogChunk } from "./postfix-log-cursor";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
 
@@ -85,5 +86,28 @@ describeIntegration("Postfix recipient reconciliation", () => {
         errorCode: null,
       },
     ]);
+  });
+
+  it("persists the collector offset and rejects a gap after restart", async () => {
+    const first = await consumePostfixLogChunk(db, {
+      source: "postfix-fixture",
+      startOffset: 0n,
+      nextOffset: 512n,
+      attempt: 1,
+      lines: [
+        "postfix/cleanup[12]: A8BF92E4CF0: message-id=<abc@example.test>",
+        "postfix/smtp[13]: A8BF92E4CF0: to=<ok@example.net>, status=sent (250)",
+      ],
+    });
+    expect(first.advanced).toBe(true);
+
+    const stale = await consumePostfixLogChunk(db, {
+      source: "postfix-fixture",
+      startOffset: 0n,
+      nextOffset: 1024n,
+      attempt: 1,
+      lines: ["postfix/smtp[14]: A8BF92E4CF0: to=<later@example.net>, status=deferred (timeout)"],
+    });
+    expect(stale).toMatchObject({ advanced: false, expectedOffset: 512n });
   });
 });

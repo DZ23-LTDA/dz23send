@@ -25,7 +25,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Rspamd milter | `docker compose ... up -d --build --wait` + `pnpm --dir apps/web probe:own-smtp` | 🌗 Postfix chamou `rspamd:11332`, Rspamd finalizou a sessão e Postfix entregou `A8BF92E4CF0`; amd64 local |
 | Parser/reconciliador Postfix | fixture `mail-own` + `probe:own-smtp` + testes unitário/integrado | 🌗 formato real confirmado e 1 queue-ID gravado para dois estados por destinatário em PostgreSQL descartável; cenário completo de restart/MTA ainda não aceito |
 | Cursor de logs | `postfix-log-cursor.unit.test.ts` + `postfix-reconciler.integration.test.ts` | 🌗 offset durável rejeita gap/stale chunk e só avança após reconciliação; coleta operacional do arquivo ainda depende do ambiente |
-| Collector de logs | `postfix-log-file-consumer.ts` + `postfix-log-reconciliation-job.ts` | 🌗 worker BullMQ opcional por `DZ23_POSTFIX_LOG_PATH`, lê apenas linhas completas e agenda a cada 5s; fixture agora grava em volume dedicado, ainda sem app web compartilhado no compose |
+| Collector de logs | `postfix-log-file-consumer.ts` + `postfix-log-reconciliation-job.ts` + `docker/mail-own/compose.collector.yml` | ✅ overlay real Postfix→web validado; volume montado `RW=false`, migrações aplicadas, `/api/health` 200, probe SMTP aceito e cursor durável avançou `10130→10816` após restart; correlação de intenção não exercitada neste probe |
 | Spike Stalwart | `docker compose ... up -d --wait` + `docker image inspect` + `docker stats` | 🌗 imagem `v1.2` saudável em amd64 e memória amostral registrada; volume novo retornou `404` em `/admin`/`/`, bootstrap/JMAP/IMAP/Sieve/FTS/restore ainda não aceitos |
 | Upstream #549/#550/#551 | `git log` + cherry-pick de `5c04786` | ✅ #549/#550 já ancestrais; #551 integrado em `b96a668`; testes focados 17/17 |
 | Build pós-#551 | `SKIP_ENV_VALIDATION=true NODE_ENV=production DZ23_MAIL_TRANSPORT=smtp pnpm turbo build --filter=web` | ✅ 4 tarefas concluídas; avisos upstream de lint/dependências permanecem |
@@ -81,3 +81,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/delivery-recipients.unit.test.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 15/15 testes, typecheck exit 0; queueId não é preenchido pelo código desta fatia.`
 
 `EVIDENCE: RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox.integration.test.ts -> 2/2 testes; após flushdb do Redis, MailOutbox continuou em Postgres e lease PROCESSING antiga foi recuperada.`
+
+`EVIDENCE: docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector config --quiet -> configuração válida com variáveis efêmeras não versionadas.`
+
+`EVIDENCE: docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector up -d --build; docker exec mail-own-mail-web-1 .../api/health; pnpm --dir apps/web probe:own-smtp; psql SELECT source,offset FROM "MailLogCursor"; restart mail-web -> build concluído, migrações aplicadas, health 200, Postfix aceitou probe, volume `/var/log/dz23-postfix` RW=false e cursor fixture-postfix avançou 10130→10816 após restart.`

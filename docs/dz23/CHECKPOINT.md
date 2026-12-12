@@ -6,7 +6,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.
 - F0-S2: `PARTIAL`. Fixture amd64 Postfix→Rspamd milter→entrega local comprovada; reputação de IP OCI não verificada.
-- F0-S3: `PARTIAL`. Há registros duráveis por destinatário/tentativa, parser que reconhece o formato real Message-ID→queue-ID→status do Postfix, cursor anti-gap e collector opcional por arquivo; volume da fixture validado, mas falta compartilhar o volume com o processo web e executar cenário completo multi-destinatário/restart/spool externo.
+- F0-S3: `PARTIAL`. Há registros duráveis por destinatário/tentativa, parser que reconhece o formato real Message-ID→queue-ID→status do Postfix, cursor anti-gap e collector operacional por arquivo; o compose overlay agora compartilha o volume real Postfix→web e o cursor sobrevive ao restart, mas falta cenário completo multi-destinatário/spool externo.
 - F0-S5: `PARTIAL`. `MailOutbox` é fonte de verdade antes do Redis, com recuperação por lease e `jobId` idempotente; o ensaio completo worker→MTA ainda não foi aceito.
 - F0-S4/F0-S6/F0-S7/F0-S8/F0-S9/F0-S10: `NOT_TESTED` ou dependentes de infraestrutura/decisão.
 - F1–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
@@ -23,12 +23,13 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - Fixture Postfix/Rspamd: probe real produziu Message-ID `6ceb6efd-343e-539a-d471-f0039a0270f7@example.test`, queue-ID `959022E4CF2` e `status=sent` para `root@localhost`; parser e teste integrado reproduzem/persistem o formato, mas o cenário de restart completo ainda falta.
 - `MailLogCursor` foi aplicado como 54ª migração; teste integrado avançou o offset e rejeitou um chunk stale/gap após simulação de restart.
 - O job `postfix-log-reconciliation-job` agenda a coleta quando `DZ23_POSTFIX_LOG_PATH` está configurado; sem esse caminho, não é carregado nem cria worker adicional.
-- A fixture `mail-own` grava `maillog_file` em `/var/log/dz23-postfix/mail.log` no volume `postfix-logs`; o volume é destruído no teardown e ainda não é montado pelo serviço web de teste.
+- A fixture `mail-own` grava `maillog_file` em `/var/log/dz23-postfix/mail.log` no volume `postfix-logs`; `compose.collector.yml` monta esse volume como somente leitura no `mail-web`, aplica as migrações e inicia o collector real.
+- O overlay collector foi validado com `/api/health` 200, probe SMTP real aceito e cursor `fixture-postfix` avançando `10130→10816` após restart do web; as linhas não correlacionadas produziram `messageRows=0`/`deliveryRows=0`, como esperado sem uma intenção `Email` correspondente.
 - Spike Stalwart registrado em `docs/dz23/STALWART-SPIKE.md`: imagem saudável e consumo amostral medido, mas bootstrap/JMAP/IMAP/Sieve/FTS/restore permanecem não testados.
 
 ## Próxima fatia
 
-1. Integrar o collector ao volume/arquivo real da fixture e executar o ensaio completo Postgres→BullMQ→MTA, com término abrupto do worker e reconciliação de spool.
+1. Executar o ensaio completo Postgres→BullMQ→MTA, com término abrupto do worker e reconciliação de spool; o compartilhamento real do arquivo já foi aceito nesta fatia.
 2. Provar supressão pré-submissão, duplicação/replay idempotente e restart com dois destinatários.
 3. Então avançar para provisionamento Stalwart e os gates F0-S4/S6–S10.
 

@@ -1,0 +1,53 @@
+services:
+  collector-db:
+    image: postgres:16-alpine
+    platform: ${MAIL_PLATFORM:-linux/amd64}
+    environment:
+      POSTGRES_USER: ${MAIL_COLLECTOR_POSTGRES_USER:?set MAIL_COLLECTOR_POSTGRES_USER}
+      POSTGRES_PASSWORD: ${MAIL_COLLECTOR_POSTGRES_PASSWORD:?set MAIL_COLLECTOR_POSTGRES_PASSWORD}
+      POSTGRES_DB: ${MAIL_COLLECTOR_POSTGRES_DB:?set MAIL_COLLECTOR_POSTGRES_DB}
+    networks: [mail]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - collector-db:/var/lib/postgresql/data
+    profiles: [collector]
+
+  mail-web:
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+    platform: ${MAIL_PLATFORM:-linux/amd64}
+    environment:
+      NODE_ENV: production
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: ${MAIL_COLLECTOR_DATABASE_URL:?set MAIL_COLLECTOR_DATABASE_URL}
+      REDIS_URL: redis://mail-cache:6379
+      NEXTAUTH_URL: http://mail-web:3000
+      NEXTAUTH_SECRET: ${MAIL_COLLECTOR_NEXTAUTH_SECRET:?set MAIL_COLLECTOR_NEXTAUTH_SECRET}
+      NEXT_PUBLIC_IS_CLOUD: "false"
+      AWS_DEFAULT_REGION: us-east-1
+      DZ23_MAIL_TRANSPORT: smtp
+      SMTP_HOST: postfix
+      SMTP_PORT: 25
+      SMTP_SECURE: "false"
+      DZ23_POSTFIX_LOG_PATH: /var/log/dz23-postfix/mail.log
+      DZ23_POSTFIX_LOG_SOURCE: fixture-postfix
+    volumes:
+      - postfix-logs:/var/log/dz23-postfix:ro
+    networks: [mail]
+    depends_on:
+      collector-db:
+        condition: service_healthy
+      mail-cache:
+        condition: service_started
+      postfix:
+        condition: service_healthy
+    profiles: [collector]
+
+volumes:
+  collector-db:

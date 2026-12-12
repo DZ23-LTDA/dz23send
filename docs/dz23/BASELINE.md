@@ -70,7 +70,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/postfix-reconciler.unit.test.ts -> 2/2; parser aceita cleanup Message-ID e eventos sent/deferred por destinatário.`
 
-`EVIDENCE: RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/postfix-reconciler.integration.test.ts src/server/mail/mail-outbox.integration.test.ts -> 3/3; queue-ID A8BF92E4CF0 foi persistido para dois destinatários com estados ACCEPTED e DEFERRED.`
+`EVIDENCE: RUN_INTEGRATION=true vitest run -c vitest.integration.config.ts src/server/mail/postfix-reconciler.integration.test.ts src/server/mail/mail-outbox.integration.test.ts -> 2 arquivos / 4 testes passed; queue-ID A8BF92E4CF0 foi persistido para dois destinatários com estados ACCEPTED e DEFERRED, e o outbox recuperou lease expirado.`
 
 `EVIDENCE: RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/postfix-reconciler.integration.test.ts -> 2/2; MailLogCursor avançou 0→512 e rejeitou reprocessamento iniciado no offset 0 após restart.`
 

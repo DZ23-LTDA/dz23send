@@ -6,7 +6,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.
 - F0-S2: `PARTIAL`. Fixture amd64 Postfix→Rspamd milter→entrega local comprovada; reputação de IP OCI não verificada.
-- F0-S3: `PARTIAL`. Há registros duráveis por destinatário e tentativa, com `transportMessageId`; `queueId` ainda depende do reconciliador MTA.
+- F0-S3: `PARTIAL`. Há registros duráveis por destinatário/tentativa e parser que reconhece o formato real Message-ID→queue-ID→status do Postfix; ainda falta executar a atualização no DB contra esse log e o cenário multi-destinatário/restart.
 - F0-S5: `PARTIAL`. `MailOutbox` é fonte de verdade antes do Redis, com recuperação por lease e `jobId` idempotente; o ensaio completo worker→MTA ainda não foi aceito.
 - F0-S4/F0-S6/F0-S7/F0-S8/F0-S9/F0-S10: `NOT_TESTED` ou dependentes de infraestrutura/decisão.
 - F1–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
@@ -20,6 +20,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - Typecheck e testes focados após #551: 15/15 nesta fatia; typecheck exit 0.
 - Migração nova `20261212215900_dz23_delivery_recipients`: aplicada em banco PostgreSQL descartável junto com as 52 migrações.
 - Migração `20261212230000_dz23_mail_outbox`: aplicada como 53ª migração; teste de integração manteve a intenção após `flushdb` do Redis e recuperou lease de worker abandonada.
+- Fixture Postfix/Rspamd: probe real produziu Message-ID `6ceb6efd-343e-539a-d471-f0039a0270f7@example.test`, queue-ID `959022E4CF2` e `status=sent` para `root@localhost`; parser e teste integrado reproduzem/persistem o formato, mas o cenário de restart completo ainda falta.
 
 ## Próxima fatia
 

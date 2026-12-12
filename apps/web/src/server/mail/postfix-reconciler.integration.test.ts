@@ -1,0 +1,89 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { db } from "~/server/db";
+import { createTeam } from "~/test/factories/core";
+import {
+  closeIntegrationConnections,
+  integrationEnabled,
+  resetDatabase,
+} from "~/test/integration/helpers";
+import {
+  markDeliveryAccepted,
+  stageDeliveryRecipients,
+} from "./delivery-recipients";
+import { reconcilePostfixLogs } from "./postfix-reconciler";
+
+const describeIntegration = integrationEnabled ? describe : describe.skip;
+
+describeIntegration("Postfix recipient reconciliation", () => {
+  let teamId: number;
+  let emailId: string;
+
+  beforeEach(async () => {
+    await resetDatabase();
+    teamId = (await createTeam()).id;
+    const email = await db.email.create({
+      data: {
+        teamId,
+        from: "sender@example.com",
+        to: ["ok@example.net", "later@example.net"],
+        subject: "reconcile integration",
+        html: "<p>reconcile</p>",
+        text: "reconcile",
+      },
+    });
+    emailId = email.id;
+    await stageDeliveryRecipients(db, {
+      emailId,
+      teamId,
+      attempt: 1,
+      recipients: {
+        to: ["ok@example.net", "later@example.net"],
+        cc: [],
+        bcc: [],
+      },
+    });
+    await markDeliveryAccepted(db, {
+      emailId,
+      attempt: 1,
+      transportMessageId: "<abc@example.test>",
+    });
+  });
+
+  afterAll(async () => {
+    await closeIntegrationConnections();
+  });
+
+  it("persists one queue-ID and independent recipient outcomes", async () => {
+    const result = await reconcilePostfixLogs(
+      db,
+      [
+        "postfix/cleanup[12]: A8BF92E4CF0: message-id=<abc@example.test>",
+        "postfix/smtp[13]: A8BF92E4CF0: to=<ok@example.net>, status=sent (250)",
+        "postfix/smtp[14]: A8BF92E4CF0: to=<later@example.net>, status=deferred (connect timeout)",
+      ],
+      { attempt: 1 },
+    );
+
+    expect(result).toEqual({ messageRows: 2, deliveryRows: 2 });
+    await expect(
+      db.deliveryRecipient.findMany({
+        where: { emailId },
+        orderBy: { address: "asc" },
+        select: { address: true, queueId: true, status: true, errorCode: true },
+      }),
+    ).resolves.toEqual([
+      {
+        address: "later@example.net",
+        queueId: "A8BF92E4CF0",
+        status: "DEFERRED",
+        errorCode: "POSTFIX_DEFERRED",
+      },
+      {
+        address: "ok@example.net",
+        queueId: "A8BF92E4CF0",
+        status: "ACCEPTED",
+        errorCode: null,
+      },
+    ]);
+  });
+});

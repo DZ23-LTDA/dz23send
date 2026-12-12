@@ -12,7 +12,7 @@ import {
 
 const { mockDnsLookup, mockEnv } = vi.hoisted(() => ({
   mockDnsLookup: vi.fn(),
-  mockEnv: { WEBHOOK_ALLOW_PRIVATE_URLS: false },
+  mockEnv: { WEBHOOK_ALLOW_PRIVATE_URLS: false, DZ23_SAAS_MODE: false },
 }));
 
 vi.mock("node:dns", () => ({ lookup: mockDnsLookup }));
@@ -38,6 +38,7 @@ function resolveTo(...addresses: Array<{ address: string; family: number }>) {
 
 beforeEach(() => {
   mockEnv.WEBHOOK_ALLOW_PRIVATE_URLS = false;
+  mockEnv.DZ23_SAAS_MODE = false;
   resolveTo(publicAddress);
 });
 
@@ -179,6 +180,15 @@ describe("assertOutboundUrlAllowed", () => {
     await expect(assertOutboundUrlAllowed("ftp://n8n/")).rejects.toThrow(
       OutboundUrlNotAllowedError,
     );
+  });
+
+  it("keeps private targets blocked when SaaS mode is enabled", async () => {
+    mockEnv.WEBHOOK_ALLOW_PRIVATE_URLS = true;
+    mockEnv.DZ23_SAAS_MODE = true;
+
+    await expect(
+      assertOutboundUrlAllowed("http://169.254.169.254/latest/meta-data/"),
+    ).rejects.toThrow(OutboundUrlNotAllowedError);
   });
 });
 

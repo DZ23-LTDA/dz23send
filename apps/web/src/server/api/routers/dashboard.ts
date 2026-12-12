@@ -1,8 +1,13 @@
 import { z } from "zod";
 import { createTRPCRouter, teamProcedure } from "~/server/api/trpc";
 import { emailTimeSeries, reputationMetricsData } from "~/server/service/dashboard-service";
+import { getOutboundUsage } from "~/server/service/dz23-usage-service";
+import { subDays } from "date-fns";
 
 export const dashboardRouter = createTRPCRouter({
+  outboundUsage: teamProcedure
+    .input(z.object({ days: z.number().int().min(1).max(366).default(30) }))
+    .query(({ ctx, input }) => getOutboundUsage(ctx.team.id, subDays(new Date(), input.days))),
   emailTimeSeries: teamProcedure
     .input(
       z.object({

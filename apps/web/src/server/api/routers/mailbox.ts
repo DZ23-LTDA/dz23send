@@ -1,0 +1,40 @@
+import { MailboxFolder } from "@prisma/client";
+import { randomUUID } from "node:crypto";
+import { z } from "zod";
+import { createTRPCRouter, teamAdminProcedure, teamProcedure } from "~/server/api/trpc";
+
+const folder = z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX);
+
+export const mailboxRouter = createTRPCRouter({
+  list: teamProcedure.query(({ ctx }) => ctx.db.mailbox.findMany({
+    where: { teamId: ctx.team.id, enabled: true },
+    select: { id: true, address: true, displayName: true, quotaBytes: true },
+    orderBy: { address: "asc" },
+  })),
+  create: teamAdminProcedure
+    .input(z.object({ address: z.string().email(), displayName: z.string().trim().max(120).optional() }))
+    .mutation(({ ctx, input }) => ctx.db.mailbox.create({
+      data: { teamId: ctx.team.id, address: input.address.trim().toLowerCase(), displayName: input.displayName },
+      select: { id: true, address: true, displayName: true, quotaBytes: true },
+    })),
+  messages: teamProcedure
+    .input(z.object({ mailboxId: z.string().cuid(), folder, search: z.string().trim().max(120).optional(), page: z.number().int().min(1).default(1), limit: z.number().int().min(1).max(100).default(25) }))
+    .query(async ({ ctx, input }) => {
+      const mailbox = await ctx.db.mailbox.findFirst({ where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true }, select: { id: true } });
+      if (!mailbox) return { data: [], count: 0 };
+      const search = input.search ? { OR: [{ subject: { contains: input.search, mode: "insensitive" as const } }, { from: { contains: input.search, mode: "insensitive" as const } }, { text: { contains: input.search, mode: "insensitive" as const } }] } : {};
+      const where = { mailboxId: mailbox.id, folder: input.folder, ...search };
+      const [data, count] = await ctx.db.$transaction([
+        ctx.db.mailboxMessage.findMany({ where, select: { id: true, messageId: true, threadId: true, from: true, to: true, subject: true, text: true, isRead: true, isStarred: true, createdAt: true }, orderBy: { createdAt: "desc" }, skip: (input.page - 1) * input.limit, take: input.limit }),
+        ctx.db.mailboxMessage.count({ where }),
+      ]);
+      return { data, count };
+    }),
+  createDraft: teamProcedure
+    .input(z.object({ mailboxId: z.string().cuid(), to: z.array(z.string().email()).max(100), subject: z.string().max(998).default(""), text: z.string().max(2_000_000).default("") }))
+    .mutation(async ({ ctx, input }) => {
+      const mailbox = await ctx.db.mailbox.findFirst({ where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true }, select: { id: true, address: true } });
+      if (!mailbox) throw new Error("Mailbox not found");
+      return ctx.db.mailboxMessage.create({ data: { mailboxId: mailbox.id, messageId: `draft-${randomUUID()}`, threadId: randomUUID(), folder: MailboxFolder.DRAFTS, from: mailbox.address, to: input.to, cc: [], bcc: [], subject: input.subject, text: input.text, sizeBytes: Buffer.byteLength(input.text) }, select: { id: true, subject: true, folder: true } });
+    }),
+});

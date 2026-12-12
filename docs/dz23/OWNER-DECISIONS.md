@@ -1,0 +1,28 @@
+# Decisões do dono — DZ23SEND V5/V6
+
+Data de abertura: 2026-12-12. Silêncio não é aprovação. Itens externos, comerciais, legais e irreversíveis permanecem bloqueados.
+
+| ID | Pergunta | Impacto | Resposta | Estado |
+|---|---|---|---|---|
+| Q01 | Autoriza exceção TCP25 egress na Oracle? | F2/F4 | — | PENDENTE |
+| Q02 | IP reservado tem PTR/rDNS configurável? | entrega direta | — | PENDENTE |
+| Q03 | Região/tenancy OCI aprovados? | LGPD/custo | — | PENDENTE |
+| Q04 | 12 GiB + disco inventariado estão confirmados? | F0-S8 | — | PENDENTE |
+| Q05 | Domínio e subdomínio piloto autorizados? | DNS/F2 | — | PENDENTE |
+| Q06 | Topologia após F0-S3? | arquitetura | — | PENDENTE |
+| Q07 | Stalwart Community ou Enterprise se recurso exigir? | licença/custo | — | PENDENTE |
+| Q08 | Estratégia AGPL e oferta de fonte aprovadas? | F4 | — | PENDENTE |
+| Q09 | Metas SLO/RPO/RTO aprovadas após benchmark? | operação | — | PENDENTE |
+| Q10 | Cota, retenção e antiabuso iniciais? | produto | — | PENDENTE |
+| Q11 | Classes de tráfego compartilharão IP? | reputação | — | PENDENTE |
+| Q12 | Política de postmaster/abuse/DMARC/TLS-RPT? | correio | — | PENDENTE |
+| Q13 | Provedores e origens autorizados para F2? | ação externa | — | PENDENTE |
+| Q14 | Delisting/FBL/SNDS/JMRP autorizado? | ação externa | — | PENDENTE |
+| Q15 | Storage de anexos: Stalwart ou MinIO/OCI privado? | F1 | — | PENDENTE |
+| Q16 | Identidade por caixa: OIDC local ou credencial cifrada? | segurança | — | PENDENTE |
+| Q17 | Busca pt-BR em Stalwart ou fallback local? | F0-S10 | — | PENDENTE |
+| Q18 | Importação de entrada no lançamento? | escopo | — | PENDENTE |
+| Q19 | Política comercial, preços e franquias? | F3 | — | PENDENTE |
+| Q20 | Autoriza canário, DNS, cobrança e rollback de F4? | lançamento | — | PENDENTE |
+
+EVIDENCE: não há respostas do dono registradas nesta revisão; F2–F4 não podem ser marcados PASS.

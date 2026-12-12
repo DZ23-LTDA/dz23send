@@ -8,6 +8,7 @@ import { Agent as HttpsAgent, request as httpsRequest } from "node:https";
 import { isIP, type LookupFunction } from "node:net";
 import { Readable } from "node:stream";
 import { env } from "~/env";
+import { isSaaSMode } from "~/utils/common";
 
 type AddressPrefix = {
   bytes: number[];
@@ -214,7 +215,7 @@ export function isNonPublicIpAddress(address: string): boolean {
 }
 
 function privateAddressesAllowed() {
-  return env.WEBHOOK_ALLOW_PRIVATE_URLS;
+  return !isSaaSMode() && env.WEBHOOK_ALLOW_PRIVATE_URLS;
 }
 
 function urlHostname(url: URL) {

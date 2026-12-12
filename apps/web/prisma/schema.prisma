@@ -79,20 +79,20 @@ model VerificationToken {
 }
 
 model User {
-  id               Int        @id @default(autoincrement())
-  name             String?
-  email            String?    @unique
-  emailVerified    DateTime?
-  image            String?
-  isBetaUser       Boolean    @default(false)
-  isWaitlisted     Boolean    @default(false)
-  createdAt        DateTime   @default(now())
-  accounts         Account[]
-  sessions         Session[]
-  teamUsers        TeamUser[]
-  webhookEndpoints Webhook[]
+  id                  Int                  @id @default(autoincrement())
+  name                String?
+  email               String?              @unique
+  emailVerified       DateTime?
+  image               String?
+  isBetaUser          Boolean              @default(false)
+  isWaitlisted        Boolean              @default(false)
+  createdAt           DateTime             @default(now())
+  accounts            Account[]
+  sessions            Session[]
+  teamUsers           TeamUser[]
+  webhookEndpoints    Webhook[]
   waitlistApplication WaitlistApplication?
-  feedback         Feedback[]
+  feedback            Feedback[]
 }
 
 enum WaitlistStatus {
@@ -103,22 +103,22 @@ enum WaitlistStatus {
 
 /// What a waitlisted user told us about themselves. Reviewed before they get access.
 model WaitlistApplication {
-  id          String         @id @default(cuid())
-  userId      Int            @unique
-  email       String
-  website     String
-  domain      String
-  emailTypes  String[]
-  emailVolume String
-  listSource  String
-  description String
-  status      WaitlistStatus @default(PENDING)
-  reviewedAt  DateTime?
+  id           String         @id @default(cuid())
+  userId       Int            @unique
+  email        String
+  website      String
+  domain       String
+  emailTypes   String[]
+  emailVolume  String
+  listSource   String
+  description  String
+  status       WaitlistStatus @default(PENDING)
+  reviewedAt   DateTime?
   /// The Guard's advice (approve, reject or unsure) and why. The founder decides.
   guardVerdict String?
   guardNote    String?
-  createdAt   DateTime       @default(now())
-  updatedAt   DateTime       @updatedAt
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
@@ -131,38 +131,43 @@ enum Plan {
 }
 
 model Team {
-  id               Int               @id @default(autoincrement())
-  name             String
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
-  plan             Plan              @default(FREE)
-  stripeCustomerId String?           @unique
-  isActive         Boolean           @default(true)
-  apiRateLimit     Int               @default(2)
-  billingEmail     String?
-  sesTenantId      String?
-  isVerified       Boolean           @default(false)
-  dailyEmailLimit  Int               @default(10000)
-  isBlocked        Boolean           @default(false)
+  id                     Int                     @id @default(autoincrement())
+  name                   String
+  createdAt              DateTime                @default(now())
+  updatedAt              DateTime                @updatedAt
+  plan                   Plan                    @default(FREE)
+  stripeCustomerId       String?                 @unique
+  isActive               Boolean                 @default(true)
+  apiRateLimit           Int                     @default(2)
+  billingEmail           String?
+  sesTenantId            String?
+  isVerified             Boolean                 @default(false)
+  dailyEmailLimit        Int                     @default(10000)
+  isBlocked              Boolean                 @default(false)
   /// Teams created before paid-only signups may keep sending on the free plan.
-  freePlanAllowed  Boolean           @default(false)
+  freePlanAllowed        Boolean                 @default(false)
   /// Set when sending is paused (e.g. bounce rate too high). Cleared on resume.
-  sendingPausedAt  DateTime?
-  teamUsers        TeamUser[]
-  domains          Domain[]
-  apiKeys          ApiKey[]
-  emails           Email[]
-  contactBooks     ContactBook[]
-  campaigns        Campaign[]
-  templates        Template[]
-  dailyEmailUsages DailyEmailUsage[]
-  subscription     Subscription[]
-  invites          TeamInvite[]
-  suppressionList  SuppressionList[]
-  webhookEndpoints Webhook[]
-  webhookCalls     WebhookCall[]
-  feedback         Feedback[]
-  actions          TeamAction[]
+  sendingPausedAt        DateTime?
+  teamUsers              TeamUser[]
+  domains                Domain[]
+  apiKeys                ApiKey[]
+  emails                 Email[]
+  contactBooks           ContactBook[]
+  campaigns              Campaign[]
+  templates              Template[]
+  dailyEmailUsages       DailyEmailUsage[]
+  subscription           Subscription[]
+  invites                TeamInvite[]
+  suppressionList        SuppressionList[]
+  webhookEndpoints       Webhook[]
+  webhookCalls           WebhookCall[]
+  feedback               Feedback[]
+  actions                TeamAction[]
+  aliases                Alias[]
+  forwardingDestinations ForwardingDestination[]
+  outboxEvents           OutboxEvent[]
+  usageEvents            UsageEvent[]
+  mailboxes              Mailbox[]
 }
 
 enum TeamActionType {
@@ -283,6 +288,136 @@ model ApiKey {
   teamId       Int
   team         Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
   domain       Domain?       @relation(fields: [domainId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+}
+
+model ForwardingDestination {
+  id                    String             @id @default(cuid())
+  teamId                Int
+  email                 String
+  verificationTokenHash String?
+  verifiedAt            DateTime?
+  createdAt             DateTime           @default(now())
+  updatedAt             DateTime           @updatedAt
+  team                  Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  aliases               AliasDestination[]
+
+  @@unique([teamId, email])
+  @@index([teamId, verifiedAt])
+}
+
+model Alias {
+  id           String             @id @default(cuid())
+  teamId       Int
+  address      String
+  enabled      Boolean            @default(true)
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  team         Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  destinations AliasDestination[]
+
+  @@unique([teamId, address])
+  @@index([teamId, enabled])
+}
+
+model AliasDestination {
+  aliasId       String
+  destinationId String
+  createdAt     DateTime              @default(now())
+  alias         Alias                 @relation(fields: [aliasId], references: [id], onDelete: Cascade)
+  destination   ForwardingDestination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+
+  @@id([aliasId, destinationId])
+}
+
+model OutboxEvent {
+  id             String    @id @default(cuid())
+  teamId         Int
+  idempotencyKey String
+  kind           String
+  payload        Json
+  status         String    @default("PENDING")
+  attempts       Int       @default(0)
+  createdAt      DateTime  @default(now())
+  processedAt    DateTime?
+  team           Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, idempotencyKey])
+  @@index([teamId, status, createdAt])
+}
+
+model UsageEvent {
+  id             String   @id @default(cuid())
+  teamId         Int
+  idempotencyKey String
+  operation      String
+  units          Int      @default(1)
+  createdAt      DateTime @default(now())
+  team           Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, idempotencyKey])
+  @@index([teamId, operation, createdAt])
+}
+
+enum MailboxFolder {
+  INBOX
+  SENT
+  DRAFTS
+  SPAM
+  TRASH
+  ARCHIVE
+}
+
+model Mailbox {
+  id          String           @id @default(cuid())
+  teamId      Int
+  address     String
+  displayName String?
+  quotaBytes  BigInt           @default(1073741824)
+  enabled     Boolean          @default(true)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  team        Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  messages    MailboxMessage[]
+
+  @@unique([teamId, address])
+  @@index([teamId, enabled])
+}
+
+model MailboxMessage {
+  id          String                     @id @default(cuid())
+  mailboxId   String
+  messageId   String                     @unique
+  threadId    String
+  folder      MailboxFolder              @default(INBOX)
+  from        String
+  to          String[]
+  cc          String[]
+  bcc         String[]
+  subject     String
+  text        String?
+  html        String?
+  isRead      Boolean                    @default(false)
+  isStarred   Boolean                    @default(false)
+  sizeBytes   Int                        @default(0)
+  createdAt   DateTime                   @default(now())
+  updatedAt   DateTime                   @updatedAt
+  mailbox     Mailbox                    @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  attachments MailboxMessageAttachment[]
+
+  @@index([mailboxId, folder, createdAt])
+  @@index([mailboxId, threadId, createdAt])
+}
+
+model MailboxMessageAttachment {
+  id         String         @id @default(cuid())
+  messageId  String
+  filename   String
+  mimeType   String
+  sizeBytes  Int
+  storageKey String
+  message    MailboxMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([messageId])
 }
 
 enum EmailStatus {
@@ -626,19 +761,19 @@ enum FeedbackReplyStatus {
 
 /// A reply emailed to whoever sent the feedback.
 model FeedbackReply {
-  id             String              @id @default(cuid())
-  feedbackId     String
-  message        String
+  id               String              @id @default(cuid())
+  feedbackId       String
+  message          String
   /// One per reply: sending again with the same key never sends a second email
-  idempotencyKey String              @unique
-  deliveryStatus FeedbackReplyStatus @default(SENDING)
+  idempotencyKey   String              @unique
+  deliveryStatus   FeedbackReplyStatus @default(SENDING)
   /// The send attempt holding it while SENDING: only that attempt may complete it
   attemptId        String?
   attemptStartedAt DateTime?
-  sentAt         DateTime?
-  createdAt      DateTime            @default(now())
-  updatedAt      DateTime            @updatedAt
-  feedback       Feedback            @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
+  sentAt           DateTime?
+  createdAt        DateTime            @default(now())
+  updatedAt        DateTime            @updatedAt
+  feedback         Feedback            @relation(fields: [feedbackId], references: [id], onDelete: Cascade)
 
   @@index([feedbackId])
 }

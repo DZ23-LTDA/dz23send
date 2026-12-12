@@ -1,0 +1,35 @@
+# F0 — viabilidade do mail stack próprio
+
+## Hipótese testável
+
+Postfix é o MTA inicial de borda, Rspamd é a filtragem e Stalwart é o armazenamento canônico de caixas/JMAP/IMAP/SMTP. A decisão ainda é `NOT_TESTED`: o compose é um laboratório isolado, não uma homologação Oracle nem uma configuração de produção.
+
+## Laboratório
+
+`docker/mail-own/compose.yml` fixa Rspamd `3.11`, Stalwart `v1.2.4`, Redis `7.4-alpine` e constrói Postfix sobre Debian Bookworm. O parâmetro `MAIL_PLATFORM` permite repetir o boot em `linux/arm64`; por padrão, no Windows local, usa `linux/amd64` para não mascarar a ausência de uma VM ARM.
+
+Comandos de F0:
+
+```text
+docker compose -f docker/mail-own/compose.yml config
+MAIL_PLATFORM=linux/arm64 docker compose -f docker/mail-own/compose.yml build
+MAIL_PLATFORM=linux/arm64 docker compose -f docker/mail-own/compose.yml up -d
+docker compose -f docker/mail-own/compose.yml ps
+docker compose -f docker/mail-own/compose.yml down -v
+```
+
+O Postfix foi deliberadamente configurado com `reject_unauth_destination`, sem relay aberto. A autenticação de submissão, consulta tenant/alias, fila durável e eventos ainda precisam ser conectados pelo serviço DZ23 antes de qualquer uso comercial.
+
+## Decisão pendente
+
+- validar boot e health em ARM64 real;
+- ligar Postfix ↔ Rspamd por milter e validar DKIM/ARC/SRS;
+- provisionar uma caixa Stalwart e testar JMAP/IMAP, restore e isolamento;
+- comparar Postal no mesmo roteiro e registrar licença, custo e manutenção;
+- escolher um único MTA e um único armazenamento após evidência.
+
+Referências consultadas: https://docs.rspamd.com/downloads/, https://www.stalwart.email/docs/install/platform/docker/, https://github.com/postalserver/postal.
+
+EVIDENCE: `docker compose -f docker/mail-own/compose.yml build` → imagem Postfix construída com sucesso.
+
+EVIDENCE: `docker compose -f docker/mail-own/compose.yml up -d --wait` → Postfix, Rspamd, Redis e Stalwart saudáveis em `linux/amd64`; `down -v` executado ao final.

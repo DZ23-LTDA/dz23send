@@ -18,6 +18,8 @@ import {
   GaugeIcon,
   UserRoundX,
   Webhook,
+  Forward,
+  Inbox,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 
@@ -67,6 +69,11 @@ const generalItems = [
     icon: Mail,
   },
   {
+    title: "Caixas de e-mail",
+    url: "/mailbox",
+    icon: Inbox,
+  },
+  {
     title: "Templates",
     url: "/templates",
     icon: LayoutTemplate,
@@ -98,6 +105,11 @@ const settingsItems = [
     title: "Domains",
     url: "/domains",
     icon: Globe,
+  },
+  {
+    title: "Aliases",
+    url: "/aliases",
+    icon: Forward,
   },
   {
     title: "Webhooks",

@@ -2,8 +2,8 @@ import "./globals.css";
 
 import { Inter } from "next/font/google";
 import { JetBrains_Mono } from "next/font/google";
-import { ThemeProvider } from "@usesend/ui";
 import { Toaster } from "@usesend/ui/src/toaster";
+import { AppThemeProvider } from "~/components/ThemeProviderClient";
 
 import { TRPCReactProvider } from "~/trpc/react";
 import { Metadata } from "next";
@@ -34,10 +34,10 @@ export default async function RootLayout({
       <body
         className={`font-sans ${inter.variable} ${jetbrainsMono.variable} app bg-sidebar-background`}
       >
-        <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
+        <AppThemeProvider>
           <Toaster />
           <TRPCReactProvider>{children}</TRPCReactProvider>
-        </ThemeProvider>
+        </AppThemeProvider>
       </body>
     </html>
   );

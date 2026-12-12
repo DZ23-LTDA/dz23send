@@ -3,8 +3,8 @@ import "./globals.css";
 import { Inter } from "next/font/google";
 import { JetBrains_Mono } from "next/font/google";
 import type { Metadata } from "next";
-import { ThemeProvider } from "@usesend/ui";
 import Script from "next/script";
+import { MarketingThemeProvider } from "../components/ThemeProviderClient";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -71,14 +71,7 @@ export default function RootLayout({
         className={`font-mono ${inter.variable} ${jetbrainsMono.variable} bg-background`}
       >
         {/* System theme with isolated storage to avoid stale overrides */}
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          storageKey="marketing-theme"
-        >
-          {children}
-        </ThemeProvider>
+        <MarketingThemeProvider>{children}</MarketingThemeProvider>
       </body>
     </html>
   );

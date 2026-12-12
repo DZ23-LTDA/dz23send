@@ -1,7 +1,11 @@
 import {env} from "~/env";
 
 export function isCloud() {
-    return env.NEXT_PUBLIC_IS_CLOUD;
+    return env.NEXT_PUBLIC_IS_CLOUD || env.DZ23_SAAS_MODE;
+}
+
+export function isSaaSMode() {
+    return env.DZ23_SAAS_MODE;
 }
 
 export function isSelfHosted() {

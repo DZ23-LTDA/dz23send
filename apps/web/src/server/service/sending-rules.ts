@@ -40,6 +40,7 @@ function percent(rate: number) {
 
 /** Applies the limits to a set of counts. Block is checked before pause. */
 export function judgeCounts(counts: SendingCounts): Verdict {
+  const formatCount = (value: number) => value.toLocaleString("en-US");
   const sent = Math.max(counts.sent, counts.hardBounced, counts.complained, 1);
   const bounceRate = counts.hardBounced / sent;
   const complaintRate = counts.complained / sent;
@@ -52,7 +53,7 @@ export function judgeCounts(counts: SendingCounts): Verdict {
     ) {
       return {
         level,
-        reason: `too many emails bounced: ${percent(bounceRate)} (${counts.hardBounced.toLocaleString()} of ${sent.toLocaleString()})`,
+        reason: `too many emails bounced: ${percent(bounceRate)} (${formatCount(counts.hardBounced)} of ${formatCount(sent)})`,
       };
     }
     if (
@@ -61,7 +62,7 @@ export function judgeCounts(counts: SendingCounts): Verdict {
     ) {
       return {
         level,
-        reason: `too many people marked your emails as spam: ${percent(complaintRate)} (${counts.complained.toLocaleString()} of ${sent.toLocaleString()})`,
+        reason: `too many people marked your emails as spam: ${percent(complaintRate)} (${formatCount(counts.complained)} of ${formatCount(sent)})`,
       };
     }
   }

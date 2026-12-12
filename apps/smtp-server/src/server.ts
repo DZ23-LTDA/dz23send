@@ -22,10 +22,7 @@ const SSL_CERT_PATH =
 async function sendEmailToUseSend(emailData: any, apiKey: string) {
   try {
     const apiEndpoint = "/api/v1/emails";
-    const url = new URL(apiEndpoint, BASE_URL); // Combine base URL with endpoint
-    console.log("Sending email to useSend API at:", url.href); // Debug statement
-
-    const emailDataText = JSON.stringify(emailData);
+    const url = new URL(apiEndpoint, BASE_URL);
 
     const response = await fetch(url.href, {
       method: "POST",
@@ -33,29 +30,19 @@ async function sendEmailToUseSend(emailData: any, apiKey: string) {
         Authorization: `Bearer ${apiKey}`,
         "Content-Type": "application/json",
       },
-      body: emailDataText,
+      body: JSON.stringify(emailData),
     });
 
     if (!response.ok) {
-      const errorData = await response.text();
-      console.error(
-        "useSend API error response: error:",
-        JSON.stringify(errorData, null, 4),
-        `\nemail data: ${emailDataText}`,
-      );
-      throw new Error(
-        `Failed to send email: ${errorData || "Unknown error from server"}`,
-      );
+      await response.body?.cancel();
+      throw new Error(`Provider API rejected SMTP submission (${response.status})`);
     }
 
-    const responseData = await response.json();
-    console.log("useSend API response:", responseData);
+    await response.body?.cancel();
   } catch (error) {
     if (error instanceof Error) {
-      console.error("Error message:", error.message);
       throw new Error(`Failed to send email: ${error.message}`);
     } else {
-      console.error("Unexpected error:", error);
       throw new Error("Failed to send email: Unexpected error occurred");
     }
   }
@@ -79,15 +66,12 @@ const serverOptions: SMTPServerOptions = {
     session: SMTPServerSession,
     callback: (error?: Error) => void,
   ) {
-    console.log("Receiving email data..."); // Debug statement
     simpleParser(stream, (err, parsed) => {
       if (err) {
-        console.error("Failed to parse email data:", err.message);
         return callback(err);
       }
 
       if (!session.user) {
-        console.error("No API key found in session");
         return callback(new Error("No API key found in session"));
       }
 
@@ -120,19 +104,20 @@ const serverOptions: SMTPServerOptions = {
 
       sendEmailToUseSend(emailObject, session.user)
         .then(() => callback())
-        .then(() => console.log("Email sent successfully to: ", emailObject.to))
+        .then(() => undefined)
         .catch((error) => {
-          console.error("Failed to send email:", error.message);
           callback(error);
         });
     });
   },
   onAuth(auth, session: any, callback: (error?: Error, user?: any) => void) {
+    if (!session.secure) {
+      callback(new Error("SMTP authentication requires TLS"));
+      return;
+    }
     if (auth.username === AUTH_USERNAME && auth.password) {
-      console.log("Authenticated successfully"); // Debug statement
       callback(undefined, { user: auth.password });
     } else {
-      console.error("Invalid username or password");
       callback(new Error("Invalid username or password"));
     }
   },
@@ -149,14 +134,8 @@ function startServers() {
       const server = new SMTPServer({ ...serverOptions, secure: true });
 
       server.listen(port, () => {
-        console.log(
-          `Implicit SSL/TLS SMTP server is listening on port ${port}`,
-        );
       });
 
-      server.on("error", (err) => {
-        console.error(`Error occurred on port ${port}:`, err);
-      });
 
       servers.push(server);
     });
@@ -167,12 +146,8 @@ function startServers() {
     const server = new SMTPServer(serverOptions);
 
     server.listen(port, () => {
-      console.log(`STARTTLS SMTP server is listening on port ${port}`);
     });
 
-    server.on("error", (err) => {
-      console.error(`Error occurred on port ${port}:`, err);
-    });
 
     servers.push(server);
   });
@@ -201,7 +176,6 @@ function startServers() {
 const { servers, tlsReloader } = startServers();
 
 function shutdown() {
-  console.log("Shutting down SMTP server...");
   tlsReloader?.stop();
   servers.forEach((s) => s.close());
   process.exit(0);

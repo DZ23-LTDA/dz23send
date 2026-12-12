@@ -3,6 +3,7 @@ import { PublicAPIApp } from "~/server/public-api/hono";
 import { sendEmail } from "~/server/service/email-service";
 import { emailSchema } from "../../schemas/email-schema";
 import { IdempotencyService } from "~/server/service/idempotency-service";
+import { recordOutboundUsage } from "~/server/service/dz23-usage-service";
 
 const route = createRoute({
   method: "post",
@@ -79,6 +80,9 @@ function send(app: PublicAPIApp) {
           teamId: team.id,
           apiKeyId: team.apiKeyId,
         });
+        if (email?.id) {
+          await recordOutboundUsage(team.id, idemKey ?? `email:${email.id}`, email.id);
+        }
         return { emailId: email?.id };
       },
       extractEmailIds: (result) => (result.emailId ? [result.emailId] : []),

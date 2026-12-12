@@ -17,7 +17,7 @@
     "test:web:trpc": "pnpm --filter=web test:trpc",
     "test:web:api": "pnpm --filter=web test:api",
     "test:web:integration": "pnpm --filter=web test:integration",
-    "test:web:integration:full": "pnpm test:infra:up && (pnpm --filter=web test:integration:full; code=$?; pnpm test:infra:down; exit $code)",
+    "test:web:integration:full": "node scripts/run-integration.mjs",
     "test:infra:up": "docker compose -f docker/testing/compose.yml up -d --wait",
     "test:infra:down": "docker compose -f docker/testing/compose.yml down -v",
     "dev:docs": "cd apps/docs && pnpm dlx mintlify@4.2.1125 dev",

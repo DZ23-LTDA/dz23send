@@ -1,0 +1,49 @@
+services:
+  postfix:
+    build:
+      context: ./postfix
+    platform: ${MAIL_PLATFORM:-linux/amd64}
+    hostname: dz23-mta.local
+    environment:
+      POSTFIX_MYHOSTNAME: dz23-mta.local
+    ports:
+      - "11025:25"
+      - "11587:587"
+    networks: [mail]
+    healthcheck:
+      test: ["CMD-SHELL", "postfix status"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rspamd:
+    image: rspamd/rspamd:3.11
+    platform: ${MAIL_PLATFORM:-linux/amd64}
+    ports:
+      - "11334:11334"
+    volumes:
+      - rspamd-data:/var/lib/rspamd
+    networks: [mail]
+
+  mail-cache:
+    image: redis:7.4-alpine
+    platform: ${MAIL_PLATFORM:-linux/amd64}
+    networks: [mail]
+
+  stalwart:
+    image: stalwartlabs/stalwart:v1.2.4
+    platform: ${MAIL_PLATFORM:-linux/amd64}
+    ports:
+      - "18080:8080"
+      - "11993:993"
+      - "11465:465"
+    volumes:
+      - stalwart-data:/opt/stalwart-mail
+    networks: [mail]
+
+networks:
+  mail:
+
+volumes:
+  rspamd-data:
+  stalwart-data:

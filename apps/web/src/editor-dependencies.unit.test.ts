@@ -15,7 +15,12 @@ import { describe, expect, it } from "vitest";
 const SINGLE_COPY = ["prosemirror-model", "prosemirror-state", "prosemirror-transform", "prosemirror-view"];
 
 function lockfileVersions(lockfile: string, name: string) {
-  const packages = lockfile.slice(lockfile.indexOf("\npackages:\n"), lockfile.indexOf("\nsnapshots:\n"));
+  const packagesStart = lockfile.search(/^packages:\r?$/m);
+  const snapshotsStart = lockfile.search(/^snapshots:\r?$/m);
+  if (packagesStart < 0 || snapshotsStart < 0 || snapshotsStart <= packagesStart) {
+    throw new Error("pnpm lockfile is missing packages/snapshots sections");
+  }
+  const packages = lockfile.slice(packagesStart, snapshotsStart);
   const escaped = name.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
   const pattern = new RegExp(`^  '?${escaped}@([^:'(]+)'?:`, "gm");
   return [...packages.matchAll(pattern)].map((match) => match[1]);

@@ -15,6 +15,8 @@ import { limitsRouter } from "./routers/limits";
 import { waitlistRouter } from "./routers/waitlist";
 import { feedbackRouter } from "./routers/feedback";
 import { webhookRouter } from "./routers/webhook";
+import { aliasesRouter } from "./routers/aliases";
+import { mailboxRouter } from "./routers/mailbox";
 
 /**
  * This is the primary router for your server.
@@ -38,6 +40,8 @@ export const appRouter = createTRPCRouter({
   waitlist: waitlistRouter,
   feedback: feedbackRouter,
   webhook: webhookRouter,
+  aliases: aliasesRouter,
+  mailbox: mailboxRouter,
 });
 
 // export type definition of API

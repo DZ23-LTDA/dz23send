@@ -18,7 +18,7 @@ docker compose -f docker/mail-own/compose.yml ps
 docker compose -f docker/mail-own/compose.yml down -v
 ```
 
-O Postfix foi deliberadamente configurado com `reject_unauth_destination`, sem relay aberto. O adaptador web usa o SMTP próprio quando `DZ23_MAIL_TRANSPORT=smtp`; a configuração `ses` é somente compatibilidade de teste/legado e é recusada em produção. A consulta tenant/alias, fila durável, milter e eventos ainda precisam ser conectados pelo serviço DZ23 antes de qualquer uso comercial.
+O Postfix foi deliberadamente configurado com `reject_unauth_destination`, sem relay aberto, e a fixture agora chama o milter Rspamd interno em `rspamd:11332`. O `milter_default_action=accept` é uma escolha explícita de laboratório, não uma política de produção. O adaptador web usa o SMTP próprio quando `DZ23_MAIL_TRANSPORT=smtp`; a configuração `ses` é somente compatibilidade de teste/legado e é recusada em produção. A consulta tenant/alias, fila durável, política DZ23 e eventos ainda precisam ser conectados pelo serviço DZ23 antes de qualquer uso comercial.
 
 ## Decisão pendente
 
@@ -35,3 +35,5 @@ EVIDENCE: `docker compose -f docker/mail-own/compose.yml build` → imagem Postf
 EVIDENCE: `docker compose -f docker/mail-own/compose.yml up -d --wait` → Postfix, Rspamd, Redis e Stalwart saudáveis em `linux/amd64`; `down -v` executado ao final.
 
 EVIDENCE: com a fixture ativa, `pnpm --dir apps/web probe:own-smtp` usando `SMTP_HOST=127.0.0.1`, `SMTP_PORT=11025` e `SMTP_IGNORE_TLS=true` → Postfix aceitou `root@localhost`, gerou queue-ID `A69692E487A`, entregou localmente com `dsn=2.0.0` e removeu a fila; fixture desmontada depois. Ensaio local, não prova de entrega externa.
+
+EVIDENCE: `docker compose ... up -d --build --wait` + `pnpm --dir apps/web probe:own-smtp` → `smtpd_milters=inet:rspamd:11332`, Rspamd registrou `proxy_milter_finish_handler`, Postfix gerou queue-ID `A8BF92E4CF0` e entregou com `dsn=2.0.0`; fixture desmontada depois. A prova é amd64 local e ainda não demonstra política DZ23, DKIM/ARC/SRS ou entrega externa.

@@ -10,6 +10,9 @@ services:
       - "11025:25"
       - "11587:587"
     networks: [mail]
+    depends_on:
+      rspamd:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "postfix status"]
       interval: 5s
@@ -24,6 +27,11 @@ services:
     volumes:
       - rspamd-data:/var/lib/rspamd
     networks: [mail]
+    healthcheck:
+      test: ["CMD-SHELL", "rspamc -h 127.0.0.1:11334 stat >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
 
   mail-cache:
     image: redis:7.4-alpine

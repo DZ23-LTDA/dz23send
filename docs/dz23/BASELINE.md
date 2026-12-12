@@ -23,6 +23,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | SMTP próprio | `pnpm exec node -e "...nodemailer..."` em `127.0.0.1:11025` | ✅ Postfix aceitou e entregou fixture local; queue-ID observado; sem prova externa |
 | Rspamd milter | `docker compose ... up -d --build --wait` + `pnpm --dir apps/web probe:own-smtp` | 🌗 Postfix chamou `rspamd:11332`, Rspamd finalizou a sessão e Postfix entregou `A8BF92E4CF0`; amd64 local |
 | Upstream #549/#550/#551 | `git log` + cherry-pick de `5c04786` | ✅ #549/#550 já ancestrais; #551 integrado em `b96a668`; testes focados 17/17 |
+| Build pós-#551 | `SKIP_ENV_VALIDATION=true NODE_ENV=production DZ23_MAIL_TRANSPORT=smtp pnpm turbo build --filter=web` | ✅ 4 tarefas concluídas; avisos upstream de lint/dependências permanecem |
 
 ## Estado dos gates V7
 

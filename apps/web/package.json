@@ -20,6 +20,7 @@
     "test:integration:full": "pnpm test:integration:prepare:local && pnpm test:integration",
     "test:coverage": "vitest run -c vitest.default.config.ts --coverage",
     "typecheck": "tsc --noEmit --pretty false",
+    "probe:own-smtp": "node scripts/probe-own-smtp.mjs",
     "db:post-install": "prisma generate",
     "db:generate": "prisma generate",
     "db:push": "prisma db push --skip-generate",

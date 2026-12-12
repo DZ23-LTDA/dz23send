@@ -34,4 +34,4 @@ EVIDENCE: `docker compose -f docker/mail-own/compose.yml build` → imagem Postf
 
 EVIDENCE: `docker compose -f docker/mail-own/compose.yml up -d --wait` → Postfix, Rspamd, Redis e Stalwart saudáveis em `linux/amd64`; `down -v` executado ao final.
 
-EVIDENCE: `pnpm exec node -e "...nodemailer..."` com `SMTP 127.0.0.1:11025` → Postfix aceitou `root@localhost`, gerou queue-ID `A69692E487A`, entregou localmente com `dsn=2.0.0` e removeu a fila; fixture desmontada depois. Ensaio local, não prova de entrega externa.
+EVIDENCE: com a fixture ativa, `pnpm --dir apps/web probe:own-smtp` usando `SMTP_HOST=127.0.0.1`, `SMTP_PORT=11025` e `SMTP_IGNORE_TLS=true` → Postfix aceitou `root@localhost`, gerou queue-ID `A69692E487A`, entregou localmente com `dsn=2.0.0` e removeu a fila; fixture desmontada depois. Ensaio local, não prova de entrega externa.

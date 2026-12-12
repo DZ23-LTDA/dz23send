@@ -15,7 +15,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | tRPC | `pnpm test:web:trpc` | ✅ 7 arquivos / 35 testes |
 | SMTP | `pnpm --filter smtp-server test` | ✅ 3 arquivos / 20 testes |
 | Integração web | `pnpm test:web:integration:full` | ✅ 7 arquivos / 25 testes; banco descartável e compose desmontados |
-| Migrações | `pnpm --filter web test:integration:prepare:local` | ✅ 52 migrações aplicadas em PostgreSQL descartável; inclui `DeliveryRecipient` |
+| Migrações | `pnpm --filter web test:integration:prepare:local` | ✅ 53 migrações aplicadas em PostgreSQL descartável; inclui `DeliveryRecipient` e `MailOutbox` |
 | Mail stack local | `docker compose -f docker/mail-own/compose.yml config` | ✅ configuração válida |
 | Mail stack local | `docker compose -f docker/mail-own/compose.yml build` | ✅ imagem Postfix construída |
 | Mail stack local | `docker compose -f docker/mail-own/compose.yml up -d --wait` | ✅ Postfix, Rspamd, Redis e Stalwart saudáveis em `linux/amd64` |
@@ -25,12 +25,13 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Upstream #549/#550/#551 | `git log` + cherry-pick de `5c04786` | ✅ #549/#550 já ancestrais; #551 integrado em `b96a668`; testes focados 17/17 |
 | Build pós-#551 | `SKIP_ENV_VALIDATION=true NODE_ENV=production DZ23_MAIL_TRANSPORT=smtp pnpm turbo build --filter=web` | ✅ 4 tarefas concluídas; avisos upstream de lint/dependências permanecem |
 | Correlação por destinatário | `pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/delivery-recipients.unit.test.ts src/server/service/email-queue-service.unit.test.ts` | ✅ 2 arquivos / 15 testes; staging por tentativa e aceite por `transportMessageId` |
+| Outbox durável | `pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox.integration.test.ts` com `RUN_INTEGRATION=true` | ✅ 2 testes; intenção persiste após `flushdb` do Redis e lease PROCESSING stale é recuperada |
 
 ## Estado dos gates V7
 
 | Gate | Estado | Limite comprovado |
 |---|---|---|
-| F0 | 🌗 parcial / NOT_TESTED nos itens da matriz | Há lab amd64 com milter Rspamd e correlação durável preliminar; `queueId`/MTA reconciler, outbox resistente a Redis-loss, ARM64, comparação T-A/T-B/T-C, JMAP/IMAP real, Sieve, restore, licenças e egress ainda não foram aceitos |
+| F0 | 🌗 parcial / NOT_TESTED nos itens da matriz | Há lab amd64 com milter Rspamd, correlação durável e outbox Postgres recuperável; ensaio completo worker→MTA, `queueId`/MTA reconciler, ARM64, comparação T-A/T-B/T-C, JMAP/IMAP real, Sieve, restore, licenças e egress ainda não foram aceitos |
 | F1 | 🌗 parcial | Existem entidades/routers/UI iniciais de aliases, caixas, drafts e uso; não há fluxo completo de MX→caixa→webmail, conversa, anexos, filtros, etiquetas e sincronização IMAP/JMAP |
 | F2 | ⚠️ BLOCKED_BY_EXTERNAL_DEPENDENCY | Oracle, domínio, IP/PTR, TCP25, DNS, reputação e provedores externos não estão autorizados nem homologados |
 | F3 | ⚠️ NOT_TESTED | Catálogo, custo medido, preços, billing manual, fiscal/LGPD e aceite do dono pendentes |
@@ -44,6 +45,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 - `pnpm lint` do workspace ainda possui falha pré-existente no pacote `usesend-js` por resolução local de `eslint`; não foi mascarada.
 - Nenhuma evidência Oracle, TCP25, PTR, reputação, entrega em provedores externos ou licença/Corresponding Source foi declarada como PASS.
 - A tabela `DeliveryRecipient` registra `dz23MessageId`, destinatário, tipo, tentativa e status; `queueId` permanece nulo até haver observação/reconciliação do spool do MTA. Isso não prova F0-S3 completo nem F0-S5.
+- `MailOutbox` registra a intenção antes de tocar Redis e recupera estados `PENDING`, `ENQUEUED` e leases `PROCESSING` expiradas. O contrato é at-least-once com chave de job estável; não há alegação de exactly-once.
 
 ## Evidência
 
@@ -60,3 +62,5 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 `EVIDENCE: pnpm --filter web test:integration:prepare:local -> 52 migrações aplicadas, incluindo 20261212215900_dz23_delivery_recipients, em PostgreSQL descartável 127.0.0.1:54329.`
 
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/delivery-recipients.unit.test.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 15/15 testes, typecheck exit 0; queueId não é preenchido pelo código desta fatia.`
+
+`EVIDENCE: RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox.integration.test.ts -> 2/2 testes; após flushdb do Redis, MailOutbox continuou em Postgres e lease PROCESSING antiga foi recuperada.`

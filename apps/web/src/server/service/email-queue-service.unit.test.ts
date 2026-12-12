@@ -21,6 +21,11 @@ const {
       createMany: vi.fn().mockResolvedValue({ count: 0 }),
       updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
+    mailOutbox: {
+      upsert: vi.fn().mockResolvedValue({}),
+      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+      findMany: vi.fn().mockResolvedValue([]),
+    },
   },
   mockLogger: {
     debug: vi.fn(),
@@ -166,6 +171,27 @@ describe("EmailQueueService job options", () => {
         opts: expect.objectContaining({ jobId: "email-2", ...retryOptions }),
       }),
     ]);
+  });
+
+  it("keeps the durable outbox pending when Redis enqueue fails", async () => {
+    mockDb.sesSetting.findMany.mockResolvedValue([]);
+    EmailQueueService.initializeQueue("us-east-1", 14, 100);
+    mockQueueAdd.mockRejectedValueOnce(new Error("redis unavailable"));
+
+    await expect(
+      EmailQueueService.queueEmail("email-lost-redis", 7, "us-east-1", true),
+    ).rejects.toThrow("redis unavailable");
+    expect(mockDb.mailOutbox.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { emailId: "email-lost-redis" },
+        create: expect.objectContaining({ status: "PENDING" }),
+      }),
+    );
+    expect(mockDb.mailOutbox.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "ENQUEUED" }),
+      }),
+    );
   });
 });
 

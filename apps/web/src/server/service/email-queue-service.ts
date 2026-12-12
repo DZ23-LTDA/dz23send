@@ -9,6 +9,16 @@ import {
   markDeliveryAccepted,
   stageDeliveryRecipients,
 } from "../mail/delivery-recipients";
+import {
+  claimRecoverableMailOutbox,
+  markMailOutboxCompleted,
+  markMailOutboxEnqueued,
+  markMailOutboxFailed,
+  markMailOutboxPending,
+  markMailOutboxProcessing,
+  stageMailOutbox,
+  type MailOutboxPayload,
+} from "../mail/mail-outbox";
 import { getRedis, BULL_PREFIX } from "../redis";
 import { DEFAULT_QUEUE_OPTIONS } from "../queue/queue-constants";
 import { logger } from "../logger/log";
@@ -192,21 +202,39 @@ export class EmailQueueService {
       ? this.transactionalQueue.get(region)
       : this.marketingQueue.get(region);
     const isBulk = !transactional;
+    await stageMailOutbox(db, {
+      emailId,
+      teamId,
+      region,
+      transactional,
+      unsubUrl,
+      delay,
+      content,
+    });
     if (!queue) {
       throw new Error(`Queue for region ${region} not found`);
     }
-    await queue.add(
-      emailId,
-      {
+    try {
+      await queue.add(
         emailId,
-        timestamp: Date.now(),
-        unsubUrl,
-        isBulk,
-        teamId,
-        content,
-      },
-      { jobId: emailId, delay, ...EMAIL_JOB_OPTIONS },
-    );
+        {
+          emailId,
+          timestamp: Date.now(),
+          unsubUrl,
+          isBulk,
+          teamId,
+          content,
+        },
+        { jobId: emailId, delay, ...EMAIL_JOB_OPTIONS },
+      );
+      await markMailOutboxEnqueued(db, emailId);
+    } catch (error) {
+      logger.error(
+        { emailId, err: error },
+        "[EmailQueueService]: Redis queue unavailable; mail outbox remains pending",
+      );
+      throw error;
+    }
   }
 
   /**
@@ -235,6 +263,19 @@ export class EmailQueueService {
     if (!this.initialized) {
       await this.init();
     }
+
+    await Promise.all(
+      jobs.map((job) =>
+        stageMailOutbox(db, {
+          emailId: job.emailId,
+          teamId: job.teamId,
+          region: job.region,
+          transactional: job.transactional,
+          unsubUrl: job.unsubUrl,
+          delay: job.delay,
+        }),
+      ),
+    );
 
     logger.info(
       { count: jobs.length },
@@ -305,12 +346,18 @@ export class EmailQueueService {
         `[EmailQueueService]: Adding jobs to queue`,
       );
       bulkAddPromises.push(
-        queue.addBulk(bulkData).catch((error) => {
+        queue.addBulk(bulkData).then(async () => {
+          await Promise.all(
+            group.jobDetails.map((job) =>
+              markMailOutboxEnqueued(db, job.emailId),
+            ),
+          );
+        }).catch((error) => {
           logger.error(
             { err: error, queue: queue.name },
-            `[EmailQueueService]: Failed to add bulk jobs to queue`,
+            `[EmailQueueService]: Redis queue unavailable; bulk mail outbox remains pending`,
           );
-          // Optionally: handle bulk add failure (e.g., mark corresponding emails as failed)
+          throw error;
         }),
       );
     }
@@ -376,6 +423,47 @@ export class EmailQueueService {
       );
     }
     this.initialized = true;
+    await this.recoverPendingMailOutbox();
+  }
+
+  private static async recoverPendingMailOutbox() {
+    const rows = await claimRecoverableMailOutbox(db, { limit: 100 });
+    for (const row of rows) {
+      const payload = row.payload as unknown as MailOutboxPayload;
+      const queue = payload.transactional
+        ? this.transactionalQueue.get(payload.region)
+        : this.marketingQueue.get(payload.region);
+      if (!queue) {
+        await markMailOutboxPending(
+          db,
+          row.emailId,
+          `No queue configured for region ${payload.region}`,
+        );
+        continue;
+      }
+
+      try {
+        await queue.add(
+          payload.emailId,
+          {
+            emailId: payload.emailId,
+            timestamp: Date.now(),
+            unsubUrl: payload.unsubUrl,
+            isBulk: !payload.transactional,
+            teamId: payload.teamId,
+            content: payload.content,
+          },
+          { jobId: payload.emailId, ...EMAIL_JOB_OPTIONS },
+        );
+        await markMailOutboxEnqueued(db, row.emailId);
+      } catch (error) {
+        await markMailOutboxPending(db, row.emailId, String(error));
+        logger.error(
+          { emailId: row.emailId, err: error },
+          "[EmailQueueService]: Failed to recover mail outbox row",
+        );
+      }
+    }
   }
 }
 
@@ -403,6 +491,8 @@ async function executeEmail(job: QueueEmailJob) {
     );
     return;
   }
+
+  await markMailOutboxProcessing(db, email.id);
 
   const attachments: Array<EmailAttachment> = email.attachments
     ? JSON.parse(email.attachments)
@@ -508,6 +598,7 @@ async function executeEmail(job: QueueEmailJob) {
         where: { id: email.id },
         data: { latestStatus: "FAILED" },
       });
+      await markMailOutboxFailed(db, email.id, limitCheck.reason ?? "send limit reached");
       return;
     }
 
@@ -545,6 +636,7 @@ async function executeEmail(job: QueueEmailJob) {
       attempt,
       transportMessageId: messageId,
     });
+    await markMailOutboxCompleted(db, email.id);
 
     logger.info(
       { emailId: email.id, sesEmailId: messageId },
@@ -570,6 +662,7 @@ async function executeEmail(job: QueueEmailJob) {
     // email is recorded as FAILED only when the error is terminal or this was
     // the last attempt.
     if (isThrottledSendError(error) && attempt < attempts) {
+      await markMailOutboxEnqueued(db, email.id);
       logger.warn(
         { emailId: email.id, attempt, attempts, err: error },
         `[EmailQueueService]: SES throttled the send, the queue will retry the email`,
@@ -591,5 +684,6 @@ async function executeEmail(job: QueueEmailJob) {
       where: { id: email.id },
       data: { latestStatus: "FAILED" },
     });
+    await markMailOutboxFailed(db, email.id, error);
   }
 }

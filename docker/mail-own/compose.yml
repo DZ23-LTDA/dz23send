@@ -50,6 +50,7 @@ services:
       - "11465:465"
     volumes:
       - stalwart-data:/opt/stalwart-mail
+      - stalwart-config:/etc/stalwart
     networks: [mail]
 
 networks:
@@ -58,4 +59,5 @@ networks:
 volumes:
   rspamd-data:
   stalwart-data:
+  stalwart-config:
   postfix-logs:

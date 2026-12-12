@@ -40,4 +40,6 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 
 `EVIDENCE: docker run stalwartlabs/stalwart:v1.2.4 com volume descartável e STALWART_RECOVERY_ADMIN efêmero; x:Bootstrap/get + x:Bootstrap/set; restart; curl HTTPS /jmap/session; Test-NetConnection 993/4190 -> bootstrap JMAP aceito, sessão HTTPS 200 e listeners TCP disponíveis; senha não registrada, volume removido, operações de caixa ainda não aceitas.`
 
+`EVIDENCE: volumes separados montados em /var/lib/stalwart e /etc/stalwart; bootstrap container removido e runtime recriado sem STALWART_RECOVERY_ADMIN; curl -k -u <credencial efêmera> https://127.0.0.1:18444/jmap/session -> HTTP 200; Domain/set e Account/set não foram promovidos por ausência de saída autoritativa do runner.`
+
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).

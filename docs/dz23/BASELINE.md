@@ -24,6 +24,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Rspamd milter | `docker compose ... up -d --build --wait` + `pnpm --dir apps/web probe:own-smtp` | 🌗 Postfix chamou `rspamd:11332`, Rspamd finalizou a sessão e Postfix entregou `A8BF92E4CF0`; amd64 local |
 | Parser/reconciliador Postfix | fixture `mail-own` + `probe:own-smtp` + testes unitário/integrado | 🌗 formato real confirmado e 1 queue-ID gravado para dois estados por destinatário em PostgreSQL descartável; cenário completo de restart/MTA ainda não aceito |
 | Cursor de logs | `postfix-log-cursor.unit.test.ts` + `postfix-reconciler.integration.test.ts` | 🌗 offset durável rejeita gap/stale chunk e só avança após reconciliação; coleta operacional do arquivo ainda depende do ambiente |
+| Collector de logs | `postfix-log-file-consumer.ts` + `postfix-log-reconciliation-job.ts` | 🌗 worker BullMQ opcional por `DZ23_POSTFIX_LOG_PATH`, lê apenas linhas completas e agenda a cada 5s; fixture atual ainda publica log em stdout |
 | Upstream #549/#550/#551 | `git log` + cherry-pick de `5c04786` | ✅ #549/#550 já ancestrais; #551 integrado em `b96a668`; testes focados 17/17 |
 | Build pós-#551 | `SKIP_ENV_VALIDATION=true NODE_ENV=production DZ23_MAIL_TRANSPORT=smtp pnpm turbo build --filter=web` | ✅ 4 tarefas concluídas; avisos upstream de lint/dependências permanecem |
 | Correlação por destinatário | `pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/delivery-recipients.unit.test.ts src/server/service/email-queue-service.unit.test.ts` | ✅ 2 arquivos / 15 testes; staging por tentativa e aceite por `transportMessageId` |
@@ -68,6 +69,8 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 `EVIDENCE: RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/postfix-reconciler.integration.test.ts src/server/mail/mail-outbox.integration.test.ts -> 3/3; queue-ID A8BF92E4CF0 foi persistido para dois destinatários com estados ACCEPTED e DEFERRED.`
 
 `EVIDENCE: RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/postfix-reconciler.integration.test.ts -> 2/2; MailLogCursor avançou 0→512 e rejeitou reprocessamento iniciado no offset 0 após restart.`
+
+`EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/instrumentation.unit.test.ts src/server/mail/postfix-log-file-consumer.unit.test.ts src/server/mail/postfix-log-cursor.unit.test.ts src/server/mail/postfix-reconciler.unit.test.ts -> 9/9; collector preserva partial record e o job só é importado quando DZ23_POSTFIX_LOG_PATH existe.`
 
 `EVIDENCE: pnpm --filter web test:integration:prepare:local -> 52 migrações aplicadas, incluindo 20261212215900_dz23_delivery_recipients, em PostgreSQL descartável 127.0.0.1:54329.`
 

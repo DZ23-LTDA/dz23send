@@ -6,7 +6,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.
 - F0-S2: `PARTIAL`. Fixture amd64 Postfix→Rspamd milter→entrega local comprovada; reputação de IP OCI não verificada.
-- F0-S3: `PARTIAL`. Há registros duráveis por destinatário/tentativa, parser que reconhece o formato real Message-ID→queue-ID→status do Postfix e cursor anti-gap; ainda falta coletor operacional, cenário completo multi-destinatário/restart e spool externo.
+- F0-S3: `PARTIAL`. Há registros duráveis por destinatário/tentativa, parser que reconhece o formato real Message-ID→queue-ID→status do Postfix, cursor anti-gap e collector opcional por arquivo; ainda falta validar o caminho operacional do stdout/volume da fixture, cenário completo multi-destinatário/restart e spool externo.
 - F0-S5: `PARTIAL`. `MailOutbox` é fonte de verdade antes do Redis, com recuperação por lease e `jobId` idempotente; o ensaio completo worker→MTA ainda não foi aceito.
 - F0-S4/F0-S6/F0-S7/F0-S8/F0-S9/F0-S10: `NOT_TESTED` ou dependentes de infraestrutura/decisão.
 - F1–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
@@ -22,6 +22,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - Migração `20261212230000_dz23_mail_outbox`: aplicada como 53ª migração; teste de integração manteve a intenção após `flushdb` do Redis e recuperou lease de worker abandonada.
 - Fixture Postfix/Rspamd: probe real produziu Message-ID `6ceb6efd-343e-539a-d471-f0039a0270f7@example.test`, queue-ID `959022E4CF2` e `status=sent` para `root@localhost`; parser e teste integrado reproduzem/persistem o formato, mas o cenário de restart completo ainda falta.
 - `MailLogCursor` foi aplicado como 54ª migração; teste integrado avançou o offset e rejeitou um chunk stale/gap após simulação de restart.
+- O job `postfix-log-reconciliation-job` agenda a coleta quando `DZ23_POSTFIX_LOG_PATH` está configurado; sem esse caminho, não é carregado nem cria worker adicional.
 
 ## Próxima fatia
 

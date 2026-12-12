@@ -15,7 +15,7 @@ export async function consumePostfixLogChunk(
     startOffset: bigint;
     nextOffset: bigint;
     lines: Iterable<string>;
-    attempt: number;
+    attempt?: number;
   },
 ) {
   const cursor = await db.mailLogCursor.upsert({

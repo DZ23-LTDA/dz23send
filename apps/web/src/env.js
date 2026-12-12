@@ -89,6 +89,8 @@ export const env = createEnv({
       .transform((str) => str === "true"),
     SMTP_USER: z.string().default("usesend"),
     SMTP_PASSWORD: z.string().optional(),
+    DZ23_POSTFIX_LOG_PATH: z.string().optional(),
+    DZ23_POSTFIX_LOG_SOURCE: z.string().optional(),
     CONTACT_BOOK_ID: z.string().optional(),
     // Lets webhooks reach private, loopback, and link-local addresses. Blocked
     // by default in cloud; allowed by default when self-hosted so webhooks to
@@ -169,6 +171,8 @@ export const env = createEnv({
     SMTP_SECURE: process.env.SMTP_SECURE,
     SMTP_USER: process.env.SMTP_USER,
     SMTP_PASSWORD: process.env.SMTP_PASSWORD,
+    DZ23_POSTFIX_LOG_PATH: process.env.DZ23_POSTFIX_LOG_PATH,
+    DZ23_POSTFIX_LOG_SOURCE: process.env.DZ23_POSTFIX_LOG_SOURCE,
     CONTACT_BOOK_ID: process.env.CONTACT_BOOK_ID,
     WEBHOOK_ALLOW_PRIVATE_URLS:
       process.env.WEBHOOK_ALLOW_PRIVATE_URLS,

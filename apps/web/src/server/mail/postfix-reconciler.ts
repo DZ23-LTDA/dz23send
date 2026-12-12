@@ -75,7 +75,7 @@ export function parsePostfixLogLine(line: string): PostfixLogEvent | null {
 export async function reconcilePostfixLogs(
   db: DeliveryDb,
   lines: Iterable<string>,
-  input: { attempt: number },
+  input: { attempt?: number },
 ) {
   const messageIds = new Map<string, string>();
   let messageRows = 0;
@@ -90,7 +90,7 @@ export async function reconcilePostfixLogs(
       messageIds.set(event.queueId, canonical);
       const result = await db.deliveryRecipient.updateMany({
         where: {
-          attempt: input.attempt,
+          ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
           transportMessageId: { in: messageIdCandidates(event.transportMessageId) },
         },
         data: { queueId: event.queueId },
@@ -102,7 +102,7 @@ export async function reconcilePostfixLogs(
     const transportMessageId = messageIds.get(event.queueId);
     const result = await db.deliveryRecipient.updateMany({
       where: {
-        attempt: input.attempt,
+        ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
         address: event.address,
         OR: [
           { queueId: event.queueId },

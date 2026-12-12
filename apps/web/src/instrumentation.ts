@@ -37,6 +37,10 @@ export async function register() {
       if (isCloud()) {
         await import("~/server/jobs/webhook-cleanup-job");
       }
+
+      if (process.env.DZ23_POSTFIX_LOG_PATH) {
+        await import("~/server/jobs/postfix-log-reconciliation-job");
+      }
     }
 
     if (isEmailCleanupEnabled()) {

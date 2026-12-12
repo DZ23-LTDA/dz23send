@@ -4,7 +4,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 
 ## Estado honesto
 
-`PARTIAL / NOT_TESTED` para F0-S4. A imagem inicia, mas uma instalação nova entra em bootstrap mode; isso não prova conta, autenticação, JMAP, IMAP, Sieve, FTS, restore ou isolamento. A configuração atual também não conecta Postfix ao Stalwart por LMTP.
+`PARTIAL / NOT_TESTED` para F0-S4. A imagem inicia e o bootstrap JMAP agora foi exercitado em fixture efêmera; isso ainda não prova conta de caixa, autenticação de usuário, JMAP Mail, IMAP com dados, Sieve, FTS, restore ou isolamento. A configuração atual também não conecta Postfix ao Stalwart por LMTP.
 
 ## Observação executada
 
@@ -15,23 +15,28 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 | `docker stats --no-stream` | 🌗 Stalwart `11.6MiB`, Postfix `3.793MiB`, Rspamd `296.7MiB`, Redis `3.598MiB` no momento da leitura; não é RSS p95 nem carga de produção |
 | `HEAD http://127.0.0.1:18080/admin` em volume recém-criado | ⚠️ `404`; bootstrap sem WebUI disponível nessa leitura |
 | `HEAD http://127.0.0.1:18080/` em volume recém-criado | ⚠️ `404` |
+| fixture efêmera com `STALWART_RECOVERY_ADMIN` + `x:Bootstrap/get` | ✅ JMAP de bootstrap respondeu; credencial usada somente por ambiente efêmero e redigida |
+| `x:Bootstrap/set` declarativo + restart + `https://127.0.0.1:18443/jmap/session` | 🌗 `set` aceitou hostname/domínio de laboratório e a sessão HTTPS respondeu `200`; criação de conta, JMAP Mail e dados de caixa ainda não foram provados |
+| listeners pós-setup em fixture efêmera | 🌗 portas IMAP TLS 993 e ManageSieve 4190 aceitaram conexão TCP; handshake/autenticação e operações ainda não foram provados |
 | teardown `down -v` | ✅ containers, rede e volumes temporários removidos |
 
 ## Decisões e limites
 
 - O uso de T-A continua provisório; a escolha Community/Enterprise permanece pendente de Q07 e de prova das funções requeridas.
 - Não foi gravada credencial bootstrap, token ou senha no repositório, logs de evidência ou vault.
-- A documentação oficial descreve bootstrap via `Bootstrap/set`, JMAP de gestão em `/jmap/`, diretório interno e stores separados; ainda falta executar essa configuração em fixture controlada.
+- A documentação oficial descreve bootstrap via `Bootstrap/set`, JMAP de gestão em `/jmap/`, diretório interno e stores separados; o endpoint foi exercitado, mas ainda falta provisionar contas e testar operações de caixa.
 
 ## Próxima prova
 
 1. Fixar uma configuração declarativa de laboratório sem segredo no Git (segredo somente por ambiente efêmero).
-2. Provisionar um domínio e duas caixas de tenants distintos.
+2. Provisionar um domínio e duas caixas de tenants distintos via management JMAP/CLI.
 3. Provar JMAP, IMAP TLS, Sieve, FTS, restore e isolamento negativo.
 4. Conectar Postfix→LMTP e registrar o resultado na matriz de autoridade.
 
 ## Evidência
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml up -d --wait; docker image inspect ...; docker stats --no-stream ...; HEAD /admin,/ -> Stalwart saudável, imagem v1.2/revision efe45e..., amostras de memória e 404 em volume novo; down -v executado.`
+
+`EVIDENCE: docker run stalwartlabs/stalwart:v1.2.4 com volume descartável e STALWART_RECOVERY_ADMIN efêmero; x:Bootstrap/get + x:Bootstrap/set; restart; curl HTTPS /jmap/session; Test-NetConnection 993/4190 -> bootstrap JMAP aceito, sessão HTTPS 200 e listeners TCP disponíveis; senha não registrada, volume removido, operações de caixa ainda não aceitas.`
 
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).

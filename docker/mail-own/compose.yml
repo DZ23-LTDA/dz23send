@@ -49,7 +49,7 @@ services:
       - "11993:993"
       - "11465:465"
     volumes:
-      - stalwart-data:/opt/stalwart-mail
+      - stalwart-data:/var/lib/stalwart
       - stalwart-config:/etc/stalwart
     networks: [mail]
 

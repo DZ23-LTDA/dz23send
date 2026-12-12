@@ -12,7 +12,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 |---|---|
 | `docker compose -f docker/mail-own/compose.yml up -d --wait` | ✅ Stalwart saudável em `linux/amd64` |
 | `docker image inspect stalwartlabs/stalwart:v1.2.4` | ✅ revision `efe45e298babd96a7c20118bdb465990ff73a754`, versão OCI `v1.2`; label de licença vazio, portanto licença não foi inferida |
-| fixture `mail-own` após correção | ✅ `stalwart-config` agora persiste `/etc/stalwart`, caminho do `--config` usado pela imagem; recreate não deve voltar ao bootstrap por perda do arquivo |
+| fixture `mail-own` após correção | ✅ `stalwart-config` persiste `/etc/stalwart` e `stalwart-data` persiste `/var/lib/stalwart`, cobrindo o `--config` e o `RocksDb` retornados pelo bootstrap |
 | `docker stats --no-stream` | 🌗 Stalwart `11.6MiB`, Postfix `3.793MiB`, Rspamd `296.7MiB`, Redis `3.598MiB` no momento da leitura; não é RSS p95 nem carga de produção |
 | `HEAD http://127.0.0.1:18080/admin` em volume recém-criado | ⚠️ `404`; bootstrap sem WebUI disponível nessa leitura |
 | `HEAD http://127.0.0.1:18080/` em volume recém-criado | ⚠️ `404` |

@@ -17,7 +17,7 @@ postconf -e "milter_rcpt_macros=i {rcpt_addr}"
 postconf -e "smtpd_tls_security_level=may"
 postconf -e "smtpd_tls_auth_only=yes"
 postconf -e "disable_vrfy_command=yes"
-postconf -e "maillog_file=/dev/stdout"
+postconf -e "maillog_file=${POSTFIX_MAILLOG_PATH:-/dev/stdout}"
 
 attempt=0
 until nc -z -w 1 rspamd 11332; do

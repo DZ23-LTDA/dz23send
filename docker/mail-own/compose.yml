@@ -6,6 +6,9 @@ services:
     hostname: dz23-mta.local
     environment:
       POSTFIX_MYHOSTNAME: dz23-mta.local
+      POSTFIX_MAILLOG_PATH: /var/log/dz23-postfix/mail.log
+    volumes:
+      - postfix-logs:/var/log/dz23-postfix
     ports:
       - "11025:25"
       - "11587:587"
@@ -55,3 +58,4 @@ networks:
 volumes:
   rspamd-data:
   stalwart-data:
+  postfix-logs:

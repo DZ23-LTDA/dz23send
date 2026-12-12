@@ -25,7 +25,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Rspamd milter | `docker compose ... up -d --build --wait` + `pnpm --dir apps/web probe:own-smtp` | 🌗 Postfix chamou `rspamd:11332`, Rspamd finalizou a sessão e Postfix entregou `A8BF92E4CF0`; amd64 local |
 | Parser/reconciliador Postfix | fixture `mail-own` + `probe:own-smtp` + testes unitário/integrado | 🌗 formato real confirmado e 1 queue-ID gravado para dois estados por destinatário em PostgreSQL descartável; cenário completo de restart/MTA ainda não aceito |
 | Cursor de logs | `postfix-log-cursor.unit.test.ts` + `postfix-reconciler.integration.test.ts` | 🌗 offset durável rejeita gap/stale chunk e só avança após reconciliação; coleta operacional do arquivo ainda depende do ambiente |
-| Collector de logs | `postfix-log-file-consumer.ts` + `postfix-log-reconciliation-job.ts` | 🌗 worker BullMQ opcional por `DZ23_POSTFIX_LOG_PATH`, lê apenas linhas completas e agenda a cada 5s; fixture atual ainda publica log em stdout |
+| Collector de logs | `postfix-log-file-consumer.ts` + `postfix-log-reconciliation-job.ts` | 🌗 worker BullMQ opcional por `DZ23_POSTFIX_LOG_PATH`, lê apenas linhas completas e agenda a cada 5s; fixture agora grava em volume dedicado, ainda sem app web compartilhado no compose |
 | Upstream #549/#550/#551 | `git log` + cherry-pick de `5c04786` | ✅ #549/#550 já ancestrais; #551 integrado em `b96a668`; testes focados 17/17 |
 | Build pós-#551 | `SKIP_ENV_VALIDATION=true NODE_ENV=production DZ23_MAIL_TRANSPORT=smtp pnpm turbo build --filter=web` | ✅ 4 tarefas concluídas; avisos upstream de lint/dependências permanecem |
 | Correlação por destinatário | `pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/delivery-recipients.unit.test.ts src/server/service/email-queue-service.unit.test.ts` | ✅ 2 arquivos / 15 testes; staging por tentativa e aceite por `transportMessageId` |
@@ -64,6 +64,8 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 `EVIDENCE: fixture reconstruída com `smtpd_milters=inet:rspamd:11332` -> Rspamd `proxy_milter_finish_handler`, Postfix queue-ID `A8BF92E4CF0`, `dsn=2.0.0`; falha externa/ARM64 não inferida.`
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml up -d --build --wait; pnpm --dir apps/web probe:own-smtp; docker compose ... logs postfix -> Message-ID <6ceb6efd-343e-539a-d471-f0039a0270f7@example.test>, queue-ID 959022E4CF2, status=sent para root@localhost; compose desmontado depois.`
+
+`EVIDENCE: docker compose -f docker/mail-own/compose.yml up -d --build --wait; pnpm --dir apps/web probe:own-smtp; docker compose ... exec postfix test -s /var/log/dz23-postfix/mail.log -> Message-ID <95630983-1abb-bde6-e2c4-b0944acb6275@example.test>, queue-ID 0FD142E4D02 e status=sent persistidos no volume postfix-logs; compose desmontado.`
 
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/postfix-reconciler.unit.test.ts -> 2/2; parser aceita cleanup Message-ID e eventos sent/deferred por destinatário.`
 

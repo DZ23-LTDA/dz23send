@@ -8,7 +8,6 @@ const {
   mockQueueAddBulk,
   mockSendRawEmail,
   mockCheckEmailLimit,
-  mockGetConfigurationSetName,
   workers,
 } = vi.hoisted(() => ({
   mockDb: {

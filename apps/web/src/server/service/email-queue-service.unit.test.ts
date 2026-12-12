@@ -28,7 +28,10 @@ const {
   mockQueueAddBulk: vi.fn(async () => []),
   mockSendRawEmail: vi.fn(),
   mockCheckEmailLimit: vi.fn(),
-  mockGetConfigurationSetName: vi.fn(async () => "config-set"),
+  mockGetConfigurationSetName: vi.fn(
+    async (clickTracking: boolean, openTracking: boolean) =>
+      clickTracking ? (openTracking ? "full" : "click") : openTracking ? "open" : "general",
+  ),
   workers: [] as Array<{
     name: string;
     processor: Processor;

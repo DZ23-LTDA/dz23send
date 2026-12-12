@@ -64,9 +64,17 @@ async function loadTeamTemplate(
     });
   }
 
+  let content;
+  try {
+    content = JSON.parse(template.content || "{}");
+  } catch {
+    // The API logs unhandled errors, and JSON.parse can quote template content.
+    throw new SyntaxError("Invalid template content JSON");
+  }
+
   return {
     subject: template.subject || "",
-    renderer: new EmailRenderer(JSON.parse(template.content || "{}")),
+    renderer: new EmailRenderer(content),
   };
 }
 
@@ -201,7 +209,7 @@ export async function sendEmail(
   if (filteredToEmails.length === 0) {
     logger.info(
       {
-        to,
+        toCount: toEmails.length,
         teamId,
       },
       "All TO recipients are suppressed. No emails to send."
@@ -242,8 +250,8 @@ export async function sendEmail(
   if (ccEmails.length > filteredCcEmails.length) {
     logger.info(
       {
-        originalCc: ccEmails,
-        filteredCc: filteredCcEmails,
+        originalCcCount: ccEmails.length,
+        suppressedCcCount: ccEmails.length - filteredCcEmails.length,
         teamId,
       },
       "Some CC recipients were suppressed and filtered out."
@@ -253,8 +261,8 @@ export async function sendEmail(
   if (bccEmails.length > filteredBccEmails.length) {
     logger.info(
       {
-        originalBcc: bccEmails,
-        filteredBcc: filteredBccEmails,
+        originalBccCount: bccEmails.length,
+        suppressedBccCount: bccEmails.length - filteredBccEmails.length,
         teamId,
       },
       "Some BCC recipients were suppressed and filtered out."
@@ -551,13 +559,6 @@ export async function sendBulkEmails(
           bcc: filteredBccEmails.length > 0 ? filteredBccEmails : undefined,
         },
         suppressed: hasSuppressedToEmails,
-        suppressedEmails: toEmails.filter((email) => suppressionResults[email]),
-        suppressedCcEmails: ccEmails.filter(
-          (email) => suppressionResults[email]
-        ),
-        suppressedBccEmails: bccEmails.filter(
-          (email) => suppressionResults[email]
-        ),
       };
     })
   );
@@ -571,10 +572,6 @@ export async function sendBulkEmails(
       {
         suppressedCount: suppressedEmailsInfo.length,
         totalCount: emailContents.length,
-        suppressedEmails: suppressedEmailsInfo.map((info) => ({
-          to: info.content.to,
-          suppressedAddresses: info.suppressedEmails,
-        })),
       },
       "Filtered suppressed emails from bulk send"
     );
@@ -787,9 +784,13 @@ export async function sendBulkEmails(
           delay,
           timestamp: Date.now(),
         });
-      } catch (error: any) {
+      } catch (error) {
         logger.error(
-          { err: error, to },
+          {
+            teamId,
+            originalIndex,
+            errorName: error instanceof Error ? error.name : "UnknownError",
+          },
           `Failed to create email record for recipient`
         );
         // Continue processing other emails

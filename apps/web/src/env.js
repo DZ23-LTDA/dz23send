@@ -80,8 +80,15 @@ export const env = createEnv({
     STRIPE_BASIC_USAGE_PRICE_ID: z.string().optional(),
     STRIPE_LEGACY_BASIC_PRICE_ID: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
-    SMTP_HOST: z.string().default("smtp.usesend.com"),
+    DZ23_MAIL_TRANSPORT: z.enum(["smtp", "ses"]).default("smtp"),
+    SMTP_HOST: z.string().default("127.0.0.1"),
+    SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(25),
+    SMTP_SECURE: z
+      .string()
+      .default("false")
+      .transform((str) => str === "true"),
     SMTP_USER: z.string().default("usesend"),
+    SMTP_PASSWORD: z.string().optional(),
     CONTACT_BOOK_ID: z.string().optional(),
     // Lets webhooks reach private, loopback, and link-local addresses. Blocked
     // by default in cloud; allowed by default when self-hosted so webhooks to
@@ -156,8 +163,12 @@ export const env = createEnv({
     STRIPE_BASIC_USAGE_PRICE_ID: process.env.STRIPE_BASIC_USAGE_PRICE_ID,
     STRIPE_LEGACY_BASIC_PRICE_ID: process.env.STRIPE_LEGACY_BASIC_PRICE_ID,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
+    DZ23_MAIL_TRANSPORT: process.env.DZ23_MAIL_TRANSPORT,
     SMTP_HOST: process.env.SMTP_HOST,
+    SMTP_PORT: process.env.SMTP_PORT,
+    SMTP_SECURE: process.env.SMTP_SECURE,
     SMTP_USER: process.env.SMTP_USER,
+    SMTP_PASSWORD: process.env.SMTP_PASSWORD,
     CONTACT_BOOK_ID: process.env.CONTACT_BOOK_ID,
     WEBHOOK_ALLOW_PRIVATE_URLS:
       process.env.WEBHOOK_ALLOW_PRIVATE_URLS,

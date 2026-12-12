@@ -13,7 +13,7 @@
 - 🟣 F0-02: ZIP não é requisito do objetivo vigente; trabalho segue sem ele.
 - ✅ F0-03: inventário formal registrado em `docs/dz23/ORIGEM.md`.
 - ✅ M0 parcial: instalação, migration vazia, infraestrutura, unit, API, integração, typecheck e build com ambiente sintético verificados; avisos/lint upstream permanecem.
-- 🌗 M1 parcial: tenants, API/SMTP, outbox, aliases, destinos, entidades de caixas, drafts e UI inicial têm base local; MX próprio, JMAP/IMAP, webmail completo e reconciliação ainda não implementados.
+- 🌗 M1 parcial: tenants, API/SMTP, outbox, aliases, destinos, entidades de caixas, drafts, UI inicial e adaptador SMTP próprio têm base local; MX integrado, JMAP/IMAP, webmail completo e reconciliação ainda não implementados.
 
 ## Não verificado
 
@@ -36,3 +36,5 @@ EVIDENCE: `pnpm --filter @dz23/inbound test` e `pnpm --filter @dz23/mcp-server t
 EVIDENCE: `Get-Content GOAL-DZ23SEND-V5.txt`, `PLANO-MESTRE-DZ23SEND-V6.md` e `MATRIZ-DZ23SEND-V6.csv` → runtime próprio obrigatório; gates F0–F4 e status operacionais permanecem abertos.
 
 EVIDENCE: `SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web` → 4 tarefas concluídas, exit 0, com avisos upstream.
+
+EVIDENCE: `pnpm exec node -e "...nodemailer..."` em `127.0.0.1:11025` → Postfix aceitou fixture e registrou queue-ID `A69692E487A`; teste externo e integração DZ23-ID ainda pendentes.

@@ -18,7 +18,7 @@ docker compose -f docker/mail-own/compose.yml ps
 docker compose -f docker/mail-own/compose.yml down -v
 ```
 
-O Postfix foi deliberadamente configurado com `reject_unauth_destination`, sem relay aberto. A autenticação de submissão, consulta tenant/alias, fila durável e eventos ainda precisam ser conectados pelo serviço DZ23 antes de qualquer uso comercial.
+O Postfix foi deliberadamente configurado com `reject_unauth_destination`, sem relay aberto. O adaptador web usa o SMTP próprio quando `DZ23_MAIL_TRANSPORT=smtp`; a configuração `ses` é somente compatibilidade de teste/legado e é recusada em produção. A consulta tenant/alias, fila durável, milter e eventos ainda precisam ser conectados pelo serviço DZ23 antes de qualquer uso comercial.
 
 ## Decisão pendente
 
@@ -33,3 +33,5 @@ Referências consultadas: https://docs.rspamd.com/downloads/, https://www.stalwa
 EVIDENCE: `docker compose -f docker/mail-own/compose.yml build` → imagem Postfix construída com sucesso.
 
 EVIDENCE: `docker compose -f docker/mail-own/compose.yml up -d --wait` → Postfix, Rspamd, Redis e Stalwart saudáveis em `linux/amd64`; `down -v` executado ao final.
+
+EVIDENCE: `pnpm exec node -e "...nodemailer..."` com `SMTP 127.0.0.1:11025` → Postfix aceitou `root@localhost`, gerou queue-ID `A69692E487A`, entregou localmente com `dsn=2.0.0` e removeu a fila; fixture desmontada depois. Ensaio local, não prova de entrega externa.

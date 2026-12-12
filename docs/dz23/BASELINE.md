@@ -20,6 +20,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Mail stack local | `docker compose -f docker/mail-own/compose.yml build` | ✅ imagem Postfix construída |
 | Mail stack local | `docker compose -f docker/mail-own/compose.yml up -d --wait` | ✅ Postfix, Rspamd, Redis e Stalwart saudáveis em `linux/amd64` |
 | Web build | `SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web` | ✅ 4 tarefas concluídas; avisos upstream registrados |
+| SMTP próprio | `pnpm exec node -e "...nodemailer..."` em `127.0.0.1:11025` | ✅ Postfix aceitou e entregou fixture local; queue-ID observado; sem prova externa |
 
 ## Estado dos gates V5/V6
 
@@ -46,3 +47,5 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml up -d --wait -> quatro serviços saudáveis em linux/amd64; down -v executado depois (docs/dz23/F0-MAIL-STACK.md).`
 
 `EVIDENCE: SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> 4 tarefas concluídas, exit 0; avisos upstream permanecem.`
+
+`EVIDENCE: SMTP fixture em 127.0.0.1:11025 -> Postfix queue-ID A69692E487A, dsn=2.0.0 e remoção da fila; compose desmontado ao final.`

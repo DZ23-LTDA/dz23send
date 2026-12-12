@@ -250,6 +250,33 @@ export async function sendRawEmail({
   }
   const finalMessageData = Buffer.concat(chunks);
 
+  // DZ23 production uses the locally operated SMTP boundary. The SES branch
+  // remains available for legacy fixtures and an explicitly selected
+  // migration mode, but is rejected in production so a missing mail-stack
+  // configuration cannot silently route data through a SaaS provider.
+  if (env.NODE_ENV === "production" && env.DZ23_MAIL_TRANSPORT !== "smtp") {
+    throw new Error("Production requires the DZ23 SMTP transport");
+  }
+  const useOwnSmtp =
+    env.NODE_ENV !== "test" && env.DZ23_MAIL_TRANSPORT === "smtp";
+  if (useOwnSmtp) {
+
+    const smtpTransport = nodemailer.createTransport({
+      host: env.SMTP_HOST,
+      port: env.SMTP_PORT,
+      secure: env.SMTP_SECURE,
+      ...(env.SMTP_PASSWORD
+        ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } }
+        : {}),
+      ignoreTLS: env.NODE_ENV !== "production" && !env.SMTP_SECURE,
+      tls: { rejectUnauthorized: env.NODE_ENV === "production" },
+    });
+
+    const response = await smtpTransport.sendMail({ raw: finalMessageData });
+    logger.info({ messageId: response.messageId }, "Email accepted by DZ23 SMTP");
+    return response.messageId;
+  }
+
   const command = new SendEmailCommand({
     Content: {
       Raw: {

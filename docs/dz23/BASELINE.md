@@ -11,6 +11,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Instalação | `pnpm install --frozen-lockfile` | ✅ concluída anteriormente nesta revisão |
 | Prisma | `pnpm --filter web db:generate` | ✅ exit 0 |
 | Web typecheck | `pnpm --filter web typecheck` | ✅ exit 0 |
+| Web unit | `pnpm test:web:unit` | ✅ 55 arquivos / 551 testes |
 | API | `pnpm test:web:api` | ✅ 12 arquivos / 88 testes |
 | tRPC | `pnpm test:web:trpc` | ✅ 7 arquivos / 35 testes |
 | SMTP | `pnpm --filter smtp-server test` | ✅ 3 arquivos / 20 testes |

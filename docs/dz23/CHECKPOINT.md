@@ -17,7 +17,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - Branch de publicação: `codex/dz23send-v5-f0`, a atualizar após os commits V7 desta sessão.
 - Transporte produtivo do worker isolado em `apps/web/src/server/mail/owned-smtp.ts`.
 - Probe local reproduzível e milter Rspamd ativo em fixture amd64.
-- Typecheck e testes focados após #551: 15/15 nesta fatia; typecheck exit 0.
+- Suíte unitária após #551 e collector: 55 arquivos / 551 testes; typecheck exit 0.
 - Migração nova `20261212215900_dz23_delivery_recipients`: aplicada em banco PostgreSQL descartável junto com as 52 migrações.
 - Migração `20261212230000_dz23_mail_outbox`: aplicada como 53ª migração; teste de integração manteve a intenção após `flushdb` do Redis e recuperou lease de worker abandonada.
 - Fixture Postfix/Rspamd: probe real produziu Message-ID `6ceb6efd-343e-539a-d471-f0039a0270f7@example.test`, queue-ID `959022E4CF2` e `status=sent` para `root@localhost`; parser e teste integrado reproduzem/persistem o formato, mas o cenário de restart completo ainda falta.
@@ -26,9 +26,9 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 ## Próxima fatia
 
-1. Rodar baseline completo pós-#551 (`api`, `trpc`, `unit`, `smtp`, integração e build).
-2. Integrar o dispatcher recuperado ao ensaio completo Postgres→BullMQ→MTA, com término abrupto do worker e reconciliação de spool.
-3. Reconciliar queue-ID real e então avançar para provisionamento Stalwart.
+1. Integrar o collector ao volume/arquivo real da fixture e executar o ensaio completo Postgres→BullMQ→MTA, com término abrupto do worker e reconciliação de spool.
+2. Provar supressão pré-submissão, duplicação/replay idempotente e restart com dois destinatários.
+3. Então avançar para provisionamento Stalwart e os gates F0-S4/S6–S10.
 
 ## Pendências do dono / externas
 

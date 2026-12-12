@@ -1,4 +1,4 @@
-# Alterações do fork DZ23SEND — estado V5
+# Alterações do fork DZ23SEND — estado V7
 
 ## Arquivos novos
 
@@ -19,3 +19,13 @@
 - `package.json` e `apps/web/package.json`: runners de integração portáveis.
 
 Nenhum arquivo do clone `useSend-main` foi usado como destino de edição.
+
+## Reconciliação F0-S0 — 2026-12-12
+
+- #549 e #550 já eram ancestrais da base `v1.11.0` (`6d88826`); não foram reaplicados.
+- #551 (`5c04786`) foi integrado por cherry-pick como `b96a668`. O ajuste de teste necessário para manter o transporte próprio foi separado em `23fd096`.
+- `apps/mcp-server` foi estacionado em `park/mcp-server` (`4dd4b9e`) sem apagar arquivos.
+- `apps/inbound` foi estacionado em `park/inbound` (`1c88417`) sem apagar arquivos; não faz parte do lançamento V7.
+- A rota de envio do worker foi isolada em `apps/web/src/server/mail/owned-smtp.ts`; SES/SNS continuam apenas em compatibilidade, administração e callbacks legados ainda em inventário.
+
+EVIDENCE: `git log --left-right --cherry-pick HEAD...FETCH_HEAD` -> #549/#550 ancestrais; #551 integrado em `b96a668`; branches de estacionamento verificadas com `git branch --list 'park/*'`.

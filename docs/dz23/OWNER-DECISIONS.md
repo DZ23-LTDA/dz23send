@@ -1,6 +1,8 @@
-# Decisões do dono — DZ23SEND V5/V6
+# Decisões do dono — DZ23SEND V7
 
 Data de abertura: 2026-12-12. Silêncio não é aprovação. Itens externos, comerciais, legais e irreversíveis permanecem bloqueados.
+
+Fonte colável da sessão: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\OWNER-DECISIONS.md`. As quatro decisões registradas ali foram reconciliadas abaixo; as perguntas Q01–Q20 continuam pendentes.
 
 | ID | Pergunta | Impacto | Resposta | Estado |
 |---|---|---|---|---|

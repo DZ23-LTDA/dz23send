@@ -1,6 +1,6 @@
 # Baseline executado — DZ23SEND V5/V6
 
-Data: 2026-12-12 · ambiente local Windows · branch `dz23/main` · projeto em execução por gates.
+Data: 2026-12-12 · ambiente local Windows · branch `dz23/main` · Plano/GOAL V7 em execução por gates.
 
 Este documento registra somente verificações executadas nesta revisão. Os requisitos V5/V6 e a matriz CSV continuam sendo a fonte de aceite; uma fixture local não equivale a homologação Oracle.
 
@@ -21,12 +21,14 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Mail stack local | `docker compose -f docker/mail-own/compose.yml up -d --wait` | ✅ Postfix, Rspamd, Redis e Stalwart saudáveis em `linux/amd64` |
 | Web build | `SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web` | ✅ 4 tarefas concluídas; avisos upstream registrados |
 | SMTP próprio | `pnpm exec node -e "...nodemailer..."` em `127.0.0.1:11025` | ✅ Postfix aceitou e entregou fixture local; queue-ID observado; sem prova externa |
+| Rspamd milter | `docker compose ... up -d --build --wait` + `pnpm --dir apps/web probe:own-smtp` | 🌗 Postfix chamou `rspamd:11332`, Rspamd finalizou a sessão e Postfix entregou `A8BF92E4CF0`; amd64 local |
+| Upstream #549/#550/#551 | `git log` + cherry-pick de `5c04786` | ✅ #549/#550 já ancestrais; #551 integrado em `b96a668`; testes focados 17/17 |
 
-## Estado dos gates V5/V6
+## Estado dos gates V7
 
 | Gate | Estado | Limite comprovado |
 |---|---|---|
-| F0 | 🌗 parcial / NOT_TESTED nos itens da matriz | Há lab amd64 inicial; ARM64, comparação T-A/T-B/T-C, correlação por destinatário, JMAP/IMAP real, Sieve, restore, licenças e egress ainda não foram aceitos |
+| F0 | 🌗 parcial / NOT_TESTED nos itens da matriz | Há lab amd64 com milter Rspamd; ARM64, comparação T-A/T-B/T-C, correlação por destinatário, JMAP/IMAP real, Sieve, restore, licenças e egress ainda não foram aceitos |
 | F1 | 🌗 parcial | Existem entidades/routers/UI iniciais de aliases, caixas, drafts e uso; não há fluxo completo de MX→caixa→webmail, conversa, anexos, filtros, etiquetas e sincronização IMAP/JMAP |
 | F2 | ⚠️ BLOCKED_BY_EXTERNAL_DEPENDENCY | Oracle, domínio, IP/PTR, TCP25, DNS, reputação e provedores externos não estão autorizados nem homologados |
 | F3 | ⚠️ NOT_TESTED | Catálogo, custo medido, preços, billing manual, fiscal/LGPD e aceite do dono pendentes |
@@ -49,3 +51,5 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 `EVIDENCE: SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> 4 tarefas concluídas, exit 0; avisos upstream permanecem.`
 
 `EVIDENCE: SMTP fixture em 127.0.0.1:11025 -> Postfix queue-ID A69692E487A, dsn=2.0.0 e remoção da fila; compose desmontado ao final.`
+
+`EVIDENCE: fixture reconstruída com `smtpd_milters=inet:rspamd:11332` -> Rspamd `proxy_milter_finish_handler`, Postfix queue-ID `A8BF92E4CF0`, `dsn=2.0.0`; falha externa/ARM64 não inferida.`

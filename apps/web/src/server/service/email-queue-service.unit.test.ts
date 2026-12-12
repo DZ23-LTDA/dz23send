@@ -60,7 +60,9 @@ vi.mock("~/server/redis", () => ({
   getRedis: () => ({}),
   BULL_PREFIX: "test",
 }));
-vi.mock("~/server/aws/ses", () => ({ sendRawEmail: mockSendRawEmail }));
+vi.mock("~/server/mail/owned-smtp", () => ({
+  sendOwnedSmtpEmail: mockSendRawEmail,
+}));
 vi.mock("~/utils/ses-utils", () => ({
   getConfigurationSetName: mockGetConfigurationSetName,
 }));

@@ -4,7 +4,7 @@ import { EmailAttachment } from "~/types";
 import { convert as htmlToText } from "html-to-text";
 import { getConfigurationSetName } from "~/utils/ses-utils";
 import { db } from "../db";
-import { sendRawEmail } from "../aws/ses";
+import { sendOwnedSmtpEmail } from "../mail/owned-smtp";
 import { getRedis, BULL_PREFIX } from "../redis";
 import { DEFAULT_QUEUE_OPTIONS } from "../queue/queue-constants";
 import { logger } from "../logger/log";
@@ -507,7 +507,7 @@ async function executeEmail(job: QueueEmailJob) {
 
     const customHeaders = email.headers ? JSON.parse(email.headers) : undefined;
 
-    const messageId = await sendRawEmail({
+    const messageId = await sendOwnedSmtpEmail({
       to: email.to,
       from: email.from,
       subject,

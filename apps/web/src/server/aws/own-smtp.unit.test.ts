@@ -34,8 +34,8 @@ describe("sendRawEmail own SMTP transport", () => {
   });
 
   it("accepts the MIME through the configured local SMTP boundary", async () => {
-    const { sendRawEmail } = await import("~/server/aws/ses");
-    const messageId = await sendRawEmail({
+    const { sendOwnedSmtpEmail } = await import("~/server/mail/owned-smtp");
+    const messageId = await sendOwnedSmtpEmail({
       from: "sender@example.test",
       to: ["recipient@example.test"],
       subject: "Local transport",

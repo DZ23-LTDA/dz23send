@@ -24,6 +24,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - `MailLogCursor` foi aplicado como 54ª migração; teste integrado avançou o offset e rejeitou um chunk stale/gap após simulação de restart.
 - O job `postfix-log-reconciliation-job` agenda a coleta quando `DZ23_POSTFIX_LOG_PATH` está configurado; sem esse caminho, não é carregado nem cria worker adicional.
 - A fixture `mail-own` grava `maillog_file` em `/var/log/dz23-postfix/mail.log` no volume `postfix-logs`; o volume é destruído no teardown e ainda não é montado pelo serviço web de teste.
+- Spike Stalwart registrado em `docs/dz23/STALWART-SPIKE.md`: imagem saudável e consumo amostral medido, mas bootstrap/JMAP/IMAP/Sieve/FTS/restore permanecem não testados.
 
 ## Próxima fatia
 

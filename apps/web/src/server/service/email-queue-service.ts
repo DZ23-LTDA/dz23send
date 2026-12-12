@@ -5,6 +5,10 @@ import { convert as htmlToText } from "html-to-text";
 import { getConfigurationSetName } from "~/utils/ses-utils";
 import { db } from "../db";
 import { sendOwnedSmtpEmail } from "../mail/owned-smtp";
+import {
+  markDeliveryAccepted,
+  stageDeliveryRecipients,
+} from "../mail/delivery-recipients";
 import { getRedis, BULL_PREFIX } from "../redis";
 import { DEFAULT_QUEUE_OPTIONS } from "../queue/queue-constants";
 import { logger } from "../logger/log";
@@ -376,6 +380,7 @@ export class EmailQueueService {
 }
 
 async function executeEmail(job: QueueEmailJob) {
+  const attempt = job.attemptsMade + 1;
   logger.info(
     { emailId: job.data.emailId, elapsed: Date.now() - job.data.timestamp },
     `[EmailQueueService]: Executing email job`,
@@ -508,6 +513,13 @@ async function executeEmail(job: QueueEmailJob) {
 
     const customHeaders = email.headers ? JSON.parse(email.headers) : undefined;
 
+    await stageDeliveryRecipients(db, {
+      emailId: email.id,
+      teamId: email.teamId,
+      attempt,
+      recipients: { to: email.to, cc: email.cc ?? [], bcc: email.bcc ?? [] },
+    });
+
     const messageId = await sendOwnedSmtpEmail({
       to: email.to,
       from: email.from,
@@ -528,6 +540,12 @@ async function executeEmail(job: QueueEmailJob) {
       headers: customHeaders,
     });
 
+    await markDeliveryAccepted(db, {
+      emailId: email.id,
+      attempt,
+      transportMessageId: messageId,
+    });
+
     logger.info(
       { emailId: email.id, sesEmailId: messageId },
       `[EmailQueueService]: Email sent`,
@@ -545,7 +563,6 @@ async function executeEmail(job: QueueEmailJob) {
       },
     });
   } catch (error: any) {
-    const attempt = job.attemptsMade + 1;
     const attempts = job.opts.attempts ?? 1;
 
     // A transient send failure is thrown back to the queue while the job has

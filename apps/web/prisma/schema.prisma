@@ -163,6 +163,7 @@ model Team {
   webhookCalls           WebhookCall[]
   feedback               Feedback[]
   actions                TeamAction[]
+  deliveryRecipients     DeliveryRecipient[]
   aliases                Alias[]
   forwardingDestinations ForwardingDestination[]
   outboxEvents           OutboxEvent[]
@@ -438,30 +439,31 @@ enum EmailStatus {
 }
 
 model Email {
-  id           String       @id @default(cuid())
-  sesEmailId   String?      @unique
-  from         String
-  to           String[]
-  replyTo      String[]
-  cc           String[]
-  bcc          String[]
-  subject      String
-  text         String?
-  html         String?
-  latestStatus EmailStatus  @default(QUEUED)
-  teamId       Int
-  domainId     Int?
-  apiId        Int?
-  createdAt    DateTime     @default(now())
-  updatedAt    DateTime     @updatedAt
-  scheduledAt  DateTime?
-  attachments  String?
-  campaignId   String?
-  contactId    String?
-  inReplyToId  String?
-  headers      String?
-  team         Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  emailEvents  EmailEvent[]
+  id                 String              @id @default(cuid())
+  sesEmailId         String?             @unique
+  from               String
+  to                 String[]
+  replyTo            String[]
+  cc                 String[]
+  bcc                String[]
+  subject            String
+  text               String?
+  html               String?
+  latestStatus       EmailStatus         @default(QUEUED)
+  teamId             Int
+  domainId           Int?
+  apiId              Int?
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+  scheduledAt        DateTime?
+  attachments        String?
+  campaignId         String?
+  contactId          String?
+  inReplyToId        String?
+  headers            String?
+  team               Team                @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  emailEvents        EmailEvent[]
+  deliveryRecipients DeliveryRecipient[]
 
   @@index([campaignId, contactId])
   @@index([createdAt(sort: Desc)])
@@ -470,6 +472,31 @@ model Email {
   @@index([teamId, createdAt(sort: Desc)])
   // The same, filtered by domain (domain-restricted API keys, domain filter).
   @@index([teamId, domainId, createdAt(sort: Desc)])
+}
+
+/// One durable correlation row per logical recipient and submission attempt.
+/// queueId is populated by the MTA spool/log reconciler; it is intentionally
+/// nullable until that external observation exists.
+model DeliveryRecipient {
+  id                 String   @id @default(cuid())
+  emailId            String
+  teamId             Int
+  address            String
+  kind               String
+  attempt            Int      @default(1)
+  dz23MessageId      String
+  status             String   @default("SUBMITTING")
+  transportMessageId String?
+  queueId            String?
+  errorCode          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  email              Email    @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  team               Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([emailId, address, kind, attempt])
+  @@index([teamId, status, createdAt])
+  @@index([queueId])
 }
 
 model CampaignEmail {

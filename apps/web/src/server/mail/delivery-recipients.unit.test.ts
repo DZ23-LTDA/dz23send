@@ -1,0 +1,66 @@
+import { describe, expect, it, vi } from "vitest";
+import {
+  expandDeliveryRecipients,
+  markDeliveryAccepted,
+  stageDeliveryRecipients,
+} from "./delivery-recipients";
+
+describe("delivery recipient correlation", () => {
+  it("normalizes and deduplicates recipients within each envelope kind", () => {
+    expect(
+      expandDeliveryRecipients({
+        to: [" Alice@Example.test ", "alice@example.test"],
+        cc: ["Cc@example.test"],
+        bcc: ["bcc@example.test"],
+      }),
+    ).toEqual([
+      { address: "alice@example.test", kind: "TO" },
+      { address: "cc@example.test", kind: "CC" },
+      { address: "bcc@example.test", kind: "BCC" },
+    ]);
+  });
+
+  it("stages one durable row per recipient and attempt", async () => {
+    const createMany = vi.fn().mockResolvedValue({ count: 2 });
+    const db = { deliveryRecipient: { createMany } } as any;
+
+    await stageDeliveryRecipients(db, {
+      emailId: "email-1",
+      teamId: 7,
+      attempt: 2,
+      recipients: { to: ["to@example.test"], cc: [], bcc: ["bcc@example.test"] },
+    });
+
+    expect(createMany).toHaveBeenCalledWith({
+      data: expect.arrayContaining([
+        expect.objectContaining({
+          emailId: "email-1",
+          teamId: 7,
+          attempt: 2,
+          dz23MessageId: "email-1",
+          status: "SUBMITTING",
+        }),
+      ]),
+      skipDuplicates: true,
+    });
+  });
+
+  it("records the transport id without pretending it is the MTA queue id", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 2 });
+    const db = { deliveryRecipient: { updateMany } } as any;
+
+    await markDeliveryAccepted(db, {
+      emailId: "email-1",
+      attempt: 1,
+      transportMessageId: "<owned-smtp@example.test>",
+    });
+
+    expect(updateMany).toHaveBeenCalledWith({
+      where: { emailId: "email-1", attempt: 1 },
+      data: {
+        status: "ACCEPTED",
+        transportMessageId: "<owned-smtp@example.test>",
+      },
+    });
+  });
+});

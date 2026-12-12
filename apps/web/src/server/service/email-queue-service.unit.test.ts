@@ -17,6 +17,10 @@ const {
     emailEvent: { create: vi.fn() },
     domain: { findUnique: vi.fn() },
     contact: { findUnique: vi.fn() },
+    deliveryRecipient: {
+      createMany: vi.fn().mockResolvedValue({ count: 0 }),
+      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+    },
   },
   mockLogger: {
     debug: vi.fn(),

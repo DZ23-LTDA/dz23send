@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { ProductModule } from "@prisma/client";
 import { getThisMonthUsage } from "~/server/service/usage-service";
 
 import {
@@ -15,9 +16,17 @@ import { TeamService } from "~/server/service/team-service";
 import { getModuleEntitlements } from "~/server/billing/module-entitlements";
 
 export const billingRouter = createTRPCRouter({
-  createCheckoutSession: teamAdminProcedure.mutation(async ({ ctx }) => {
-    return (await createCheckoutSessionForTeam(ctx.team.id)).url;
-  }),
+  createCheckoutSession: teamAdminProcedure
+    .input(
+      z
+        .object({ modules: z.array(z.nativeEnum(ProductModule)).min(1) })
+        .optional(),
+    )
+    .mutation(async ({ ctx, input }) => {
+      return (
+        await createCheckoutSessionForTeam(ctx.team.id, input?.modules)
+      ).url;
+    }),
 
   getManageSessionUrl: teamAdminProcedure.mutation(async ({ ctx }) => {
     return await getManageSessionUrl(ctx.team.id);

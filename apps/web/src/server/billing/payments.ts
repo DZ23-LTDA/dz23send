@@ -28,7 +28,10 @@ async function createCustomerForTeam(teamId: number) {
   return customer;
 }
 
-export async function createCheckoutSessionForTeam(teamId: number) {
+export async function createCheckoutSessionForTeam(
+  teamId: number,
+  requestedModules: ProductModule[] = [ProductModule.SEND],
+) {
   const team = await db.team.findUnique({
     where: { id: teamId },
   });
@@ -50,30 +53,40 @@ export async function createCheckoutSessionForTeam(teamId: number) {
     customerId = customer.id;
   }
 
-  if (
-    !env.STRIPE_BASIC_PRICE_ID ||
-    !env.STRIPE_BASIC_USAGE_PRICE_ID ||
-    !customerId
-  ) {
-    throw new Error("Stripe prices are not set");
+  if (!customerId) {
+    throw new Error("Stripe customer is not set");
+  }
+
+  const modules = [...new Set(requestedModules)];
+  if (modules.length === 0) throw new Error("At least one module is required");
+
+  const modulePrices: Record<ProductModule, string | undefined> = {
+    [ProductModule.SEND]: env.STRIPE_SEND_PRICE_ID ?? env.STRIPE_BASIC_PRICE_ID,
+    [ProductModule.FORWARD]: env.STRIPE_FORWARD_PRICE_ID,
+    [ProductModule.MAILBOX]: env.STRIPE_MAILBOX_PRICE_ID,
+  };
+  const lineItems = modules.map((module) => {
+    const price = modulePrices[module];
+    if (!price) throw new Error(`Stripe price is not configured for ${module}`);
+    return { price, quantity: 1 };
+  });
+
+  if (modules.includes(ProductModule.SEND)) {
+    if (!env.STRIPE_BASIC_USAGE_PRICE_ID) {
+      throw new Error("Stripe Send usage price is not set");
+    }
+    lineItems.push({ price: env.STRIPE_BASIC_USAGE_PRICE_ID, quantity: 1 });
   }
 
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: customerId,
-    line_items: [
-      {
-        price: env.STRIPE_BASIC_PRICE_ID,
-        quantity: 1,
-      },
-      {
-        price: env.STRIPE_BASIC_USAGE_PRICE_ID,
-      },
-    ],
+    line_items: lineItems,
     success_url: `${env.NEXTAUTH_URL}/payments?success=true&session_id={CHECKOUT_SESSION_ID}`,
     cancel_url: `${env.NEXTAUTH_URL}/settings/billing`,
     metadata: {
       teamId,
+      modules: modules.join(","),
     },
     client_reference_id: teamId.toString(),
   });

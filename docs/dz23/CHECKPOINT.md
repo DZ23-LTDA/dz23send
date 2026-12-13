@@ -16,6 +16,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: STRIPE_SEND_PRICE_ID/STRIPE_FORWARD_PRICE_ID/STRIPE_MAILBOX_PRICE_ID + syncStripeData + module-entitlements.unit.test.ts -> webhook preparado para habilitar somente módulos cujos price IDs aparecem na assinatura; status não-entitled zera todos; teste focado 3/3, typecheck e lint exit 0. Price IDs reais, checkout por módulo e Stripe live continuam não configurados.`
 
+`EVIDENCE: billing.createCheckoutSession + createCheckoutSessionForTeam -> checkout aceita módulos Send/Forward/Mailbox, exige o price ID de cada módulo, inclui usage somente para Send e grava modules no metadata; typecheck/lint exit 0. Nenhum preço live foi configurado ou chamado.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

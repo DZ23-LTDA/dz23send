@@ -15,7 +15,7 @@
 - ✅ M0 parcial: instalação, migration vazia, infraestrutura, unit, API, integração, typecheck e build com ambiente sintético verificados; avisos/lint upstream permanecem.
 - 🌗 M1 parcial: tenants, API/SMTP, outbox, aliases, destinos, entidades de caixas, drafts, UI webmail, resposta/encaminhamento e adaptador SMTP próprio têm base local; store canônico Stalwart mediado, MX integrado e sincronização JMAP/IMAP ainda não implementados.
 - 🌗 Store parcial: provisionamento JMAP server-side, identidade de conta, credencial cifrada, projeção `Mailbox/get`/`Email/query`/`Email/get`, labels e mutação de flags/pastas via `Email/set` foram implementados atrás de `DZ23_MAILBOX_STORE=stalwart`; anexos, envio e E2E completo ainda faltam.
-- 🌗 Store parcial: anexos recebidos passam por download JMAP, validação e storage privado; draft, respostas e encaminhamento publicam MIME bruto e cópia SENT no JMAP via `Email/import`, com Message-ID/chave determinística e reconciliação paginada; E2E dedicado de labels e E2E autenticado de upload/download no RustFS S3-compatible passaram, mas o E2E completo ainda falta.
+- 🌗 Store parcial: anexos recebidos passam por download JMAP, validação e storage privado; draft, respostas e encaminhamento publicam MIME bruto e cópia SENT no JMAP via `Email/import`, com Message-ID/chave determinística e reconciliação paginada; vínculo de anexo agora confere o objeto real, e E2E de labels/upload/download no RustFS S3-compatible passou, mas o E2E completo ainda falta.
 - 🌗 Outbox webmail: `MailboxMessage.sendKey`/`outboundEmailId` e `Email.mailboxSendKey` tornam retries de draft/reply/reply-all/forward reutilizáveis e mantêm a mensagem pendente até a cópia SENT; reconciliação automática de pendências antigas e E2E autenticado ainda faltam.
 - 🌗 Outbox webmail: o reconciliador com lease/contador agora varre pendências cujo Email está `SENT` e publica a cópia JMAP; só roda com `DZ23_MAILBOX_STORE=stalwart` + Redis. E2E autenticado permanece não aceito.
 - ✅ Cliente JMAP: runtime Stalwart v1.2.4 efêmero passou provisionamento, criação, busca, keywords e destroy; o aceite é do cliente/fixture, não do webmail autenticado.
@@ -97,3 +97,7 @@ EVIDENCE: `apps/web/src/app/(dashboard)/mailbox/page.tsx` + `pnpm build:web` com
 EVIDENCE: `docker/mail-own/start-mailbox-e2e.ps1` + Playwright + RustFS local bucket `dz23-e2e` → PUT assinado 200, anexo de 39 bytes listado na UI, metadata/key persistidos no Postgres e download com SHA-256 idêntico ao fixture; console do app sem erros (403 isolado no favicon do RustFS).
 
 EVIDENCE: `pnpm --filter web exec tsc --noEmit --pretty false` → exit 0; `pnpm --filter web exec vitest run src/server/mail/stalwart-jmap.unit.test.ts` → 6/6; `git diff --check` → exit 0.
+
+EVIDENCE: `mailbox-attachments.unit.test.ts` → 3/3; MIME com quebra de linha/formato inválido, traversal e chave fora do tenant são rejeitados; `addDraftAttachment` confere o tamanho do objeto S3 antes de persistir metadata.
+
+EVIDENCE: `docker/mail-own/start-mailbox-e2e.ps1` + Playwright + RustFS → PUT e `addDraftAttachment` retornaram 200, objeto de 39 bytes foi conferido, metadata foi persistida, URL de download assinada abriu e browser console terminou sem erros; `pnpm build:web` → 4/4.

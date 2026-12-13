@@ -18,7 +18,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - F1: `PARTIAL`. Além do fluxo existente, `/mailbox` agora oferece responder a todos (deduplicado e sem a própria caixa), encaminhar com contexto e anexos privados validados por tamanho real, e download de anexos; backend tRPC mantém autorização por mailbox/team e threading. O E2E autenticado de upload/download no storage S3-compatible passou no runtime local; E2E visual/teclado/mobile completo, sincronização IMAP/JMAP, sanitização e E2E SMTP da UI ainda não foram aceitos.
 
 - F1 store: `PARTIAL`. A criação de caixa pode provisionar uma conta Stalwart via JMAP server-side quando `DZ23_MAILBOX_STORE=stalwart`; a identidade e a credencial cifrada são persistidas localmente com compensação em falha, consultas de lista/detalhe/conversa projetam `Mailbox/get`/`Email/query`/`Email/get`, e lida/estrela/pasta usam `Email/set`. Ainda faltam labels/anexos via JMAP, IMAP E2E e execução contra um runtime Stalwart configurado.
-- F1 attachments: `PARTIAL`. A projeção importa `bodyStructure`/`blobId` por download autenticado, valida 25 MiB, faz upload ao storage privado e grava metadata tenant-scoped após sucesso; `sendDraft`, reply, reply-all e forward enviam blobs e criam cópia SENT no JMAP quando o store está opt-in. A migration também preserva Message-ID de cabeçalho para `inReplyTo`. MIME E2E e o fluxo tRPC/webmail autenticado com storage RustFS S3-compatible passaram; permanecem os gates de conteúdo, clientes IMAP e aceitação de produção.
+- F1 attachments: `PARTIAL`. A projeção importa `bodyStructure`/`blobId` por download autenticado, valida 25 MiB, faz upload ao storage privado, confere o objeto real no vínculo e grava metadata tenant-scoped após sucesso; `sendDraft`, reply, reply-all e forward enviam blobs e criam cópia SENT no JMAP quando o store está opt-in. A migration também preserva Message-ID de cabeçalho para `inReplyTo`. MIME E2E e o fluxo tRPC/webmail autenticado com storage RustFS S3-compatible passaram; permanecem os gates de conteúdo, clientes IMAP e aceitação de produção.
 
 `EVIDENCE: runtime Stalwart v1.2.4 efêmero + vitest stalwart-jmap.integration.test.ts -> 1/1; provisionamento, mensagem, busca, keywords e destroy passaram; fixture descartada. A sessão autenticada do webmail e a rota tRPC ainda não foram exercitadas contra esse store.`
 
@@ -91,6 +91,10 @@ O aceite de labels via UI passou no runtime Stalwart local/efêmero. BOX-002 e B
 `EVIDENCE: pnpm --filter web exec tsc --noEmit --pretty false -> exit 0; pnpm --filter web exec vitest run src/server/mail/stalwart-jmap.unit.test.ts -> 6/6; git diff --check -> exit 0.`
 
 `EVIDENCE: Get-Command gitleaks -ErrorAction SilentlyContinue -> gitleaks-not-installed; nenhum scan de segredo foi declarado como aprovado.`
+
+`EVIDENCE: mailbox-attachments.unit.test.ts -> 3/3 contratos de nome, MIME e escopo de storage; runtime Stalwart + RustFS + Playwright -> objeto foi conferido durante addDraftAttachment, PUT/add tRPC retornaram 200, metadata/Postgres e RustFS confirmaram 39 bytes, download abriu URL assinada e console terminou com 0 erros.`
+
+`EVIDENCE: pnpm build:web com Postgres/Redis descartáveis -> 4/4 tarefas concluídas após o endurecimento; teardown -v executado.`
 
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.
 - F2–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.

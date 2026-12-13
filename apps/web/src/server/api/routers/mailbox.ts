@@ -19,18 +19,13 @@ import { stalwartAdminClient } from "~/server/mail/stalwart-jmap";
 import { syncConfiguredMailbox } from "~/server/mail/stalwart-mailbox-sync";
 import { updateStalwartMessage } from "~/server/mail/stalwart-message-mutations";
 import { appendStalwartSentMessage } from "~/server/mail/stalwart-message-sending";
+import {
+  isSafeAttachmentMimeType,
+  isSafeAttachmentStorageKey,
+  MAX_MAILBOX_ATTACHMENT_BYTES,
+  safeAttachmentName,
+} from "~/server/mail/mailbox-attachments";
 import { env } from "~/env";
-
-const MAX_MAILBOX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
-
-function safeAttachmentName(value: string) {
-  return (
-    value
-      .trim()
-      .replace(/[^a-zA-Z0-9._-]/g, "_")
-      .slice(0, 120) || "attachment"
-  );
-}
 
 function mailboxThreadId() {
   return `c${randomUUID().replaceAll("-", "")}`;
@@ -522,7 +517,9 @@ export const mailboxRouter = createTRPCRouter({
         mailboxId: z.string().cuid(),
         messageId: z.string().cuid(),
         filename: z.string().min(1).max(255),
-        mimeType: z.string().min(1).max(120),
+        mimeType: z
+          .string()
+          .refine(isSafeAttachmentMimeType, "Invalid attachment MIME type"),
         sizeBytes: z
           .number()
           .int()
@@ -553,7 +550,9 @@ export const mailboxRouter = createTRPCRouter({
         mailboxId: z.string().cuid(),
         messageId: z.string().cuid(),
         filename: z.string().min(1).max(255),
-        mimeType: z.string().min(1).max(120),
+        mimeType: z
+          .string()
+          .refine(isSafeAttachmentMimeType, "Invalid attachment MIME type"),
         sizeBytes: z
           .number()
           .int()
@@ -563,10 +562,13 @@ export const mailboxRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
-      const prefix = `mailbox-attachments/${ctx.team.id}/${input.mailboxId}/${input.messageId}/`;
       if (
-        !input.storageKey.startsWith(prefix) ||
-        input.storageKey.includes("..")
+        !isSafeAttachmentStorageKey(
+          input.storageKey,
+          ctx.team.id,
+          input.mailboxId,
+          input.messageId,
+        )
       ) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -585,6 +587,16 @@ export const mailboxRouter = createTRPCRouter({
       });
       if (!draft)
         throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
+      const bytes = await getDocumentBytes(input.storageKey);
+      if (
+        bytes.length !== input.sizeBytes ||
+        bytes.length > MAX_MAILBOX_ATTACHMENT_BYTES
+      ) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Attachment size does not match uploaded object",
+        });
+      }
       return ctx.db.mailboxMessageAttachment.create({
         data: {
           messageId: draft.id,

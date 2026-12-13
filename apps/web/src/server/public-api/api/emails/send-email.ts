@@ -1,9 +1,12 @@
 import { createRoute, z } from "@hono/zod-openapi";
+import { ProductModule } from "@prisma/client";
 import { PublicAPIApp } from "~/server/public-api/hono";
 import { sendEmail } from "~/server/service/email-service";
 import { emailSchema } from "../../schemas/email-schema";
 import { IdempotencyService } from "~/server/service/idempotency-service";
 import { recordOutboundUsage } from "~/server/service/dz23-usage-service";
+import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
+import { UnsendApiError } from "~/server/public-api/api-error";
 
 const route = createRoute({
   method: "post",
@@ -51,6 +54,12 @@ Entries expire after 24 hours. Use a unique key per logical send (for example, a
 function send(app: PublicAPIApp) {
   app.openapi(route, async (c) => {
     const team = c.var.team;
+    if (!(await hasModuleEntitlement(team.id, ProductModule.SEND))) {
+      throw new UnsendApiError({
+        code: "FORBIDDEN",
+        message: "The Send module is not enabled for this team",
+      });
+    }
     const requestBody = c.req.valid("json");
 
     let html: string | undefined;

@@ -22,6 +22,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: teamModuleProcedure/teamModuleAdminProcedure + aliases/mailbox routers + migration 20261213190000_dz23_module_entitlements -> Forward e Mailbox agora exigem entitlement antes do serviço; migration faz backfill Send=true/Forward=false/Mailbox=false para tenants legados e novos teams recebem linhas explícitas. pnpm test:web:integration:full -> 18 arquivos, 42 testes passed, 1 skip; aliases tRPC 4/4, typecheck e lint exit 0.`
 
+`EVIDENCE: public-api POST /v1/emails + hasModuleEntitlement(ProductModule.SEND) -> Send sem entitlement retorna 403 antes de enfileirar; teste API 2/2 e integração completa 18 arquivos/42 testes/1 skip passaram.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

@@ -23,6 +23,9 @@ const {
     email: {
       create: vi.fn(),
     },
+    teamModuleEntitlement: {
+      findUnique: vi.fn(),
+    },
   },
   mockValidateApiKeyDomainAccess: vi.fn(),
   mockQueueEmail: vi.fn(),
@@ -81,6 +84,7 @@ describe("POST /v1/emails", () => {
     mockDb.apiKey.findUnique.mockReset();
     mockDb.template.findUnique.mockReset();
     mockDb.email.create.mockReset();
+    mockDb.teamModuleEntitlement.findUnique.mockReset();
     mockValidateApiKeyDomainAccess.mockReset();
     mockQueueEmail.mockReset();
 
@@ -100,6 +104,7 @@ describe("POST /v1/emails", () => {
       id: 10,
       region: "us-east-1",
     });
+    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({ enabled: true });
   });
 
   it("returns 404 for a template outside the caller's team", async () => {
@@ -134,6 +139,30 @@ describe("POST /v1/emails", () => {
       where: { id: "tpl_other_team", teamId: 1 },
     });
     expect(mockDb.email.create).not.toHaveBeenCalled();
+    expect(mockQueueEmail).not.toHaveBeenCalled();
+  });
+
+  it("rejects the public API when Send is not entitled", async () => {
+    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({ enabled: false });
+
+    const app = getApp();
+    sendEmail(app);
+
+    const response = await app.request("http://localhost/api/v1/emails", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer test-key",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        to: "user@example.com",
+        from: "hello@example.com",
+        subject: "Blocked",
+        text: "blocked",
+      }),
+    });
+
+    expect(response.status).toBe(403);
     expect(mockQueueEmail).not.toHaveBeenCalled();
   });
 });

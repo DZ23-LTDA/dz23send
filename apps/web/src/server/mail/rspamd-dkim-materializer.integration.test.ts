@@ -1,0 +1,131 @@
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { db } from "~/server/db";
+import { createTeam } from "~/test/factories/core";
+import {
+  closeIntegrationConnections,
+  integrationEnabled,
+  resetDatabase,
+} from "~/test/integration/helpers";
+import { encryptDkimPrivateKey } from "./dkim-key-crypto";
+import { createDkimKeyMaterial } from "./owned-dkim-authority";
+import {
+  reconcilePersistedDkimKeys,
+  type PersistedDkimKey,
+} from "./rspamd-dkim-materializer";
+
+const describeIntegration = integrationEnabled ? describe : describe.skip;
+const masterKey = "fixture-dkim-master-key-with-32-chars";
+
+async function fixtureRoot() {
+  return mkdtemp(join(tmpdir(), "dz23-rspamd-dkim-db-"));
+}
+
+function persistedRecord(
+  row: {
+    id: string;
+    teamId: number;
+    domainId: number;
+    selector: string;
+    version: number;
+    state: "PENDING" | "ACTIVE" | "RETIRED";
+    publicKey: string;
+    privateKeyCiphertext: string;
+    createdAt: Date;
+  },
+  domain: string,
+): PersistedDkimKey {
+  return { ...row, domain };
+}
+
+describeIntegration("persisted DKIM materializer with Postgres", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  afterAll(async () => {
+    await closeIntegrationConnections();
+  });
+
+  it("loads DkimKey rows and rotates without retiring the old key first", async () => {
+    const root = await fixtureRoot();
+    const team = await createTeam({ name: "DKIM materializer integration" });
+    const domain = await db.domain.create({
+      data: {
+        teamId: team.id,
+        name: "integration.example.test",
+        publicKey: "fixture-domain-public-key",
+      },
+    });
+    const first = createDkimKeyMaterial({
+      tenantId: team.id,
+      domain: domain.name,
+      selector: "dz23-old",
+      version: 1,
+      state: "ACTIVE",
+    });
+    const firstRow = await db.dkimKey.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        selector: first.selector,
+        version: first.version,
+        state: "ACTIVE",
+        publicKey: first.publicKeyBase64,
+        privateKeyCiphertext: encryptDkimPrivateKey(first.privateKeyPem, masterKey),
+        activatedAt: new Date(),
+      },
+    });
+
+    const load = async () =>
+      db.dkimKey.findMany({
+        where: { teamId: team.id, domainId: domain.id },
+        include: { domain: { select: { name: true } } },
+        orderBy: { version: "asc" },
+      });
+    const records = async () =>
+      (await load()).map(({ domain: loadedDomain, ...row }) =>
+        persistedRecord(row, loadedDomain.name),
+      );
+
+    await reconcilePersistedDkimKeys(root, await records(), masterKey);
+    const initialMap = await readFile(join(root, "dkim_signing.map"), "utf8");
+    expect(initialMap).toContain("dz23-old._domainkey.integration.example.test");
+
+    const next = createDkimKeyMaterial({
+      tenantId: team.id,
+      domain: domain.name,
+      selector: "dz23-new",
+      version: 2,
+      state: "ACTIVE",
+    });
+    await db.dkimKey.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        selector: next.selector,
+        version: next.version,
+        state: "ACTIVE",
+        publicKey: next.publicKeyBase64,
+        privateKeyCiphertext: encryptDkimPrivateKey(next.privateKeyPem, masterKey),
+        activatedAt: new Date(),
+      },
+    });
+
+    await reconcilePersistedDkimKeys(root, await records(), masterKey);
+    const overlapMap = await readFile(join(root, "dkim_signing.map"), "utf8");
+    expect(overlapMap).toContain("dz23-old._domainkey.integration.example.test");
+    expect(overlapMap).toContain("dz23-new._domainkey.integration.example.test");
+
+    await db.dkimKey.update({
+      where: { id: firstRow.id },
+      data: { state: "RETIRED", retiredAt: new Date() },
+    });
+    await reconcilePersistedDkimKeys(root, await records(), masterKey);
+    const rotatedMap = await readFile(join(root, "dkim_signing.map"), "utf8");
+    expect(rotatedMap).not.toContain("dz23-old._domainkey.integration.example.test");
+    expect(rotatedMap).toContain("dz23-new._domainkey.integration.example.test");
+  });
+});

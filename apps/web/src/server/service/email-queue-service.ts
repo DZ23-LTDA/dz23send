@@ -507,13 +507,16 @@ async function executeEmail(job: QueueEmailJob) {
 
   const content = job.data.content;
   // SES click events would expose links from queue-only mail in logs and webhooks.
-  const configurationSetName = await getConfigurationSetName(
-    !content && (domain?.clickTracking ?? false),
-    domain?.openTracking ?? false,
-    domain?.region ?? env.AWS_DEFAULT_REGION,
-  );
+  const usesOwnSmtp = env.DZ23_MAIL_TRANSPORT === "smtp";
+  const configurationSetName = usesOwnSmtp
+    ? undefined
+    : ((await getConfigurationSetName(
+        !content && (domain?.clickTracking ?? false),
+        domain?.openTracking ?? false,
+        domain?.region ?? env.AWS_DEFAULT_REGION,
+      )) ?? undefined);
 
-  if (!configurationSetName) {
+  if (!usesOwnSmtp && !configurationSetName) {
     return;
   }
 

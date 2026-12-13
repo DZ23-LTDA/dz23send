@@ -89,6 +89,7 @@ vi.mock("~/env", () => ({
 }));
 
 import { UnrecoverableError } from "bullmq";
+import { env } from "~/env";
 import { EmailQueueService, ThrottledSendError } from "./email-queue-service";
 
 const email = {
@@ -394,5 +395,29 @@ describe("EmailQueueService send retries", () => {
         headers: null,
       },
     });
+  });
+
+  it("uses the owned SMTP path without requiring an SES setting", async () => {
+    const originalTransport = (env as { DZ23_MAIL_TRANSPORT?: string })
+      .DZ23_MAIL_TRANSPORT;
+    try {
+      (env as { DZ23_MAIL_TRANSPORT?: string }).DZ23_MAIL_TRANSPORT = "smtp";
+      mockGetConfigurationSetName.mockRejectedValueOnce(
+        new Error("SES settings must not be consulted for owned SMTP"),
+      );
+      mockSendRawEmail.mockResolvedValueOnce("smtp-message-id");
+
+      await expect(
+        process({ attemptsMade: 0, attempts: 3 }),
+      ).resolves.toBeUndefined();
+
+      expect(mockGetConfigurationSetName).not.toHaveBeenCalled();
+      expect(mockSendRawEmail).toHaveBeenCalledWith(
+        expect.objectContaining({ configurationSetName: undefined }),
+      );
+    } finally {
+      (env as { DZ23_MAIL_TRANSPORT?: string }).DZ23_MAIL_TRANSPORT =
+        originalTransport;
+    }
   });
 });

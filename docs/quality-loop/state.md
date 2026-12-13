@@ -71,6 +71,8 @@ EVIDENCE: `pnpm --filter @dz23/inbound run build` + `pnpm --filter @dz23/inbound
 
 EVIDENCE: `apps/inbound/src/index.unit.test.ts` executado com `tsc` e Vitest direto após `pnpm install --frozen-lockfile --offline --ignore-scripts` → sessão SMTP local real aceitou DATA, persistiu por destinatário e o worker entregou; RCPT desconhecido foi 550 e DATA excedente 552; 5/5 testes, sem erro não tratado.
 
+EVIDENCE: `docker compose -f docker/mail-own/compose.yml build inbound postfix` + `up -d --force-recreate --wait inbound rspamd postfix` + Nodemailer em `127.0.0.1:11025` → Postfix correlacionou queue-ID `D03A61DF17F` ao relay `inbound[172.25.0.5]:10025`, status `sent`, fila vazia e spool persistido por tenant/destinatário; MX público e filtros completos permanecem fora do aceite.
+
 ## Atualização 2026-12-13
 
 - ✅ Probe Stalwart v1.2.4 repetido com fixture descartável: JMAP HTTPS, TLS 1.2/1.3, provisionamento, quota, FTS pt-BR, isolamento, restore, IMAP TLS e ManageSieve passaram.

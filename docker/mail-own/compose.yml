@@ -1,4 +1,23 @@
 services:
+  inbound:
+    build:
+      context: ../..
+      dockerfile: docker/mail-own/inbound.Dockerfile
+    platform: ${MAIL_PLATFORM:-linux/amd64}
+    environment:
+      DZ23_INBOUND_HOST: 0.0.0.0
+      DZ23_INBOUND_PORT: 10025
+      DZ23_INBOUND_SPOOL_ROOT: /var/lib/dz23
+      DZ23_INBOUND_ROUTES_JSON: '{"tenants":{"7":{"aliases":{"inbox@example.test":["spool"]}}}}'
+    volumes:
+      - inbound-spool:/var/lib/dz23
+    networks: [mail]
+    healthcheck:
+      test: ["CMD-SHELL", "nc -z 127.0.0.1 10025"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
   postfix:
     build:
       context: ./postfix
@@ -7,6 +26,9 @@ services:
     environment:
       POSTFIX_MYHOSTNAME: dz23-mta.local
       POSTFIX_MAILLOG_PATH: /var/log/dz23-postfix/mail.log
+      POSTFIX_INBOUND_TRANSPORT_DOMAIN: example.test
+      POSTFIX_INBOUND_HOST: inbound
+      POSTFIX_INBOUND_PORT: 10025
     volumes:
       - postfix-logs:/var/log/dz23-postfix
     ports:
@@ -14,6 +36,8 @@ services:
       - "11587:587"
     networks: [mail]
     depends_on:
+      inbound:
+        condition: service_healthy
       rspamd:
         condition: service_healthy
     healthcheck:
@@ -57,6 +81,7 @@ networks:
   mail:
 
 volumes:
+  inbound-spool:
   rspamd-data:
   stalwart-data:
   stalwart-config:

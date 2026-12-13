@@ -7,6 +7,18 @@ postconf -M smtp/inet="smtp inet n - n - - smtpd"
 postconf -e "mynetworks=127.0.0.0/8"
 postconf -e "smtpd_relay_restrictions=reject_unauth_destination"
 postconf -e "smtpd_recipient_restrictions=reject_unauth_destination"
+if [ -n "${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_INBOUND_HOST:-}" ]; then
+  printf '%s smtp:[%s]:%s\n' \
+    "$POSTFIX_INBOUND_TRANSPORT_DOMAIN" \
+    "$POSTFIX_INBOUND_HOST" \
+    "${POSTFIX_INBOUND_PORT:-10025}" > /etc/postfix/transport
+  postmap /etc/postfix/transport
+  postconf -e "relay_domains=${POSTFIX_INBOUND_TRANSPORT_DOMAIN}"
+  postconf -e "transport_maps=hash:/etc/postfix/transport"
+  # The Docker service name is resolved by Docker DNS. Keep the internal
+  # transport client outside Postfix's chroot so it can use that resolver.
+  postconf -M smtp/unix="smtp unix - - n - - smtp"
+fi
 postconf -e "smtpd_milters=inet:rspamd:11332"
 postconf -e "non_smtpd_milters=inet:rspamd:11332"
 postconf -e "milter_protocol=6"

@@ -1,0 +1,18 @@
+FROM node:24.22.3-alpine3.24 AS build
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME/bin:$PNPM_HOME:$PATH"
+WORKDIR /app
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/inbound/package.json apps/inbound/tsconfig.json ./apps/inbound/
+COPY apps/inbound/src ./apps/inbound/src
+RUN pnpm install --frozen-lockfile --filter @dz23/inbound
+RUN pnpm --filter @dz23/inbound run build
+
+FROM node:24.22.3-alpine3.24
+WORKDIR /app
+COPY --from=build /app/node_modules ./node_modules
+COPY --from=build /app/apps/inbound/package.json ./apps/inbound/package.json
+COPY --from=build /app/apps/inbound/node_modules ./apps/inbound/node_modules
+COPY --from=build /app/apps/inbound/dist ./apps/inbound/dist
+CMD ["node", "apps/inbound/dist/server.js"]

@@ -24,6 +24,9 @@ function rethrow(error: unknown): never {
   if (error instanceof Error && error.message === "DESTINATION_ALREADY_VERIFIED") {
     throw new TRPCError({ code: "BAD_REQUEST", message: "Forwarding destination is already verified" });
   }
+  if (error instanceof Error && error.message === "DZ23_FROM_EMAIL_REQUIRED") {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "DZ23 sender address is not configured" });
+  }
   throw error;
 }
 

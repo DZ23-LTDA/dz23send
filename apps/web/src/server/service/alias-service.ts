@@ -2,6 +2,7 @@ import { randomBytes } from "node:crypto";
 import { db } from "~/server/db";
 import { createSecureHash, verifySecureHash } from "~/server/crypto";
 import { env } from "~/env";
+import { sendOwnedSmtpEmail } from "~/server/mail/owned-smtp";
 import {
   resolveForwardingRecipients,
   type ForwardingRouteInput,
@@ -20,6 +21,49 @@ export function isForwardingTokenExpired(
   now = Date.now(),
 ) {
   return !expiresAt || expiresAt.getTime() <= now;
+}
+
+async function sendForwardingDestinationVerificationEmail({
+  destinationId,
+  email,
+  token,
+  expiresAt,
+}: {
+  destinationId: string;
+  email: string;
+  token: string;
+  expiresAt: Date;
+}) {
+  if (!env.FROM_EMAIL) {
+    if (env.NODE_ENV === "production") {
+      throw new Error("DZ23_FROM_EMAIL_REQUIRED");
+    }
+    return;
+  }
+
+  const expiresInHours = Math.max(
+    1,
+    Math.ceil((expiresAt.getTime() - Date.now()) / (60 * 60 * 1000)),
+  );
+  const subject = "Confirme seu destino de encaminhamento DZ23";
+  const text = [
+    "Olá,",
+    "",
+    "Confirme este endereço como destino de encaminhamento do DZ23 usando o token abaixo:",
+    token,
+    "",
+    `O token expira em aproximadamente ${expiresInHours} hora(s). Se você não solicitou isso, ignore esta mensagem.`,
+  ].join("\n");
+  const html = `<p>Olá,</p><p>Confirme este endereço como destino de encaminhamento do DZ23 usando o token abaixo:</p><p><code>${token}</code></p><p>O token expira em aproximadamente ${expiresInHours} hora(s). Se você não solicitou isso, ignore esta mensagem.</p>`;
+
+  await sendOwnedSmtpEmail({
+    to: [email],
+    from: env.FROM_EMAIL,
+    subject,
+    text,
+    html,
+    emailId: `forwarding-verification-${destinationId}`,
+  });
 }
 
 export async function listAliases(teamId: number) {
@@ -42,9 +86,16 @@ export async function createForwardingDestination(teamId: number, email: string)
     },
     select: { id: true, email: true, verifiedAt: true, createdAt: true },
   });
+  await sendForwardingDestinationVerificationEmail({
+    destinationId: destination.id,
+    email: destination.email,
+    token: verificationToken,
+    expiresAt: verificationTokenExpiresAt,
+  });
+
   // The token is returned only for the local development fixture. Production
-  // must deliver it through the approved verification-mail path and never
-  // expose it through the dashboard API response.
+  // delivers it through the approved verification-mail path and never exposes
+  // it through the dashboard API response.
   return env.NODE_ENV === "production"
     ? { destination, verificationToken: undefined }
     : { destination, verificationToken };

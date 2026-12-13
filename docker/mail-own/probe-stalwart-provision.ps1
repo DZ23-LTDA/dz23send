@@ -228,7 +228,7 @@ try {
     encryptionAtRest = @{ "@type" = "Disabled" }
     memberGroupIds = @{}
     permissions = @{ "@type" = "Inherit" }
-    quotas = @{}
+    quotas = @{ maxEmails = 1 }
     roles = @{ "@type" = "User" }
   }
   $accountCreate = @{}
@@ -292,6 +292,20 @@ try {
   $emailCreated = $emailResponse.methodResponses[0][1].created.probe1
   $emailOk = $null -ne $emailCreated.id
   $emailError = if ($emailResponse.methodResponses[0][1].notCreated) { ($emailResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
+  $quotaEmail = $emailCreate.Clone()
+  $quotaEmail.subject = "Quota second message"
+  $quotaSet = @{
+    methodCalls = @(, @(
+        "Email/set",
+        @{ accountId = $mailAccountId; create = @{ probe2 = $quotaEmail } },
+        "q1"
+      ))
+    using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
+  } | ConvertTo-Json -Depth 16 -Compress
+  $quotaResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "alice@probe.example.test:$UserPassword" $quotaSet -Tls
+  $quotaResult = $quotaResponse.methodResponses[0][1]
+  $quotaError = if ($quotaResult.notCreated.probe2.type) { $quotaResult.notCreated.probe2.type } else { "" }
+  $quotaOk = $quotaError -eq "overQuota"
   $ftsQuery = @{
     methodCalls = @(, @(
         "Email/query",
@@ -309,6 +323,31 @@ try {
     if ($ftsResult.type) { $ftsError = $ftsResult.type; break }
     Start-Sleep -Milliseconds 500
   }
+  $bobSession = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/session" "bob@probe.example.test:$UserPassword" "" -Tls -Get
+  $bobAccountId = $bobSession.primaryAccounts.'urn:ietf:params:jmap:mail'
+  $crossTenantGet = @{
+    methodCalls = @(, @(
+        "Mailbox/get",
+        @{ accountId = $bobAccountId; ids = $null; properties = @("id", "name", "role") },
+        "iso1"
+      ))
+    using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
+  } | ConvertTo-Json -Depth 12 -Compress
+  $crossTenantResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "alice@probe.example.test:$UserPassword" $crossTenantGet -Tls
+  $crossTenantResult = $crossTenantResponse.methodResponses[0][1]
+  $crossTenantDenied = $crossTenantResult.type -in @("forbidden", "accountNotFound", "notFound")
+  $bobQuery = @{
+    methodCalls = @(, @(
+        "Email/query",
+        @{ accountId = $bobAccountId; filter = @{ text = "ação" }; limit = 10 },
+        "iso2"
+      ))
+    using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
+  } | ConvertTo-Json -Depth 12 -Compress
+  $bobQueryResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "bob@probe.example.test:$UserPassword" $bobQuery -Tls
+  $bobQueryResult = $bobQueryResponse.methodResponses[0][1]
+  $bobCannotSeeAlice = $null -eq $bobQueryResult.ids -or @($bobQueryResult.ids).Count -eq 0
+  $isolationOk = $crossTenantDenied -and $bobCannotSeeAlice
   $imapOk = Invoke-ImapProbe "alice@probe.example.test" $UserPassword 19994
   $sieveOk = Invoke-SieveProbe "alice@probe.example.test" $UserPassword 14191
 
@@ -364,8 +403,9 @@ try {
   $accountKeys = ($accountResponse.methodResponses[0][1].psobject.Properties.Name -join ",")
   $domainError = if ($domainResponse.methodResponses[0][1].notCreated) { ($domainResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $accountError = if ($accountResponse.methodResponses[0][1].notCreated) { ($accountResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
-  Write-Output "session_https=$sessionOk user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk fts_ptbr=$ftsOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError fts_error=$ftsError restore_error=$restoreError"
-  if (-not ($sessionOk -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $ftsOk -and $restoreOk -and $imapOk -and $sieveOk)) {
+  $crossTenantError = if ($crossTenantResult.type) { $crossTenantResult.type } else { "" }
+  Write-Output "session_https=$sessionOk user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
+  if (-not ($sessionOk -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $quotaOk -and $ftsOk -and $isolationOk -and $restoreOk -and $imapOk -and $sieveOk)) {
     throw "Stalwart provisioning acceptance failed"
   }
 } finally {

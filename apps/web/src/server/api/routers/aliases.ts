@@ -4,6 +4,7 @@ import { createTRPCRouter, teamAdminProcedure, teamProcedure } from "~/server/ap
 import {
   createAlias,
   createForwardingDestination,
+  importAliasesFromCsv,
   listAliases,
   revokeForwardingDestination,
   rotateForwardingDestinationVerification,
@@ -48,5 +49,10 @@ export const aliasesRouter = createTRPCRouter({
     .input(z.object({ address: z.string().email(), destinationIds: z.array(z.string().cuid()).min(1).max(10) }))
     .mutation(async ({ ctx, input }) => {
       try { return await createAlias(ctx.team.id, input.address, input.destinationIds); } catch (error) { return rethrow(error); }
+    }),
+  importCsv: teamAdminProcedure
+    .input(z.object({ csv: z.string().min(1).max(5 * 1024 * 1024) }))
+    .mutation(async ({ ctx, input }) => {
+      try { return await importAliasesFromCsv(ctx.team.id, input.csv); } catch (error) { return rethrow(error); }
     }),
 });

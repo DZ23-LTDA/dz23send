@@ -155,6 +155,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: apps/web/src/server/service/alias-csv.ts + alias-csv.unit.test.ts -> parser CSV de aliases normaliza e-mail, aceita CRLF/BOM/quotes, agrupa/deduplica destinos, limita dez destinos por alias e rejeita header/linha/endereço inválidos; teste unitário local aprovado. Importação transacional, cutover MX e rollback ainda não aceitos.`
 
+`EVIDENCE: apps/web/src/server/service/alias-service.ts + apps/web/src/server/api/routers/aliases.ts -> importCsv admin tenant-scoped usa transação, aceita apenas ForwardingDestination verificado, é aditivo/idempotente e não cria bypass de verificação; testes direcionados 5/5 e typecheck exit 0. Execução contra banco/fixture, ingestão paralela, cutover MX e rollback permanecem não testados.`
+
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 14/14 testes e typecheck exit 0; teste prova que o ramo SMTP próprio envia sem configuração SES, enquanto o ramo SES preserva a consulta de configuração.`
 
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 15/15 testes e typecheck exit 0; com zero registros SesSetting e DZ23_MAIL_TRANSPORT=smtp, init() cria filas transactional/marketing no AWS_DEFAULT_REGION.`

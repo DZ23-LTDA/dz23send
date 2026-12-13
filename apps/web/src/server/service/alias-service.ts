@@ -7,6 +7,7 @@ import {
   type ForwardingRouteInput,
   type ForwardingRouteResult,
 } from "./forwarding-router";
+import { parseAliasImportCsv } from "./alias-csv";
 
 function normalizeAddress(value: string) {
   return value.trim().toLowerCase();
@@ -136,5 +137,49 @@ export async function createAlias(teamId: number, address: string, destinationId
       destinations: { create: destinations.map(({ id }) => ({ destinationId: id })) },
     },
     include: { destinations: { include: { destination: true } } },
+  });
+}
+
+export async function importAliasesFromCsv(teamId: number, csv: string) {
+  const parsed = parseAliasImportCsv(csv);
+  const emails = [...new Set(parsed.rows.map(({ destination }) => destination))];
+
+  return db.$transaction(async (tx) => {
+    const destinations = await tx.forwardingDestination.findMany({
+      where: { teamId, email: { in: emails }, verifiedAt: { not: null } },
+      select: { id: true, email: true },
+    });
+    if (destinations.length !== emails.length) throw new Error("DESTINATIONS_NOT_VERIFIED");
+    const destinationIdsByEmail = new Map(destinations.map(({ id, email }) => [email, id]));
+    const addresses = [...parsed.aliases.keys()];
+    const existingAliases = await tx.alias.findMany({
+      where: { teamId, address: { in: addresses } },
+      select: { address: true },
+    });
+    const existingAddresses = new Set(existingAliases.map(({ address }) => address));
+    let createdAliases = 0;
+    let linkedDestinations = 0;
+
+    for (const [address, destinationEmails] of parsed.aliases) {
+      const alias = await tx.alias.upsert({
+        where: { teamId_address: { teamId, address } },
+        create: { teamId, address },
+        update: {},
+        select: { id: true },
+      });
+      if (!existingAddresses.has(address)) createdAliases += 1;
+      const existingLinks = await tx.aliasDestination.findMany({
+        where: { aliasId: alias.id },
+        select: { destinationId: true },
+      });
+      const existingIds = new Set(existingLinks.map(({ destinationId }) => destinationId));
+      for (const email of destinationEmails) {
+        const destinationId = destinationIdsByEmail.get(email);
+        if (!destinationId || existingIds.has(destinationId)) continue;
+        await tx.aliasDestination.create({ data: { aliasId: alias.id, destinationId } });
+        linkedDestinations += 1;
+      }
+    }
+    return { aliases: parsed.aliases.size, createdAliases, rows: parsed.rows.length, linkedDestinations };
   });
 }

@@ -1,0 +1,85 @@
+import { SMTPServerOptions, SMTPServerSession } from "smtp-server";
+import { Readable } from "stream";
+import { simpleParser } from "mailparser";
+import { extractForwardedHeaders } from "./email-headers";
+import { resolveRecipients } from "./recipients";
+import { sendEmailToUseSend } from "./relay";
+
+export interface SmtpServerConfig {
+  authUsername: string;
+  baseUrl: string;
+  key?: Buffer;
+  cert?: Buffer;
+}
+
+export function createSmtpServerOptions(
+  config: SmtpServerConfig,
+): SMTPServerOptions {
+  return {
+    secure: false,
+    key: config.key,
+    cert: config.cert,
+    onData(
+      stream: Readable,
+      session: SMTPServerSession,
+      callback: (error?: Error) => void,
+    ) {
+      simpleParser(stream, (err, parsed) => {
+        if (err) {
+          console.error("Failed to parse email data");
+          return callback(err);
+        }
+
+        if (!session.user) {
+          return callback(new Error("No API key found in session"));
+        }
+
+        const forwardedHeaders = extractForwardedHeaders(parsed.headerLines);
+        const { to, cc, bcc } = resolveRecipients(
+          parsed,
+          session.envelope.rcptTo.map((recipient) => recipient.address),
+        );
+
+        const emailObject = {
+          to,
+          from: Array.isArray(parsed.from)
+            ? parsed.from.map((addr) => addr.text).join(", ")
+            : parsed.from?.text,
+          subject: parsed.subject,
+          text: parsed.text,
+          html: parsed.html,
+          replyTo: parsed.replyTo?.text,
+          cc,
+          bcc,
+          headers: forwardedHeaders,
+          attachments:
+            parsed.attachments.length > 0
+              ? parsed.attachments.map((attachment, index) => ({
+                  filename: attachment.filename || `attachment-${index + 1}`,
+                  content: attachment.content.toString("base64"),
+                }))
+              : undefined,
+        };
+
+        sendEmailToUseSend(
+          emailObject,
+          session.user,
+          config.baseUrl,
+          session.envelope.rcptTo.length,
+        ).then(() => callback(), callback);
+      });
+    },
+    onAuth(auth, session: any, callback: (error?: Error, user?: any) => void) {
+      if (!session.secure) {
+        callback(new Error("SMTP authentication requires TLS"));
+        return;
+      }
+      if (auth.username === config.authUsername && auth.password) {
+        callback(undefined, { user: auth.password });
+      } else {
+        callback(new Error("Invalid username or password"));
+      }
+    },
+    size: 10485760,
+  };
+}

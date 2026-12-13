@@ -1,8 +1,10 @@
+import { ProductModule } from "@prisma/client";
 import { z } from "zod";
 
 import {
   createTRPCRouter,
   teamProcedure,
+  teamModuleProcedure,
   protectedProcedure,
   domainProcedure,
 } from "~/server/api/trpc";
@@ -72,14 +74,9 @@ export const domainRouter = createTRPCRouter({
     return { success: true };
   }),
 
-  sendTestEmailFromDomain: domainProcedure.mutation(
-    async ({
-      ctx: {
-        session: { user },
-        team,
-      },
-      input,
-    }) => {
+  sendTestEmailFromDomain: teamModuleProcedure(ProductModule.SEND)
+    .input(z.object({ id: z.number() }))
+    .mutation(async ({ ctx: { session: { user }, team }, input }) => {
       const domain = await db.domain.findFirst({
         where: { id: input.id, teamId: team.id },
       });
@@ -96,10 +93,9 @@ export const domainRouter = createTRPCRouter({
         teamId: team.id,
         to: user.email,
         from: `hello@${domain.name}`,
-        subject: "useSend test email",
-        text: "hello,\n\nuseSend is the best open source sending platform\n\ncheck out https://usesend.com",
-        html: "<p>hello,</p><p>useSend is the best open source sending platform<p><p>check out <a href='https://usesend.com'>usesend.com</a>",
+        subject: "DZ23 Send test email",
+        text: "Olá, este é um e-mail de teste enviado pelo DZ23 Send.",
+        html: "<p>Olá, este é um e-mail de teste enviado pelo DZ23 Send.</p>",
       });
-    }
-  ),
+    }),
 });

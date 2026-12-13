@@ -265,6 +265,26 @@ export const campaignProcedure = teamProcedure
     return next({ ctx: { ...ctx, campaign } });
   });
 
+export const campaignSendProcedure = teamModuleProcedure(ProductModule.SEND)
+  .input(
+    z.object({
+      campaignId: z.string(),
+    }),
+  )
+  .use(async ({ ctx, next, input }) => {
+    const campaign = await db.campaign.findUnique({
+      where: { id: input.campaignId, teamId: ctx.team.id },
+    });
+    if (!campaign) {
+      throw new TRPCError({
+        code: "NOT_FOUND",
+        message: "Campaign not found",
+      });
+    }
+
+    return next({ ctx: { ...ctx, campaign } });
+  });
+
 export const templateProcedure = teamProcedure
   .input(
     z.object({

@@ -7,6 +7,7 @@ import {
   teamProcedure,
   createTRPCRouter,
   campaignProcedure,
+  campaignSendProcedure,
   publicProcedure,
 } from "~/server/api/trpc";
 import { nanoid } from "~/server/nanoid";
@@ -294,7 +295,7 @@ export const campaignRouter = createTRPCRouter({
     },
   ),
 
-  scheduleCampaign: campaignProcedure
+  scheduleCampaign: campaignSendProcedure
     .input(
       z.object({
         campaignId: z.string(),
@@ -320,7 +321,7 @@ export const campaignRouter = createTRPCRouter({
     return { ok: true };
   }),
 
-  resumeCampaign: campaignProcedure.mutation(async ({ ctx: { campaign } }) => {
+  resumeCampaign: campaignSendProcedure.mutation(async ({ ctx: { campaign } }) => {
     await campaignService.resumeCampaign({
       campaignId: campaign.id,
       teamId: campaign.teamId,

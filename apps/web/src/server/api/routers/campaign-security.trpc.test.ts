@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockDb, mockValidateDomainFromEmail, mockReviewHoldFor } = vi.hoisted(() => ({
+const {
+  mockDb,
+  mockValidateDomainFromEmail,
+  mockReviewHoldFor,
+  mockScheduleCampaign,
+} = vi.hoisted(() => ({
   mockReviewHoldFor: vi.fn(),
   mockDb: {
     $transaction: vi.fn(),
@@ -13,11 +18,15 @@ const { mockDb, mockValidateDomainFromEmail, mockReviewHoldFor } = vi.hoisted(()
       update: vi.fn(),
       create: vi.fn(),
     },
+    teamModuleEntitlement: {
+      findUnique: vi.fn(),
+    },
     contactBook: {
       findUnique: vi.fn(),
     },
   },
   mockValidateDomainFromEmail: vi.fn(),
+  mockScheduleCampaign: vi.fn(),
 }));
 
 vi.mock("~/server/db", () => ({
@@ -28,7 +37,9 @@ vi.mock("~/server/auth", () => ({
   getServerAuthSession: vi.fn(),
 }));
 
-vi.mock("~/server/service/campaign-service", () => ({}));
+vi.mock("~/server/service/campaign-service", () => ({
+  scheduleCampaign: mockScheduleCampaign,
+}));
 vi.mock("~/server/service/guard-service", () => ({
   reviewHoldFor: mockReviewHoldFor,
 }));
@@ -65,6 +76,8 @@ describe("campaignRouter.updateCampaign authorization", () => {
     mockDb.campaign.update.mockReset();
     mockDb.campaign.create.mockReset();
     mockDb.contactBook.findUnique.mockReset();
+    mockDb.teamModuleEntitlement.findUnique.mockReset();
+    mockScheduleCampaign.mockReset();
 
     mockDb.teamUser.findFirst.mockResolvedValue({
       teamId: 10,
@@ -90,6 +103,7 @@ describe("campaignRouter.updateCampaign authorization", () => {
       id: "camp_copy",
       teamId: 10,
     });
+    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({ enabled: true });
   });
 
   it("rejects assigning a contact book from another team", async () => {
@@ -113,6 +127,34 @@ describe("campaignRouter.updateCampaign authorization", () => {
         teamId: 10,
       },
     });
+  });
+});
+
+describe("campaignRouter.send authorization", () => {
+  beforeEach(() => {
+    mockDb.teamUser.findFirst.mockResolvedValue({
+      teamId: 10,
+      userId: 1,
+      role: "ADMIN",
+      team: { id: 10, name: "Acme" },
+    });
+    mockDb.campaign.findUnique.mockResolvedValue({
+      id: "camp_1",
+      teamId: 10,
+      domainId: 2,
+    });
+    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({
+      enabled: false,
+    });
+    mockScheduleCampaign.mockReset();
+  });
+
+  it("rejects scheduling when Send is disabled before touching the service", async () => {
+    await expect(
+      createCaller(getContext()).scheduleCampaign({ campaignId: "camp_1" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    expect(mockScheduleCampaign).not.toHaveBeenCalled();
   });
 });
 

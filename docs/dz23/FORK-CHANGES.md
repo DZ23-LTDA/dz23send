@@ -49,3 +49,11 @@ EVIDENCE: `vitest own-smtp + delivery-recipients; pnpm --filter web typecheck; d
 EVIDENCE: `Prisma fixture MailOutbox=PENDING; docker compose ... restart mail-web; docker logs; Prisma` -> recovery nominal após restart: `messageRows=1`, `deliveryRows=1`, Email `SENT`, outbox `COMPLETED`, recipient `ACCEPTED`, attempts=1 e queue-ID D6B3A939A0; fixture removida.
 
 EVIDENCE: `POST /api/v1/emails` com um destinatário permitido e outro em `SuppressionList` -> apenas o permitido foi persistido/submetido; outbox `COMPLETED`, recipient `ACCEPTED`, queue-ID `581079D988`; endereço suprimido não recebeu DeliveryRecipient/queue-ID; fixture removida.
+
+## Webmail: responder a todos e encaminhar — 2026-12-13
+
+- `apps/web/src/server/api/routers/mailbox.ts`: adiciona `replyAll` e `forward`, com validação de mailbox/team, threading para resposta, contexto textual para encaminhamento e cópia SENT durável.
+- `apps/web/src/server/api/routers/mailbox-recipients.ts`: regras determinísticas de deduplicação, exclusão da própria caixa e composição do texto encaminhado.
+- `apps/web/src/app/(dashboard)/mailbox/page.tsx`: controles reais de responder a todos, encaminhar e download de anexos.
+
+EVIDENCE: `vitest mailbox-recipients; pnpm --filter web typecheck; pnpm turbo build --filter=web` -> 2/2 testes, typecheck 0, build 4/4; commit `2777193`. E2E visual e sincronização IMAP/JMAP permanecem pendentes.

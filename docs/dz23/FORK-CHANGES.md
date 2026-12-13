@@ -70,6 +70,8 @@ EVIDENCE: `vitest mailbox-recipients; pnpm --filter web typecheck` -> 2/2 testes
 
 EVIDENCE: `vitest stalwart-jmap.unit.test.ts; pnpm --filter web typecheck; docker compose -f docker/testing/compose.yml up -d --wait; DATABASE_URL=... pnpm --filter web exec prisma migrate deploy` -> 3/3 testes, typecheck 0 e 56 migrations aplicadas em Postgres descartável; a projeção `Mailbox/get`/`Email/query`/`Email/get` foi exercitada com JMAP fake. O E2E contra Stalwart real e mutações JMAP ainda não foram aceitos.
 
+EVIDENCE: `DZ23_STALWART_E2E=true pnpm --filter web exec vitest run -c vitest.config.ts src/server/mail/stalwart-jmap.integration.test.ts` em runtime Stalwart v1.2.4 efêmero -> 1/1: provisionou conta, criou mensagem, buscou por texto, atualizou `$seen/$flagged` e destruiu a conta; volumes descartados. O E2E da rota tRPC/webmail autenticada ainda não foi aceito.
+
 ## Fixture local: provider de login — 2026-12-13
 
 - `docker/mail-own/compose.collector.yml`: define `FROM_EMAIL=no-reply@fixture.invalid` somente no overlay de laboratório, permitindo que NextAuth renderize a entrada EmailProvider sem OAuth real.

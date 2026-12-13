@@ -152,7 +152,7 @@ export class StalwartJmapClient {
                 memberGroupIds: {},
                 name: localPart,
                 permissions: { "@type": "Inherit" },
-                quotas: { maxStorage: Number(quotaBytes) },
+                quotas: { maxDiskQuota: Number(quotaBytes) },
                 roles: { "@type": "User" },
               },
             },
@@ -162,8 +162,20 @@ export class StalwartJmapClient {
       ]),
       "account-create",
     );
-    const accountId = (account.created as Record<string, { id: string }>).newAccount?.id;
-    if (!accountId) throw new StalwartJmapError("Stalwart did not return an account id");
+    const created = account.created as
+      | Record<string, { id?: string }>
+      | undefined;
+    const accountId = created?.newAccount?.id;
+    if (!accountId) {
+      const notCreated = account.notCreated as Record<string, { type?: string }> | undefined;
+      const errors = Object.values(notCreated ?? {})
+        .map((item) => item.type)
+        .filter(Boolean)
+        .join(",");
+      throw new StalwartJmapError(
+        `Stalwart did not return an account id (keys=${Object.keys(account).join(",")}; errors=${errors || "none"})`,
+      );
+    }
     return { accountId, credential: `${address}:${password}` };
   }
 

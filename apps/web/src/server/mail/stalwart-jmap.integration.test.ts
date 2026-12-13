@@ -1,0 +1,80 @@
+import { describe, expect, it } from "vitest";
+import { env } from "~/env";
+import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
+
+const enabled = process.env.DZ23_STALWART_E2E === "true";
+
+describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
+  it("provisions, stores, searches, updates, and destroys a mailbox", async () => {
+    const admin = new StalwartJmapClient(
+      `${env.STALWART_ADMIN_USER}:${env.STALWART_ADMIN_PASSWORD}`,
+    );
+    const address = `e2e-${Date.now()}@probe.example.test`;
+    const account = await admin.provisionAccount(address, BigInt(1024 * 1024));
+    try {
+      const user = new StalwartJmapClient(account.credential);
+      const session = await user.session();
+      const accountId = session.primaryAccounts?.["urn:ietf:params:jmap:mail"] as
+        | string
+        | undefined;
+      expect(accountId).toBe(account.accountId);
+      if (!accountId) throw new Error("Stalwart did not return a mail account id");
+      const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
+      const mailboxes = jmapMethodResult(
+        await user.call(using, [
+          ["Mailbox/get", { accountId, ids: null, properties: ["id", "role"] }, "mailboxes"],
+        ]),
+        "mailboxes",
+      ).list as Array<{ id: string; role?: string }>;
+      const inbox = mailboxes.find((mailbox) => mailbox.role === "inbox");
+      expect(inbox).toBeDefined();
+      const created = jmapMethodResult(
+        await user.call(using, [
+          [
+            "Email/set",
+            {
+              accountId,
+              create: {
+                e2e: {
+                  mailboxIds: { [inbox!.id]: true },
+                  keywords: {},
+                  from: [{ email: address }],
+                  to: [{ email: address }],
+                  subject: "DZ23 JMAP e2e",
+                  bodyStructure: { type: "text/plain", partId: "1" },
+                  bodyValues: { "1": { value: "mensagem e2e" } },
+                },
+              },
+            },
+            "create",
+          ],
+        ]),
+        "create",
+      );
+      const emailId = (created.created as Record<string, { id?: string }>).e2e?.id;
+      if (!emailId) throw new Error("Stalwart did not return the created email id");
+      const query = jmapMethodResult(
+        await user.call(using, [
+          ["Email/query", { accountId, filter: { text: "JMAP e2e" } }, "query"],
+        ]),
+        "query",
+      );
+      expect((query.ids as string[]).includes(emailId)).toBe(true);
+      await user.updateEmail(accountId, emailId, {
+        keywords: { "$seen": true, "$flagged": true },
+      });
+      const fetched = jmapMethodResult(
+        await user.call(using, [
+          ["Email/get", { accountId, ids: [emailId], properties: ["keywords"] }, "get"],
+        ]),
+        "get",
+      );
+      expect((fetched.list as Array<{ keywords: Record<string, boolean> }>)[0]?.keywords).toMatchObject({
+        "$seen": true,
+        "$flagged": true,
+      });
+    } finally {
+      await admin.deleteAccount(account.accountId);
+    }
+  });
+});

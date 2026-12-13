@@ -106,6 +106,9 @@ services:
       # Optional: point SES/SNS at an emulator such as LocalStack. Empty means AWS.
       - AWS_SES_ENDPOINT=${AWS_SES_ENDPOINT:-}
       - AWS_SNS_ENDPOINT=${AWS_SNS_ENDPOINT:-}
+      # Production mail is always submitted to the DZ23-operated SMTP boundary.
+      - DZ23_MAIL_TRANSPORT=smtp
+      - FROM_EMAIL=${FROM_EMAIL:?set FROM_EMAIL to a DZ23 sender address}
       - GITHUB_ID=${GITHUB_ID:?err}
       - GITHUB_SECRET=${GITHUB_SECRET:?err}
       - REDIS_URL=${REDIS_URL:?err}
@@ -116,6 +119,8 @@ services:
       # Never fall back to the upstream relay. Production must name the
       # DZ23-operated SMTP endpoint explicitly.
       - SMTP_HOST=${SMTP_HOST:?set SMTP_HOST to the DZ23-operated SMTP host}
+      - SMTP_PORT=${SMTP_PORT:-25}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
       - SMTP_USER=${SMTP_USER:-dz23}
       - S3_COMPATIBLE_ACCESS_KEY=${RUSTFS_ACCESS_KEY:-${MINIO_ROOT_USER:?set RUSTFS_ACCESS_KEY}}
       - S3_COMPATIBLE_SECRET_KEY=${RUSTFS_SECRET_KEY:-${MINIO_ROOT_PASSWORD:?set RUSTFS_SECRET_KEY}}

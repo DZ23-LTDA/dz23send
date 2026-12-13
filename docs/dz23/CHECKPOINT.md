@@ -436,3 +436,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: api-key-security.trpc.test.ts + pnpm --filter web exec vitest run -c vitest.trpc.config.ts ... -> 3/3 testes; somente ADMIN cria/gerencia API keys, ADMIN pode criar MCP_READ e deleteApiKey recebe teamId para defesa em profundidade.`
 
 `EVIDENCE: apps/web/src/app/(dashboard)/mailbox/page.tsx + pnpm --filter web typecheck + SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> compositor passou a aceitar destinatários, ações de leitura/arquivo/spam/restauração, status de erro e foco por teclado; typecheck exit 0 e build 3/3 tarefas concluídas. Auditoria axe/leitor de tela e E2E completo de cada ação ainda não foram aceitos.`
+
+`EVIDENCE: docker compose -f docker/prod/compose.yml config --quiet com variáveis descartáveis -> serviço de produção fixa DZ23_MAIL_TRANSPORT=smtp e exige FROM_EMAIL/SMTP_HOST; testes own-smtp + email-queue-service 2 arquivos / 19 testes, typecheck e lint exit 0. Homologação de egress OCI/nftables e MTA público continua pendente.`

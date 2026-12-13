@@ -34,3 +34,5 @@ EVIDENCE: `docker compose -p mail-own -f docker/mail-own/compose.yml up -d --wai
 EVIDENCE: `powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-egress-policy.ps1` em 2026-12-13 -> `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`, `web_to_external_blocked=True`, `mta_network_internal=True`, `mta_egress_internal=False`, `web_network_internal=True`; as mensagens `nc: bad address 'mx'` e `wget: Network unreachable` foram recusas esperadas dos caminhos bloqueados; exit 0 após teardown.
 
 EVIDENCE: `rg -n -i "smtp\.usesend\.com|app\.usesend\.com|docs\.usesend\.com" docker/prod --glob '!**/*.test.ts'` -> nenhum fallback de relay upstream no compose de produção após a correção; a aplicação ainda contém referências legadas de compatibilidade/branding que permanecem inventariadas e impedem declarar autonomia total.
+
+EVIDENCE: `docker compose -f docker/prod/compose.yml config --quiet` com variáveis descartáveis de fixture -> compose exige `FROM_EMAIL` e `SMTP_HOST`, fixa `DZ23_MAIL_TRANSPORT=smtp` e não permite selecionar SES no serviço de produção; o MTA/egress externo ainda precisa de homologação OCI/nftables.

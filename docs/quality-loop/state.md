@@ -180,6 +180,8 @@ EVIDENCE: `pnpm --filter @dz23/mcp-server test` -> 4 arquivos / 10 testes; clien
 
 EVIDENCE: `docker compose -f docker/testing/compose.yml up -d --wait` + `pnpm --filter web test:integration:prepare` + `RUN_INTEGRATION=true vitest ... mcp.integration.test.ts` -> 65 migrations e 1/1 teste contra public API Hono/Postgres/Redis real; dois tenants persistidos isolados e chave revogada recusada; teardown `down -v` executado.
 
+EVIDENCE: `migration 20261213210000_add_mcp_read_permission` + integração MCP real -> 66 migrations; `MCP_READ` conseguiu leitura pelo MCP e foi bloqueada em POST/mutação com HTTP 403.
+
 ## Mailbox Gmail-like — 2026-12-13
 
 - ✅ Compositor de novo rascunho agora coleta destinatários e preserva validação server-side.

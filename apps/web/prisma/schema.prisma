@@ -327,6 +327,7 @@ model DkimKey {
 enum ApiPermission {
   FULL
   SENDING
+  MCP_READ
 }
 
 model ApiKey {

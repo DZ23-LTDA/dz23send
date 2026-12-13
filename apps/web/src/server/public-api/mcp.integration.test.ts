@@ -113,6 +113,11 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       permission: ApiPermission.FULL,
       teamId: teamA.id,
     });
+    const mcpReadKey = await addApiKey({
+      name: "mcp-read-only",
+      permission: ApiPermission.MCP_READ,
+      teamId: teamA.id,
+    });
 
     apiFixture = createServer(async (request, response) => {
       const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
@@ -146,6 +151,22 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     expect(JSON.stringify(resultA)).not.toContain("mcp-b.example.test");
     expect(JSON.stringify(resultB)).toContain("mcp-b.example.test");
     expect(JSON.stringify(resultB)).not.toContain("mcp-a.example.test");
+
+    const readOnlyResult = await callTool(mcpUrl, mcpReadKey, 4);
+    expect(JSON.stringify(readOnlyResult)).toContain("mcp-a.example.test");
+
+    const mutationAttempt = await fetch(`${apiUrl}/api/v1/emails`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${mcpReadKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({}),
+    });
+    expect(mutationAttempt.status).toBe(403);
+    await expect(mutationAttempt.json()).resolves.toMatchObject({
+      error: { message: "MCP_READ API keys are read-only" },
+    });
 
     await db.apiKey.delete({ where: { clientId: revokedKey.split("_")[1] } });
     const revokedResult = await callTool(mcpUrl, revokedKey, 3);

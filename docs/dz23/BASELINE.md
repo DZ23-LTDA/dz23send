@@ -45,7 +45,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 ## Limitações deliberadas
 
 - O runtime web não usa Resend nem ImprovMX; referências históricas estão fora do caminho de produção.
-- `apps/mcp-server` foi reativado como módulo opcional de integração v1, somente leitura e sem dependência do caminho de e-mail; `apps/inbound` continua fora do aceite dos três módulos do lançamento.
+- `apps/mcp-server` foi reativado como módulo opcional de integração v1, somente leitura, com `ApiPermission.MCP_READ` e sem dependência do caminho de e-mail; `apps/inbound` continua fora do aceite dos três módulos do lançamento.
 - O build web passa com ambiente sintético completo, mas ainda emite avisos upstream (incluindo dependência dinâmica de `jsx-email`, imports não usados e depreciação `url.parse`); isso não é tratado como lint limpo.
 - `pnpm lint` do workspace ainda possui falha pré-existente no pacote `usesend-js` por resolução local de `eslint`; não foi mascarada.
 - Nenhuma evidência Oracle, TCP25, PTR, reputação, entrega em provedores externos ou licença/Corresponding Source foi declarada como PASS.

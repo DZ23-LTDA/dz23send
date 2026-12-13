@@ -13,6 +13,8 @@
 - ✅ Typecheck, ESLint direcionado e `git diff --check` passaram.
 - ⚠️ Build completo não foi certificado neste shell: após Prisma gerar o client, o Next.js exigiu variáveis de ambiente obrigatórias ausentes.
 - ✅ Build web repetido com variáveis sintéticas de validação: `pnpm turbo build --filter=web` terminou com `3 successful, 3 total`, incluindo a rota `/mailbox`.
+- ✅ Suítes locais: unidade `81 arquivos/645 testes` e tRPC `9 arquivos/43 testes` aprovados.
+- ✅ Gitleaks em container descartável: `798 commits` verificados, `no leaks found`.
 
 ## Verificado
 

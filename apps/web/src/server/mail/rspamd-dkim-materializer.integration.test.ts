@@ -15,6 +15,7 @@ import {
   reconcilePersistedDkimKeys,
   type PersistedDkimKey,
 } from "./rspamd-dkim-materializer";
+import { reconcileTeamDkimKeys } from "./rspamd-dkim-runtime";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
 const masterKey = "fixture-dkim-master-key-with-32-chars";
@@ -133,5 +134,55 @@ describeIntegration("persisted DKIM materializer with Postgres", () => {
     const rotatedMap = await readFile(join(root, "dkim_selectors.map"), "utf8");
     expect(rotatedMap).not.toContain("integration.example.test dz23-old");
     expect(rotatedMap).toContain("integration.example.test dz23-new");
+  });
+
+  it("reconciles only the requested tenant from the Prisma boundary", async () => {
+    const root = await fixtureRoot();
+    const team = await createTeam({ name: "DKIM runtime tenant A" });
+    const otherTeam = await createTeam({ name: "DKIM runtime tenant B" });
+    const domain = await db.domain.create({
+      data: {
+        teamId: team.id,
+        name: "tenant-a.example.test",
+        publicKey: "fixture-domain-public-key-a",
+      },
+    });
+    const otherDomain = await db.domain.create({
+      data: {
+        teamId: otherTeam.id,
+        name: "tenant-b.example.test",
+        publicKey: "fixture-domain-public-key-b",
+      },
+    });
+    for (const [owner, ownerDomain] of [
+      [team, domain],
+      [otherTeam, otherDomain],
+    ] as const) {
+      const material = createDkimKeyMaterial({
+        tenantId: owner.id,
+        domain: ownerDomain.name,
+        state: "ACTIVE",
+      });
+      await db.dkimKey.create({
+        data: {
+          teamId: owner.id,
+          domainId: ownerDomain.id,
+          selector: material.selector,
+          version: material.version,
+          state: "ACTIVE",
+          publicKey: material.publicKeyBase64,
+          privateKeyCiphertext: encryptDkimPrivateKey(
+            material.privateKeyPem,
+            masterKey,
+          ),
+          activatedAt: new Date(),
+        },
+      });
+    }
+
+    await reconcileTeamDkimKeys(db, root, team.id, masterKey);
+    const selectorMap = await readFile(join(root, "dkim_selectors.map"), "utf8");
+    expect(selectorMap).toContain("tenant-a.example.test dz23");
+    expect(selectorMap).not.toContain("tenant-b.example.test");
   });
 });

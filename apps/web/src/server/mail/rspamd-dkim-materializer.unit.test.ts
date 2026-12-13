@@ -68,7 +68,7 @@ describe("persisted DKIM materializer", () => {
       id: "dkim_fixture_2",
       selector: "dz23-next",
       version: 2,
-      privateKeyCiphertext: `${current.privateKeyCiphertext.slice(0, -1)}a`,
+      privateKeyCiphertext: "not-a-ciphertext",
     };
 
     await expect(

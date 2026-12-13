@@ -5,8 +5,10 @@ import type { DkimKeyMaterial } from "./owned-dkim-authority";
 
 export type RspamdSyncResult = {
   keyPath: string;
-  mapPath: string;
-  mapLine: string;
+  selectorMapPath: string;
+  pathMapPath: string;
+  selectorMapLine: string;
+  pathMapLine: string;
 };
 
 function assertSafeKey(key: DkimKeyMaterial) {
@@ -49,14 +51,39 @@ export function rspamdKeyPath(rootDir: string, key: DkimKeyMaterial) {
   );
 }
 
-export function rspamdMapPath(rootDir: string) {
-  return confinedPath(rootDir, "dkim_signing.map");
+export function rspamdSelectorMapPath(rootDir: string) {
+  return confinedPath(rootDir, "dkim_selectors.map");
 }
 
-export function rspamdMapLine(rootDir: string, key: DkimKeyMaterial) {
-  const keyPath = rspamdKeyPath(rootDir, key);
-  const mapName = `${key.selector}._domainkey.${key.domain}`;
-  return `${mapName} ${keyPath}`;
+export function rspamdPathMapPath(rootDir: string) {
+  return confinedPath(rootDir, "dkim_paths.map");
+}
+
+export function rspamdSelectorMapLine(key: DkimKeyMaterial) {
+  assertSafeKey(key);
+  return `${key.domain} ${key.selector}`;
+}
+
+export function rspamdPathMapLine(rootDir: string, key: DkimKeyMaterial) {
+  assertSafeKey(key);
+  const keyPath = confinedPath(
+    rootDir,
+    "dkim",
+    String(key.tenantId),
+    `${key.domain}.$selector.key`,
+  );
+  return `${key.domain} ${keyPath}`;
+}
+
+function currentKeysByDomain(keys: DkimKeyMaterial[]) {
+  const current = new Map<string, DkimKeyMaterial>();
+  for (const key of keys) {
+    const previous = current.get(key.domain);
+    if (!previous || key.version > previous.version) {
+      current.set(key.domain, key);
+    }
+  }
+  return [...current.values()];
 }
 
 async function atomicWrite(path: string, contents: string, mode: number) {
@@ -75,17 +102,37 @@ export async function reconcileRspamdDkimMap(
   keys: DkimKeyMaterial[],
 ): Promise<RspamdSyncResult[]> {
   const activeKeys = keys.filter((key) => key.state === "ACTIVE");
-  const lines = activeKeys
-    .map((key) => rspamdMapLine(rootDir, key))
+  const currentKeys = currentKeysByDomain(activeKeys);
+  const selectorLines = currentKeys
+    .map((key) => rspamdSelectorMapLine(key))
     .sort((left, right) => left.localeCompare(right));
-  const mapPath = rspamdMapPath(rootDir);
-  await atomicWrite(mapPath, lines.length ? `${lines.join("\n")}\n` : "", 0o600);
+  const pathLines = currentKeys
+    .map((key) => rspamdPathMapLine(rootDir, key))
+    .sort((left, right) => left.localeCompare(right));
+  const selectorMapPath = rspamdSelectorMapPath(rootDir);
+  const pathMapPath = rspamdPathMapPath(rootDir);
+  await atomicWrite(
+    selectorMapPath,
+    selectorLines.length ? `${selectorLines.join("\n")}\n` : "",
+    0o600,
+  );
+  await atomicWrite(
+    pathMapPath,
+    pathLines.length ? `${pathLines.join("\n")}\n` : "",
+    0o600,
+  );
 
   const results: RspamdSyncResult[] = [];
   for (const key of activeKeys) {
     const keyPath = rspamdKeyPath(rootDir, key);
     await atomicWrite(keyPath, key.privateKeyPem, 0o600);
-    results.push({ keyPath, mapPath, mapLine: rspamdMapLine(rootDir, key) });
+    results.push({
+      keyPath,
+      selectorMapPath,
+      pathMapPath,
+      selectorMapLine: rspamdSelectorMapLine(key),
+      pathMapLine: rspamdPathMapLine(rootDir, key),
+    });
   }
   return results;
 }

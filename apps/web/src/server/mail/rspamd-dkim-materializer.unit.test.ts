@@ -60,7 +60,7 @@ describe("persisted DKIM materializer", () => {
     const root = await fixtureRoot();
     const current = persistedKey();
     await reconcilePersistedDkimKeys(root, [current], masterKey);
-    const mapPath = join(root, "dkim_signing.map");
+    const mapPath = join(root, "dkim_paths.map");
     const before = await readFile(mapPath, "utf8");
 
     const replacement = {

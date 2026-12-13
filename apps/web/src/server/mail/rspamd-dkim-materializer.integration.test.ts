@@ -91,8 +91,8 @@ describeIntegration("persisted DKIM materializer with Postgres", () => {
       );
 
     await reconcilePersistedDkimKeys(root, await records(), masterKey);
-    const initialMap = await readFile(join(root, "dkim_signing.map"), "utf8");
-    expect(initialMap).toContain("dz23-old._domainkey.integration.example.test");
+    const initialMap = await readFile(join(root, "dkim_selectors.map"), "utf8");
+    expect(initialMap).toContain("integration.example.test dz23-old");
 
     const next = createDkimKeyMaterial({
       tenantId: team.id,
@@ -115,17 +115,23 @@ describeIntegration("persisted DKIM materializer with Postgres", () => {
     });
 
     await reconcilePersistedDkimKeys(root, await records(), masterKey);
-    const overlapMap = await readFile(join(root, "dkim_signing.map"), "utf8");
-    expect(overlapMap).toContain("dz23-old._domainkey.integration.example.test");
-    expect(overlapMap).toContain("dz23-new._domainkey.integration.example.test");
+    const overlapMap = await readFile(join(root, "dkim_selectors.map"), "utf8");
+    expect(overlapMap).toContain("integration.example.test dz23-new");
+    expect(overlapMap).not.toContain("integration.example.test dz23-old");
+    await expect(
+      readFile(
+        join(root, "dkim", String(team.id), "integration.example.test.dz23-old.key"),
+        "utf8",
+      ),
+    ).resolves.toContain("BEGIN PRIVATE KEY");
 
     await db.dkimKey.update({
       where: { id: firstRow.id },
       data: { state: "RETIRED", retiredAt: new Date() },
     });
     await reconcilePersistedDkimKeys(root, await records(), masterKey);
-    const rotatedMap = await readFile(join(root, "dkim_signing.map"), "utf8");
-    expect(rotatedMap).not.toContain("dz23-old._domainkey.integration.example.test");
-    expect(rotatedMap).toContain("dz23-new._domainkey.integration.example.test");
+    const rotatedMap = await readFile(join(root, "dkim_selectors.map"), "utf8");
+    expect(rotatedMap).not.toContain("integration.example.test dz23-old");
+    expect(rotatedMap).toContain("integration.example.test dz23-new");
   });
 });

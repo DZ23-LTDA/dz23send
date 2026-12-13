@@ -1,0 +1,4 @@
+services:
+  rspamd:
+    volumes:
+      - ./rspamd/smoke-override.d/dkim_signing.conf:/etc/rspamd/override.d/dkim_signing.conf:ro

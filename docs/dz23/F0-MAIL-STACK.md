@@ -22,6 +22,8 @@ No Docker Desktop, o smoke ARM64 pode usar `docker/mail-own/compose.arm64-smoke.
 
 O Postfix foi deliberadamente configurado com `reject_unauth_destination`, sem relay aberto, e a fixture agora chama o milter Rspamd interno em `rspamd:11332`. O `milter_default_action=accept` é uma escolha explícita de laboratório, não uma política de produção. O adaptador web usa o SMTP próprio quando `DZ23_MAIL_TRANSPORT=smtp`; a configuração `ses` é somente compatibilidade de teste/legado e é recusada em produção. A consulta tenant/alias, fila durável, política DZ23 e eventos ainda precisam ser conectados pelo serviço DZ23 antes de qualquer uso comercial.
 
+O contrato de assinatura local usa `docker/mail-own/rspamd/local.d/dkim_signing.conf`: `selector_map` seleciona a maior versão ativa por domínio, `path_map` usa `$selector` para resolver a chave e `use_milter_headers=true` permite ao milter inserir `DKIM-Signature`. `compose.dkim-smoke.yml` é somente um ensaio: habilita `sign_inbound` para a mensagem que entra pela porta 25 local; a configuração base mantém `sign_inbound=false`.
+
 ## Decisão pendente
 
 - validar boot e health em ARM64 real;
@@ -41,5 +43,7 @@ EVIDENCE: `docker compose -f docker/mail-own/compose.yml up -d --wait` → Postf
 EVIDENCE: com a fixture ativa, `pnpm --dir apps/web probe:own-smtp` usando `SMTP_HOST=127.0.0.1`, `SMTP_PORT=11025` e `SMTP_IGNORE_TLS=true` → Postfix aceitou `root@localhost`, gerou queue-ID `A69692E487A`, entregou localmente com `dsn=2.0.0` e removeu a fila; fixture desmontada depois. Ensaio local, não prova de entrega externa.
 
 EVIDENCE: `docker compose ... up -d --build --wait` + `pnpm --dir apps/web probe:own-smtp` → `smtpd_milters=inet:rspamd:11332`, Rspamd registrou `proxy_milter_finish_handler`, Postfix gerou queue-ID `A8BF92E4CF0` e entregou com `dsn=2.0.0`; fixture desmontada depois. A prova é amd64 local e ainda não demonstra política DZ23, DKIM/ARC/SRS ou entrega externa.
+
+EVIDENCE: `docker compose -p dz23-dkim-smoke -f docker/mail-own/compose.yml -f docker/mail-own/compose.dkim-smoke.yml up -d --wait` + mapa efêmero `selector_map/path_map` + SMTP `integration@integration.example.test` → Rspamd registrou `DKIM_SIGNED{integration.example.test:s=dz23-smoke}`, o spool recebeu `DKIM-Signature` e `grep BEGIN PRIVATE KEY` retornou 0; smoke amd64 local, com chave efêmera fora do Git, não é DNS/entrega externa/produção.
 
 EVIDENCE: `docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector build mail-web; ... up -d --force-recreate --wait mail-web; POST /api/v1/emails; Prisma após 18s` → worker real respondeu HTTP 200, `Email.latestStatus=SENT`, `MailOutbox=COMPLETED`, `DeliveryRecipient=ACCEPTED`, `queueId=D17C79D92E` e `transportMessageId` igual ao Message-ID estável; fixture descartada. Prova local amd64, não prova de entrega externa.

@@ -24,12 +24,15 @@ describe("Rspamd DKIM sync fixture", () => {
     const [result] = await reconcileRspamdDkimMap(root, [key]);
     expect(result).toBeDefined();
     if (!result) return;
-    const map = await readFile(result.mapPath, "utf8");
+    const selectorMap = await readFile(result.selectorMapPath, "utf8");
+    const pathMap = await readFile(result.pathMapPath, "utf8");
     const privateFile = await readFile(result.keyPath, "utf8");
 
-    expect(map).toContain("dz23._domainkey.example.test");
-    expect(map).toContain(result.keyPath);
-    expect(map).not.toContain("BEGIN PRIVATE KEY");
+    expect(selectorMap).toContain("example.test dz23");
+    expect(pathMap).toContain("example.test ");
+    expect(pathMap).toContain("$selector.key");
+    expect(selectorMap).not.toContain("BEGIN PRIVATE KEY");
+    expect(pathMap).not.toContain("BEGIN PRIVATE KEY");
     expect(privateFile).toBe(key.privateKeyPem);
     if (process.platform !== "win32") {
       expect((await stat(result.keyPath)).mode & 0o777).toBe(0o600);
@@ -48,20 +51,22 @@ describe("Rspamd DKIM sync fixture", () => {
       tenantId: 7,
       domain: "example.test",
       selector: "dz23-new",
+      version: 2,
       state: "ACTIVE",
     });
 
     await reconcileRspamdDkimMap(root, [first, second]);
-    const both = await readFile(join(root, "dkim_signing.map"), "utf8");
-    expect(both.indexOf("dz23-new")).toBeLessThan(both.indexOf("dz23-old"));
+    const both = await readFile(join(root, "dkim_selectors.map"), "utf8");
+    expect(both).toContain("example.test dz23-new");
+    expect(both).not.toContain("example.test dz23-old");
 
     await reconcileRspamdDkimMap(root, [
       { ...first, state: "RETIRED" },
       second,
     ]);
-    const rotated = await readFile(join(root, "dkim_signing.map"), "utf8");
-    expect(rotated).toContain("dz23-new._domainkey.example.test");
-    expect(rotated).not.toContain("dz23-old._domainkey.example.test");
+    const rotated = await readFile(join(root, "dkim_selectors.map"), "utf8");
+    expect(rotated).toContain("example.test dz23-new");
+    expect(rotated).not.toContain("example.test dz23-old");
   });
 
   it("rejects unsafe key paths before writing", async () => {

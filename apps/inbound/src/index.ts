@@ -77,6 +77,7 @@ export type InboundPolicy = {
 
 export type InboundSmtpOptions = {
   table: AliasTable;
+  getTable?: () => AliasTable;
   spool: DurableSpool;
   resolveTenant: (recipient: string) => number | undefined;
   maxMessageBytes?: number;
@@ -376,6 +377,7 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
       }
     },
     async onRcptTo(address, session, callback) {
+      const table = options.getTable?.() ?? options.table;
       const recipient = normalizeAddress(address.address);
       const tenantId = options.resolveTenant(recipient);
       if (tenantId === undefined) {
@@ -417,6 +419,7 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
     },
     async onData(stream, session, callback) {
       try {
+        const table = options.getTable?.() ?? options.table;
         const raw = await readData(stream, maxMessageBytes);
         const tenants = tenantBySession.get(session) ?? new Map<string, number>();
         const recipients = session.envelope.rcptTo.map((address) => {

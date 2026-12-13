@@ -258,3 +258,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: inbound-route-snapshot.ts + inbound-route-snapshot.integration.test.ts + pnpm test:web:integration:full -> consulta Prisma real em 2 tenants, 61 migrations, 16 arquivos / 38 testes aprovados e 1 skip esperado; somente aliases ativos e destinos verificados entram no snapshot, destino pendente/alias desativado são excluídos. Isso fecha a fonte canônica do snapshot, não a sincronização HTTP nem a entrega MX.`
 
 `EVIDENCE: pnpm --filter web lint -> exit 0 após a implementação do snapshot tenant-scoped.`
+
+`EVIDENCE: apps/web/src/app/api/internal/inbound/routes/route.ts + route.unit.test.ts + inbound-route-snapshot.ts + apps/inbound/src/route-snapshot.ts -> endpoint privado exige bearer token, envelope HMAC-SHA256 com versão/idade limitada é verificado pelo daemon e atualização atômica mantém o último snapshot válido; web unitário 2 arquivos / 6 testes, inbound 5 arquivos / 23 testes, typecheck/build/lint exit 0. A sincronização de rotas está aceita localmente; entrega aos destinos, MX público e worker comercial continuam não aceitos.`

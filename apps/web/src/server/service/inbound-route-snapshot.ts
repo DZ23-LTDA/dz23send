@@ -1,3 +1,4 @@
+import { createHmac } from "node:crypto";
 import { db } from "~/server/db";
 
 export const MAX_INBOUND_ROUTE_DESTINATIONS = 10;
@@ -10,6 +11,35 @@ export type InboundRouteSnapshot = {
     }
   >;
 };
+
+export type InboundRouteSnapshotEnvelope = {
+  version: string;
+  generatedAt: string;
+  snapshot: InboundRouteSnapshot;
+  signature: string;
+};
+
+function signedPayload(
+  version: string,
+  generatedAt: string,
+  snapshot: InboundRouteSnapshot,
+) {
+  return JSON.stringify({ version, generatedAt, snapshot });
+}
+
+export function signInboundRouteSnapshot(
+  snapshot: InboundRouteSnapshot,
+  secret: string,
+  generatedAt = new Date().toISOString(),
+): InboundRouteSnapshotEnvelope {
+  const version = createHmac("sha256", secret)
+    .update(JSON.stringify(snapshot))
+    .digest("hex");
+  const signature = createHmac("sha256", secret)
+    .update(signedPayload(version, generatedAt, snapshot))
+    .digest("hex");
+  return { version, generatedAt, snapshot, signature };
+}
 
 type SnapshotAlias = {
   teamId: number;

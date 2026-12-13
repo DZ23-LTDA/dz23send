@@ -102,6 +102,10 @@ O aceite de labels via UI passou no runtime Stalwart local/efêmero. BOX-002 e B
 
 Limite: o build mantém warning upstream de dependência dinâmica do `jsx-email` e depreciação `url.parse()`; F0/F1 continuam `PARTIAL`, F2–F4 continuam não aceitos. A próxima fatia é a prova de perda do Redis + morte durante DATA/replay ambíguo + reconciliação idempotente do caminho SMTP.
 
+`EVIDENCE: docker compose -f docker/testing/compose.yml up -d --wait; RUN_INTEGRATION=true DATABASE_URL='<fixture>' REDIS_URL=redis://127.0.0.1:6380 pnpm test:web:integration:full -> 13 arquivos passed, 34 testes passed, 1 skipped; 61 migrations aplicadas; teardown -v concluído.`
+
+`EVIDENCE: RUN_INTEGRATION=true + migrações descartáveis + vitest mail-outbox-chaos/mail-outbox/postfix-reconciler -> 3 arquivos, 5/5 testes passed; perda do Valkey, recuperação do outbox e cursor/reconciliação Postfix exercitados.`
+
 `EVIDENCE: Get-Command gitleaks -ErrorAction SilentlyContinue -> gitleaks-not-installed; nenhum scan de segredo foi declarado como aprovado.`
 
 `EVIDENCE: mailbox-attachments.unit.test.ts -> 3/3 contratos de nome, MIME e escopo de storage; runtime Stalwart + RustFS + Playwright -> objeto foi conferido durante addDraftAttachment, PUT/add tRPC retornaram 200, metadata/Postgres e RustFS confirmaram 39 bytes, download abriu URL assinada e console terminou com 0 erros.`

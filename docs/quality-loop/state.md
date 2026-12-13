@@ -3,7 +3,7 @@
 - Data: 2026-12-13
 - Fase: F0/F1 — transporte próprio e webmail em execução
 - Branch: `dz23/main` / publicação `codex/dz23send-v5-f0`
-- HEAD: atualizar após commit da fatia `Stalwart SENT import retry-safe`
+- HEAD: `e129805cdfac0ba7028d9f5368ceed4d4926eca8` (`feat: make Stalwart SENT imports retry-safe`)
 - Status: `🌗 IN_PROGRESS`
 - Próxima fatia: integrar labels e envio/rascunho com JMAP (incluindo upload de anexos), depois executar o E2E da rota autenticada contra um runtime Stalwart configurado e fechar IMAP/JMAP. F0 externo/ARM64 segue separado.
 

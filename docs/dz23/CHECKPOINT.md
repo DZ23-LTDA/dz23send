@@ -76,11 +76,13 @@ O aceite é do backend tRPC autenticado em PostgreSQL descartável. A rota HTTP 
 
 `EVIDENCE: vitest stalwart-jmap.unit.test.ts -> 6/6; labels DZ23 usam keywords JMAP dz23-label-<id>, preservam keywords externas e a sincronização remota/local está coberta pelo fluxo de projeção.`
 
-Limite mantido: o E2E autenticado comprovou JMAP/IMAP e favorito, mas a aplicação de labels pela UI ainda não foi repetida no runtime Stalwart nesta fatia.
+Limite histórico supersedido pela evidência abaixo: o primeiro ensaio usou bundle anterior; o ensaio recompilado confirmou a aplicação de labels pela UI no runtime Stalwart.
 
 `EVIDENCE: pnpm build:web -> 4/4 tarefas concluídas; docker/mail-own/start-mailbox-e2e.ps1 + Playwright com bundle recompilado -> mailbox e label "Stalwart UI" criadas pela UI, mensagem JMAP importada, label aplicada pela UI; consulta JMAP/Prisma -> localLabelApplied=True e remoteLabelApplied=True; browser console -> 0 erros.`
 
 O aceite de labels via UI passou no runtime Stalwart local/efêmero. BOX-002 e BOX-006 continuam PARTIAL porque o requisito completo ainda inclui todas as funções do webmail, clientes IMAP autorizados e efeitos Sieve.
+
+`EVIDENCE: Get-Command gitleaks -ErrorAction SilentlyContinue -> gitleaks-not-installed; nenhuma aprovação de varredura foi inferida e a limitação permanece registrada.`
 
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.
 - F2–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.

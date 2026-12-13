@@ -214,3 +214,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: pnpm test:web:integration:full -> 14 arquivos passed / 1 skipped esperado, 35 testes passed / 1 skipped esperado; inclui a prova de falha durante DATA e concluiu teardown dos containers de teste.`
 
 `EVIDENCE: docker compose -p mail-own -f docker/mail-own/compose.yml up -d --wait; ... ps; ... down -v --remove-orphans -> cinco serviços mail-own saudáveis; rede mail internal=true e mta-egress roteada exclusiva do Postfix; teardown da fixture concluído. Egress nftables/OCI ainda permanece PARTIAL.`
+
+`EVIDENCE: docker run --rm -v "<repo>:/repo:ro" zricethezav/gitleaks:v8.24.2 detect --source /repo --config /repo/.gitleaks.toml --redact --no-banner -> 699 commits scanned, 8.22 MB, no leaks found, exit 0.`

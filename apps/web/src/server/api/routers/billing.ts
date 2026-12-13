@@ -12,6 +12,7 @@ import {
 } from "~/server/billing/payments";
 import { db } from "~/server/db";
 import { TeamService } from "~/server/service/team-service";
+import { getModuleEntitlements } from "~/server/billing/module-entitlements";
 
 export const billingRouter = createTRPCRouter({
   createCheckoutSession: teamAdminProcedure.mutation(async ({ ctx }) => {
@@ -33,6 +34,10 @@ export const billingRouter = createTRPCRouter({
     });
 
     return subscription;
+  }),
+
+  getModuleEntitlements: teamProcedure.query(async ({ ctx }) => {
+    return getModuleEntitlements(ctx.team.id);
   }),
 
   updateBillingEmail: teamAdminProcedure

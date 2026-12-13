@@ -130,6 +130,12 @@ enum Plan {
   BASIC
 }
 
+enum ProductModule {
+  SEND
+  FORWARD
+  MAILBOX
+}
+
 model Team {
   id                     Int                     @id @default(autoincrement())
   name                   String
@@ -171,6 +177,23 @@ model Team {
   forwardingDeliveries   ForwardingDelivery[]
   usageEvents            UsageEvent[]
   mailboxes              Mailbox[]
+  moduleEntitlements     TeamModuleEntitlement[]
+}
+
+/// Commercial access is independent per DZ23 product module.
+model TeamModuleEntitlement {
+  id         String        @id @default(cuid())
+  teamId     Int
+  module     ProductModule
+  enabled    Boolean       @default(false)
+  stripePriceId String?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, module])
+  @@index([teamId, enabled])
 }
 
 enum TeamActionType {

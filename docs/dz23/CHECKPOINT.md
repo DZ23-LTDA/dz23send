@@ -12,6 +12,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: docs/dz23/COMMERCIAL-POSITIONING.md + OWNER-DECISIONS.md -> posicionamento alinhado para venda própria em Send/API/SMTP, Forward/MX e Mailbox; referências Resend/ImprovMX são de categoria e não são dependências, revenda ou marca do produto.`
 
+`EVIDENCE: migration 20261213190000_dz23_module_entitlements + module-entitlements.integration.test.ts + pnpm test:web:integration:full -> 63 migrations aplicadas; 18 arquivos, 42 testes aprovados e 1 skip esperado; Send ativo, Forward inativo e Mailbox ausente permaneceram independentes/fail-closed. typecheck, lint e resolver unitário 2/2 passaram.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

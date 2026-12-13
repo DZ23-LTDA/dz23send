@@ -21,6 +21,8 @@ Default: deny. O compose local não constitui prova de aplicação de firewall.
 
 ## Prova pendente
 
-F0-S6 precisa aplicar nftables/policy de rede Docker em fixture descartável, testar tráfego permitido e bloqueado, coletar log/pcap sanitizado e inventariar SDKs transitivos. Até então: `NOT_TESTED`.
+F0-S6 precisa aplicar nftables/policy de rede Docker em fixture descartável, testar tráfego permitido e bloqueado, coletar log/pcap sanitizado e inventariar SDKs transitivos. O probe Docker abaixo cobre a política de rede `internal` em fixture local; nftables/pcap, OCI e inventário completo de SDKs continuam pendentes. Estado: `PARTIAL`.
 
 EVIDENCE: `rg -n "RESEND|IMPROVMX" apps/web package.json turbo.json packages` → nenhum uso ativo encontrado no caminho web revisado; isso não substitui prova de egress.
+
+EVIDENCE: `docker/mail-own/probe-egress-policy.ps1` -> `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`, `web_to_external_blocked=True`, `mta_network_internal=True`, `web_network_internal=True`; redes e container removidos no `finally`. Ensaio Docker local, sem inferir nftables/OCI/pcap.

@@ -75,6 +75,20 @@ EVIDENCE: `DZ23_STALWART_E2E=true pnpm --filter web exec vitest run -c vitest.co
 
 EVIDENCE: `vitest stalwart-jmap.unit.test.ts; pnpm --filter web typecheck` -> 4/4 testes e typecheck 0; bodyStructure/blobId, download server-side, limite e upload/metadata privado foram exercitados com storage/fetch fake. E2E real de MIME/anexo e envio JMAP continuam pendentes.
 
+## Store Stalwart: envio e threading — 2026-12-13
+
+- `apps/web/src/server/mail/stalwart-jmap.ts`: upload autenticado de blobs e criação mediada de `Email/set`.
+- `apps/web/src/server/mail/stalwart-message-sending.ts`: compõe corpo plain/HTML, multipart/mixed, anexos até 25 MiB, destinatários e cópia SENT; não expõe credencial ao browser.
+- `apps/web/src/server/api/routers/mailbox.ts`: draft, reply, reply-all e forward publicam a cópia SENT no store opt-in e persistem `storeEmailId` para evitar duplicação na sincronização.
+- `apps/web/src/server/mail/stalwart-mailbox-sync.ts`: projeta `messageId` de cabeçalho; `apps/web/prisma/migrations/20261213133000_dz23_stalwart_message_headers` persiste o valor para replies com `inReplyTo` conforme JMAP.
+- `apps/web/src/server/mail/stalwart-jmap.integration.test.ts`: fixture real valida blob MIME e threading; não é aceite do fluxo tRPC/webmail autenticado.
+
+EVIDENCE: `pnpm --filter web exec prisma migrate deploy` em Postgres 16 descartável -> 58 migrations aplicadas; `vitest stalwart-jmap.unit.test.ts` -> 5/5; typecheck exit 0.
+
+EVIDENCE: runtime Stalwart v1.2.4 efêmero + `DZ23_STALWART_E2E=true pnpm --filter web exec vitest run -c vitest.config.ts src/server/mail/stalwart-jmap.integration.test.ts` -> 1/1 com provisionamento, busca, flags, upload/download MIME e reply no mesmo `threadId`; fixture destruída no `finally`.
+
+EVIDENCE: `pnpm test:web:integration:full` -> 9 arquivos, 29 testes aprovados e 1 skip; compose de teste e volumes descartados.
+
 ## Fixture local: provider de login — 2026-12-13
 
 - `docker/mail-own/compose.collector.yml`: define `FROM_EMAIL=no-reply@fixture.invalid` somente no overlay de laboratório, permitindo que NextAuth renderize a entrada EmailProvider sem OAuth real.

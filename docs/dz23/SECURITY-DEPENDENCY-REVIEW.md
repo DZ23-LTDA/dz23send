@@ -28,3 +28,7 @@ Tratar a atualização para Zod 4 como uma fatia própria, com:
 5. novo `pnpm audit --prod` sem vulnerabilidades.
 
 Até esse ciclo ser concluído, este requisito permanece `PARTIAL` e não deve ser apresentado como security gate aprovado.
+
+## Mitigação publicada
+
+Enquanto a migração não é concluída, a API pública aplica limite de 30 MiB no corpo HTTP antes da autenticação e do parse dos schemas. Corpos acima do limite retornam `413 PAYLOAD_TOO_LARGE` e não alcançam o handler. O teste dedicado passou, a suíte API ficou em `90/90`, typecheck e lint passaram. Esta mitigação reduz a superfície de memória, mas não substitui a atualização do Zod nem altera o status `PARTIAL` do advisory.

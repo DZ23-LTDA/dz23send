@@ -108,6 +108,25 @@ describe("public API Hono middleware", () => {
     });
   });
 
+  it("rejects oversized request bodies before auth or schema parsing", async () => {
+    const app = getApp();
+    const reached = vi.fn();
+    app.post("/v1/ping", (c) => (reached(), c.json({ ok: true })));
+
+    const response = await app.request("http://localhost/api/v1/ping", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ payload: "x".repeat(30 * 1024 * 1024) }),
+    });
+
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "PAYLOAD_TOO_LARGE" },
+    });
+    expect(reached).not.toHaveBeenCalled();
+    expect(mockGetTeamFromToken).not.toHaveBeenCalled();
+  });
+
   it("never reaches a route without a valid API key, even with encoded line terminators in the path", async () => {
     mockGetTeamFromToken.mockRejectedValue(
       new UnsendApiError({ code: "UNAUTHORIZED", message: "No API key" }),

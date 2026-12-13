@@ -1,6 +1,7 @@
 import { OpenAPIHono } from "@hono/zod-openapi";
 import { swaggerUI } from "@hono/swagger-ui";
 import { Context, Next } from "hono";
+import { bodyLimit } from "hono/body-limit";
 import { handleError } from "./api-error";
 import { env } from "~/env";
 import { enforceApiRateLimit } from "~/server/public-api/rate-limit";
@@ -22,6 +23,26 @@ export type AppEnv = {
 
 export function getApp() {
   const app = new OpenAPIHono<AppEnv>().basePath("/api");
+
+  // Bound request memory before authentication and schema parsing. Email API
+  // attachments are capped below this envelope; oversized requests must fail
+  // before Zod or a route handler materializes their payload.
+  app.use(
+    "*",
+    bodyLimit({
+      maxSize: 30 * 1024 * 1024,
+      onError: (c) =>
+        c.json(
+          {
+            error: {
+              code: "PAYLOAD_TOO_LARGE",
+              message: "Request body is too large",
+            },
+          },
+          413,
+        ),
+    }),
+  );
 
   app.onError(handleError);
 

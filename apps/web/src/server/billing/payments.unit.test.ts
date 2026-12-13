@@ -15,9 +15,17 @@ const { envState, dbState, stripeState } = vi.hoisted(() => ({
     team: {
       findUnique: vi.fn(),
     },
+    subscription: {
+      upsert: vi.fn(),
+    },
+    teamModuleEntitlement: {
+      upsert: vi.fn(),
+    },
+    $transaction: vi.fn(),
   },
   stripeState: {
     sessionsCreate: vi.fn(),
+    subscriptionsList: vi.fn(),
   },
 }));
 
@@ -41,10 +49,13 @@ vi.mock("stripe", () => ({
         create: stripeState.sessionsCreate,
       },
     };
+    subscriptions = {
+      list: stripeState.subscriptionsList,
+    };
   },
 }));
 
-import { createCheckoutSessionForTeam } from "./payments";
+import { createCheckoutSessionForTeam, syncStripeData } from "./payments";
 
 describe("createCheckoutSessionForTeam", () => {
   beforeEach(() => {
@@ -114,5 +125,74 @@ describe("createCheckoutSessionForTeam", () => {
       createCheckoutSessionForTeam(23, [ProductModule.FORWARD]),
     ).rejects.toThrow("Stripe price is not configured for FORWARD");
     expect(stripeState.sessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it("syncs independent entitlements from the Stripe subscription prices", async () => {
+    envState.STRIPE_BASIC_PRICE_ID = "price_send";
+    dbState.team.findUnique.mockResolvedValue({
+      id: 23,
+      isActive: true,
+      plan: "BASIC",
+    });
+    dbState.subscription.upsert.mockResolvedValue({});
+    dbState.teamModuleEntitlement.upsert.mockResolvedValue({});
+    dbState.$transaction.mockResolvedValue([]);
+    stripeState.subscriptionsList.mockResolvedValue({
+      data: [
+        {
+          id: "sub_test",
+          status: "active",
+          cancel_at: null,
+          default_payment_method: null,
+          items: {
+            data: [
+              {
+                price: { id: "price_send" },
+                current_period_end: 1_800_000_000,
+                current_period_start: 1_799_000_000,
+              },
+              { price: { id: "price_forward" } },
+            ],
+          },
+        },
+      ],
+    });
+
+    await syncStripeData("cus_test");
+
+    expect(dbState.teamModuleEntitlement.upsert).toHaveBeenCalledTimes(3);
+    expect(dbState.teamModuleEntitlement.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          teamId_module: { teamId: 23, module: ProductModule.SEND },
+        },
+        update: expect.objectContaining({
+          enabled: true,
+          stripePriceId: "price_send",
+        }),
+      }),
+    );
+    expect(dbState.teamModuleEntitlement.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          teamId_module: { teamId: 23, module: ProductModule.FORWARD },
+        },
+        update: expect.objectContaining({
+          enabled: true,
+          stripePriceId: "price_forward",
+        }),
+      }),
+    );
+    expect(dbState.teamModuleEntitlement.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          teamId_module: { teamId: 23, module: ProductModule.MAILBOX },
+        },
+        update: expect.objectContaining({
+          enabled: false,
+          stripePriceId: "price_mailbox",
+        }),
+      }),
+    );
   });
 });

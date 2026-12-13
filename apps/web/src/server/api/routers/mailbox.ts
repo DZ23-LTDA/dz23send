@@ -16,6 +16,7 @@ import {
 import { forwardedText, uniqueMailboxRecipients } from "./mailbox-recipients";
 import { encryptMailboxCredential } from "~/server/mail/mailbox-store-crypto";
 import { stalwartAdminClient } from "~/server/mail/stalwart-jmap";
+import { syncConfiguredMailbox } from "~/server/mail/stalwart-mailbox-sync";
 import { env } from "~/env";
 
 const MAX_MAILBOX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
@@ -162,6 +163,7 @@ export const mailboxRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      await syncConfiguredMailbox(ctx.db, ctx.team.id, input.mailboxId);
       const mailbox = await ctx.db.mailbox.findFirst({
         where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
         select: { id: true },
@@ -237,6 +239,7 @@ export const mailboxRouter = createTRPCRouter({
       z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }),
     )
     .query(async ({ ctx, input }) => {
+      await syncConfiguredMailbox(ctx.db, ctx.team.id, input.mailboxId);
       const message = await ctx.db.mailboxMessage.findFirst({
         where: {
           id: input.messageId,
@@ -329,8 +332,9 @@ export const mailboxRouter = createTRPCRouter({
     .input(
       z.object({ mailboxId: z.string().cuid(), threadId: z.string().cuid() }),
     )
-    .query(({ ctx, input }) =>
-      ctx.db.mailboxMessage.findMany({
+    .query(async ({ ctx, input }) => {
+      await syncConfiguredMailbox(ctx.db, ctx.team.id, input.mailboxId);
+      return ctx.db.mailboxMessage.findMany({
         where: {
           mailboxId: input.mailboxId,
           threadId: input.threadId,
@@ -348,8 +352,8 @@ export const mailboxRouter = createTRPCRouter({
           createdAt: true,
         },
         orderBy: { createdAt: "asc" },
-      }),
-    ),
+      });
+    }),
   updateMessage: teamProcedure
     .input(
       z

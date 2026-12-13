@@ -15,10 +15,10 @@ O webmail tinha uma projeção Prisma funcional, mas sem vínculo com o store de
 
 ## Limites desta fatia
 
-O webmail ainda não sincroniza `MailboxMessage` com `Email/query/get`, nem traduz alterações de flags/pastas de volta para JMAP. Portanto C07/F1 permanecem `PARTIAL`; esta ADR registra o contrato e o primeiro vínculo de identidade, não uma aceitação de store canônico.
+O webmail agora projeta `Email/query/get` em `MailboxMessage` antes das consultas de lista, detalhe e conversa. Ainda não traduz alterações de flags/pastas, labels ou anexos de volta para JMAP, nem há E2E contra um runtime Stalwart configurado. Portanto C07/F1 permanecem `PARTIAL`; esta ADR registra o contrato e a projeção inicial, não uma aceitação completa do store canônico.
 
 ## Aceite da fatia
 
-`pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/stalwart-jmap.unit.test.ts` → 2/2 testes; o fake JMAP verificou `Domain/get`, `Domain/set`, `Account/set` e destroy, e a cifra round-trip não expõe a credencial.
+`pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/stalwart-jmap.unit.test.ts` → 3/3 testes; o fake JMAP verificou `Domain/get`, `Domain/set`, `Account/set`, destroy e a projeção `Mailbox/get`/`Email/query`/`Email/get`; a cifra round-trip não expõe a credencial.
 
 `pnpm --filter web typecheck` → exit 0; `prisma migrate deploy` em Postgres descartável → 56 migrations aplicadas, incluindo a identidade Stalwart.

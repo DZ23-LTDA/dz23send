@@ -6,6 +6,7 @@ import { env } from "~/env";
 type JmapMethodCall = [string, Record<string, unknown>, string];
 type JmapResponse = {
   methodResponses?: Array<[string, Record<string, any>, string]>;
+  [key: string]: any;
 };
 
 export class StalwartJmapError extends Error {
@@ -23,7 +24,7 @@ function jsonResponse(response: string): JmapResponse {
   }
 }
 
-function methodResult(response: JmapResponse, tag: string) {
+export function jmapMethodResult(response: JmapResponse, tag: string) {
   const method = response.methodResponses?.find((entry) => entry[2] === tag);
   if (!method) throw new StalwartJmapError(`Stalwart response missing ${tag}`);
   if (method[0] === "error") {
@@ -102,7 +103,7 @@ export class StalwartJmapClient {
     const domain = address.slice(separator + 1);
     const password = randomBytes(32).toString("base64url");
     const using = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"];
-    const domains = methodResult(
+    const domains = jmapMethodResult(
       await this.call(using, [["x:Domain/get", { ids: null }, "domain-get"]]),
       "domain-get",
     );
@@ -110,7 +111,7 @@ export class StalwartJmapClient {
       (item) => item.name.toLowerCase() === domain.toLowerCase(),
     )?.id;
     if (!domainId) {
-      const createdDomain = methodResult(
+      const createdDomain = jmapMethodResult(
         await this.call(using, [
           [
             "x:Domain/set",
@@ -134,7 +135,7 @@ export class StalwartJmapClient {
       if (!createdDomainId) throw new StalwartJmapError("Stalwart did not return a domain id");
       domainId = createdDomainId;
     }
-    const account = methodResult(
+    const account = jmapMethodResult(
       await this.call(using, [
         [
           "x:Account/set",

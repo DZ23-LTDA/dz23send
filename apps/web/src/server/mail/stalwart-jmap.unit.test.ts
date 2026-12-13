@@ -1,10 +1,11 @@
 import http from "node:http";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   decryptMailboxCredential,
   encryptMailboxCredential,
 } from "./mailbox-store-crypto";
 import { StalwartJmapClient } from "./stalwart-jmap";
+import { syncStalwartMailbox } from "./stalwart-mailbox-sync";
 
 const servers: http.Server[] = [];
 
@@ -99,5 +100,99 @@ describe("StalwartJmapClient", () => {
       "x:Account/set",
       "x:Account/set",
     ]);
+  });
+
+  it("projects JMAP mail into the tenant-scoped mailbox projection", async () => {
+    const server = http.createServer((request, response) => {
+      const finish = (body: unknown) => {
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify(body));
+      };
+      if (request.method === "GET") {
+        finish({
+          primaryAccounts: { "urn:ietf:params:jmap:mail": "account-1" },
+        });
+        return;
+      }
+      const chunks: Buffer[] = [];
+      request.on("data", (chunk: Buffer) => chunks.push(chunk));
+      request.on("end", () => {
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+          methodCalls: Array<[string, Record<string, any>, string]>;
+        };
+        const method = body.methodCalls[0]?.[0];
+        if (method === "Mailbox/get") {
+          finish({
+            methodResponses: [
+              [
+                "Mailbox/get",
+                { list: [{ id: "inbox-1", role: "inbox", name: "Inbox" }] },
+                "mailboxes",
+              ],
+            ],
+          });
+        } else if (method === "Email/query") {
+          finish({
+            methodResponses: [["Email/query", { ids: ["email-1"] }, "query"]],
+          });
+        } else {
+          finish({
+            methodResponses: [
+              [
+                "Email/get",
+                {
+                  list: [
+                    {
+                      id: "email-1",
+                      threadId: "thread-1",
+                      mailboxIds: { "inbox-1": true },
+                      keywords: { "$seen": true },
+                      from: [{ email: "sender@example.test" }],
+                      to: [{ email: "alice@example.test" }],
+                      subject: "Ação recebida",
+                      receivedAt: "2026-12-13T00:00:00.000Z",
+                      size: 42,
+                      bodyValues: { "1": { type: "text/plain", value: "corpo" } },
+                    },
+                  ],
+                },
+                "emails",
+              ],
+            ],
+          });
+        }
+      });
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("server did not start");
+
+    const upsert = vi.fn();
+    const count = await syncStalwartMailbox(
+      { mailboxMessage: { upsert } } as any,
+      {
+        id: "c-mailbox",
+        storeAccountId: "account-1",
+        storeCredentialCiphertext: encryptMailboxCredential(
+          "alice@example.test:password",
+        ),
+      },
+      `http://127.0.0.1:${address.port}`,
+    );
+
+    expect(count).toBe(1);
+    expect(upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { storeEmailId: "email-1" },
+        create: expect.objectContaining({
+          mailboxId: "c-mailbox",
+          folder: "INBOX",
+          from: "sender@example.test",
+          text: "corpo",
+          isRead: true,
+        }),
+      }),
+    );
   });
 });

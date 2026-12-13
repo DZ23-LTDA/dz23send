@@ -67,7 +67,7 @@ EVIDENCE: `vitest mailbox-recipients; pnpm --filter web typecheck` -> 2/2 testes
 - `apps/web/src/server/api/routers/mailbox.ts`: `DZ23_MAILBOX_STORE=stalwart` torna a criação de mailbox um fluxo provisionável; o default continua `postgres` até E2E real.
 - `apps/web/prisma/migrations/20261213120000_dz23_stalwart_mailbox_identity`: registra `storeAccountId`, ciphertext e data de provisionamento.
 
-EVIDENCE: `vitest stalwart-jmap.unit.test.ts; pnpm --filter web typecheck; docker compose -f docker/testing/compose.yml up -d --wait; DATABASE_URL=... pnpm --filter web exec prisma migrate deploy` -> 2/2 testes, typecheck 0 e 56 migrations aplicadas em Postgres descartável. O sync de mensagens JMAP e o E2E contra Stalwart real ainda não foram aceitos.
+EVIDENCE: `vitest stalwart-jmap.unit.test.ts; pnpm --filter web typecheck; docker compose -f docker/testing/compose.yml up -d --wait; DATABASE_URL=... pnpm --filter web exec prisma migrate deploy` -> 3/3 testes, typecheck 0 e 56 migrations aplicadas em Postgres descartável; a projeção `Mailbox/get`/`Email/query`/`Email/get` foi exercitada com JMAP fake. O E2E contra Stalwart real e mutações JMAP ainda não foram aceitos.
 
 ## Fixture local: provider de login — 2026-12-13
 

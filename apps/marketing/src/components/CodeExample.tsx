@@ -41,7 +41,7 @@ import (
 func main() {
     url := "https://app.usesend.com/api/v1/emails"
 
-    payload := strings.NewReader("{\n     \\\"to\\\": \\\"hello@acme.com\\\",\n     \\\"from\\\": \\\"hello@company.com\\\",\n     \\\"subject\\\": \\\"useSend email\\\",\n     \\\"html\\\": \\\"<p>useSend is the best open source product to send emails</p>\\\",\n     \\\"text\\\": \\\"useSend is the best open source product to send emails\\\"\n    }")
+    payload := strings.NewReader(\`{"to":"hello@acme.com","from":"hello@company.com","subject":"useSend email","html":"<p>useSend is the best open source product to send emails</p>","text":"useSend is the best open source product to send emails"}\`)
 
     req, _ := http.NewRequest("POST", url, payload)
     req.Header.Add("Content-Type", "application/json")

@@ -101,8 +101,7 @@ const DEFAULT_THEME: ThemeOptions = {
 const CODE_FONT_FAMILY =
   'SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace';
 
-const allowedHeadings = ["h1", "h2", "h3"] as const;
-type AllowedHeadings = (typeof allowedHeadings)[number];
+type AllowedHeadings = "h1" | "h2" | "h3";
 
 const headings: Record<AllowedHeadings, CSSProperties> = {
   h1: {
@@ -122,8 +121,7 @@ const headings: Record<AllowedHeadings, CSSProperties> = {
   },
 };
 
-const allowedSpacers = ["sm", "md", "lg", "xl"] as const;
-export type AllowedSpacers = (typeof allowedSpacers)[number];
+export type AllowedSpacers = "sm" | "md" | "lg" | "xl";
 
 const spacers: Record<AllowedSpacers, string> = {
   sm: "8px",
@@ -152,8 +150,7 @@ export type VariableFormatter = (options: {
   fallback?: string;
 }) => string;
 
-const allowedLogoSizes = ["sm", "md", "lg"] as const;
-type AllowedLogoSizes = (typeof allowedLogoSizes)[number];
+type AllowedLogoSizes = "sm" | "md" | "lg";
 
 const logoSizes: Record<AllowedLogoSizes, string> = {
   sm: "40px",
@@ -320,7 +317,7 @@ export class EmailRenderer {
 
   private unsubscribeFooter(
     node: JSONContent,
-    options?: NodeOptions
+    _options?: NodeOptions
   ): React.ReactNode {
     return (
       <Container
@@ -753,7 +750,7 @@ export class EmailRenderer {
     );
   }
 
-  private codeBlock(node: JSONContent, options?: NodeOptions): React.ReactNode {
+  private codeBlock(node: JSONContent, _options?: NodeOptions): React.ReactNode {
     const { attrs } = node;
     const language = attrs?.language;
 

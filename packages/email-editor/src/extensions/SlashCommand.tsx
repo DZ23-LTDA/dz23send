@@ -252,7 +252,7 @@ const DEFAULT_SLASH_COMMANDS = (uploadImage?: UploadFn): SlashCommandItem[] => [
     description: "Clear the current line.",
     searchTerms: ["clear", "line"],
     icon: <EraserIcon className="h-4 w-4" />,
-    command: ({ editor, range }: CommandProps) => {
+    command: ({ editor }: CommandProps) => {
       editor.chain().focus().selectParentNode().deleteSelection().run();
     },
   },
@@ -317,7 +317,6 @@ const CommandList = ({
         command(item);
       }
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [command, editor, items]
   );
 

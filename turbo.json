@@ -48,7 +48,10 @@
     "lint": {
       "dependsOn": [
         "^lint"
-      ]
+        ],
+        "env": [
+          "GITHUB_TOKEN"
+        ]
     },
     "dev": {
       "cache": false,

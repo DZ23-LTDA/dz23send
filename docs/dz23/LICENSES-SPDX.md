@@ -15,4 +15,6 @@ Antes de F4: decidir reuso/separação/substituição; publicar `/legal/source` 
 
 EVIDENCE: `docker image inspect` em 2026-12-12 -> digests locais de Rspamd, Stalwart e Redis registrados acima; labels OCI de licença do Stalwart estavam vazios, portanto o SPDX foi confirmado por documentação oficial, não inferido do label.
 
+EVIDENCE: `pnpm licenses list --json` em 2026-12-12 -> 18 buckets e 1.120 entradas de dependências; a máquina executou pnpm 11.25.0, enquanto `package.json` fixa pnpm 11.11.0, e `corepack` não está disponível. Inventário preliminar apenas; não substitui SBOM CycloneDX, verificação por lockfile no toolchain pinado, notices ou revisão de licença.
+
 Referências: [Rspamd license](https://docs.rspamd.com/), [Stalwart Community](https://www.stalwart.email/open-source/), [Redis licenses](https://redis.io/legal/licenses/).

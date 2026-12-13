@@ -23,6 +23,14 @@ export default function MailboxPage() {
   const [folder, setFolder] = useState<(typeof folders)[number][0]>("INBOX");
   const [search, setSearch] = useState("");
   const [selectedMessage, setSelectedMessage] = useState<string>();
+  const { data: labels } = api.mailbox.labels.useQuery(
+    { mailboxId: mailboxId! },
+    { enabled: Boolean(mailboxId) },
+  );
+  const createLabel = api.mailbox.createLabel.useMutation({ onSuccess: () => void utils.mailbox.labels.invalidate() });
+  const setLabels = api.mailbox.setLabels.useMutation({
+    onSuccess: () => void utils.mailbox.message.invalidate(),
+  });
   const { data: messages, isLoading } = api.mailbox.messages.useQuery(
     { mailboxId: mailboxId!, folder, search: search || undefined },
     { enabled: Boolean(mailboxId) },
@@ -86,6 +94,8 @@ export default function MailboxPage() {
   const [editDraftSubject, setEditDraftSubject] = useState("");
   const [editDraftText, setEditDraftText] = useState("");
   const [replyText, setReplyText] = useState("");
+  const [labelName, setLabelName] = useState("");
+  const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [notice, setNotice] = useState<string>();
 
   async function uploadDraftAttachment(file: File) {
@@ -134,8 +144,13 @@ export default function MailboxPage() {
     setEditDraftText(messageDetail.text ?? "");
   }, [messageDetail]);
 
+  useEffect(() => {
+    setSelectedLabelIds(messageDetail?.labels.map(({ label }) => label.id) ?? []);
+  }, [messageDetail]);
+
   return (
     <div className="space-y-5">
+      {mailboxId ? <Card className="space-y-3 p-5"><h2 className="font-semibold">Etiquetas</h2><div className="flex flex-wrap gap-2">{labels?.map((label) => <Button key={label.id} size="sm" variant={selectedLabelIds.includes(label.id) ? "default" : "outline"} disabled={!selectedMessage || setLabels.isPending} onClick={() => { if (!selectedMessage) return; const next = selectedLabelIds.includes(label.id) ? selectedLabelIds.filter((id) => id !== label.id) : [...selectedLabelIds, label.id]; setSelectedLabelIds(next); void setLabels.mutateAsync({ mailboxId, messageId: selectedMessage, labelIds: next }); }}>{label.name}</Button>)}</div><div className="flex gap-2"><Input aria-label="Nome da etiqueta" placeholder="Trabalho" value={labelName} onChange={(event) => setLabelName(event.target.value)} /><Button disabled={!labelName.trim() || createLabel.isPending} onClick={async () => { await createLabel.mutateAsync({ mailboxId, name: labelName.trim() }); setLabelName(""); }}>Criar etiqueta</Button></div></Card> : null}
       <div><H1>Caixas de e-mail</H1><p className="text-sm text-muted-foreground">Caixa própria DZ23SEND — entrada, busca e rascunhos.</p></div>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Caixas">
         {mailboxes?.map((mailbox) => <Button key={mailbox.id} variant={mailbox.id === mailboxId ? "default" : "outline"} onClick={() => setSelectedMailbox(mailbox.id)}>{mailbox.displayName || mailbox.address}</Button>)}

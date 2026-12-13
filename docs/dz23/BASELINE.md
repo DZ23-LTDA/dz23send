@@ -37,7 +37,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Gate | Estado | Limite comprovado |
 |---|---|---|
 | F0 | 🌗 parcial / NOT_TESTED nos itens da matriz | Há lab amd64 com milter Rspamd, correlação durável e outbox Postgres recuperável; ensaio completo worker→MTA, `queueId`/MTA reconciler, ARM64, comparação T-A/T-B/T-C, JMAP/IMAP real, Sieve, restore, licenças e egress ainda não foram aceitos |
-| F1 | 🌗 parcial | Existem entidades/routers/UI de aliases, caixas, drafts e uso; o webmail agora cobre leitura detalhada, marcar como lida, favorito, arquivar e lixeira com escopo por tenant; ainda não há fluxo completo de MX→caixa→webmail, conversa, anexos, filtros, etiquetas e sincronização IMAP/JMAP |
+| F1 | 🌗 parcial | Existem entidades/routers/UI de aliases, caixas, drafts e uso; o webmail agora cobre leitura detalhada, marcar como lida, favorito, arquivar, lixeira, anexos privados e etiquetas com escopo por tenant; ainda não há fluxo completo de MX→caixa→webmail, conversa RFC, filtros, sanitização E2E e sincronização IMAP/JMAP |
 | F2 | ⚠️ BLOCKED_BY_EXTERNAL_DEPENDENCY | Oracle, domínio, IP/PTR, TCP25, DNS, reputação e provedores externos não estão autorizados nem homologados |
 | F3 | ⚠️ NOT_TESTED | Catálogo, custo medido, preços, billing manual, fiscal/LGPD e aceite do dono pendentes |
 | F4 | ❌ não elegível | Depende de F0–F3 PASS, revisão independente e autorizações de produção |
@@ -83,6 +83,8 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 `EVIDENCE: DATABASE_URL=postgresql://...:54329/usesend_test REDIS_URL=redis://...:6380/15 RUN_INTEGRATION=true pnpm exec prisma migrate deploy; vitest ... mail-outbox.integration.test.ts -> 54 migrações aplicadas, 2/2 testes; após flushdb do Redis, MailOutbox continuou em Postgres, lease PROCESSING antiga foi recuperada e dois recuperadores concorrentes produziram 1 claim efetivo com 1 linha durável.`
 
 `EVIDENCE: pnpm --filter web typecheck; pnpm --dir apps/web exec vitest run -c vitest.unit.config.ts src/server/aws/own-smtp.unit.test.ts src/server/utils/email-headers.unit.test.ts; SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> typecheck sem erros, 7/7 testes de transporte/headers, build 4/4 tarefas concluídas e rota /mailbox compilada. A alteração transporta o messageId original pelo outbox, entrega os headers RFC ao Nodemailer, rejeita CR/LF, adiciona upload presigned de anexo de rascunho (25 MiB, metadata tenant-scoped), `sendDraft` lê os objetos privados e valida tamanho real antes do MIME; storage real, falha ambígua/limpeza e E2E SMTP ainda não foram aceitos.`
+
+`EVIDENCE: DATABASE_URL=postgresql://...:54329/usesend_test docker compose -f docker/testing/compose.yml up -d --wait; pnpm --dir apps/web exec prisma migrate deploy -> 55 migrações aplicadas, incluindo 20261213000000_dz23_mailbox_labels, sem erro; compose desmontado com volumes descartáveis.`
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector config --quiet -> configuração válida com variáveis efêmeras não versionadas.`
 

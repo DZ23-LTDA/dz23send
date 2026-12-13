@@ -380,6 +380,7 @@ model Mailbox {
   updatedAt   DateTime         @updatedAt
   team        Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
   messages    MailboxMessage[]
+  labels      MailboxLabel[]
 
   @@unique([teamId, address])
   @@index([teamId, enabled])
@@ -405,9 +406,35 @@ model MailboxMessage {
   updatedAt   DateTime                   @updatedAt
   mailbox     Mailbox                    @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
   attachments MailboxMessageAttachment[]
+  labels      MailboxMessageLabel[]
 
   @@index([mailboxId, folder, createdAt])
   @@index([mailboxId, threadId, createdAt])
+}
+
+model MailboxLabel {
+  id         String               @id @default(cuid())
+  mailboxId  String
+  name       String
+  color      String?
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
+  mailbox    Mailbox              @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  messages   MailboxMessageLabel[]
+
+  @@unique([mailboxId, name])
+  @@index([mailboxId, name])
+}
+
+model MailboxMessageLabel {
+  messageId String
+  labelId   String
+  createdAt DateTime       @default(now())
+  message   MailboxMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  label     MailboxLabel   @relation(fields: [labelId], references: [id], onDelete: Cascade)
+
+  @@id([messageId, labelId])
+  @@index([labelId])
 }
 
 model MailboxMessageAttachment {

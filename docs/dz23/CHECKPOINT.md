@@ -30,6 +30,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: pnpm --filter smtp-server test; pnpm --filter smtp-server build -> 4 arquivos, 23 testes passed e bundle TypeScript gerado com sucesso. O relay SMTP continua chamando POST /api/v1/emails, portanto herda o enforcement de ProductModule.SEND; isto não aceita ainda o gate SEND-002 de 587/465 TLS/AUTH real, política única, quota e transcript público.`
 
+`EVIDENCE: apps/smtp-server/src/smtp-options.ts + submission.integration.test.ts + pnpm --filter smtp-server test -> 5 arquivos, 25 testes passed; socket SMTP real recusou AUTH sem TLS (530/538), aceitou AUTH após STARTTLS e em TLS implícito; pnpm --filter smtp-server build saiu 0. Commit/push 9d39d6c em refs/heads/codex/dz23send-v5-f0. Isto fecha a prova local de comportamento, mas SEND-002 segue NOT_TESTED para o runtime público, política/quota/transcript do ambiente Oracle.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

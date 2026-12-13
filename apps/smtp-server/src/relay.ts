@@ -11,7 +11,7 @@ interface RelayEmailData {
   attachments?: Array<{ filename: string; content: string }>;
 }
 
-export async function sendEmailToUseSend(
+export async function sendEmailToDz23Api(
   emailData: RelayEmailData,
   apiKey: string,
   baseUrl: string,
@@ -36,15 +36,15 @@ export async function sendEmailToUseSend(
     if (response.ok) await response.json();
     else await response.body?.cancel();
   } catch {
-    console.error("useSend API request failed", counts);
-    throw new Error("Failed to send email: useSend API request failed");
+    console.error("DZ23 API request failed", counts);
+    throw new Error("Failed to send email: DZ23 API request failed");
   }
 
   const metadata = { status: response.status, ...counts };
   if (!response.ok) {
-    console.error("useSend API rejected email", metadata);
+    console.error("DZ23 API rejected email", metadata);
     throw new Error(
-      `Failed to send email: useSend API returned ${response.status}`,
+      `Failed to send email: DZ23 API returned ${response.status}`,
     );
   }
   console.log("Email sent successfully", metadata);

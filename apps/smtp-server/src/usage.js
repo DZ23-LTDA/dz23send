@@ -17,8 +17,8 @@ const mailOptions = {
   to: "sender@example.com",
   from: "hello@example.com",
   subject: "Testing SMTP",
-  html: "<strong>THIS IS USING SMTP,</strong><p>useSend is the best open source sending platform<p><p>check out <a href='https://usesend.com'>usesend.com</a>",
-  text: "hello,\n\nuseSend is the best open source sending platform",
+  html: "<strong>Mensagem enviada pelo DZ23 Send</strong>",
+  text: "Olá, esta mensagem foi enviada pelo DZ23 Send.",
 };
 
 transporter.sendMail(mailOptions, (error, info) => {

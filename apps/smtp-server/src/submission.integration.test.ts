@@ -77,13 +77,13 @@ async function listen(server: SMTPServer, secure: boolean) {
 }
 
 function authLine() {
-  return `AUTH PLAIN ${Buffer.from("\0usesend\0api-key").toString("base64")}`;
+  return `AUTH PLAIN ${Buffer.from("\0dz23\0api-key").toString("base64")}`;
 }
 
 describe("SMTP submission boundary", () => {
   it("rejects AUTH before STARTTLS and accepts it after STARTTLS", async () => {
     const options = createSmtpServerOptions({
-      authUsername: "usesend",
+      authUsername: "dz23",
       baseUrl: "https://app.example.test",
       ...tlsPair,
     });
@@ -116,7 +116,7 @@ describe("SMTP submission boundary", () => {
   it("accepts AUTH on implicit TLS submission", async () => {
     const server = new SMTPServer({
       ...createSmtpServerOptions({
-        authUsername: "usesend",
+        authUsername: "dz23",
         baseUrl: "https://app.example.test",
         ...tlsPair,
       }),

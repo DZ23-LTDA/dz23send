@@ -1,17 +1,17 @@
-name: usesend-smtp-server
+name: dz23-smtp-server
 
 services:
   smtp-server:
-    container_name: usesend-smtp-server
-    image: usesend/smtp-proxy:latest
+    container_name: dz23-smtp-server
+    build: .
     # Pass necessary environment variables
     environment:
-      SMTP_AUTH_USERNAME: "usesend" # can be anything, just use the same while sending emails
-      USESEND_BASE_URL: "https://app.usesend.com" # your self hosted useSend instance url
+      SMTP_AUTH_USERNAME: "dz23" # can be anything, just use the same while sending emails
+      DZ23_BASE_URL: "http://web:3000" # URL of the DZ23 web/API service
 
       # Uncomment this if you have SSL certificates. port 465 and 2465 will be using SSL
-      # USESEND_API_KEY_PATH: "/certs/server.key"
-      # USESEND_API_CERT_PATH: "/certs/server.crt"
+      # DZ23_API_KEY_PATH: "/certs/server.key"
+      # DZ23_API_CERT_PATH: "/certs/server.crt"
     # If you have SSL certificates, mount them here (read-only recommended)
 
     # volumes:

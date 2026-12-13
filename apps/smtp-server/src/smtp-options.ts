@@ -3,7 +3,7 @@ import { Readable } from "stream";
 import { simpleParser } from "mailparser";
 import { extractForwardedHeaders } from "./email-headers";
 import { resolveRecipients } from "./recipients";
-import { sendEmailToUseSend } from "./relay";
+import { sendEmailToDz23Api } from "./relay";
 
 export interface SmtpServerConfig {
   authUsername: string;
@@ -61,7 +61,7 @@ export function createSmtpServerOptions(
               : undefined,
         };
 
-        sendEmailToUseSend(
+        sendEmailToDz23Api(
           emailObject,
           session.user,
           config.baseUrl,

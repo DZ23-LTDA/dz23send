@@ -6,14 +6,17 @@ import { TlsReloader, parseReloadInterval } from "./tls-reloader";
 
 dotenv.config();
 
-const AUTH_USERNAME = process.env.SMTP_AUTH_USERNAME ?? "usesend";
+const AUTH_USERNAME = process.env.SMTP_AUTH_USERNAME ?? "dz23";
 const BASE_URL =
+  process.env.DZ23_BASE_URL ??
   process.env.USESEND_BASE_URL ??
   process.env.UNSEND_BASE_URL ??
-  "https://app.usesend.com";
+  "http://localhost:3000";
 const SSL_KEY_PATH =
+  process.env.DZ23_API_KEY_PATH ??
   process.env.USESEND_API_KEY_PATH ?? process.env.UNSEND_API_KEY_PATH;
 const SSL_CERT_PATH =
+  process.env.DZ23_API_CERT_PATH ??
   process.env.USESEND_API_CERT_PATH ?? process.env.UNSEND_API_CERT_PATH;
 
 function loadCertificates(): { key?: Buffer; cert?: Buffer } {

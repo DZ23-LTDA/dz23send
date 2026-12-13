@@ -1,6 +1,6 @@
 ---
 title: SMTP support
-description: "A guide to integrate useSend with SMTP"
+description: "A guide to integrate DZ23 Send with SMTP"
 icon: envelope  
 ---
 
@@ -8,32 +8,32 @@ icon: envelope
 
 You will need an API key and a verified domain to get the most out of this guide:
 
-- [API Key](https://app.usesend.com/dev-settings/api-keys)
-- [Verified Domain](https://app.usesend.com/domains)
+- API Key: disponível em **Configurações → API keys**
+- Domínio verificado: disponível em **Domínios**
 
 ## SMTP credentials
 
 To set up your SMTP integration, you'll need to provide the following credentials:
 
-- **Host:** ```smtp.usesend.com```
+- **Host:** o hostname SMTP fornecido pela sua instalação DZ23
 - **Port:** ```465```, ```587```, ```2465```, or ```2587```
-- **Username:** ```usesend```
+- **Username:** ```dz23``` (ou o valor configurado em `SMTP_AUTH_USERNAME`)
 - **Password:** ```YOUR-API-KEY```
 
 ## Example with Nodemailer
 
-Following example with Nodemailer shows how you can send mails with SMTP support from useSend and Nodemailer.
+O exemplo abaixo mostra como enviar mensagens pelo DZ23 Send usando Nodemailer.
 
 ```javascript
 const nodemailer = require("nodemailer");
 
 const transporter = nodemailer.createTransport({
-  host: "smtp.usesend.com",
+  host: "smtp.seu-dominio.example",
   port: 465,
   secure: false,
   auth: {
-    user: "usesend",
-    pass: "us_123",
+    user: "dz23",
+    pass: "SUA_API_KEY",
   },
   tls: {
     rejectUnauthorized: false,
@@ -44,8 +44,8 @@ const mailOptions = {
   to: "sender@example.com",
   from: "hello@example.com",
   subject: "Testing SMTP",
-  html: "<strong>THIS IS USING SMTP,</strong><p>useSend is the best open source sending platform<p><p>check out <a href='https://usesend.com'>usesend.com</a>",
-  text: "hello,\n\nuseSend is the best open source sending platform",
+  html: "<strong>Mensagem enviada pelo DZ23 Send</strong>",
+  text: "Olá, esta mensagem foi enviada pelo DZ23 Send.",
 };
 
 transporter.sendMail(mailOptions, (error, info) => {

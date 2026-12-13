@@ -39,6 +39,8 @@ const NON_FORWARDABLE_PREFIXES = [
   "resent-",
   "x-ses-",
   "x-unsend-",
+  "x-dz23-",
+  // Preserve the legacy product prefix as a transport-controlled namespace.
   "x-usesend-",
 ];
 
@@ -52,7 +54,7 @@ function shouldForwardHeader(name: string): boolean {
 }
 
 /**
- * Extracts end-to-end headers that remain meaningful after useSend rebuilds
+ * Extracts end-to-end headers that remain meaningful after DZ23 rebuilds
  * the MIME message. Repeated headers use the last value because the public API
  * currently accepts a string record rather than an ordered header list.
  */

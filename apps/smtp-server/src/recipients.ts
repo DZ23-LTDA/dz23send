@@ -29,7 +29,7 @@ function normalize(address: string): string {
 }
 
 /**
- * Resolves the To/Cc/Bcc fields for the useSend API from a parsed message and
+ * Resolves the To/Cc/Bcc fields for the DZ23 API from a parsed message and
  * the SMTP envelope.
  *
  * RFC 5322 tells sending clients to strip the `Bcc:` header before

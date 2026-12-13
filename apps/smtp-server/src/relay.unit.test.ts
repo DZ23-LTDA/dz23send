@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendEmailToUseSend } from "./relay";
+import { sendEmailToDz23Api } from "./relay";
 
 const payload = {
   from: "sender@example.com",
@@ -12,9 +12,9 @@ const payload = {
   attachments: [{ filename: "invoice.pdf", content: "JVBERi0xLjQK" }],
 };
 
-describe("sendEmailToUseSend", () => {
+describe("sendEmailToDz23Api", () => {
   const send = () =>
-    sendEmailToUseSend(payload, "test-key", "https://app.example.com", 3);
+    sendEmailToDz23Api(payload, "test-key", "https://app.example.com", 3);
 
   beforeEach(() => {
     vi.stubGlobal("fetch", vi.fn());
@@ -58,11 +58,11 @@ describe("sendEmailToUseSend", () => {
       new Response("Invalid sender@example.com", { status: 400 }),
     );
     await expect(send()).rejects.toThrow(
-      /^Failed to send email: useSend API returned 400$/,
+      /^Failed to send email: DZ23 API returned 400$/,
     );
     expect(vi.mocked(console.error).mock.calls).toEqual([
       [
-        "useSend API rejected email",
+        "DZ23 API rejected email",
         { status: 400, envelopeRecipientCount: 3, attachmentCount: 1 },
       ],
     ]);
@@ -74,11 +74,11 @@ describe("sendEmailToUseSend", () => {
       new Error("Invalid header: Bearer test-key"),
     );
     await expect(send()).rejects.toThrow(
-      /^Failed to send email: useSend API request failed$/,
+      /^Failed to send email: DZ23 API request failed$/,
     );
     expect(vi.mocked(console.error).mock.calls).toEqual([
       [
-        "useSend API request failed",
+        "DZ23 API request failed",
         { envelopeRecipientCount: 3, attachmentCount: 1 },
       ],
     ]);

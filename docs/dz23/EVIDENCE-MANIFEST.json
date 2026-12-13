@@ -5,8 +5,8 @@
   "files": [
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 71240,
-      "sha256": "64354caaccd806851a4df477c73c407f4cb65987699460f284dd66e345c15567"
+      "bytes": 71486,
+      "sha256": "56d257e3c148ecac4232e763ff51e844043d1d51defeb663e352db6827cfd8c7"
     },
     {
       "path": "docs/dz23/FWD-ROUTING.md",
@@ -25,8 +25,8 @@
     },
     {
       "path": "docs/quality-loop/state.md",
-      "bytes": 23692,
-      "sha256": "ad803e0195ee793a5f6f71122ae822882c4cb9b5519b9c42a7b3c5e58b3a2af1"
+      "bytes": 23818,
+      "sha256": "40899c6c47943ab70c456496be8fe32942b46170b805d5b07a478c7a02148f93"
     }
   ]
 }

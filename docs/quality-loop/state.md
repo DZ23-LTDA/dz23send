@@ -22,6 +22,7 @@
 - ✅ Mailbox runtime: viewport mobile `390x844` e desktop `1440x900`, sem overflow horizontal, único `<main>` e controles nomeados.
 - ✅ Workflow ampliado com lint global, manifesto de evidências e Gitleaks antes do build/testes.
 - ✅ Kill switches globais independentes para Send, Forward e Mailbox no enforcement de entitlements.
+- ✅ Integração completa repetida após kill switches: `20 arquivos/49 testes`, `1 skip esperado`, sem migration pendente.
 
 ## Verificado
 

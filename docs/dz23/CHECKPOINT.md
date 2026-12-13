@@ -66,6 +66,14 @@ O aceite é do backend tRPC autenticado em PostgreSQL descartável. A rota HTTP 
 
 `EVIDENCE: docker testing fixture + apps/web/scripts/mailbox-e2e-seed.mjs + Next.js production server + Playwright -> sessão NextAuth sintética abriu /mailbox; mensagem abriu/conversa renderizou; rascunho foi salvo e apareceu em Rascunhos; favorito e filtro foram exercitados; viewport 390x844 reportou scrollWidth sem overflow; console terminou com 0 erros. Store usado nesta prova: Postgres, não Stalwart.`
 
+`EVIDENCE: docker/mail-own/start-mailbox-e2e.ps1 + Next.js production + Playwright -> mailbox e2e@probe.example.test criada pela UI com DZ23_MAILBOX_STORE=stalwart; storeAccountId, credencial cifrada e storeProvisionedAt presentes no Postgres.`
+
+`EVIDENCE: apps/web/scripts/stalwart-e2e-inject.mjs -> Email/set no runtime Stalwart criou "Mensagem recebida via Stalwart"; reload do webmail importou a mensagem para INBOX.`
+
+`EVIDENCE: Playwright -> favorito aplicado na mensagem Stalwart sem alertas; apps/web/scripts/stalwart-e2e-verify.mjs -> remoteMessageFound=True, remoteStarred=True, remoteMessageIdPresent=True e localStarred=True.`
+
+`EVIDENCE: apps/web/scripts/stalwart-e2e-imap.mjs -> loginAndSelectOk=True e messageFound=True na porta IMAP TLS 19994 da mesma mailbox; fixture/servidor encerrados após o ensaio.`
+
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.
 - F2–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
 

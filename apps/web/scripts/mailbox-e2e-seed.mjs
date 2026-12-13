@@ -4,6 +4,7 @@ const db = new PrismaClient();
 const email = "e2e-owner@fixture.test";
 const sessionToken = "dz23-e2e-session-token";
 const mailboxAddress = "e2e@fixture.test";
+const skipMailbox = process.env.E2E_SKIP_MAILBOX === "true";
 
 async function main() {
   const previousUser = await db.user.findUnique({
@@ -51,40 +52,43 @@ async function main() {
       sesEmailRateLimit: 1,
     },
   });
-  const mailbox = await db.mailbox.create({
-    data: {
-      teamId: team.id,
-      address: mailboxAddress,
-      displayName: "Fixture principal",
-    },
-  });
-  const label = await db.mailboxLabel.create({
-    data: { mailboxId: mailbox.id, name: "Cliente", color: "#2563eb" },
-  });
-  const message = await db.mailboxMessage.create({
-    data: {
-      mailboxId: mailbox.id,
-      messageId: "<e2e-message-1@fixture.test>",
-      threadId: "cmj8h3x9w0000e2e1thread1",
-      folder: "INBOX",
-      from: "alice@fixture.test",
-      to: [mailboxAddress],
-      cc: [],
-      bcc: [],
-      subject: "Mensagem de teste DZ23SEND",
-      text: "Conteúdo sintético para o ensaio autenticado.",
-      html: "<p>Conteúdo sintético para o ensaio autenticado.</p>",
-      sizeBytes: 64,
-    },
-  });
-  await db.mailboxMessageLabel.create({
-    data: { messageId: message.id, labelId: label.id },
-  });
+  let mailbox = null;
+  if (!skipMailbox) {
+    mailbox = await db.mailbox.create({
+      data: {
+        teamId: team.id,
+        address: mailboxAddress,
+        displayName: "Fixture principal",
+      },
+    });
+    const label = await db.mailboxLabel.create({
+      data: { mailboxId: mailbox.id, name: "Cliente", color: "#2563eb" },
+    });
+    const message = await db.mailboxMessage.create({
+      data: {
+        mailboxId: mailbox.id,
+        messageId: "<e2e-message-1@fixture.test>",
+        threadId: "cmj8h3x9w0000e2e1thread1",
+        folder: "INBOX",
+        from: "alice@fixture.test",
+        to: [mailboxAddress],
+        cc: [],
+        bcc: [],
+        subject: "Mensagem de teste DZ23SEND",
+        text: "Conteúdo sintético para o ensaio autenticado.",
+        html: "<p>Conteúdo sintético para o ensaio autenticado.</p>",
+        sizeBytes: 64,
+      },
+    });
+    await db.mailboxMessageLabel.create({
+      data: { messageId: message.id, labelId: label.id },
+    });
+  }
 
   console.log(
     JSON.stringify({
       baseUrl: process.env.NEXTAUTH_URL ?? "http://127.0.0.1:3001",
-      mailboxId: mailbox.id,
+      mailboxId: mailbox?.id ?? null,
       sessionCookie: "next-auth.session-token",
       sessionToken,
       userId: user.id,

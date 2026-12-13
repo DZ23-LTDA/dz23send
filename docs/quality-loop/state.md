@@ -81,3 +81,9 @@ EVIDENCE: `pnpm build:web` com `DATABASE_URL`, `NEXTAUTH_*` e `REDIS_URL` locais
 EVIDENCE: `docker compose -f docker/testing/compose.yml up -d --wait` + `pnpm build:web` com Redis/Postgres descartáveis → 4/4 tarefas concluídas sem `ECONNREFUSED` de Redis; `down -v` executado.
 
 EVIDENCE: `apps/web/scripts/mailbox-e2e-seed.mjs` + servidor Next.js de produção + Playwright → sessão sintética autenticada abriu `/mailbox`, mensagem/conversa renderizou, rascunho apareceu em Rascunhos, favorito/filtro funcionaram, viewport 390x844 não teve overflow e console terminou sem erros; store Postgres, não Stalwart.
+
+EVIDENCE: `docker/mail-own/start-mailbox-e2e.ps1` + Playwright → `e2e@probe.example.test` foi criada pela UI com `DZ23_MAILBOX_STORE=stalwart`; Postgres registrou `storeAccountId`, credencial cifrada e `storeProvisionedAt`.
+
+EVIDENCE: `stalwart-e2e-inject.mjs` + reload do webmail → mensagem criada via `Email/set` no Stalwart apareceu na INBOX local; `stalwart-e2e-verify.mjs` confirmou mensagem remota e keyword `$flagged` após favorito na UI.
+
+EVIDENCE: `stalwart-e2e-imap.mjs` → login/select e busca por assunto passaram na porta IMAP TLS 19994 para a mesma credencial de mailbox; fixture e processo web foram encerrados.

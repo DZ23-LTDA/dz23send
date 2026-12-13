@@ -1,0 +1,81 @@
+[CmdletBinding()]
+param(
+  [string]$BootstrapPassword = $env:DZ23_STALWART_BOOTSTRAP_PASSWORD,
+  [string]$UserPassword = $env:DZ23_STALWART_USER_PASSWORD,
+  [int]$WebPort = 3001
+)
+
+$ErrorActionPreference = "Stop"
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$databaseUrl = "postgresql://usesend:password@127.0.0.1:54329/usesend_test"
+$redisUrl = "redis://127.0.0.1:6380"
+
+if ([string]::IsNullOrWhiteSpace($BootstrapPassword) -or [string]::IsNullOrWhiteSpace($UserPassword)) {
+  throw "Set DZ23_STALWART_BOOTSTRAP_PASSWORD and DZ23_STALWART_USER_PASSWORD in the process environment."
+}
+
+function Remove-MailboxE2eResources {
+  docker rm -f dz23-stalwart-probe-bootstrap dz23-stalwart-probe-runtime dz23-stalwart-probe-restore 2>$null | Out-Null
+  docker volume rm dz23-stalwart-probe-data dz23-stalwart-probe-config dz23-stalwart-probe-restore-data dz23-stalwart-probe-restore-config 2>$null | Out-Null
+  docker compose -f (Join-Path $repoRoot "docker\testing\compose.yml") down -v 2>$null | Out-Null
+}
+
+try {
+  docker compose -f (Join-Path $repoRoot "docker\testing\compose.yml") up -d --wait | Out-Null
+
+  $env:DATABASE_URL = $databaseUrl
+  $env:NEXTAUTH_SECRET = "local-stalwart-e2e-secret"
+  $env:NEXTAUTH_URL = "http://127.0.0.1:$WebPort"
+  $env:REDIS_URL = $redisUrl
+  $env:NEXT_PUBLIC_IS_CLOUD = "false"
+  $env:FROM_EMAIL = "no-reply@fixture.invalid"
+  $env:DZ23_MAIL_TRANSPORT = "smtp"
+  $env:DZ23_MAILBOX_STORE = "postgres"
+  $env:AWS_DEFAULT_REGION = "us-east-1"
+
+  & pnpm --filter web exec prisma migrate deploy | Out-Null
+  $env:E2E_SKIP_MAILBOX = "true"
+  & node (Join-Path $repoRoot "apps\web\scripts\mailbox-e2e-seed.mjs") | Out-Null
+  Remove-Item Env:E2E_SKIP_MAILBOX -ErrorAction SilentlyContinue
+
+  $env:DZ23_STALWART_BOOTSTRAP_PASSWORD = $BootstrapPassword
+  $env:DZ23_STALWART_USER_PASSWORD = $UserPassword
+  . (Join-Path $PSScriptRoot "probe-stalwart-provision.ps1") -SearchCount 1 -KeepResources | Out-Null
+  if (-not $adminCredential) {
+    throw "Stalwart admin credential was not retained in dot-sourced scope"
+  }
+
+  $adminParts = $adminCredential.Split(":", 2)
+  $env:STALWART_URL = "https://127.0.0.1:18445"
+  $env:STALWART_ADMIN_USER = $adminParts[0]
+  $env:STALWART_ADMIN_PASSWORD = $adminParts[1]
+  $env:STALWART_DEFAULT_DOMAIN = "probe.example.test"
+  $env:STALWART_INSECURE_TLS = "true"
+  $env:DZ23_MAILBOX_STORE = "stalwart"
+  $env:SMTP_HOST = "127.0.0.1"
+  $env:SMTP_PORT = "25"
+  $env:SMTP_SECURE = "false"
+  $env:SMTP_IGNORE_TLS = "true"
+
+  $psi = [System.Diagnostics.ProcessStartInfo]::new()
+  $psi.FileName = "cmd.exe"
+  $psi.Arguments = "/c pnpm --filter web exec next start -p $WebPort"
+  $psi.WorkingDirectory = $repoRoot
+  $psi.UseShellExecute = $false
+  $psi.CreateNoWindow = $true
+  foreach ($item in Get-ChildItem Env:) {
+    $psi.Environment[$item.Name] = $item.Value
+  }
+  $webProcess = [System.Diagnostics.Process]::Start($psi)
+  Start-Sleep -Seconds 4
+  if ($webProcess.HasExited) {
+    throw "Web process exited during startup"
+  }
+
+  Write-Output "web_pid=$($webProcess.Id) stalwart_https_port=18445"
+} catch {
+  Remove-MailboxE2eResources
+  throw
+} finally {
+  Remove-Item Env:DZ23_STALWART_BOOTSTRAP_PASSWORD,Env:DZ23_STALWART_USER_PASSWORD -ErrorAction SilentlyContinue
+}

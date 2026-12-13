@@ -4,7 +4,8 @@ param(
   [string]$BootstrapPassword = $env:DZ23_STALWART_BOOTSTRAP_PASSWORD,
   [string]$UserPassword = $env:DZ23_STALWART_USER_PASSWORD,
   [ValidateRange(1, 10000)]
-  [int]$SearchCount = 1
+  [int]$SearchCount = 1,
+  [switch]$KeepResources
 )
 
 $ErrorActionPreference = "Stop"
@@ -415,8 +416,12 @@ try {
   docker volume create $restoreConfigVolume | Out-Null
   docker run --rm -v "${dataVolume}:/src:ro" -v "${restoreDataVolume}:/dst" alpine:3.20 sh -c "cp -a /src/. /dst/" | Out-Null
   docker run --rm -v "${configVolume}:/src:ro" -v "${restoreConfigVolume}:/dst" alpine:3.20 sh -c "cp -a /src/. /dst/" | Out-Null
+  $restorePortArgs = @("-p", "${restoreHttpsPort}:443")
+  if ($KeepResources) {
+    $restorePortArgs += @("-p", "19994:993", "-p", "14191:4190")
+  }
   docker run -d --name $restoreContainer `
-    -p "${restoreHttpsPort}:443" `
+    @restorePortArgs `
     -v "${restoreDataVolume}:/var/lib/stalwart" `
     -v "${restoreConfigVolume}:/etc/stalwart" `
     $Image | Out-Null
@@ -468,5 +473,9 @@ try {
     throw "Stalwart provisioning acceptance failed"
   }
 } finally {
-  Remove-ProbeResources
+  if (-not $KeepResources) {
+    Remove-ProbeResources
+  } else {
+    Write-Output "resources_kept=restore:$restoreContainer https_port:$restoreHttpsPort volumes:$restoreDataVolume,$restoreConfigVolume"
+  }
 }

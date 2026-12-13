@@ -16,6 +16,7 @@ import {
   markMailOutboxFailed,
   markMailOutboxPending,
   markMailOutboxProcessing,
+  markMailOutboxSubmissionStarted,
   stageMailOutbox,
   type MailOutboxPayload,
 } from "../mail/mail-outbox";
@@ -635,6 +636,14 @@ async function executeEmail(job: QueueEmailJob) {
       attempt,
       recipients: { to: email.to, cc: email.cc ?? [], bcc: email.bcc ?? [] },
     });
+
+    const submissionMarker = await markMailOutboxSubmissionStarted(
+      db,
+      email.id,
+    );
+    if (submissionMarker.count !== 1) {
+      throw new Error("Mail outbox submission marker was not acquired");
+    }
 
     const messageId = await sendOwnedSmtpEmail({
       to: email.to,

@@ -54,6 +54,7 @@ export async function stageMailOutbox(
     availableAt,
     lockedAt: null,
     processedAt: null,
+    submissionStartedAt: null,
     lastError: null,
   };
 
@@ -124,6 +125,7 @@ export async function markMailOutboxProcessing(
     data: {
       status: "PROCESSING",
       lockedAt: new Date(),
+      submissionStartedAt: null,
       attempts: { increment: 1 },
       lastError: null,
     },
@@ -136,8 +138,29 @@ export async function markMailOutboxCompleted(
 ) {
   return db.mailOutbox.updateMany({
     where: { emailId },
-    data: { status: "COMPLETED", processedAt: new Date(), lockedAt: null },
+    data: {
+      status: "COMPLETED",
+      processedAt: new Date(),
+      lockedAt: null,
+    },
   });
+}
+
+/**
+ * Records the point after which an SMTP retry is ambiguous. If the worker
+ * dies after this update, the durable row is intentionally not auto-replayed;
+ * Postfix logs must decide whether the message was accepted.
+ */
+export async function markMailOutboxSubmissionStarted(
+  db: MailOutboxDb,
+  emailId: string,
+  startedAt = new Date(),
+) {
+  const result = await db.mailOutbox.updateMany({
+    where: { emailId, status: "PROCESSING", submissionStartedAt: null },
+    data: { submissionStartedAt: startedAt },
+  });
+  return result;
 }
 
 export async function markMailOutboxFailed(
@@ -165,6 +188,7 @@ export async function markMailOutboxPending(
     data: {
       status: "PENDING",
       lockedAt: null,
+      submissionStartedAt: null,
       lastError: error ?? null,
     },
   });
@@ -186,7 +210,11 @@ export async function claimRecoverableMailOutbox(
       availableAt: { lte: now },
       OR: [
         { status: { in: ["PENDING", "ENQUEUED"] } },
-        { status: "PROCESSING", lockedAt: { lt: leaseCutoff } },
+        {
+          status: { in: ["DISPATCHING", "PROCESSING"] },
+          lockedAt: { lt: leaseCutoff },
+          submissionStartedAt: null,
+        },
       ],
     },
     orderBy: { createdAt: "asc" },

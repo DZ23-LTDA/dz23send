@@ -12,6 +12,7 @@ import {
   markMailOutboxCompleted,
   markMailOutboxEnqueued,
   markMailOutboxProcessing,
+  markMailOutboxSubmissionStarted,
   stageMailOutbox,
 } from "./mail-outbox";
 
@@ -113,6 +114,36 @@ describeIntegration("mail outbox persistence", () => {
     ).resolves.toMatchObject({
       status: "PENDING",
       payload: { emailId, content: { html: "updated" } },
+    });
+  });
+
+  it("does not replay an SMTP submission whose outcome became ambiguous", async () => {
+    await stageMailOutbox(db, {
+      emailId,
+      teamId,
+      region: "us-east-1",
+      transactional: true,
+    });
+    const claimed = await claimRecoverableMailOutbox(db);
+    expect(claimed.map((row) => row.emailId)).toEqual([emailId]);
+    await markMailOutboxEnqueued(db, emailId);
+    await markMailOutboxProcessing(db, emailId);
+
+    const startedAt = new Date("2026-12-13T19:00:00.000Z");
+    await expect(
+      markMailOutboxSubmissionStarted(db, emailId, startedAt),
+    ).resolves.toMatchObject({ count: 1 });
+
+    const recovery = await claimRecoverableMailOutbox(db, {
+      now: new Date("2026-12-13T19:03:00.000Z"),
+      leaseMs: 120_000,
+    });
+    expect(recovery).toHaveLength(0);
+    await expect(
+      db.mailOutbox.findUniqueOrThrow({ where: { emailId } }),
+    ).resolves.toMatchObject({
+      status: "PROCESSING",
+      submissionStartedAt: startedAt,
     });
   });
 });

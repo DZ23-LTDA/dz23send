@@ -6,6 +6,7 @@ import {
   markMailOutboxFailed,
   markMailOutboxPending,
   markMailOutboxProcessing,
+  markMailOutboxSubmissionStarted,
   stageMailOutbox,
 } from "./mail-outbox";
 
@@ -118,6 +119,44 @@ describe("mail outbox", () => {
       expect.objectContaining({
         where: { id: "outbox-1", status: "PENDING" },
         data: expect.objectContaining({ status: "DISPATCHING" }),
+      }),
+    );
+  });
+
+  it("does not replay a stale row after SMTP submission started", async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const db = {
+      mailOutbox: { findMany, updateMany },
+    } as any;
+    const startedAt = new Date("2026-12-13T12:00:00.000Z");
+
+    await expect(
+      markMailOutboxSubmissionStarted(db, "email-ambiguous", startedAt),
+    ).resolves.toEqual({ count: 1 });
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        emailId: "email-ambiguous",
+        status: "PROCESSING",
+        submissionStartedAt: null,
+      },
+      data: { submissionStartedAt: startedAt },
+    });
+
+    await claimRecoverableMailOutbox(db, {
+      now: new Date("2026-12-13T12:03:00.000Z"),
+      leaseMs: 120_000,
+    });
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          OR: expect.arrayContaining([
+            expect.objectContaining({
+              status: { in: ["DISPATCHING", "PROCESSING"] },
+              submissionStartedAt: null,
+            }),
+          ]),
+        }),
       }),
     );
   });

@@ -25,7 +25,7 @@ const {
       create: vi.fn().mockResolvedValue({}),
       findUnique: vi.fn().mockResolvedValue(undefined),
       update: vi.fn().mockResolvedValue({}),
-      updateMany: vi.fn().mockResolvedValue({ count: 0 }),
+      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
       findMany: vi.fn().mockResolvedValue([]),
     },
     $transaction: vi.fn(async (callback: (tx: typeof mockDb) => unknown) =>
@@ -147,6 +147,9 @@ function resetQueues() {
 describe("EmailQueueService job options", () => {
   beforeEach(() => {
     resetQueues();
+    mockDb.mailOutbox.updateMany.mockResolvedValue({ count: 1 });
+    mockDb.deliveryRecipient.createMany.mockResolvedValue({ count: 0 });
+    mockDb.deliveryRecipient.updateMany.mockResolvedValue({ count: 0 });
   });
 
   it("queues every email with retries and backoff", async () => {
@@ -222,6 +225,9 @@ describe("EmailQueueService job options", () => {
 describe("EmailQueueService send retries", () => {
   beforeEach(() => {
     resetQueues();
+    mockDb.mailOutbox.updateMany.mockResolvedValue({ count: 1 });
+    mockDb.deliveryRecipient.createMany.mockResolvedValue({ count: 0 });
+    mockDb.deliveryRecipient.updateMany.mockResolvedValue({ count: 0 });
     mockDb.email.findUnique.mockResolvedValue(email);
     mockCheckEmailLimit.mockResolvedValue({ isLimitReached: false });
     EmailQueueService.initializeQueue("us-east-1", 14, 100);

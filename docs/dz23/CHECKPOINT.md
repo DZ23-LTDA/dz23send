@@ -250,3 +250,7 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: pnpm test:web -> 87 arquivos / 725 testes aprovados; pnpm --filter web typecheck -> exit 0; pnpm --filter web lint -> exit 0. A suíte local está verde, mas F0/F1 continuam PARTIAL e F2-F4 seguem não aceitos.`
 
 `EVIDENCE: SKIP_ENV_VALIDATION=true NODE_ENV=production DZ23_MAIL_TRANSPORT=smtp pnpm build:web -> compilação Next.js concluída, 4 tarefas Turbo bem-sucedidas e todas as rotas geradas; o encerramento ficou preso na gravação do cache Turbo e foi interrompido. O ambiente não tinha REDIS_URL real, portanto não é aceite de runtime.`
+
+`EVIDENCE: pnpm test:web:integration:full -> Postgres/Valkey descartáveis, 61 migrations aplicadas, 15 arquivos / 37 testes aprovados e 1 skip esperado; cobriu outbox/SMTP próprio, importação transacional de aliases, retry autenticado de draft e reconciliação do store. FWD-005 e BOX-001/002/006 continuam PARTIAL por falta de MX→banco→worker, IMAP autorizado e E2E visual.`
+
+`EVIDENCE: pnpm --filter @dz23/inbound test; pnpm --filter @dz23/inbound build -> 4 arquivos / 21 testes aprovados e TypeScript exit 0; o pacote inbound permanece um boundary experimental alimentado por JSON estático, sem conexão ao banco de aliases ou worker de entrega comercial.`

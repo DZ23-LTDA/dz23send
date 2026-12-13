@@ -37,7 +37,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Gate | Estado | Limite comprovado |
 |---|---|---|
 | F0 | 🌗 parcial / NOT_TESTED nos itens da matriz | Há lab amd64 com milter Rspamd, correlação durável e outbox Postgres recuperável; ensaio completo worker→MTA, `queueId`/MTA reconciler, ARM64, comparação T-A/T-B/T-C, JMAP/IMAP real, Sieve, restore, licenças e egress ainda não foram aceitos |
-| F1 | 🌗 parcial | Existem entidades/routers/UI de aliases, caixas, drafts e uso; o webmail agora cobre leitura detalhada, marcar como lida, favorito, arquivar, lixeira, anexos privados e etiquetas com escopo por tenant; ainda não há fluxo completo de MX→caixa→webmail, conversa RFC, filtros, sanitização E2E e sincronização IMAP/JMAP |
+| F1 | 🌗 parcial | Existem entidades/routers/UI de aliases, caixas, drafts e uso; o webmail agora cobre leitura detalhada, marcar como lida, favorito, arquivar, lixeira, anexos privados, etiquetas e filtros com escopo por tenant; o preview HTML tem CSP restritiva, remoção de conteúdo ativo/URLs perigosas e testes de corpus; ainda não há fluxo completo de MX→caixa→webmail, sanitização E2E, conversa RFC completa e sincronização IMAP/JMAP |
 | F2 | ⚠️ BLOCKED_BY_EXTERNAL_DEPENDENCY | Oracle, domínio, IP/PTR, TCP25, DNS, reputação e provedores externos não estão autorizados nem homologados |
 | F3 | ⚠️ NOT_TESTED | Catálogo, custo medido, preços, billing manual, fiscal/LGPD e aceite do dono pendentes |
 | F4 | ❌ não elegível | Depende de F0–F3 PASS, revisão independente e autorizações de produção |

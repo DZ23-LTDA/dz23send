@@ -6,6 +6,34 @@ const escapeHtml = (value: string) =>
     .replace(/"/g, "&quot;")
     .replace(/'/g, "&#39;");
 
+const PREVIEW_CSP =
+  "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'";
+
+/**
+ * Email HTML is untrusted content. The iframe is sandboxed by the caller, but
+ * we also apply defense in depth here so the document cannot execute scripts,
+ * submit forms, embed active content, or make network requests.
+ */
+function sanitizeEmailHtml(html: string): string {
+  return html
+    .replace(/<!--[\s\S]*?-->/g, "")
+    .replace(/<\s*(script|iframe|frame|frameset|object|embed|applet|form|base|meta)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/<\s*(script|iframe|frame|frameset|object|embed|applet|form|base|meta)\b[^>]*\/?>/gi, "")
+    .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .replace(/\s+(?:href|src|action|formaction)\s*=\s*(["'])\s*(?:javascript|vbscript|data):[\s\S]*?\1/gi, "")
+    .replace(/\s+(?:href|src|action|formaction)\s*=\s*(?:javascript|vbscript|data):[^\s>]+/gi, "");
+}
+
+function addPreviewCsp(html: string): string {
+  const csp = `<meta http-equiv="Content-Security-Policy" content="${PREVIEW_CSP}">`;
+  const head = /<head\b[^>]*>/i;
+  if (head.test(html)) {
+    return html.replace(head, (match) => `${match}${csp}`);
+  }
+
+  return `<!doctype html><html><head>${csp}</head><body>${html}</body></html>`;
+}
+
 /**
  * Builds the srcDoc for the sandboxed email preview iframe. Emails sent with
  * only a `text` body have no html, so the plain text is escaped and wrapped
@@ -16,11 +44,13 @@ export function getEmailPreviewSrcDoc(
   text: string | null | undefined,
 ): string | null {
   if (html) {
-    return html;
+    return addPreviewCsp(sanitizeEmailHtml(html));
   }
 
   if (text) {
-    return `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"><pre style="margin:0;padding:16px;font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:#0f172a">${escapeHtml(text)}</pre></body></html>`;
+    return addPreviewCsp(
+      `<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0"><pre style="margin:0;padding:16px;font-family:ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:1.5;white-space:pre-wrap;word-break:break-word;color:#0f172a">${escapeHtml(text)}</pre></body></html>`,
+    );
   }
 
   return null;

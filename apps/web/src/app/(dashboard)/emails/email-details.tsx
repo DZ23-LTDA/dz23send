@@ -196,6 +196,7 @@ const EmailPreview = ({
         className="w-full h-full"
         srcDoc={srcDoc}
         sandbox="allow-same-origin"
+        title="Email content preview"
       />
     </div>
   );

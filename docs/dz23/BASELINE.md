@@ -30,7 +30,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Upstream #549/#550/#551 | `git log` + cherry-pick de `5c04786` | ✅ #549/#550 já ancestrais; #551 integrado em `b96a668`; testes focados 17/17 |
 | Build pós-#551 | `SKIP_ENV_VALIDATION=true NODE_ENV=production DZ23_MAIL_TRANSPORT=smtp pnpm turbo build --filter=web` | ✅ 4 tarefas concluídas; avisos upstream de lint/dependências permanecem |
 | Correlação por destinatário | `pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/delivery-recipients.unit.test.ts src/server/service/email-queue-service.unit.test.ts` | ✅ 2 arquivos / 15 testes; staging por tentativa e aceite por `transportMessageId` |
-| Outbox durável | `pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox.integration.test.ts` com `RUN_INTEGRATION=true` | ✅ 2 testes; intenção persiste após `flushdb` do Redis e lease PROCESSING stale é recuperada |
+| Outbox durável | `pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox.integration.test.ts` com `RUN_INTEGRATION=true` | ✅ 2 testes; intenção persiste após `flushdb` do Redis, lease PROCESSING stale é recuperada e dois recuperadores concorrentes produzem um único claim |
 
 ## Estado dos gates V7
 
@@ -80,7 +80,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/delivery-recipients.unit.test.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 15/15 testes, typecheck exit 0; queueId não é preenchido pelo código desta fatia.`
 
-`EVIDENCE: RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox.integration.test.ts -> 2/2 testes; após flushdb do Redis, MailOutbox continuou em Postgres e lease PROCESSING antiga foi recuperada.`
+`EVIDENCE: DATABASE_URL=postgresql://...:54329/usesend_test REDIS_URL=redis://...:6380/15 RUN_INTEGRATION=true pnpm exec prisma migrate deploy; vitest ... mail-outbox.integration.test.ts -> 54 migrações aplicadas, 2/2 testes; após flushdb do Redis, MailOutbox continuou em Postgres, lease PROCESSING antiga foi recuperada e dois recuperadores concorrentes produziram 1 claim efetivo com 1 linha durável.`
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector config --quiet -> configuração válida com variáveis efêmeras não versionadas.`
 

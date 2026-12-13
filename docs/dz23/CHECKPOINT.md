@@ -6,8 +6,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.
 - F0-S2: `PARTIAL`. Fixture amd64 Postfix→Rspamd milter→entrega local comprovada; reputação de IP OCI não verificada.
-- F0-S3: `PARTIAL`. Há registros duráveis por destinatário/tentativa, parser que reconhece o formato real Message-ID→queue-ID→status do Postfix, cursor anti-gap e collector operacional por arquivo; o compose overlay compartilha o volume real Postfix→web, correlacionou dois destinatários ao mesmo queue-ID e sobreviveu ao restart. Ainda falta crash do worker/replay e spool externo.
-- F0-S5: `PARTIAL`. `MailOutbox` é fonte de verdade antes do Redis, com recuperação por lease e `jobId` idempotente; o ensaio completo worker→MTA ainda não foi aceito.
+- F0-S3: `PARTIAL`. Há registros duráveis por destinatário/tentativa, parser que reconhece o formato real Message-ID→queue-ID→status do Postfix, cursor anti-gap e collector operacional por arquivo; o compose overlay compartilha o volume real Postfix→web, correlacionou dois destinatários ao mesmo queue-ID e sobreviveu ao restart. O teste de crash/replay do outbox passou; ainda faltam spool externo e o ensaio worker→MTA.
+- F0-S5: `PARTIAL`. `MailOutbox` é fonte de verdade antes do Redis, com recuperação por lease, claim condicional concorrente e `jobId` idempotente; o ensaio completo worker→MTA ainda não foi aceito.
 - F0-S4: `PARTIAL`. Fixture Stalwart provisionou duas contas, autenticou usuário, leu Inbox/criou mensagem/buscou `ação` via JMAP, autenticou IMAP TLS e ManageSieve STARTTLS; quota `maxEmails=1`, isolamento entre contas e cópia dos volumes para runtime restaurado passaram. Tenants Enterprise, LMTP e DR/RTO/RPO ainda faltam.
 - F0-S6: `PARTIAL`. Probe Docker com duas redes `internal` permitiu TCP/25 somente no caminho MTA→MX fixture e bloqueou web→MX e web→internet; nftables/pcap, OCI e inventário completo de SDKs ainda faltam.
 - F0-S8: `PARTIAL`. Probe de orçamento em três amostras mediu pico agregado de 0,319 GiB nos quatro serviços da fixture contra teto candidato de 12 GiB e mediu volumes próprios; carga piloto, Oracle, alertas 70/85/95% e custo ainda faltam.
@@ -25,7 +25,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - Probe local reproduzível e milter Rspamd ativo em fixture amd64.
 - Suíte unitária após #551 e collector: 55 arquivos / 551 testes; typecheck exit 0.
 - Migração nova `20261212215900_dz23_delivery_recipients`: aplicada em banco PostgreSQL descartável junto com as 52 migrações.
-- Migração `20261212230000_dz23_mail_outbox`: aplicada como 53ª migração; teste de integração manteve a intenção após `flushdb` do Redis e recuperou lease de worker abandonada.
+- Migração `20261212230000_dz23_mail_outbox`: aplicada como 53ª migração; teste de integração manteve a intenção após `flushdb` do Redis, recuperou lease de worker abandonada e provou que dois processos concorrentes produzem apenas um claim efetivo e uma linha durável.
 - Fixture Postfix/Rspamd: probe real produziu Message-ID `6ceb6efd-343e-539a-d471-f0039a0270f7@example.test`, queue-ID `959022E4CF2` e `status=sent` para `root@localhost`; parser e teste integrado reproduzem/persistem o formato, mas o cenário de restart completo ainda falta.
 - `MailLogCursor` foi aplicado como 54ª migração; teste integrado avançou o offset e rejeitou um chunk stale/gap após simulação de restart.
 - O job `postfix-log-reconciliation-job` agenda a coleta quando `DZ23_POSTFIX_LOG_PATH` está configurado; sem esse caminho, não é carregado nem cria worker adicional.
@@ -35,8 +35,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 ## Próxima fatia
 
-1. Executar o ensaio completo Postgres→BullMQ→MTA, com término abrupto do worker e reconciliação de spool; o compartilhamento e a correlação local já foram aceitos nesta fatia.
-2. Provar supressão pré-submissão, duplicação/replay idempotente e restart do worker com dois destinatários.
+1. Executar o ensaio completo Postgres→BullMQ→MTA, com término abrupto do worker e reconciliação de spool; o claim concorrente do outbox já foi aceito nesta fatia.
+2. Provar supressão pré-submissão, duplicação/replay idempotente no MTA e restart do worker com dois destinatários.
 3. Então avançar para provisionamento Stalwart e os gates F0-S4/S6–S10.
 
 ## Pendências do dono / externas

@@ -63,11 +63,28 @@ describeIntegration("mail outbox persistence", () => {
     await markMailOutboxEnqueued(db, emailId);
     await markMailOutboxProcessing(db, emailId);
 
-    const recovered = await claimRecoverableMailOutbox(db, {
-      now: new Date(Date.now() + 121_000),
-      leaseMs: 120_000,
-    });
-    expect(recovered.map((row) => row.emailId)).toEqual([emailId]);
+    // Simulate two recovery processes starting after the worker crashed. The
+    // conditional lease update must allow only one process to reclaim it.
+    const recoveryNow = new Date(Date.now() + 121_000);
+    const [recoveredByProcessA, recoveredByProcessB] = await Promise.all([
+      claimRecoverableMailOutbox(db, {
+        now: recoveryNow,
+        leaseMs: 120_000,
+      }),
+      claimRecoverableMailOutbox(db, {
+        now: recoveryNow,
+        leaseMs: 120_000,
+      }),
+    ]);
+    expect(
+      recoveredByProcessA.length + recoveredByProcessB.length,
+    ).toBe(1);
+    expect(
+      [...recoveredByProcessA, ...recoveredByProcessB].map(
+        (row) => row.emailId,
+      ),
+    ).toEqual([emailId]);
+    await expect(db.mailOutbox.count({ where: { emailId } })).resolves.toBe(1);
 
     await markMailOutboxCompleted(db, emailId);
     await expect(

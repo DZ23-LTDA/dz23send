@@ -15,10 +15,10 @@ O webmail tinha uma projeção Prisma funcional, mas sem vínculo com o store de
 
 ## Limites desta fatia
 
-O webmail agora projeta `Email/query/get` em `MailboxMessage` antes das consultas de lista, detalhe e conversa. Ainda não traduz alterações de flags/pastas, labels ou anexos de volta para JMAP, nem há E2E contra um runtime Stalwart configurado. Portanto C07/F1 permanecem `PARTIAL`; esta ADR registra o contrato e a projeção inicial, não uma aceitação completa do store canônico.
+O webmail agora projeta `Email/query/get` em `MailboxMessage` antes das consultas de lista, detalhe e conversa, e envia flags de lida/estrela e movimentos de pasta por `Email/set` antes de atualizar a projeção. Ainda não traduz labels ou anexos de volta para JMAP, nem há E2E contra um runtime Stalwart configurado. Portanto C07/F1 permanecem `PARTIAL`; esta ADR registra o contrato e a projeção inicial, não uma aceitação completa do store canônico.
 
 ## Aceite da fatia
 
-`pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/stalwart-jmap.unit.test.ts` → 3/3 testes; o fake JMAP verificou `Domain/get`, `Domain/set`, `Account/set`, destroy e a projeção `Mailbox/get`/`Email/query`/`Email/get`; a cifra round-trip não expõe a credencial.
+`pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/stalwart-jmap.unit.test.ts` → 3/3 testes; o fake JMAP verificou `Domain/get`, `Domain/set`, `Account/set`, destroy e a projeção `Mailbox/get`/`Email/query`/`Email/get`; a cifra round-trip não expõe a credencial. A mutação usa `Email/set` com keywords e mailbox role, mas ainda precisa de E2E real.
 
 `pnpm --filter web typecheck` → exit 0; `prisma migrate deploy` em Postgres descartável → 56 migrations aplicadas, incluindo a identidade Stalwart.

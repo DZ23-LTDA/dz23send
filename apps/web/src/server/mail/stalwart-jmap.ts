@@ -173,6 +173,24 @@ export class StalwartJmapClient {
       ["x:Account/set", { destroy: [accountId] }, "account-destroy"],
     ]);
   }
+
+  async updateEmail(
+    accountId: string,
+    emailId: string,
+    update: Record<string, unknown>,
+  ) {
+    const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
+    return jmapMethodResult(
+      await this.call(using, [
+        [
+          "Email/set",
+          { accountId, update: { [emailId]: update } },
+          "email-update",
+        ],
+      ]),
+      "email-update",
+    );
+  }
 }
 
 export function stalwartAdminClient() {

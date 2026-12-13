@@ -5,7 +5,7 @@
 - Branch: `dz23/main` / publicação `codex/dz23send-v5-f0`
 - HEAD: `0da5e8efe7336d6b1bbd8c252f97718c90bfe4e6` (projeção JMAP Stalwart publicada)
 - Status: `🌗 IN_PROGRESS`
-- Próxima fatia: traduzir flags/pastas/labels/anexos do webmail para JMAP e executar o E2E contra um runtime Stalwart configurado; depois fechar IMAP/JMAP autenticado. F0 externo/ARM64 segue separado.
+- Próxima fatia: traduzir labels/anexos e envio/rascunho do webmail para JMAP, depois executar o E2E contra um runtime Stalwart configurado e fechar IMAP/JMAP autenticado. F0 externo/ARM64 segue separado.
 
 ## Verificado
 
@@ -14,7 +14,7 @@
 - ✅ F0-03: inventário formal registrado em `docs/dz23/ORIGEM.md`.
 - ✅ M0 parcial: instalação, migration vazia, infraestrutura, unit, API, integração, typecheck e build com ambiente sintético verificados; avisos/lint upstream permanecem.
 - 🌗 M1 parcial: tenants, API/SMTP, outbox, aliases, destinos, entidades de caixas, drafts, UI webmail, resposta/encaminhamento e adaptador SMTP próprio têm base local; store canônico Stalwart mediado, MX integrado e sincronização JMAP/IMAP ainda não implementados.
-- 🌗 Store parcial: provisionamento JMAP server-side, identidade de conta, credencial cifrada e projeção `Mailbox/get`/`Email/query`/`Email/get` foram implementados atrás de `DZ23_MAILBOX_STORE=stalwart`; mutações JMAP e E2E real ainda faltam.
+- 🌗 Store parcial: provisionamento JMAP server-side, identidade de conta, credencial cifrada, projeção `Mailbox/get`/`Email/query`/`Email/get` e mutação de flags/pastas via `Email/set` foram implementados atrás de `DZ23_MAILBOX_STORE=stalwart`; labels/anexos, envio e E2E real ainda faltam.
 
 ## Não verificado
 

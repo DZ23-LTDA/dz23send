@@ -68,6 +68,10 @@ describe("StalwartJmapClient", () => {
                       ],
                     ],
                   }
+                : method === "Email/set"
+                  ? {
+                      methodResponses: [["Email/set", { updated: {} }, "email-update"]],
+                    }
                 : {
                     methodResponses: [
                       ["x:Account/set", {}, "account-destroy"],
@@ -90,6 +94,9 @@ describe("StalwartJmapClient", () => {
       "alice@example.test",
       BigInt(1024),
     );
+    await client.updateEmail("account-1", "email-1", {
+      keywords: { "$seen": true },
+    });
     await client.deleteAccount(account.accountId);
 
     expect(account.accountId).toBe("account-1");
@@ -98,6 +105,7 @@ describe("StalwartJmapClient", () => {
       "x:Domain/get",
       "x:Domain/set",
       "x:Account/set",
+      "Email/set",
       "x:Account/set",
     ]);
   });

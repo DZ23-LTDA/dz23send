@@ -65,6 +65,7 @@ EVIDENCE: `vitest mailbox-recipients; pnpm --filter web typecheck` -> 2/2 testes
 - `apps/web/src/server/mail/stalwart-jmap.ts`: cliente JMAP server-side para provisionar domínio/conta e compensar a conta se a persistência local falhar.
 - `apps/web/src/server/mail/mailbox-store-crypto.ts`: cifra AES-256-GCM da credencial por caixa, derivada do `NEXTAUTH_SECRET`; o navegador nunca recebe a credencial administrativa.
 - `apps/web/src/server/api/routers/mailbox.ts`: `DZ23_MAILBOX_STORE=stalwart` torna a criação de mailbox um fluxo provisionável; o default continua `postgres` até E2E real.
+- `apps/web/src/server/mail/stalwart-message-mutations.ts`: flags de lida/estrela e movimento de pasta usam `Email/set` no store antes da projeção Prisma.
 - `apps/web/prisma/migrations/20261213120000_dz23_stalwart_mailbox_identity`: registra `storeAccountId`, ciphertext e data de provisionamento.
 
 EVIDENCE: `vitest stalwart-jmap.unit.test.ts; pnpm --filter web typecheck; docker compose -f docker/testing/compose.yml up -d --wait; DATABASE_URL=... pnpm --filter web exec prisma migrate deploy` -> 3/3 testes, typecheck 0 e 56 migrations aplicadas em Postgres descartável; a projeção `Mailbox/get`/`Email/query`/`Email/get` foi exercitada com JMAP fake. O E2E contra Stalwart real e mutações JMAP ainda não foram aceitos.

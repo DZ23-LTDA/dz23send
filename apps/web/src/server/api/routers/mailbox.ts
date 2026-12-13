@@ -17,6 +17,7 @@ import { forwardedText, uniqueMailboxRecipients } from "./mailbox-recipients";
 import { encryptMailboxCredential } from "~/server/mail/mailbox-store-crypto";
 import { stalwartAdminClient } from "~/server/mail/stalwart-jmap";
 import { syncConfiguredMailbox } from "~/server/mail/stalwart-mailbox-sync";
+import { updateStalwartMessage } from "~/server/mail/stalwart-message-mutations";
 import { env } from "~/env";
 
 const MAX_MAILBOX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
@@ -387,6 +388,7 @@ export const mailboxRouter = createTRPCRouter({
           message: "Message not found",
         });
       }
+      await updateStalwartMessage(ctx.db, input);
       return ctx.db.mailboxMessage.update({
         where: { id: mailboxMessage.id },
         data: {

@@ -1,5 +1,6 @@
 import { ProductModule, type TeamModuleEntitlement } from "@prisma/client";
 import { db } from "~/server/db";
+import { env } from "~/env";
 
 export const PRODUCT_MODULES = [
   ProductModule.SEND,
@@ -13,6 +14,21 @@ export type ProductEntitlement = Pick<
 >;
 
 export type ModulePriceConfig = Partial<Record<ProductModule, string>>;
+
+export type ModuleKillSwitches = Record<ProductModule, boolean>;
+
+export const moduleKillSwitches: ModuleKillSwitches = {
+  [ProductModule.SEND]: env.DZ23_MODULE_SEND_ENABLED,
+  [ProductModule.FORWARD]: env.DZ23_MODULE_FORWARD_ENABLED,
+  [ProductModule.MAILBOX]: env.DZ23_MODULE_MAILBOX_ENABLED,
+};
+
+export function isModuleEnabledByKillSwitch(
+  module: ProductModule,
+  switches: ModuleKillSwitches = moduleKillSwitches,
+) {
+  return switches[module];
+}
 
 export function resolveEnabledModules(
   priceIds: string[],
@@ -66,6 +82,8 @@ export async function hasModuleEntitlement(
   teamId: number,
   module: ProductModule,
 ): Promise<boolean> {
+  if (!isModuleEnabledByKillSwitch(module)) return false;
+
   const row = await db.teamModuleEntitlement.findUnique({
     where: { teamId_module: { teamId, module } },
     select: { enabled: true },

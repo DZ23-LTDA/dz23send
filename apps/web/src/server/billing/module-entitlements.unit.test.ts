@@ -1,6 +1,10 @@
 import { ProductModule } from "@prisma/client";
 import { describe, expect, it } from "vitest";
-import { resolveEnabledModules, resolveModuleEntitlements } from "./module-entitlements";
+import {
+  isModuleEnabledByKillSwitch,
+  resolveEnabledModules,
+  resolveModuleEntitlements,
+} from "./module-entitlements";
 
 describe("resolveModuleEntitlements", () => {
   it("returns all modules and disables missing rows fail-closed", () => {
@@ -42,5 +46,17 @@ describe("resolveModuleEntitlements", () => {
         [ProductModule.SEND]: "price_send",
       }).size,
     ).toBe(0);
+  });
+
+  it("supports independent global module kill switches", () => {
+    const switches = {
+      [ProductModule.SEND]: true,
+      [ProductModule.FORWARD]: false,
+      [ProductModule.MAILBOX]: true,
+    };
+
+    expect(isModuleEnabledByKillSwitch(ProductModule.SEND, switches)).toBe(true);
+    expect(isModuleEnabledByKillSwitch(ProductModule.FORWARD, switches)).toBe(false);
+    expect(isModuleEnabledByKillSwitch(ProductModule.MAILBOX, switches)).toBe(true);
   });
 });

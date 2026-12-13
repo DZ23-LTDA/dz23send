@@ -21,6 +21,7 @@
 - ✅ MCP: `4 arquivos/10 testes`, build e typecheck aprovados.
 - ✅ Mailbox runtime: viewport mobile `390x844` e desktop `1440x900`, sem overflow horizontal, único `<main>` e controles nomeados.
 - ✅ Workflow ampliado com lint global, manifesto de evidências e Gitleaks antes do build/testes.
+- ✅ Kill switches globais independentes para Send, Forward e Mailbox no enforcement de entitlements.
 
 ## Verificado
 

@@ -7,6 +7,12 @@
 - Status: `🌗 IN_PROGRESS`
 - Próxima fatia: integrar labels e envio/rascunho com JMAP (incluindo upload de anexos), depois executar o E2E da rota autenticada contra um runtime Stalwart configurado e fechar IMAP/JMAP. F0 externo/ARM64 segue separado.
 
+## Atualização 2026-12-13 — layout semântico do dashboard
+
+- ✅ Removido o `<main>` interno redundante de `apps/web/src/app/(dashboard)/dasboard-layout.tsx`; `SidebarInset` permanece como único `<main>`.
+- ✅ Typecheck, ESLint direcionado e `git diff --check` passaram.
+- ⚠️ Build completo não foi certificado neste shell: após Prisma gerar o client, o Next.js exigiu variáveis de ambiente obrigatórias ausentes.
+
 ## Verificado
 
 - ✅ F0-01: clone local da tag `v1.11.0`, branch `dz23/main`, remote `upstream`.

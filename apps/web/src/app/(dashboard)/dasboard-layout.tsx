@@ -15,7 +15,7 @@ import { useEffect, useRef } from "react";
 export function DashboardLayout({ children }: { children: React.ReactNode }) {
   const isMobile = useIsMobile();
   const pathname = usePathname();
-  const mainRef = useRef<HTMLElement>(null);
+  const mainRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (mainRef.current) {
@@ -32,7 +32,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
       <SidebarProvider>
         <AppSidebar />
         <SidebarInset className="min-w-0">
-          <main
+          <div
             ref={mainRef}
             className="h-full flex-1 overflow-y-auto overflow-x-hidden p-4 xl:px-40"
           >
@@ -41,7 +41,7 @@ export function DashboardLayout({ children }: { children: React.ReactNode }) {
             ) : null}
             <SendingStatusBanner />
             {children}
-          </main>
+          </div>
         </SidebarInset>
       </SidebarProvider>
       <UpgradeModal />

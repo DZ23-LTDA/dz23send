@@ -18,6 +18,8 @@ docker compose -f docker/mail-own/compose.yml ps
 docker compose -f docker/mail-own/compose.yml down -v
 ```
 
+No Docker Desktop, o smoke ARM64 pode usar `docker/mail-own/compose.arm64-smoke.yml`, que suprime explicitamente o alerta `ARM64-COW-BUG` somente para Valkey descartável. Esse overlay não é configuração de produção: em Oracle ARM64 o kernel deve ser validado e o Valkey deve permanecer fail-closed se o kernel tiver esse defeito.
+
 O Postfix foi deliberadamente configurado com `reject_unauth_destination`, sem relay aberto, e a fixture agora chama o milter Rspamd interno em `rspamd:11332`. O `milter_default_action=accept` é uma escolha explícita de laboratório, não uma política de produção. O adaptador web usa o SMTP próprio quando `DZ23_MAIL_TRANSPORT=smtp`; a configuração `ses` é somente compatibilidade de teste/legado e é recusada em produção. A consulta tenant/alias, fila durável, política DZ23 e eventos ainda precisam ser conectados pelo serviço DZ23 antes de qualquer uso comercial.
 
 ## Decisão pendente
@@ -31,6 +33,8 @@ O Postfix foi deliberadamente configurado com `reject_unauth_destination`, sem r
 Referências consultadas: https://docs.rspamd.com/downloads/, https://www.stalwart.email/docs/install/platform/docker/, https://github.com/postalserver/postal.
 
 EVIDENCE: `docker compose -f docker/mail-own/compose.yml build` → imagem Postfix construída com sucesso.
+
+EVIDENCE: `docker buildx build --platform linux/arm64 --file docker/mail-own/inbound.Dockerfile --tag dz23-forwarding-inbound:arm64 --load .` + `docker buildx build --platform linux/arm64 --file docker/mail-own/postfix/Dockerfile --tag dz23-forwarding-postfix:arm64 --load docker/mail-own/postfix` → inbound e Postfix construídos/carregados como linux/arm64. O primeiro smoke do compose base falhou de forma segura no Valkey por `ARM64-COW-BUG`; o overlay de smoke é opt-in e não altera a configuração base.
 
 EVIDENCE: `docker compose -f docker/mail-own/compose.yml up -d --wait` → Postfix, Rspamd, Valkey e Stalwart saudáveis em `linux/amd64`; `down -v` executado ao final.
 

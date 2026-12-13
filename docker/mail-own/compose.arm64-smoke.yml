@@ -1,0 +1,6 @@
+# Docker Desktop emula ARM64 com um kernel que Valkey identifica como sujeito ao
+# ARM64-COW-BUG. Este overlay só serve para smoke de cache descartável local;
+# não deve ser usado em produção nem em uma VM Oracle.
+services:
+  mail-cache:
+    command: ["valkey-server", "--ignore-warnings", "ARM64-COW-BUG"]

@@ -57,9 +57,10 @@ services:
     networks: [mail]
     healthcheck:
       test: ["CMD-SHELL", "rspamc -h 127.0.0.1:11334 stat >/dev/null 2>&1"]
+      start_period: 180s
       interval: 5s
       timeout: 3s
-      retries: 12
+      retries: 24
 
   mail-cache:
     image: valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f

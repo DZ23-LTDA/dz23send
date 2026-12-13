@@ -6,9 +6,13 @@ Status: inventário inicial; confirmação por SHA, revisão jurídica e oferta 
 |---|---|---|---|---|
 | useSend base | tag `v1.11.0` / SHA local `6d8882699ba8c9ff1f7d5b903f546ab386c9d7a6` | AGPL-3.0 | revisar licença e derivação | NOT_TESTED |
 | Postfix | Debian Bookworm package | confirmar upstream/package | SBOM + notice | NOT_TESTED |
-| Rspamd | `3.11` | Apache-2.0 (confirmar) | SBOM + notice | NOT_TESTED |
-| Stalwart | `v1.2.4` | edição/community a confirmar | SPDX da versão + recursos | NOT_TESTED |
-| Redis | `7.4-alpine` | BSD-3-Clause (confirmar) | SBOM + notice | NOT_TESTED |
+| Rspamd | `3.11`, image `sha256:116c2e05bb03073f5ff3b41f407fb5f9ac13ae726e8f8d0cd56231e97d49d7b7` | Apache-2.0 | SBOM + notice do image/SHA ainda pendentes | PARTIAL |
+| Stalwart | `v1.2.4`, image `sha256:df7bab393cf4cf35c66358cec777d8329049b523ec0a3846f79741f9136b4518` | Community AGPL-3.0; Enterprise License também existe | decidir Community/Enterprise por recurso e obter notices/corresponding source | PARTIAL |
+| Redis | `7.4-alpine`, image `sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe` | RSALv2 ou SSPLv1; não BSD-3 | decisão de uso comercial/alternativa e notice/SBOM pendentes | PARTIAL / RISK |
 | Postal | candidata T-C | MIT (confirmar no SHA) | spike comparativo | NOT_TESTED |
 
 Antes de F4: decidir reuso/separação/substituição; publicar `/legal/source` com tag/commit, scripts, notices e download verificável quando a licença exigir oferta de Corresponding Source.
+
+EVIDENCE: `docker image inspect` em 2026-12-12 -> digests locais de Rspamd, Stalwart e Redis registrados acima; labels OCI de licença do Stalwart estavam vazios, portanto o SPDX foi confirmado por documentação oficial, não inferido do label.
+
+Referências: [Rspamd license](https://docs.rspamd.com/), [Stalwart Community](https://www.stalwart.email/open-source/), [Redis licenses](https://redis.io/legal/licenses/).

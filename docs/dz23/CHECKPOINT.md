@@ -224,3 +224,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: fixture Stalwart v1.2.4 + x:NetworkListener/set LMTP + x:MtaStageAuth/set + restart -> listener/AUTH aceitos pelo JMAP, mas a porta 24 não entregou greeting LMTP; Postfix→Stalwart/LMTP não foi aceito e a decisão T-A permanece provisória.`
 
 `EVIDENCE: pnpm audit --prod -> 1 vulnerabilidade high em zod <4.6.6 via @hono/zod-openapi@0.10.1; tentativa controlada de @hono/zod-openapi@1.6.4 + zod@4.6.7 eliminou o audit, mas falhou typecheck em Hono OpenAPI, react-hook-form e schemas existentes; versões foram revertidas, pnpm --filter web typecheck e lint retornaram exit 0, worktree limpo.`
+
+`EVIDENCE: pnpm view @hono/zod-openapi@0.11.0/@0.12.0/@0.13.0/@0.14.0/@0.15.0 peerDependencies dependencies; pnpm view @hono/zod-openapi@1.0.0/@1.1.0/@1.2.0/@1.3.0/@1.6.4 peerDependencies dependencies -> versões 0.11–0.15 exigem zod 3.* e versões 1.0–1.6 exigem zod ^4.0.0; não foi encontrada versão intermediária que resolva o advisory sem migração de contrato.`

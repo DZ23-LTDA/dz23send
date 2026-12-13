@@ -1,10 +1,17 @@
 name: Web Tests
 
 on:
+  workflow_dispatch:
   pull_request:
     paths:
       - "apps/web/**"
+      - "apps/smtp-server/**"
+      - "apps/inbound/**"
+      - "apps/mcp-server/**"
       - "packages/**"
+      - "docs/**"
+      - "scripts/**"
+      - "docker/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"
@@ -18,7 +25,12 @@ on:
     paths:
       - "apps/web/**"
       - "apps/mcp-server/**"
+      - "apps/smtp-server/**"
+      - "apps/inbound/**"
       - "packages/**"
+      - "docs/**"
+      - "scripts/**"
+      - "docker/**"
       - "package.json"
       - "pnpm-lock.yaml"
       - "pnpm-workspace.yaml"

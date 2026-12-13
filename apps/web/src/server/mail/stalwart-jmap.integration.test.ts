@@ -84,6 +84,34 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
       await expect(user.downloadBlob(accountId, attachmentBlobId, "attachment.txt")).resolves.toEqual(
         Buffer.from("attachment from real Stalwart"),
       );
+      const original = jmapMethodResult(
+        await user.call(using, [
+          ["Email/get", { accountId, ids: [emailId], properties: ["id", "threadId", "messageId"] }, "original"],
+        ]),
+        "original",
+      ).list as Array<{ id: string; threadId?: string; messageId?: string[] }>;
+      const originalEmail = original[0];
+      expect(originalEmail?.messageId?.[0]).toBeTruthy();
+      const reply = await user.createEmail(accountId, {
+        mailboxIds: { [inbox!.id]: true },
+        keywords: { "$seen": true },
+        from: [{ email: address }],
+        to: [{ email: address }],
+        subject: "Re: DZ23 JMAP e2e",
+        inReplyTo: [originalEmail!.messageId![0]!],
+        bodyStructure: { type: "text/plain", partId: "1" },
+        bodyValues: { "1": { value: "reply body" } },
+      });
+      const replyId = (reply.created as Record<string, { id?: string }>).newEmail?.id;
+      if (!replyId) throw new Error("Stalwart did not return reply id");
+      const replyFetched = jmapMethodResult(
+        await user.call(using, [
+          ["Email/get", { accountId, ids: [replyId], properties: ["threadId", "inReplyTo"] }, "reply-get"],
+        ]),
+        "reply-get",
+      ).list as Array<{ threadId?: string; inReplyTo?: string[] }>;
+      expect(replyFetched[0]?.threadId).toBe(originalEmail?.threadId);
+      expect(replyFetched[0]?.inReplyTo).toContain(originalEmail?.messageId?.[0]);
       const query = jmapMethodResult(
         await user.call(using, [
           ["Email/query", { accountId, filter: { text: "JMAP e2e" } }, "query"],

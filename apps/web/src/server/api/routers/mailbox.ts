@@ -4,6 +4,13 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { createTRPCRouter, teamAdminProcedure, teamProcedure } from "~/server/api/trpc";
 import { sendEmail } from "~/server/service/email-service";
+import { getDocumentDownloadUrl, getDocumentUploadUrl } from "~/server/service/storage-service";
+
+const MAX_MAILBOX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+
+function safeAttachmentName(value: string) {
+  return value.trim().replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "attachment";
+}
 
 const folder = z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX);
 
@@ -57,7 +64,7 @@ export const mailboxRouter = createTRPCRouter({
           isStarred: true,
           createdAt: true,
           attachments: {
-            select: { id: true, filename: true, mimeType: true, sizeBytes: true },
+            select: { id: true, filename: true, mimeType: true, sizeBytes: true, storageKey: true },
           },
         },
       });
@@ -159,6 +166,78 @@ export const mailboxRouter = createTRPCRouter({
         throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
       }
       return { deleted: true };
+    }),
+  createAttachmentUploadUrl: teamProcedure
+    .input(z.object({
+      mailboxId: z.string().cuid(),
+      messageId: z.string().cuid(),
+      filename: z.string().min(1).max(255),
+      mimeType: z.string().min(1).max(120),
+      sizeBytes: z.number().int().positive().max(MAX_MAILBOX_ATTACHMENT_BYTES),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const draft = await ctx.db.mailboxMessage.findFirst({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          folder: MailboxFolder.DRAFTS,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: { id: true },
+      });
+      if (!draft) throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
+      const storageKey = `mailbox-attachments/${ctx.team.id}/${input.mailboxId}/${input.messageId}/${randomUUID()}-${safeAttachmentName(input.filename)}`;
+      const uploadUrl = await getDocumentUploadUrl(storageKey, input.mimeType);
+      return { uploadUrl, storageKey, expiresIn: 3600 };
+    }),
+  addDraftAttachment: teamProcedure
+    .input(z.object({
+      mailboxId: z.string().cuid(),
+      messageId: z.string().cuid(),
+      filename: z.string().min(1).max(255),
+      mimeType: z.string().min(1).max(120),
+      sizeBytes: z.number().int().positive().max(MAX_MAILBOX_ATTACHMENT_BYTES),
+      storageKey: z.string().min(1).max(512),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const prefix = `mailbox-attachments/${ctx.team.id}/${input.mailboxId}/${input.messageId}/`;
+      if (!input.storageKey.startsWith(prefix) || input.storageKey.includes("..")) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid attachment key" });
+      }
+      const draft = await ctx.db.mailboxMessage.findFirst({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          folder: MailboxFolder.DRAFTS,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: { id: true },
+      });
+      if (!draft) throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
+      return ctx.db.mailboxMessageAttachment.create({
+        data: {
+          messageId: draft.id,
+          filename: safeAttachmentName(input.filename),
+          mimeType: input.mimeType,
+          sizeBytes: input.sizeBytes,
+          storageKey: input.storageKey,
+        },
+        select: { id: true, filename: true, mimeType: true, sizeBytes: true },
+      });
+    }),
+  attachmentDownloadUrl: teamProcedure
+    .input(z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid(), attachmentId: z.string().cuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const attachment = await ctx.db.mailboxMessageAttachment.findFirst({
+        where: {
+          id: input.attachmentId,
+          messageId: input.messageId,
+          message: { mailboxId: input.mailboxId, mailbox: { teamId: ctx.team.id, enabled: true } },
+        },
+        select: { storageKey: true },
+      });
+      if (!attachment) throw new TRPCError({ code: "NOT_FOUND", message: "Attachment not found" });
+      return { downloadUrl: await getDocumentDownloadUrl(attachment.storageKey, undefined) };
     }),
   reply: teamProcedure
     .input(z.object({

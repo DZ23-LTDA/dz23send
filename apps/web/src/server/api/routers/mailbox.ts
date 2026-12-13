@@ -1,4 +1,4 @@
-import { MailboxFolder } from "@prisma/client";
+import { MailboxFolder, Prisma, PrismaClient } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -33,6 +33,48 @@ function safeAttachmentName(value: string) {
 }
 
 const folder = z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX);
+
+async function ensurePendingMailboxMessage(
+  db: PrismaClient,
+  data: {
+    mailboxId: string;
+    sendKey: string;
+    threadId: string;
+    from: string;
+    to: string[];
+    cc: string[];
+    bcc: string[];
+    subject: string;
+    text: string;
+  },
+) {
+  const existing = await db.mailboxMessage.findFirst({
+    where: { mailboxId: data.mailboxId, sendKey: data.sendKey },
+  });
+  if (existing) return existing;
+  try {
+    return await db.mailboxMessage.create({
+      data: {
+        ...data,
+        messageId: `pending-${randomUUID()}`,
+        folder: MailboxFolder.DRAFTS,
+        sizeBytes: Buffer.byteLength(data.text),
+        isRead: true,
+      },
+    });
+  } catch (error) {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      const raced = await db.mailboxMessage.findFirst({
+        where: { mailboxId: data.mailboxId, sendKey: data.sendKey },
+      });
+      if (raced) return raced;
+    }
+    throw error;
+  }
+}
 
 export const mailboxRouter = createTRPCRouter({
   list: teamProcedure.query(({ ctx }) =>
@@ -420,10 +462,16 @@ export const mailboxRouter = createTRPCRouter({
           folder: MailboxFolder.DRAFTS,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
-        select: { id: true },
+        select: { id: true, outboundEmailId: true },
       });
       if (!draft) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
+      }
+      if (draft.outboundEmailId) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: "Draft is already queued and cannot be edited",
+        });
       }
       return ctx.db.mailboxMessage.update({
         where: { id: draft.id },
@@ -446,6 +494,7 @@ export const mailboxRouter = createTRPCRouter({
           id: input.messageId,
           mailboxId: input.mailboxId,
           folder: MailboxFolder.DRAFTS,
+          outboundEmailId: null,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
       });
@@ -474,6 +523,7 @@ export const mailboxRouter = createTRPCRouter({
           id: input.messageId,
           mailboxId: input.mailboxId,
           folder: MailboxFolder.DRAFTS,
+          outboundEmailId: null,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
         select: { id: true },
@@ -515,6 +565,7 @@ export const mailboxRouter = createTRPCRouter({
           id: input.messageId,
           mailboxId: input.mailboxId,
           folder: MailboxFolder.DRAFTS,
+          outboundEmailId: null,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
         select: { id: true },
@@ -610,6 +661,7 @@ export const mailboxRouter = createTRPCRouter({
       }));
       const email = await sendEmail({
         teamId: ctx.team.id,
+        mailboxSendKey: `draft:${draft.id}`,
         from: draft.mailbox.address,
         to: draft.to,
         cc: draft.cc,
@@ -619,6 +671,13 @@ export const mailboxRouter = createTRPCRouter({
         html: draft.html ?? undefined,
         attachments,
         storeBody: true,
+      });
+      await ctx.db.mailboxMessage.update({
+        where: { id: draft.id },
+        data: {
+          sendKey: `draft:${draft.id}`,
+          outboundEmailId: email.id,
+        },
       });
       const stalwartSent = await appendStalwartSentMessage({
         mailbox: draft.mailbox,
@@ -685,8 +744,21 @@ export const mailboxRouter = createTRPCRouter({
       const subject = /^re:/i.test(original.subject)
         ? original.subject
         : `Re: ${original.subject}`;
+      const sendKey = `reply:${original.messageId}:${input.text}`;
+      const pending = await ensurePendingMailboxMessage(ctx.db, {
+        mailboxId: input.mailboxId,
+        sendKey,
+        threadId: original.threadId,
+        from: mailbox.address,
+        to: [original.from],
+        cc: [],
+        bcc: [],
+        subject,
+        text: input.text,
+      });
       const email = await sendEmail({
         teamId: ctx.team.id,
+        mailboxSendKey: sendKey,
         from: mailbox.address,
         to: [original.from],
         subject,
@@ -694,9 +766,13 @@ export const mailboxRouter = createTRPCRouter({
         storeBody: true,
         inReplyToMessageId: original.messageId,
       });
+      await ctx.db.mailboxMessage.update({
+        where: { id: pending.id },
+        data: { outboundEmailId: email.id },
+      });
       const stalwartSent = await appendStalwartSentMessage({
         mailbox,
-        idempotencyKey: `reply:${original.messageId}:${input.text}`,
+        idempotencyKey: sendKey,
         to: [original.from],
         subject,
         text: input.text,
@@ -704,20 +780,12 @@ export const mailboxRouter = createTRPCRouter({
         attachments: [],
       });
 
-      const sent = await ctx.db.mailboxMessage.create({
+      const sent = await ctx.db.mailboxMessage.update({
+        where: { id: pending.id },
         data: {
-          mailboxId: input.mailboxId,
           messageId: `sent-${email.id}`,
           ...(stalwartSent ? { storeEmailId: stalwartSent.emailId } : {}),
-          threadId: original.threadId,
           folder: MailboxFolder.SENT,
-          from: mailbox.address,
-          to: [original.from],
-          cc: [],
-          bcc: [],
-          subject,
-          text: input.text,
-          sizeBytes: Buffer.byteLength(input.text),
           isRead: true,
         },
         select: { id: true, messageId: true, threadId: true, folder: true },
@@ -776,8 +844,21 @@ export const mailboxRouter = createTRPCRouter({
       const subject = /^re:/i.test(original.subject)
         ? original.subject
         : `Re: ${original.subject}`;
+      const sendKey = `reply-all:${original.messageId}:${input.text}`;
+      const pending = await ensurePendingMailboxMessage(ctx.db, {
+        mailboxId: input.mailboxId,
+        sendKey,
+        threadId: original.threadId,
+        from: mailbox.address,
+        to: recipients,
+        cc: [],
+        bcc: [],
+        subject,
+        text: input.text,
+      });
       const email = await sendEmail({
         teamId: ctx.team.id,
+        mailboxSendKey: sendKey,
         from: mailbox.address,
         to: recipients,
         subject,
@@ -785,29 +866,25 @@ export const mailboxRouter = createTRPCRouter({
         storeBody: true,
         inReplyToMessageId: original.messageId,
       });
+      await ctx.db.mailboxMessage.update({
+        where: { id: pending.id },
+        data: { outboundEmailId: email.id },
+      });
       const stalwartSent = await appendStalwartSentMessage({
         mailbox,
-        idempotencyKey: `reply-all:${original.messageId}:${input.text}`,
+        idempotencyKey: sendKey,
         to: recipients,
         subject,
         text: input.text,
         inReplyTo: original.storeMessageId ? [original.storeMessageId] : null,
         attachments: [],
       });
-      const sent = await ctx.db.mailboxMessage.create({
+      const sent = await ctx.db.mailboxMessage.update({
+        where: { id: pending.id },
         data: {
-          mailboxId: input.mailboxId,
           messageId: `sent-${email.id}`,
           ...(stalwartSent ? { storeEmailId: stalwartSent.emailId } : {}),
-          threadId: original.threadId,
           folder: MailboxFolder.SENT,
-          from: mailbox.address,
-          to: recipients,
-          cc: [],
-          bcc: [],
-          subject,
-          text: input.text,
-          sizeBytes: Buffer.byteLength(input.text),
           isRead: true,
         },
         select: { id: true, messageId: true, threadId: true, folder: true },
@@ -861,6 +938,7 @@ export const mailboxRouter = createTRPCRouter({
         date: original.createdAt,
         note: input.note,
       });
+      const sendKey = `forward:${input.messageId}:${input.to.join(",")}:${input.note}`;
       const attachments = await Promise.all(
         original.attachments.map(async (attachment) => {
           const bytes = await getDocumentBytes(attachment.storageKey);
@@ -882,8 +960,20 @@ export const mailboxRouter = createTRPCRouter({
           };
         }),
       );
+      const pending = await ensurePendingMailboxMessage(ctx.db, {
+        mailboxId: input.mailboxId,
+        sendKey,
+        threadId: randomUUID(),
+        from: mailbox.address,
+        to: input.to,
+        cc: [],
+        bcc: [],
+        subject,
+        text,
+      });
       const email = await sendEmail({
         teamId: ctx.team.id,
+        mailboxSendKey: sendKey,
         from: mailbox.address,
         to: input.to,
         subject,
@@ -894,9 +984,13 @@ export const mailboxRouter = createTRPCRouter({
         })),
         storeBody: true,
       });
+      await ctx.db.mailboxMessage.update({
+        where: { id: pending.id },
+        data: { outboundEmailId: email.id },
+      });
       const stalwartSent = await appendStalwartSentMessage({
         mailbox,
-        idempotencyKey: `forward:${input.messageId}:${input.to.join(",")}:${input.note}`,
+        idempotencyKey: sendKey,
         to: input.to,
         subject,
         text,
@@ -906,35 +1000,35 @@ export const mailboxRouter = createTRPCRouter({
           bytes,
         })),
       });
-      const sent = await ctx.db.mailboxMessage.create({
-        data: {
-          mailboxId: input.mailboxId,
-          messageId: `sent-${email.id}`,
-          ...(stalwartSent ? { storeEmailId: stalwartSent.emailId } : {}),
-          threadId: randomUUID(),
-          folder: MailboxFolder.SENT,
-          from: mailbox.address,
-          to: input.to,
-          cc: [],
-          bcc: [],
-          subject,
-          text,
-          sizeBytes: Buffer.byteLength(text),
-          isRead: true,
-        },
-        select: { id: true, messageId: true, threadId: true, folder: true },
-      });
-      if (attachments.length > 0) {
-        await ctx.db.mailboxMessageAttachment.createMany({
-          data: attachments.map(({ source }) => ({
-            messageId: sent.id,
-            filename: source.filename,
-            mimeType: source.mimeType,
-            sizeBytes: source.sizeBytes,
-            storageKey: source.storageKey,
-          })),
+      const sent = await ctx.db.$transaction(async (tx) => {
+        const updated = await tx.mailboxMessage.update({
+          where: { id: pending.id },
+          data: {
+            messageId: `sent-${email.id}`,
+            ...(stalwartSent ? { storeEmailId: stalwartSent.emailId } : {}),
+            folder: MailboxFolder.SENT,
+            isRead: true,
+          },
+          select: { id: true, messageId: true, threadId: true, folder: true },
         });
-      }
+        if (attachments.length > 0) {
+          const existingAttachmentCount = await tx.mailboxMessageAttachment.count({
+            where: { messageId: pending.id },
+          });
+          if (existingAttachmentCount === 0) {
+            await tx.mailboxMessageAttachment.createMany({
+              data: attachments.map(({ source }) => ({
+                messageId: pending.id,
+                filename: source.filename,
+                mimeType: source.mimeType,
+                sizeBytes: source.sizeBytes,
+                storageKey: source.storageKey,
+              })),
+            });
+          }
+        }
+        return updated;
+      });
       return { emailId: email.id, message: sent };
     }),
   createDraft: teamProcedure

@@ -393,6 +393,8 @@ model MailboxMessage {
   id          String                     @id @default(cuid())
   mailboxId   String
   messageId   String                     @unique
+  sendKey     String?
+  outboundEmailId String?                @unique
   threadId    String
   folder      MailboxFolder              @default(INBOX)
   from        String
@@ -415,6 +417,7 @@ model MailboxMessage {
   labels      MailboxMessageLabel[]
 
   @@index([mailboxId, folder, createdAt])
+  @@unique([mailboxId, sendKey])
   @@index([mailboxId, threadId, createdAt])
   @@index([mailboxId, storeEmailId])
 }
@@ -475,6 +478,7 @@ enum EmailStatus {
 
 model Email {
   id                 String              @id @default(cuid())
+  mailboxSendKey     String?
   sesEmailId         String?             @unique
   from               String
   to                 String[]
@@ -508,6 +512,7 @@ model Email {
   @@index([teamId, createdAt(sort: Desc)])
   // The same, filtered by domain (domain-restricted API keys, domain filter).
   @@index([teamId, domainId, createdAt(sort: Desc)])
+  @@unique([teamId, mailboxSendKey])
 }
 
 /// One durable correlation row per logical recipient and submission attempt.

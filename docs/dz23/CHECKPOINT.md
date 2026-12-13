@@ -36,6 +36,12 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 Limite mantido: SMTP e publicação SENT JMAP continuam sequenciais; a fatia reduz duplicação do segundo passo, mas ainda exige reconciliação/pending state para eliminar reenvio SMTP após falha intermediária.
 
+`EVIDENCE: migration 20261213150000_dz23_mailbox_send_idempotency + pnpm test:web:integration:full -> 59 migrations aplicadas; 9 arquivos, 29 testes passed e 1 skipped.`
+
+`EVIDENCE: vitest email-service/mailbox-recipients/stalwart-jmap -> 29/29; pnpm --filter web exec tsc --noEmit -> exit 0.`
+
+O vínculo agora persiste `sendKey`/`outboundEmailId` na mensagem de caixa e `mailboxSendKey` no Email. Drafts em estado de outbox não podem ser editados ou removidos; replies e forwards retomam a mensagem pendente em caso de retry. A reconciliação automática de pendências já persistidas e o fluxo autenticado completo ainda não são aceitos.
+
 `EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> c81a09e5e432ab758a9efdae46acaf5afcd34467; worktree limpo.`
 
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.

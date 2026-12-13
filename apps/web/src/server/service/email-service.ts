@@ -110,6 +110,8 @@ export async function sendEmail(
      * self-hosted sends under a team, so the team can't read them back.
      */
     storeBody?: boolean;
+    /** Stable key for mailbox sends; retries reuse the same durable Email row. */
+    mailboxSendKey?: string;
   }
 ) {
   const {
@@ -131,7 +133,16 @@ export async function sendEmail(
     inReplyToMessageId,
     headers,
     storeBody = true,
+    mailboxSendKey,
   } = emailContent;
+
+  if (mailboxSendKey) {
+    const existing = await db.email.findFirst({
+      where: { teamId, mailboxSendKey },
+    });
+    if (existing) return existing;
+  }
+
   let subject = subjectFromApiCall;
   let html = htmlFromApiCall;
 
@@ -283,8 +294,10 @@ export async function sendEmail(
     ? Math.max(0, scheduledAtDate.getTime() - Date.now())
     : undefined;
 
-  const email = await db.email.create({
-    data: {
+  let email;
+  try {
+    email = await db.email.create({
+      data: {
       to: filteredToEmails,
       from,
       subject: subject as string,
@@ -305,11 +318,25 @@ export async function sendEmail(
       apiId: apiKeyId,
       inReplyToId,
       headers: headers ? JSON.stringify(headers) : undefined,
-    },
-  });
+        mailboxSendKey,
+      },
+    });
+  } catch (error) {
+    if (
+      mailboxSendKey &&
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
+      const existing = await db.email.findFirst({
+        where: { teamId, mailboxSendKey },
+      });
+      if (existing) return existing;
+    }
+    throw error;
+  }
 
   try {
-    await EmailQueueService.queueEmail(
+    const queueArgs = [
       email.id,
       teamId,
       domain.region,
@@ -317,8 +344,12 @@ export async function sendEmail(
       undefined,
       delay,
       storeBody ? undefined : { text, html },
-      inReplyToMessageId,
-    );
+    ] as const;
+    if (inReplyToMessageId) {
+      await EmailQueueService.queueEmail(...queueArgs, inReplyToMessageId);
+    } else {
+      await EmailQueueService.queueEmail(...queueArgs);
+    }
   } catch (error: any) {
     await db.emailEvent.create({
       data: {

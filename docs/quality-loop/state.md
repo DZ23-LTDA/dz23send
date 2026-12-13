@@ -16,6 +16,7 @@
 - 🌗 M1 parcial: tenants, API/SMTP, outbox, aliases, destinos, entidades de caixas, drafts, UI webmail, resposta/encaminhamento e adaptador SMTP próprio têm base local; store canônico Stalwart mediado, MX integrado e sincronização JMAP/IMAP ainda não implementados.
 - 🌗 Store parcial: provisionamento JMAP server-side, identidade de conta, credencial cifrada, projeção `Mailbox/get`/`Email/query`/`Email/get` e mutação de flags/pastas via `Email/set` foram implementados atrás de `DZ23_MAILBOX_STORE=stalwart`; labels/anexos, envio e E2E real ainda faltam.
 - 🌗 Store parcial: anexos recebidos passam por download JMAP, validação e storage privado; draft, respostas e encaminhamento publicam MIME bruto e cópia SENT no JMAP via `Email/import`, com Message-ID/chave determinística e reconciliação paginada; fluxo tRPC/webmail autenticado, labels, storage real e E2E completo ainda faltam.
+- 🌗 Outbox webmail: `MailboxMessage.sendKey`/`outboundEmailId` e `Email.mailboxSendKey` tornam retries de draft/reply/reply-all/forward reutilizáveis e mantêm a mensagem pendente até a cópia SENT; reconciliação automática de pendências antigas e E2E autenticado ainda faltam.
 - ✅ Cliente JMAP: runtime Stalwart v1.2.4 efêmero passou provisionamento, criação, busca, keywords e destroy; o aceite é do cliente/fixture, não do webmail autenticado.
 - ✅ Build web: `pnpm turbo build --filter=web` passou 4/4 após a integração; `/mailbox` e `/login` foram compiladas.
 
@@ -44,6 +45,10 @@ EVIDENCE: `pnpm test:web:integration:full` → 9 arquivos, 29 testes aprovados e
 EVIDENCE: runtime Stalwart v1.2.4 efêmero + vitest `stalwart-jmap.integration.test.ts` → 1/1; `Email/import` com estado stale falhou de forma controlada e reconciliação por Message-ID encontrou o objeto existente.
 
 EVIDENCE: vitest `stalwart-jmap.unit.test.ts` + `pnpm --filter web exec tsc --noEmit` → 5/5 e exit 0.
+
+EVIDENCE: `pnpm test:web:integration:full` → 59 migrations aplicadas, 9 arquivos, 29 testes aprovados e 1 skip; teardown limpo.
+
+EVIDENCE: vitest `email-service.unit.test.ts`, `mailbox-recipients.unit.test.ts`, `stalwart-jmap.unit.test.ts` → 29/29; o teste novo confirma que uma chave de caixa existente não cria nem enfileira outro Email.
 
 EVIDENCE: `pnpm --filter @dz23/inbound test` e `pnpm --filter @dz23/mcp-server test` → 4 e 5 testes aprovados.
 

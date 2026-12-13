@@ -17,6 +17,7 @@ const {
     },
     email: {
       create: vi.fn(),
+      findFirst: vi.fn(),
     },
     emailEvent: {
       create: vi.fn(),
@@ -162,6 +163,7 @@ describe("email-service templates", () => {
         ...data,
       }),
     );
+    mockDb.email.findFirst.mockResolvedValue(null);
     mockValidateDomainFromEmail.mockResolvedValue({
       id: 10,
       region: "us-east-1",
@@ -170,6 +172,25 @@ describe("email-service templates", () => {
   });
 
   describe("sendEmail", () => {
+    it("reuses an existing mailbox send instead of queueing a duplicate", async () => {
+      const existing = { id: "email_existing", latestStatus: "SENT" };
+      mockDb.email.findFirst.mockResolvedValue(existing);
+
+      await expect(
+        sendEmail({
+          to: "user@example.com",
+          from: "hello@example.com",
+          subject: "Retry me",
+          text: "same logical send",
+          teamId: 1,
+          mailboxSendKey: "draft:mailbox-message-1",
+        }),
+      ).resolves.toBe(existing);
+
+      expect(mockDb.email.create).not.toHaveBeenCalled();
+      expect(mockQueueEmail).not.toHaveBeenCalled();
+    });
+
     it("renders a template owned by the sending team", async () => {
       await sendEmail({
         to: "user@example.com",

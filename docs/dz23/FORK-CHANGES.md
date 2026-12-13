@@ -102,6 +102,19 @@ EVIDENCE: `pnpm --filter web exec vitest run -c vitest.config.ts src/server/mail
 
 EVIDENCE: `pnpm test:web:integration:full` -> 9 arquivos, 29 testes aprovados e 1 skip; 58 migrations aplicadas em Postgres descartável e compose/volumes removidos.
 
+## Outbox da caixa: vínculo durável SMTP→SENT — 2026-12-13
+
+- `apps/web/prisma/migrations/20261213150000_dz23_mailbox_send_idempotency`: registra `MailboxMessage.sendKey`, `MailboxMessage.outboundEmailId` e `Email.mailboxSendKey`, com unicidade por tenant/caixa.
+- `apps/web/src/server/service/email-service.ts`: retries do mesmo envio de caixa reutilizam o `Email` já criado e não adicionam outro job ao Redis; corrida de criação trata `P2002` buscando o vencedor.
+- `apps/web/src/server/api/routers/mailbox.ts`: drafts, replies, reply-all e forwards criam/retomam uma mensagem pendente antes do envio, vinculam o outbox e só mudam para SENT após a cópia JMAP; draft já enfileirado não pode ser editado, anexado ou apagado.
+- O estado pendente torna o intervalo recuperável sem novo `Email`/envio SMTP. A reconciliação automática de pendências antigas e o E2E autenticado do webmail continuam em aberto.
+
+EVIDENCE: `pnpm test:web:integration:full` -> 59 migrations aplicadas, 9 arquivos, 29 testes aprovados e 1 skip; compose/volumes removidos.
+
+EVIDENCE: `pnpm --filter web exec vitest run -c vitest.config.ts src/server/service/email-service.unit.test.ts src/server/api/routers/mailbox-recipients.unit.test.ts src/server/mail/stalwart-jmap.unit.test.ts` -> 29/29 testes focados.
+
+EVIDENCE: `pnpm --filter web exec tsc --noEmit` -> exit 0.
+
 ## Fixture local: provider de login — 2026-12-13
 
 - `docker/mail-own/compose.collector.yml`: define `FROM_EMAIL=no-reply@fixture.invalid` somente no overlay de laboratório, permitindo que NextAuth renderize a entrada EmailProvider sem OAuth real.

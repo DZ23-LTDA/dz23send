@@ -77,3 +77,5 @@ EVIDENCE: `pnpm exec node -e "...nodemailer..."` em `127.0.0.1:11025` → Postfi
 EVIDENCE: `.\\docker\\mail-own\\probe-stalwart-provision.ps1 -SearchCount 1` → todos os booleanos de aceite `True`; fixture destruída no `finally`.
 
 EVIDENCE: `pnpm build:web` com `DATABASE_URL`, `NEXTAUTH_*` e `REDIS_URL` locais → 4/4 tarefas, compilação e rotas concluídas; `ECONNREFUSED` em Redis durante page data.
+
+EVIDENCE: `docker compose -f docker/testing/compose.yml up -d --wait` + `pnpm build:web` com Redis/Postgres descartáveis → 4/4 tarefas concluídas sem `ECONNREFUSED` de Redis; `down -v` executado.

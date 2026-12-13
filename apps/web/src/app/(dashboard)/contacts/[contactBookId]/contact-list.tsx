@@ -47,6 +47,7 @@ function sanitizeFilename(
   // - Reserved characters: : * ? " < > |
   // - Control characters (0x00-0x1F, 0x7F)
   // - Single quotes and backticks
+  // eslint-disable-next-line no-control-regex -- control characters are deliberately removed.
   const sanitized = name.replace(/[/\\:*?"<>|'\x00-\x1F\x7F]/g, "-").trim();
 
   // Limit length to prevent excessively long filenames (max 100 chars)

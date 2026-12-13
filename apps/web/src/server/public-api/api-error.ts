@@ -4,7 +4,7 @@ import { StatusCode, ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
 import { logger } from "../logger/log";
 
-const ErrorCode = z.enum([
+export const ErrorCode = z.enum([
   "BAD_REQUEST",
   "FORBIDDEN",
   "INTERNAL_SERVER_ERROR",
@@ -14,8 +14,9 @@ const ErrorCode = z.enum([
   "UNAUTHORIZED",
   "METHOD_NOT_ALLOWED",
 ]);
+type ErrorCodeValue = z.infer<typeof ErrorCode>;
 
-function codeToStatus(code: z.infer<typeof ErrorCode>): ContentfulStatusCode {
+function codeToStatus(code: ErrorCodeValue): ContentfulStatusCode {
   switch (code) {
     case "BAD_REQUEST":
       return 400;
@@ -36,7 +37,7 @@ function codeToStatus(code: z.infer<typeof ErrorCode>): ContentfulStatusCode {
   }
 }
 
-function statusToCode(status: StatusCode): z.infer<typeof ErrorCode> {
+function statusToCode(status: StatusCode): ErrorCodeValue {
   switch (status) {
     case 400:
       return "BAD_REQUEST";
@@ -60,13 +61,13 @@ function statusToCode(status: StatusCode): z.infer<typeof ErrorCode> {
 }
 
 export class UnsendApiError extends HTTPException {
-  public readonly code: z.infer<typeof ErrorCode>;
+  public readonly code: ErrorCodeValue;
 
   constructor({
     code,
     message,
   }: {
-    code: z.infer<typeof ErrorCode>;
+    code: ErrorCodeValue;
     message: string;
   }) {
     super(codeToStatus(code), { message });

@@ -1,17 +1,11 @@
 import React from "react";
-import { Link } from "jsx-email";
 
 interface EmailButtonProps {
   href: string;
   children: React.ReactNode;
-  variant?: "primary" | "secondary";
 }
 
-export function EmailButton({ 
-  href, 
-  children, 
-  variant = "primary" 
-}: EmailButtonProps) {
+export function EmailButton({ href, children }: EmailButtonProps) {
   return (
     <a
       href={href}

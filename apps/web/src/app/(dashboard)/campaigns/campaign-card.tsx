@@ -33,8 +33,6 @@ interface CampaignCardProps {
 }
 
 export default function CampaignCard({ campaign }: CampaignCardProps) {
-  const sentPercentage =
-    campaign.total > 0 ? Math.round((campaign.sent / campaign.total) * 100) : 0;
   const pendingCount = campaign.total - campaign.sent;
 
   return (

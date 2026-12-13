@@ -1,6 +1,5 @@
 import { Queue, Worker } from "bullmq";
 import { db } from "~/server/db";
-import { env } from "~/env";
 import { getUsageDate, getUsageUnits } from "~/lib/usage";
 import { sendUsageToStripe } from "~/server/billing/usage";
 import { getRedis, BULL_PREFIX } from "~/server/redis";

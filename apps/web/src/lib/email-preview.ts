@@ -28,6 +28,7 @@ function decodeUrlEntities(value: string) {
 
 function isDangerousUrl(value: string) {
   const normalized = decodeUrlEntities(value)
+    // eslint-disable-next-line no-control-regex -- strip control and whitespace characters before URL checks.
     .replace(/[\u0000-\u0020]/g, "")
     .toLowerCase();
   return /^(?:javascript|vbscript|data):/.test(normalized);

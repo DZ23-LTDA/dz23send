@@ -1,6 +1,5 @@
 import React from "react";
 import { Tabs, TabsList, TabsTrigger } from "@usesend/ui/src/tabs";
-import { useUrlState } from "~/hooks/useUrlState";
 import {
   Select,
   SelectContent,

@@ -15,7 +15,6 @@ import {
   SelectContent,
   SelectItem,
   SelectTrigger,
-  SelectValue,
 } from "@usesend/ui/src/select";
 import { Input } from "@usesend/ui/src/input";
 import { useForm } from "react-hook-form";

@@ -17,13 +17,11 @@ import {
   FormDescription,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from "@usesend/ui/src/form";
 
 import { Copy, Check } from "lucide-react";
 import React, { useState, type ReactNode } from "react";
-import { toast } from "@usesend/ui/src/toaster";
 import { z } from "zod";
 import { useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";

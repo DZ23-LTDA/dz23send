@@ -44,7 +44,7 @@ export default function BulkAddSuppressionsDialog({
   const utils = api.useUtils();
 
   const bulkAddMutation = api.suppression.bulkAddSuppressions.useMutation({
-    onSuccess: (result) => {
+    onSuccess: () => {
       utils.suppression.getSuppressions.invalidate();
       utils.suppression.getSuppressionStats.invalidate();
       setProcessing(false);
@@ -169,7 +169,7 @@ export default function BulkAddSuppressionsDialog({
         emails: validEmails,
         reason,
       });
-    } catch (error) {
+    } catch {
       setProcessing(false);
     }
   };

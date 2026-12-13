@@ -104,7 +104,6 @@ export default function AdminTeamsPage() {
         plan: team.plan,
       });
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [settingsKey, updateForm]);
 
   if (!isCloud()) {

@@ -2,7 +2,6 @@
 
 import { api } from "~/trpc/react";
 import { Spinner } from "@usesend/ui/src/spinner";
-import { Button } from "@usesend/ui/src/button";
 import { Input } from "@usesend/ui/src/input";
 import { Editor } from "@usesend/email-editor";
 import { use, useMemo, useState } from "react";
@@ -13,25 +12,6 @@ import {
   SelectItem,
   SelectTrigger,
 } from "@usesend/ui/src/select";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@usesend/ui/src/dialog";
-import { z } from "zod";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@usesend/ui/src/form";
 import { toast } from "@usesend/ui/src/toaster";
 import { useDebouncedCallback } from "use-debounce";
 import { formatDistanceToNow } from "date-fns";
@@ -44,10 +24,6 @@ import {
 import ScheduleCampaign from "../../schedule-campaign";
 import { useRouter } from "next/navigation";
 import { getCampaignEditorVariables } from "~/lib/constants/campaign";
-
-const sendSchema = z.object({
-  confirmation: z.string(),
-});
 
 const IMAGE_SIZE_LIMIT = 10 * 1024 * 1024;
 

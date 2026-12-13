@@ -32,7 +32,7 @@ export const DeleteContactBook: React.FC<{
     });
 
   async function onContactBookDelete(
-    values: z.infer<typeof contactBookSchema>,
+    _values: z.infer<typeof contactBookSchema>,
   ) {
     deleteContactBookMutation.mutate(
       {

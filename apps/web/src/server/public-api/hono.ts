@@ -7,7 +7,7 @@ import { enforceApiRateLimit } from "~/server/public-api/rate-limit";
 import { getTeamFromToken } from "~/server/public-api/auth";
 import { isSelfHosted } from "~/utils/common";
 import { UnsendApiError } from "./api-error";
-import { Team, ApiKey } from "@prisma/client";
+import { Team } from "@prisma/client";
 import { logger } from "../logger/log";
 
 // Define AppEnv for Hono context
@@ -67,7 +67,7 @@ export function getApp() {
   });
 
   // The OpenAPI documentation will be available at /doc
-  app.doc("/v1/doc", (c) => ({
+  app.doc("/v1/doc", (_c) => ({
     openapi: "3.0.0",
     info: {
       version: "1.0.0",

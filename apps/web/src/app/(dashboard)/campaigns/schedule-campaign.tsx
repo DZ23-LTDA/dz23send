@@ -22,7 +22,6 @@ import { Calendar as CalendarIcon } from "lucide-react";
 import { Calendar } from "@usesend/ui/src/calendar";
 import { Campaign } from "@prisma/client";
 import { format } from "date-fns";
-import { Spinner } from "@usesend/ui/src/spinner";
 
 export const ScheduleCampaign: React.FC<{
   campaign: Partial<Campaign> & { id: string };

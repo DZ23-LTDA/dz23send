@@ -2,11 +2,8 @@ import { WebhookCallStatus, WebhookStatus } from "@prisma/client";
 import { Queue, Worker } from "bullmq";
 import { createHmac, randomUUID, randomBytes } from "crypto";
 import {
-  WebhookEventData,
   WebhookPayloadData,
   WEBHOOK_EVENT_VERSION,
-  type WebhookEvent,
-  type WebhookEventPayloadMap,
   type WebhookEventType,
 } from "@usesend/lib/src/webhook/webhook-events";
 import { db } from "../db";

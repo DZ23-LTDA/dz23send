@@ -149,7 +149,7 @@ export function EditWebhookDialog({
               <FormField
                 control={form.control}
                 name="url"
-                render={({ field, formState }) => (
+                render={({ field, formState: _formState }) => (
                   <FormItem>
                     <FormLabel>Endpoint URL</FormLabel>
                     <FormControl>

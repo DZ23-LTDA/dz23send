@@ -9,7 +9,6 @@ import {
   campaignProcedure,
   publicProcedure,
 } from "~/server/api/trpc";
-import { logger } from "~/server/logger/log";
 import { nanoid } from "~/server/nanoid";
 import * as campaignService from "~/server/service/campaign-service";
 import { validateDomainFromEmail } from "~/server/service/domain-service";

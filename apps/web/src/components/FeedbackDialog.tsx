@@ -22,7 +22,6 @@ import {
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
 } from "@usesend/ui/src/form";
 import { Textarea } from "@usesend/ui/src/textarea";

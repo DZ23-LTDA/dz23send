@@ -14,7 +14,7 @@ import { z, ZodError } from "zod";
 import { getServerAuthSession } from "~/server/auth";
 import { db } from "~/server/db";
 import { isPlatformAdmin } from "~/server/platform-admin";
-import { getChildLogger, logger, withLogger } from "../logger/log";
+import { getChildLogger, withLogger } from "../logger/log";
 import { randomUUID } from "crypto";
 
 /**

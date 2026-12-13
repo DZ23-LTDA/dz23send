@@ -1,6 +1,6 @@
 "use client";
 
-import { WebhookCallStatus, type Webhook } from "@prisma/client";
+import { type Webhook } from "@prisma/client";
 import { formatDistanceToNow } from "date-fns";
 import { Copy, Eye, EyeOff } from "lucide-react";
 import { useState } from "react";
@@ -13,31 +13,7 @@ import { WebhookStatusBadge } from "../webhook-status-badge";
 export function WebhookInfo({ webhook }: { webhook: Webhook }) {
   const [showSecret, setShowSecret] = useState(false);
 
-  const sevenDaysAgo = new Date();
-  sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-  const callsQuery = api.webhook.listCalls.useQuery({
-    webhookId: webhook.id,
-    limit: 50,
-  });
   const domainsQuery = api.domain.domains.useQuery();
-
-  const calls = callsQuery.data?.items ?? [];
-  const last7DaysCalls = calls.filter(
-    (call) => new Date(call.createdAt) >= sevenDaysAgo,
-  );
-
-  const deliveredCount = last7DaysCalls.filter(
-    (c) => c.status === WebhookCallStatus.DELIVERED,
-  ).length;
-  const failedCount = last7DaysCalls.filter(
-    (c) => c.status === WebhookCallStatus.FAILED,
-  ).length;
-  const pendingCount = last7DaysCalls.filter(
-    (c) =>
-      c.status === WebhookCallStatus.PENDING ||
-      c.status === WebhookCallStatus.IN_PROGRESS,
-  ).length;
 
   const domainNameById = new Map(
     (domainsQuery.data ?? []).map((domain) => [domain.id, domain.name]),

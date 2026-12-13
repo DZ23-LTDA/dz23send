@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, useEffect } from "react";
+import { createContext, useContext } from "react";
 import { api } from "~/trpc/react";
 
 // Define the Team type based on the Prisma schema

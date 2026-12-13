@@ -48,10 +48,48 @@
     "lint": {
       "dependsOn": [
         "^lint"
-        ],
-        "env": [
-          "GITHUB_TOKEN"
-        ]
+      ],
+      "env": [
+        "GITHUB_TOKEN",
+        "ADMIN_API_TOKEN",
+        "ADMIN_EMAIL",
+        "API_RATE_LIMIT",
+        "AUTH_EMAIL_RATE_LIMIT",
+        "CONTACT_BOOK_ID",
+        "DISCORD_WEBHOOK_URL",
+        "DZ23_MAIL_TRANSPORT",
+        "DZ23_MAILBOX_STORE",
+        "DZ23_POSTFIX_LOG_PATH",
+        "DZ23_POSTFIX_LOG_SOURCE",
+        "DZ23_SAAS_MODE",
+        "DZ23_STALWART_E2E",
+        "EMAIL_CLEANUP_DAYS",
+        "FOUNDER_EMAIL",
+        "FROM_EMAIL",
+        "LOG_LEVEL",
+        "REDIS_KEY_PREFIX",
+        "RUN_INTEGRATION",
+        "S3_COMPATIBLE_BUCKET",
+        "SENDING_RULES_MODE",
+        "SMTP_HOST",
+        "SMTP_IGNORE_TLS",
+        "SMTP_PASSWORD",
+        "SMTP_PORT",
+        "SMTP_SECURE",
+        "SMTP_USER",
+        "SNS_SIGNATURE_VERIFICATION",
+        "STALWART_ADMIN_PASSWORD",
+        "STALWART_ADMIN_USER",
+        "STALWART_DEFAULT_DOMAIN",
+        "STALWART_INSECURE_TLS",
+        "STALWART_URL",
+        "STRIPE_BASIC_PRICE_ID",
+        "STRIPE_BASIC_USAGE_PRICE_ID",
+        "STRIPE_LEGACY_BASIC_PRICE_ID",
+        "STRIPE_SECRET_KEY",
+        "STRIPE_WEBHOOK_SECRET",
+        "WEBHOOK_ALLOW_PRIVATE_URLS"
+      ]
     },
     "dev": {
       "cache": false,

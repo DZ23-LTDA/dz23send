@@ -28,7 +28,7 @@ export default function PaymentsPage() {
 }
 
 function VerifySuccess() {
-  const { data: teams, isLoading } = api.team.getTeams.useQuery(undefined, {
+  const { data: teams } = api.team.getTeams.useQuery(undefined, {
     refetchInterval: 3000,
   });
 

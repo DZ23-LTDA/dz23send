@@ -25,7 +25,7 @@ export const DeleteApiKey: React.FC<{
       path: ["confirmation"],
     });
 
-  async function onApiKeyDelete(values: z.infer<typeof apiKeySchema>) {
+  async function onApiKeyDelete(_values: z.infer<typeof apiKeySchema>) {
     deleteApiKeyMutation.mutate(
       {
         id: apiKey.id,

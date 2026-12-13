@@ -1,7 +1,6 @@
 "use client";
 
 import { Button } from "@usesend/ui/src/button";
-import { Input } from "@usesend/ui/src/input";
 import {
   Dialog,
   DialogContent,
@@ -11,19 +10,10 @@ import {
 } from "@usesend/ui/src/dialog";
 import * as chrono from "chrono-node";
 import { api } from "~/trpc/react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { Edit3 } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { toast } from "@usesend/ui/src/toaster";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuSubContent,
-  DropdownMenuTrigger,
-} from "@usesend/ui/src/dropdown-menu";
-import {
-  Command,
   CommandDialog,
   CommandEmpty,
   CommandGroup,
@@ -39,16 +29,11 @@ export const EditSchedule: React.FC<{
 }> = ({ emailId, scheduledAt }) => {
   const [open, setOpen] = useState(false);
   const [openSuggestions, setOpenSuggestions] = useState(true);
-  const [scheduleInput, setScheduleInput] = useState(scheduledAt || "");
-  const [scheduledAtTime, setScheduledAtTime] = useState<Date | null>(
-    scheduledAt ? new Date(scheduledAt) : null
-  );
+  const [scheduleInput] = useState(scheduledAt || "");
   const updateEmailScheduledAtMutation =
     api.email.updateEmailScheduledAt.useMutation();
 
   const utils = api.useUtils();
-  const router = useRouter();
-  const inputRef = useRef<HTMLInputElement>(null);
 
   const handleScheduleUpdate = () => {
     const parsedDate = chrono.parseDate(scheduleInput);
@@ -73,14 +58,6 @@ export const EditSchedule: React.FC<{
         },
       }
     );
-  };
-
-  const onInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setScheduleInput(e.target.value);
-    const parsedDate = chrono.parseDate(e.target.value);
-    if (parsedDate) {
-      setScheduledAtTime(parsedDate);
-    }
   };
 
   return (

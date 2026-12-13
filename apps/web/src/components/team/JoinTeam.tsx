@@ -29,8 +29,7 @@ export default function JoinTeam({
   const searchParams = useSearchParams();
   const inviteId = searchParams.get("inviteId");
 
-  const { data: invites, status: invitesStatus } =
-    api.invitation.getUserInvites.useQuery({
+  const { data: invites } = api.invitation.getUserInvites.useQuery({
       inviteId,
     });
   const joinTeamMutation = api.invitation.acceptTeamInvite.useMutation();

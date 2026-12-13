@@ -5,7 +5,6 @@ import {
   TooltipTrigger,
 } from "@usesend/ui/src/tooltip";
 import {
-  CheckCircle2,
   CheckCircle2Icon,
   InfoIcon,
   OctagonAlertIcon,
@@ -40,16 +39,8 @@ enum ACCOUNT_STATUS {
   RISK = "RISK",
 }
 
-const CustomLabel = ({ value, stroke }: { value: string; stroke: string }) => {
-  return (
-    <text x={0} y={-5} fill={stroke} fontSize={12} textAnchor="start">
-      {value}
-    </text>
-  );
-};
-
-export function ReputationMetrics({ days, domain }: ReputationMetricsProps) {
-  const { data: metrics, isLoading } =
+export function ReputationMetrics({ days: _days, domain }: ReputationMetricsProps) {
+  const { data: metrics } =
     api.dashboard.reputationMetricsData.useQuery({
       domain: domain ? Number(domain) : undefined,
     });

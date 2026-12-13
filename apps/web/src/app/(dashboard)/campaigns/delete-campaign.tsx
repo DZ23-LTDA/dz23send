@@ -25,7 +25,7 @@ export const DeleteCampaign: React.FC<{
       path: ["confirmation"],
     });
 
-  async function onCampaignDelete(values: z.infer<typeof campaignSchema>) {
+  async function onCampaignDelete(_values: z.infer<typeof campaignSchema>) {
     deleteCampaignMutation.mutate(
       {
         campaignId: campaign.id,

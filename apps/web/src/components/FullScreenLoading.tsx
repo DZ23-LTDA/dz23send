@@ -1,8 +1,6 @@
-import { useTheme } from "@usesend/ui";
 import Image from "next/image";
 
 export const FullScreenLoading = () => {
-  const { resolvedTheme } = useTheme();
   return (
     <div className="flex items-center justify-center min-h-screen">
       <Image

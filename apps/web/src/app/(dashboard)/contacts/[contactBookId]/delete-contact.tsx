@@ -23,7 +23,7 @@ export const DeleteContact: React.FC<{
       path: ["confirmation"],
     });
 
-  async function onContactDelete(values: z.infer<typeof contactSchema>) {
+  async function onContactDelete(_values: z.infer<typeof contactSchema>) {
     deleteContactMutation.mutate(
       {
         contactId: contact.id,

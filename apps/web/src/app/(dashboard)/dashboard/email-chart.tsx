@@ -4,18 +4,11 @@ import {
   Bar,
   Rectangle,
   XAxis,
-  YAxis,
   Tooltip,
   ResponsiveContainer,
-  CartesianGrid,
-  AreaChart,
-  Area,
 } from "recharts";
-import { EmailStatusIcon } from "../emails/email-status-badge";
 import { EmailStatus } from "@prisma/client";
 import { api } from "~/trpc/react";
-import Spinner from "@usesend/ui/src/spinner";
-import { useTheme } from "@usesend/ui";
 import { useColors } from "./hooks/useColors";
 
 interface EmailChartProps {
@@ -279,31 +272,6 @@ type DashboardItemCardProps = {
   onClick?: () => void;
   isActive?: boolean;
   isClickable?: boolean;
-};
-
-const DashboardItemCard: React.FC<DashboardItemCardProps> = ({
-  status,
-  count,
-  percentage,
-}) => {
-  return (
-    <div className="h-[100px] w-[16%] min-w-[170px]  bg-secondary/10 border shadow rounded-xl p-4 flex flex-col gap-3">
-      <div className="flex items-center gap-3">
-        {status !== "total" ? <EmailStatusIcon status={status} /> : null}
-        <div className=" capitalize">{status.toLowerCase()}</div>
-      </div>
-      <div className="flex justify-between items-end">
-        <div className="text-foreground font-light text-2xl  font-mono">
-          {count}
-        </div>
-        {status !== "total" && isFinite(percentage) ? (
-          <div className="text-sm pb-1">
-            {count > 0 ? (percentage * 100).toFixed(0) : 0}%
-          </div>
-        ) : null}
-      </div>
-    </div>
-  );
 };
 
 const EmailChartItem: React.FC<DashboardItemCardProps> = ({

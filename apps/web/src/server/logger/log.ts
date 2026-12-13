@@ -31,7 +31,7 @@ function getCurrentLogger(): pino.Logger {
 export const logger = new Proxy(
   {} as pino.Logger & { setBindings: (bindings: Record<string, any>) => void },
   {
-    get(target, prop, receiver) {
+    get(target, prop, _receiver) {
       // Handle the special setBindings method
       if (prop === "setBindings") {
         return (bindings: Record<string, any>) => {

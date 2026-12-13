@@ -19,7 +19,6 @@ import {
   Pause,
   Play,
   TestTube,
-  CircleEllipsis,
 } from "lucide-react";
 import { toast } from "@usesend/ui/src/toaster";
 import { WebhookInfo } from "./webhook-info";

@@ -89,7 +89,7 @@ export default function AddSuppressionDialog({
         setError("This email is already suppressed");
         return;
       }
-    } catch (error) {
+    } catch {
       // Continue with addition if check fails
     }
 

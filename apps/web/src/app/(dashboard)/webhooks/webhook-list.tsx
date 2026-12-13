@@ -28,7 +28,6 @@ import { WebhookStatusBadge } from "./webhook-status-badge";
 
 export function WebhookList() {
   const webhooksQuery = api.webhook.list.useQuery();
-  const testWebhook = api.webhook.test.useMutation();
   const setStatusMutation = api.webhook.setStatus.useMutation();
   const utils = api.useUtils();
   const router = useRouter();

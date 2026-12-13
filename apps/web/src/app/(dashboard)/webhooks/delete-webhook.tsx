@@ -23,7 +23,7 @@ export const DeleteWebhook: React.FC<{
       path: ["confirmation"],
     });
 
-  async function onConfirm(values: z.infer<typeof schema>) {
+  async function onConfirm(_values: z.infer<typeof schema>) {
     deleteWebhookMutation.mutate(
       { id: webhook.id },
       {

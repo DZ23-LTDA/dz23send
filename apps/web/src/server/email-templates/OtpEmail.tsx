@@ -16,7 +16,6 @@ interface OtpEmailProps {
 export function OtpEmail({
   otpCode,
   loginUrl,
-  hostName = "useSend",
   logoUrl,
 }: OtpEmailProps) {
   return (

@@ -29,6 +29,7 @@ function messageIdCandidates(value: string) {
 /** Parses only queue-id, Message-ID and final recipient status fields. */
 export function parsePostfixLogLine(line: string): PostfixLogEvent | null {
   const prefix = line.match(
+    // eslint-disable-next-line no-useless-escape -- the escaped bracket is part of the log grammar.
     /postfix\/[^\s\[]+(?:\[[0-9]+\])?:\s+([A-Za-z0-9]+):\s+(.+)$/,
   );
   if (!prefix) return null;

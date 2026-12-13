@@ -22,7 +22,7 @@ export const DeleteDomain: React.FC<{ domain: Domain }> = ({ domain }) => {
       path: ["confirmation"],
     });
 
-  async function onDomainDelete(values: z.infer<typeof domainSchema>) {
+  async function onDomainDelete(_values: z.infer<typeof domainSchema>) {
     deleteDomainMutation.mutate(
       {
         id: domain.id,

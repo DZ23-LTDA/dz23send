@@ -1,4 +1,4 @@
-import { CampaignStatus, Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 
@@ -58,13 +58,13 @@ export const contactsRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx: { contactBook }, input }) => {
-      const { contactBookId, ...data } = input;
+      const { contactBookId: _contactBookId, ...data } = input;
       return contactBookService.updateContactBook(contactBook.id, data);
     }),
 
   deleteContactBook: contactBookProcedure
     .input(z.object({ contactBookId: z.string() }))
-    .mutation(async ({ ctx: { contactBook }, input }) => {
+    .mutation(async ({ ctx: { contactBook }, input: _input }) => {
       return contactBookService.deleteContactBook(contactBook.id);
     }),
 

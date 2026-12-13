@@ -13,12 +13,14 @@ module.exports = {
   globals: {
     React: true,
     JSX: true,
+    Proxy: true,
+    globalThis: true,
   },
   env: {
     node: true,
     browser: true,
   },
-  plugins: ["only-warn"],
+  plugins: ["only-warn", "@typescript-eslint"],
   settings: {
     "import/resolver": {
       typescript: {
@@ -30,6 +32,27 @@ module.exports = {
     // Ignore dotfiles
     ".*.js",
     "node_modules/",
+    "scripts/**/*.mjs",
   ],
-  overrides: [{ files: ["*.js?(x)", "*.ts?(x)"] }],
+  overrides: [
+    {
+      files: ["*.js?(x)", "*.ts?(x)"],
+      rules: {
+        "no-unused-vars": "off",
+        "no-undef": "off",
+        "@typescript-eslint/no-unused-vars": [
+          "warn",
+          {
+            args: "after-used",
+            argsIgnorePattern: "^_",
+            caughtErrorsIgnorePattern: "^_",
+            varsIgnorePattern: "^_",
+          },
+        ],
+      },
+    },
+  ],
+  rules: {
+    "no-constant-condition": ["warn", { checkLoops: false }],
+  },
 };

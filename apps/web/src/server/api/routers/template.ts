@@ -131,7 +131,7 @@ export const templateRouter = createTRPCRouter({
   }),
 
   duplicateTemplate: templateProcedure.mutation(
-    async ({ ctx: { db, team, template }, input }) => {
+    async ({ ctx: { db, team, template }, input: _input }) => {
       const newTemplate = await db.template.create({
         data: {
           name: `${template.name} (Copy)`,

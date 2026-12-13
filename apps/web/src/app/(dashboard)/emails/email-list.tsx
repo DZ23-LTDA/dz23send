@@ -10,15 +10,9 @@ import {
 } from "@usesend/ui/src/table";
 import { api } from "~/trpc/react";
 import {
-  Mail,
-  MailCheck,
-  MailOpen,
-  MailSearch,
-  MailWarning,
-  MailX,
   Download,
 } from "lucide-react";
-import { formatDate, formatDistanceToNow } from "date-fns";
+import { formatDate } from "date-fns";
 import { EmailStatus } from "@prisma/client";
 import { EmailStatusBadge } from "./email-status-badge";
 import EmailDetails from "./email-details";
@@ -41,7 +35,6 @@ import {
 import { Input } from "@usesend/ui/src/input";
 import { DEFAULT_QUERY_LIMIT } from "~/lib/constants";
 import { useDebouncedCallback } from "use-debounce";
-import { useState } from "react";
 import { SheetTitle, SheetDescription } from "@usesend/ui/src/sheet";
 
 /* Stupid hydrating error. And I so stupid to understand the stupid NextJS docs */
@@ -367,52 +360,3 @@ export default function EmailsList() {
     </div>
   );
 }
-
-const EmailIcon: React.FC<{ status: EmailStatus }> = ({ status }) => {
-  switch (status) {
-    case "SENT":
-      return (
-        // <div className="border border-gray-400/60 p-2 rounded-lg bg-gray-400/10">
-        <Mail className="w-6 h-6 text-gray" />
-        // </div>
-      );
-    case "DELIVERED":
-      return (
-        // <div className="border border-emerald-600/60 p-2 rounded-lg bg-emerald-500/10">
-        <MailCheck className="w-6 h-6 text-green" />
-        // </div>
-      );
-    case "BOUNCED":
-    case "FAILED":
-      return (
-        // <div className="border border-red-600/60 p-2 rounded-lg bg-red-500/10">
-        <MailX className="w-6 h-6 text-red" />
-        // </div>
-      );
-    case "CLICKED":
-      return (
-        // <div className="border border-cyan-600/60 p-2 rounded-lg bg-cyan-500/10">
-        <MailSearch className="w-6 h-6 text-blue" />
-        // </div>
-      );
-    case "OPENED":
-      return (
-        // <div className="border border-indigo-600/60 p-2 rounded-lg bg-indigo-500/10">
-        <MailOpen className="w-6 h-6 text-purple" />
-        // </div>
-      );
-    case "DELIVERY_DELAYED":
-    case "COMPLAINED":
-      return (
-        // <div className="border border-yellow-600/60 p-2 rounded-lg bg-yellow-500/10">
-        <MailWarning className="w-6 h-6 text-yellow" />
-        // </div>
-      );
-    default:
-      return (
-        // <div className="border border-gray-400/60 p-2 rounded-lg">
-        <Mail className="w-6 h-6" />
-        // </div>
-      );
-  }
-};

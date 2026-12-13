@@ -52,8 +52,6 @@ export async function sendTeamInviteEmail(
   url: string,
   teamName: string,
 ) {
-  const { host } = new URL(url);
-
   if (env.NODE_ENV === "development") {
     logger.info({ email, url, teamName }, "Sending team invite email");
     return;

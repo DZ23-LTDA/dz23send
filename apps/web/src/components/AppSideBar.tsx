@@ -37,13 +37,12 @@ import {
   useSidebar,
 } from "@usesend/ui/src/sidebar";
 import Link from "next/link";
-import { MiniThemeSwitcher, ThemeSwitcher } from "./theme/ThemeSwitcher";
+import { ThemeSwitcher } from "./theme/ThemeSwitcher";
 import { useSession } from "next-auth/react";
 import { isCloud, isSelfHosted } from "~/utils/common";
 import { usePathname } from "next/navigation";
 import { Badge } from "@usesend/ui/src/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@usesend/ui/src/avatar";
-import Image from "next/image";
 import {
   DropdownMenu,
   DropdownMenuContent,

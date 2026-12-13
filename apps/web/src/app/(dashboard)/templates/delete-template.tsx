@@ -25,7 +25,7 @@ export const DeleteTemplate: React.FC<{
       path: ["confirmation"],
     });
 
-  async function onTemplateDelete(values: z.infer<typeof templateSchema>) {
+  async function onTemplateDelete(_values: z.infer<typeof templateSchema>) {
     deleteTemplateMutation.mutate(
       {
         templateId: template.id,

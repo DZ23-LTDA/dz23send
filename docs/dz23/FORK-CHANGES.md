@@ -89,6 +89,19 @@ EVIDENCE: runtime Stalwart v1.2.4 efêmero + `DZ23_STALWART_E2E=true pnpm --filt
 
 EVIDENCE: `pnpm test:web:integration:full` -> 9 arquivos, 29 testes aprovados e 1 skip; compose de teste e volumes descartados.
 
+## Store Stalwart: importação SENT retry-safe — 2026-12-13
+
+- `apps/web/src/server/mail/stalwart-message-sending.ts`: a cópia SENT agora é MIME bruto `message/rfc822`, com `Message-ID` determinístico derivado da chave de idempotência, anexos base64 limitados a 25 MiB e validação de headers, nomes e tipos MIME.
+- `apps/web/src/server/mail/stalwart-jmap.ts`: `Email/import` usa `ifInState`; em corrida/estado stale, a reconciliação busca explicitamente `Email/query` + `Email/get` por `Message-ID`, com paginação de 200 itens.
+- `apps/web/src/server/api/routers/mailbox.ts`: draft, reply, reply-all e forward fornecem chaves estáveis ao adaptador e persistem o `storeEmailId` retornado.
+- O comportamento impede duplicação da cópia SENT no retry do mesmo evento; ainda não transforma o par SMTP→SENT JMAP em uma transação distribuída. Uma falha depois do SMTP e antes da publicação JMAP pode reabrir o draft e reenviar SMTP.
+
+EVIDENCE: runtime Stalwart v1.2.4 efêmero + `DZ23_STALWART_E2E=true pnpm --filter web exec vitest run -c vitest.config.ts src/server/mail/stalwart-jmap.integration.test.ts` -> 1/1; `Email/import` com `ifInState` stale foi rejeitado e `Email/query`/`Email/get` reencontrou a mensagem pelo `Message-ID`; fixture removida no `finally`.
+
+EVIDENCE: `pnpm --filter web exec vitest run -c vitest.config.ts src/server/mail/stalwart-jmap.unit.test.ts; pnpm --filter web exec tsc --noEmit` -> 5/5 testes e typecheck exit 0.
+
+EVIDENCE: `pnpm test:web:integration:full` -> 9 arquivos, 29 testes aprovados e 1 skip; 58 migrations aplicadas em Postgres descartável e compose/volumes removidos.
+
 ## Fixture local: provider de login — 2026-12-13
 
 - `docker/mail-own/compose.collector.yml`: define `FROM_EMAIL=no-reply@fixture.invalid` somente no overlay de laboratório, permitindo que NextAuth renderize a entrada EmailProvider sem OAuth real.

@@ -196,6 +196,74 @@ export class StalwartJmapClient {
     );
   }
 
+  async importEmail(
+    accountId: string,
+    blobId: string,
+    mailboxIds: Record<string, boolean>,
+    keywords: Record<string, boolean> = {},
+    ifInState?: string,
+  ) {
+    const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
+    return jmapMethodResult(
+      await this.call(using, [
+        [
+          "Email/import",
+          {
+            accountId,
+            emails: {
+              importedEmail: { blobId, mailboxIds, keywords },
+            },
+            ...(ifInState ? { ifInState } : {}),
+          },
+          "email-import",
+        ],
+      ]),
+      "email-import",
+    );
+  }
+
+  async findEmailByMessageId(accountId: string, mailboxId: string, messageId: string) {
+    const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
+    const normalized = messageId.replace(/^<|>$/g, "");
+    const pageSize = 200;
+    for (let position = 0; ; position += pageSize) {
+      const query = jmapMethodResult(
+        await this.call(using, [
+          [
+            "Email/query",
+            { accountId, filter: { inMailbox: mailboxId }, limit: pageSize, position },
+            "message-id-query",
+          ],
+        ]),
+        "message-id-query",
+      );
+      const ids = (query.ids as string[] | undefined) ?? [];
+      if (!ids.length) return null;
+      const fetched = jmapMethodResult(
+        await this.call(using, [
+          ["Email/get", { accountId, ids, properties: ["id", "messageId"] }, "message-id-get"],
+        ]),
+        "message-id-get",
+      );
+      const found = (fetched.list as Array<{ id: string; messageId?: string[] }> | undefined)?.find((email) =>
+        email.messageId?.some((value) => value.replace(/^<|>$/g, "") === normalized),
+      )?.id;
+      if (found) return found;
+      if (ids.length < pageSize) return null;
+    }
+  }
+
+  async emailState(accountId: string) {
+    const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
+    const result = jmapMethodResult(
+      await this.call(using, [
+        ["Email/get", { accountId, ids: [], properties: ["id"] }, "email-state"],
+      ]),
+      "email-state",
+    );
+    return result.state as string | undefined;
+  }
+
   async provisionAccount(address: string, quotaBytes: bigint) {
     const separator = address.lastIndexOf("@");
     if (separator <= 0) throw new StalwartJmapError("Mailbox address has no domain");

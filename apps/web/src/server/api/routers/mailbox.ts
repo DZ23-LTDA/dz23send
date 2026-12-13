@@ -622,6 +622,7 @@ export const mailboxRouter = createTRPCRouter({
       });
       const stalwartSent = await appendStalwartSentMessage({
         mailbox: draft.mailbox,
+        idempotencyKey: `draft:${draft.id}`,
         to: draft.to,
         cc: draft.cc,
         bcc: draft.bcc,
@@ -695,6 +696,7 @@ export const mailboxRouter = createTRPCRouter({
       });
       const stalwartSent = await appendStalwartSentMessage({
         mailbox,
+        idempotencyKey: `reply:${original.messageId}:${input.text}`,
         to: [original.from],
         subject,
         text: input.text,
@@ -785,6 +787,7 @@ export const mailboxRouter = createTRPCRouter({
       });
       const stalwartSent = await appendStalwartSentMessage({
         mailbox,
+        idempotencyKey: `reply-all:${original.messageId}:${input.text}`,
         to: recipients,
         subject,
         text: input.text,
@@ -893,6 +896,7 @@ export const mailboxRouter = createTRPCRouter({
       });
       const stalwartSent = await appendStalwartSentMessage({
         mailbox,
+        idempotencyKey: `forward:${input.messageId}:${input.to.join(",")}:${input.note}`,
         to: input.to,
         subject,
         text,

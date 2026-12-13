@@ -3,7 +3,7 @@
 - Data: 2026-12-13
 - Fase: F0/F1 — transporte próprio e webmail em execução
 - Branch: `dz23/main` / publicação `codex/dz23send-v5-f0`
-- HEAD: `fc3989a183fa7bb0bfb09d2aeacc44814c1f39e7` (anexos JMAP importados ao storage privado)
+- HEAD: atualizar após commit da fatia `Stalwart SENT import retry-safe`
 - Status: `🌗 IN_PROGRESS`
 - Próxima fatia: integrar labels e envio/rascunho com JMAP (incluindo upload de anexos), depois executar o E2E da rota autenticada contra um runtime Stalwart configurado e fechar IMAP/JMAP. F0 externo/ARM64 segue separado.
 
@@ -15,7 +15,7 @@
 - ✅ M0 parcial: instalação, migration vazia, infraestrutura, unit, API, integração, typecheck e build com ambiente sintético verificados; avisos/lint upstream permanecem.
 - 🌗 M1 parcial: tenants, API/SMTP, outbox, aliases, destinos, entidades de caixas, drafts, UI webmail, resposta/encaminhamento e adaptador SMTP próprio têm base local; store canônico Stalwart mediado, MX integrado e sincronização JMAP/IMAP ainda não implementados.
 - 🌗 Store parcial: provisionamento JMAP server-side, identidade de conta, credencial cifrada, projeção `Mailbox/get`/`Email/query`/`Email/get` e mutação de flags/pastas via `Email/set` foram implementados atrás de `DZ23_MAILBOX_STORE=stalwart`; labels/anexos, envio e E2E real ainda faltam.
-- 🌗 Store parcial: anexos recebidos passam por download JMAP, validação e storage privado; draft, respostas e encaminhamento publicam corpo/anexos e cópia SENT no JMAP via upload/blob, preservando Message-ID para threading; fluxo tRPC/webmail autenticado, labels, storage real e E2E completo ainda faltam.
+- 🌗 Store parcial: anexos recebidos passam por download JMAP, validação e storage privado; draft, respostas e encaminhamento publicam MIME bruto e cópia SENT no JMAP via `Email/import`, com Message-ID/chave determinística e reconciliação paginada; fluxo tRPC/webmail autenticado, labels, storage real e E2E completo ainda faltam.
 - ✅ Cliente JMAP: runtime Stalwart v1.2.4 efêmero passou provisionamento, criação, busca, keywords e destroy; o aceite é do cliente/fixture, não do webmail autenticado.
 - ✅ Build web: `pnpm turbo build --filter=web` passou 4/4 após a integração; `/mailbox` e `/login` foram compiladas.
 
@@ -38,6 +38,12 @@ EVIDENCE: `vitest stalwart-jmap.unit.test.ts; pnpm --filter web typecheck; prism
 EVIDENCE: `docker compose ... up -d --force-recreate --no-build mail-web; Invoke-WebRequest http://127.0.0.1:3000/login` → `FROM_EMAIL` fixture-only habilitou o provider e `/login` respondeu HTTP 200; tela visual renderizada, sem autenticação ou mailbox E2E aceitos.
 
 EVIDENCE: `pnpm test:web:integration:full` → 7 arquivos e 25 testes aprovados; compose de teste removido.
+
+EVIDENCE: `pnpm test:web:integration:full` → 9 arquivos, 29 testes aprovados e 1 skip; 58 migrations aplicadas e teardown limpo.
+
+EVIDENCE: runtime Stalwart v1.2.4 efêmero + vitest `stalwart-jmap.integration.test.ts` → 1/1; `Email/import` com estado stale falhou de forma controlada e reconciliação por Message-ID encontrou o objeto existente.
+
+EVIDENCE: vitest `stalwart-jmap.unit.test.ts` + `pnpm --filter web exec tsc --noEmit` → 5/5 e exit 0.
 
 EVIDENCE: `pnpm --filter @dz23/inbound test` e `pnpm --filter @dz23/mcp-server test` → 4 e 5 testes aprovados.
 

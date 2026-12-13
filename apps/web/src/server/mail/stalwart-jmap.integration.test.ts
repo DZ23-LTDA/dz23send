@@ -27,7 +27,9 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
         "mailboxes",
       ).list as Array<{ id: string; role?: string }>;
       const inbox = mailboxes.find((mailbox) => mailbox.role === "inbox");
+      const sent = mailboxes.find((mailbox) => mailbox.role === "sent");
       expect(inbox).toBeDefined();
+      expect(sent).toBeDefined();
       const created = jmapMethodResult(
         await user.call(using, [
           [
@@ -112,6 +114,47 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
       ).list as Array<{ threadId?: string; inReplyTo?: string[] }>;
       expect(replyFetched[0]?.threadId).toBe(originalEmail?.threadId);
       expect(replyFetched[0]?.inReplyTo).toContain(originalEmail?.messageId?.[0]);
+      const idempotentRaw = Buffer.from(
+        [
+          `From: ${address}`,
+          `To: ${address}`,
+          "Subject: DZ23 idempotent import",
+          "Message-ID: <dz23-idempotent-import@example.test>",
+          "MIME-Version: 1.0",
+          "Content-Type: text/plain; charset=UTF-8",
+          "",
+          "idempotent body",
+          "",
+        ].join("\r\n"),
+        "utf8",
+      );
+      const idempotentBlob = await user.uploadBlob(accountId, idempotentRaw, "message/rfc822");
+      const staleState = await user.emailState(accountId);
+      if (!staleState) throw new Error("Stalwart did not return an Email state");
+      const importedOnce = await user.importEmail(
+        accountId,
+        idempotentBlob,
+        { [sent!.id]: true },
+        { "$seen": true },
+        staleState,
+      );
+      const firstId = (importedOnce.created as Record<string, { id?: string }>).importedEmail?.id;
+      await expect(
+        user.importEmail(
+          accountId,
+          idempotentBlob,
+          { [sent!.id]: true },
+          { "$seen": true },
+          staleState,
+        ),
+      ).rejects.toThrow();
+      const foundId = await user.findEmailByMessageId(
+        accountId,
+        sent!.id,
+        "dz23-idempotent-import@example.test",
+      );
+      expect(firstId).toBeTruthy();
+      expect(foundId).toBe(firstId);
       const query = jmapMethodResult(
         await user.call(using, [
           ["Email/query", { accountId, filter: { text: "JMAP e2e" } }, "query"],

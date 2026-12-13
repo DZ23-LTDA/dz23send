@@ -30,6 +30,12 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: pnpm test:web:integration:full -> 9 arquivos, 29 testes passed e 1 skipped; Postgres descartável aplicou 58 migrations e compose/volumes foram removidos.`
 
+`EVIDENCE: vitest stalwart-jmap.integration.test.ts em runtime Stalwart v1.2.4 efêmero -> 1/1; Email/import com ifInState stale rejeitou a segunda importação e a busca paginada Email/query + Email/get reencontrou a mensagem por Message-ID; fixture destruída no finally.`
+
+`EVIDENCE: vitest stalwart-jmap.unit.test.ts -> 5/5; pnpm --filter web exec tsc --noEmit -> exit 0; a cópia SENT passou a usar MIME bruto e chave de idempotência determinística.`
+
+Limite mantido: SMTP e publicação SENT JMAP continuam sequenciais; a fatia reduz duplicação do segundo passo, mas ainda exige reconciliação/pending state para eliminar reenvio SMTP após falha intermediária.
+
 `EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> c81a09e5e432ab758a9efdae46acaf5afcd34467; worktree limpo.`
 
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.

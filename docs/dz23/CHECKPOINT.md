@@ -11,6 +11,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - F0-S4: `PARTIAL`. Fixture Stalwart provisionou duas contas, autenticou usuário, leu Inbox/criou mensagem/buscou `ação` via JMAP, autenticou IMAP TLS e ManageSieve STARTTLS; quota `maxEmails=1`, isolamento entre contas e cópia dos volumes para runtime restaurado passaram. Tenants Enterprise, LMTP e DR/RTO/RPO ainda faltam.
 - F0-S6: `PARTIAL`. Probe Docker com duas redes `internal` permitiu TCP/25 somente no caminho MTA→MX fixture e bloqueou web→MX e web→internet; nftables/pcap, OCI e inventário completo de SDKs ainda faltam.
 - F0-S8: `PARTIAL`. Probe de orçamento em três amostras mediu pico agregado de 0,319 GiB nos quatro serviços da fixture contra teto candidato de 12 GiB e mediu volumes próprios; carga piloto, Oracle, alertas 70/85/95% e custo ainda faltam.
+- F0-S9: `PARTIAL`. Listener HTTPS local aceitou TLS 1.2 e 1.3; ACME, renovação, hostname/certificado público, CA e alertas de expiração ainda faltam.
 - F0-S7: `PARTIAL / RISK`. Rspamd foi confirmado Apache-2.0; Stalwart é Community AGPL-3.0 com alternativa Enterprise; Redis 7.4 é RSALv2/SSPLv1, não BSD-3. `pnpm licenses list` encontrou 18 buckets/1.120 entradas, mas rodou em pnpm 11.25.0 em vez do 11.11.0 fixado. Decisão do dono, SBOM/notices e mecanismo de corresponding source ainda faltam.
 - F0-S6/F0-S7/F0-S8/F0-S9/F0-S10: `NOT_TESTED` ou dependentes de infraestrutura/decisão.
 - F1–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.

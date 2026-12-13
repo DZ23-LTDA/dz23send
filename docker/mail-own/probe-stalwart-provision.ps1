@@ -138,6 +138,26 @@ function Invoke-SieveProbe {
   }
 }
 
+function Test-TlsProtocol {
+  param([int]$Port, [System.Security.Authentication.SslProtocols]$Protocol)
+
+  $tcp = New-Object System.Net.Sockets.TcpClient
+  $ssl = $null
+  try {
+    $tcp.ReceiveTimeout = 5000
+    $tcp.SendTimeout = 5000
+    $tcp.Connect("127.0.0.1", $Port)
+    $ssl = New-Object System.Net.Security.SslStream($tcp.GetStream(), $false, ({ param($sender, $certificate, $chain, $errors); return $true }))
+    $ssl.AuthenticateAsClient("localhost", $null, $Protocol, $false)
+    return $ssl.IsAuthenticated
+  } catch {
+    return $false
+  } finally {
+    if ($ssl) { $ssl.Dispose() }
+    if ($tcp) { $tcp.Dispose() }
+  }
+}
+
 function Remove-ProbeResources {
   docker rm -f $bootstrapContainer $runtimeContainer $restoreContainer 2>$null | Out-Null
   docker volume rm $dataVolume $configVolume $restoreDataVolume $restoreConfigVolume 2>$null | Out-Null
@@ -198,6 +218,8 @@ try {
     $Image | Out-Null
 
   Wait-TcpPort $httpsPort
+  $tls12Ok = Test-TlsProtocol $httpsPort ([System.Security.Authentication.SslProtocols]::Tls12)
+  $tls13Ok = Test-TlsProtocol $httpsPort ([System.Security.Authentication.SslProtocols]::Tls13)
   $session = $null
   for ($attempt = 0; $attempt -lt 30; $attempt++) {
     try {
@@ -404,8 +426,8 @@ try {
   $domainError = if ($domainResponse.methodResponses[0][1].notCreated) { ($domainResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $accountError = if ($accountResponse.methodResponses[0][1].notCreated) { ($accountResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $crossTenantError = if ($crossTenantResult.type) { $crossTenantResult.type } else { "" }
-  Write-Output "session_https=$sessionOk user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
-  if (-not ($sessionOk -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $quotaOk -and $ftsOk -and $isolationOk -and $restoreOk -and $imapOk -and $sieveOk)) {
+  Write-Output "session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
+  if (-not ($sessionOk -and $tls12Ok -and $tls13Ok -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $quotaOk -and $ftsOk -and $isolationOk -and $restoreOk -and $imapOk -and $sieveOk)) {
     throw "Stalwart provisioning acceptance failed"
   }
 } finally {

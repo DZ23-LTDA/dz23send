@@ -22,6 +22,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 | probe de usuário e caixa (`JMAP session`, `Mailbox/get`, `Email/set`, `Email/query` com `ação`, IMAP STARTTLS/LOGIN/SELECT, ManageSieve STARTTLS/AUTH/LISTSCRIPTS) | ✅ todos os checks retornaram `True` na execução limpa; mensagem sintética e credenciais foram descartadas com a fixture |
 | cópia dos volumes para volumes novos + runtime recriado sem recovery admin + sessão/busca | ✅ `restore_user_session_and_fts=True`; a mensagem sintética foi encontrada no runtime restaurado |
 | quota `maxEmails=1` + segunda criação e leitura cross-account | ✅ `quota_enforced=True` com erro `overQuota`; `isolation_cross_account=True` com acesso de `alice` ao `bob` rejeitado e busca de `bob` sem mensagem de `alice` |
+| handshake HTTPS local com TLS 1.2 e TLS 1.3 | ✅ `tls12=True tls13=True`; não prova ACME, renovação, hostname público ou cadeia de CA |
 | listeners pós-setup em fixture efêmera | 🌗 portas IMAP TLS 993 e ManageSieve 4190 aceitaram conexão TCP; handshake/autenticação e operações ainda não foram provados |
 | teardown `down -v` | ✅ containers, rede e volumes temporários removidos |
 
@@ -52,5 +53,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 `EVIDENCE: mesma execução -> runtime original parado; data/config copiados para volumes novos; runtime restaurado sem STALWART_RECOVERY_ADMIN; restore_user_session_and_fts=True; volumes e containers descartados no finally. Isto é restore de fixture, não DR Oracle nem RTO/RPO de produção.`
 
 `EVIDENCE: mesma execução -> quota maxEmails=1 aceitou a primeira mensagem e recusou a segunda com overQuota; alice não acessou o accountId de bob (accountNotFound) e bob não encontrou a mensagem de alice; containers/volumes removidos no finally.`
+
+`EVIDENCE: mesma execução -> tls12=True tls13=True no listener HTTPS local; protocolo antigo/ACME/renovação/hostname público não foram inferidos.`
 
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).

@@ -22,6 +22,9 @@ export default function MailboxPage() {
   const mailboxId = selectedMailbox ?? mailboxes?.[0]?.id;
   const [folder, setFolder] = useState<(typeof folders)[number][0]>("INBOX");
   const [search, setSearch] = useState("");
+  const [unreadOnly, setUnreadOnly] = useState(false);
+  const [starredOnly, setStarredOnly] = useState(false);
+  const [labelFilter, setLabelFilter] = useState<string>();
   const [selectedMessage, setSelectedMessage] = useState<string>();
   const { data: labels } = api.mailbox.labels.useQuery(
     { mailboxId: mailboxId! },
@@ -32,7 +35,7 @@ export default function MailboxPage() {
     onSuccess: () => void utils.mailbox.message.invalidate(),
   });
   const { data: messages, isLoading } = api.mailbox.messages.useQuery(
-    { mailboxId: mailboxId!, folder, search: search || undefined },
+    { mailboxId: mailboxId!, folder, search: search || undefined, isRead: unreadOnly ? false : undefined, isStarred: starredOnly ? true : undefined, labelId: labelFilter },
     { enabled: Boolean(mailboxId) },
   );
   const createMailbox = api.mailbox.create.useMutation({ onSuccess: () => utils.mailbox.list.invalidate() });
@@ -150,6 +153,7 @@ export default function MailboxPage() {
 
   return (
     <div className="space-y-5">
+      {mailboxId ? <Card className="flex flex-wrap items-center gap-2 p-3"><span className="text-sm font-medium">Filtros:</span><Button size="sm" variant={unreadOnly ? "default" : "outline"} onClick={() => setUnreadOnly((value) => !value)}>Não lidas</Button><Button size="sm" variant={starredOnly ? "default" : "outline"} onClick={() => setStarredOnly((value) => !value)}>Favoritas</Button><select aria-label="Filtrar por etiqueta" className="h-9 rounded-md border bg-background px-2 text-sm" value={labelFilter ?? ""} onChange={(event) => setLabelFilter(event.target.value || undefined)}><option value="">Todas as etiquetas</option>{labels?.map((label) => <option key={label.id} value={label.id}>{label.name}</option>)}</select><Button size="sm" variant="ghost" onClick={() => { setUnreadOnly(false); setStarredOnly(false); setLabelFilter(undefined); }}>Limpar</Button></Card> : null}
       {mailboxId ? <Card className="space-y-3 p-5"><h2 className="font-semibold">Etiquetas</h2><div className="flex flex-wrap gap-2">{labels?.map((label) => <Button key={label.id} size="sm" variant={selectedLabelIds.includes(label.id) ? "default" : "outline"} disabled={!selectedMessage || setLabels.isPending} onClick={() => { if (!selectedMessage) return; const next = selectedLabelIds.includes(label.id) ? selectedLabelIds.filter((id) => id !== label.id) : [...selectedLabelIds, label.id]; setSelectedLabelIds(next); void setLabels.mutateAsync({ mailboxId, messageId: selectedMessage, labelIds: next }); }}>{label.name}</Button>)}</div><div className="flex gap-2"><Input aria-label="Nome da etiqueta" placeholder="Trabalho" value={labelName} onChange={(event) => setLabelName(event.target.value)} /><Button disabled={!labelName.trim() || createLabel.isPending} onClick={async () => { await createLabel.mutateAsync({ mailboxId, name: labelName.trim() }); setLabelName(""); }}>Criar etiqueta</Button></div></Card> : null}
       <div><H1>Caixas de e-mail</H1><p className="text-sm text-muted-foreground">Caixa própria DZ23SEND — entrada, busca e rascunhos.</p></div>
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Caixas">

@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   parsePostfixLogLine,
+  reconcilePostfixAttempt,
   reconcilePostfixLogs,
 } from "./postfix-reconciler";
 
@@ -50,7 +51,10 @@ describe("Postfix queue-ID reconciliation", () => {
             in: ["<abc@example.test>", "abc@example.test"],
           },
         }),
-        data: { queueId: "A8BF92E4CF0" },
+        data: {
+          queueId: "A8BF92E4CF0",
+          transportMessageId: "<abc@example.test>",
+        },
       }),
     );
     expect(updateMany).toHaveBeenNthCalledWith(
@@ -60,6 +64,49 @@ describe("Postfix queue-ID reconciliation", () => {
           queueId: "A8BF92E4CF0",
           status: "DEFERRED",
           errorCode: "POSTFIX_DEFERRED",
+        },
+      }),
+    );
+  });
+
+  it("resolves an ambiguous attempt only after all MTA deliveries are sent", async () => {
+    const recipientUpdate = vi.fn().mockResolvedValue({ count: 2 });
+    const recipientFind = vi.fn().mockResolvedValue([
+      { status: "ACCEPTED", transportMessageId: "<abc@example.test>" },
+      { status: "ACCEPTED", transportMessageId: "<abc@example.test>" },
+    ]);
+    const outboxUpdate = vi.fn().mockResolvedValue({ count: 1 });
+    const emailUpdate = vi.fn().mockResolvedValue({ count: 1 });
+    const db = {
+      deliveryRecipient: { updateMany: recipientUpdate, findMany: recipientFind },
+      mailOutbox: { updateMany: outboxUpdate },
+      email: { updateMany: emailUpdate },
+      $transaction: vi.fn(async (callback: (tx: any) => unknown) =>
+        callback({ mailOutbox: { updateMany: outboxUpdate }, email: { updateMany: emailUpdate } }),
+      ),
+    } as any;
+
+    await expect(
+      reconcilePostfixAttempt(
+        db,
+        [
+          "postfix/cleanup[12]: A8BF92E4CF0: message-id=<abc@example.test>",
+          "postfix/smtp[13]: A8BF92E4CF0: to=<ok@example.net>, status=sent (250)",
+        ],
+        { emailId: "email-1", attempt: 1 },
+      ),
+    ).resolves.toMatchObject({
+      resolution: {
+        resolved: true,
+        transportMessageId: "<abc@example.test>",
+      },
+    });
+    expect(outboxUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          emailId: "email-1",
+          status: "PROCESSING",
+          submissionStartedAt: { not: null },
         },
       }),
     );

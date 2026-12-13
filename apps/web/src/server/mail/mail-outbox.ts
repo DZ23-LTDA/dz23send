@@ -21,6 +21,11 @@ export type MailOutboxStatus =
 
 type MailOutboxDb = Pick<PrismaClient, "mailOutbox" | "$transaction">;
 
+type AmbiguousMailOutboxDb = Pick<
+  PrismaClient,
+  "mailOutbox" | "deliveryRecipient" | "email" | "$transaction"
+>;
+
 function toJsonPayload(input: MailOutboxPayload): Prisma.InputJsonValue {
   return {
     emailId: input.emailId,
@@ -161,6 +166,69 @@ export async function markMailOutboxSubmissionStarted(
     data: { submissionStartedAt: startedAt },
   });
   return result;
+}
+
+export type AmbiguousMailOutboxResolution =
+  | { resolved: true; transportMessageId: string }
+  | {
+      resolved: false;
+      reason: "NO_RECIPIENTS" | "RECIPIENT_NOT_ACCEPTED" | "OUTBOX_NOT_PROCESSING";
+    };
+
+/**
+ * Resolves an SMTP-ambiguous attempt only from durable MTA evidence. A
+ * deferred, bounced, incomplete, or already-released attempt is left alone.
+ */
+export async function resolveAmbiguousMailOutbox(
+  db: AmbiguousMailOutboxDb,
+  input: { emailId: string; attempt: number; now?: Date },
+): Promise<AmbiguousMailOutboxResolution> {
+  const recipients = await db.deliveryRecipient.findMany({
+    where: { emailId: input.emailId, attempt: input.attempt },
+    select: { status: true, transportMessageId: true },
+  });
+  if (recipients.length === 0) return { resolved: false, reason: "NO_RECIPIENTS" };
+  if (recipients.some((row) => row.status !== "ACCEPTED")) {
+    return { resolved: false, reason: "RECIPIENT_NOT_ACCEPTED" };
+  }
+
+  const messageIds = [
+    ...new Set(
+      recipients
+        .map((row) => row.transportMessageId)
+        .filter((value): value is string => Boolean(value)),
+    ),
+  ];
+  if (messageIds.length !== 1) {
+    return { resolved: false, reason: "RECIPIENT_NOT_ACCEPTED" };
+  }
+  const transportMessageId = messageIds[0];
+  if (!transportMessageId) {
+    return { resolved: false, reason: "RECIPIENT_NOT_ACCEPTED" };
+  }
+
+  const now = input.now ?? new Date();
+  const resolved = await db.$transaction(async (tx) => {
+    const updated = await tx.mailOutbox.updateMany({
+      where: {
+        emailId: input.emailId,
+        status: "PROCESSING",
+        submissionStartedAt: { not: null },
+      },
+      data: { status: "COMPLETED", processedAt: now, lockedAt: null },
+    });
+    if (updated.count !== 1) return false;
+
+    await tx.email.updateMany({
+      where: { id: input.emailId },
+      data: { latestStatus: "SENT", sesEmailId: transportMessageId },
+    });
+    return true;
+  });
+
+  return resolved
+    ? { resolved: true, transportMessageId }
+    : { resolved: false, reason: "OUTBOX_NOT_PROCESSING" };
 }
 
 export async function markMailOutboxFailed(

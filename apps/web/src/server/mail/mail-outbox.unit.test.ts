@@ -7,6 +7,7 @@ import {
   markMailOutboxPending,
   markMailOutboxProcessing,
   markMailOutboxSubmissionStarted,
+  resolveAmbiguousMailOutbox,
   stageMailOutbox,
 } from "./mail-outbox";
 
@@ -159,6 +160,67 @@ describe("mail outbox", () => {
         }),
       }),
     );
+  });
+
+  it("finalizes an ambiguous outbox only when every recipient is accepted", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const emailUpdateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const db = {
+      deliveryRecipient: {
+        findMany: vi.fn().mockResolvedValue([
+          { status: "ACCEPTED", transportMessageId: "<email-1@dz23.local>" },
+          { status: "ACCEPTED", transportMessageId: "<email-1@dz23.local>" },
+        ]),
+      },
+      mailOutbox: { updateMany },
+      email: { updateMany: emailUpdateMany },
+      $transaction: vi.fn(async (callback: (tx: any) => unknown) =>
+        callback({ mailOutbox: { updateMany }, email: { updateMany: emailUpdateMany } }),
+      ),
+    } as any;
+
+    await expect(
+      resolveAmbiguousMailOutbox(db, {
+        emailId: "email-1",
+        attempt: 1,
+        now: new Date("2026-12-13T20:00:00.000Z"),
+      }),
+    ).resolves.toEqual({
+      resolved: true,
+      transportMessageId: "<email-1@dz23.local>",
+    });
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          emailId: "email-1",
+          status: "PROCESSING",
+          submissionStartedAt: { not: null },
+        },
+      }),
+    );
+    expect(emailUpdateMany).toHaveBeenCalledWith({
+      where: { id: "email-1" },
+      data: { latestStatus: "SENT", sesEmailId: "<email-1@dz23.local>" },
+    });
+  });
+
+  it("does not resolve an ambiguous outbox with a deferred recipient", async () => {
+    const db = {
+      deliveryRecipient: {
+        findMany: vi.fn().mockResolvedValue([
+          { status: "ACCEPTED", transportMessageId: "<email-1@dz23.local>" },
+          { status: "DEFERRED", transportMessageId: "<email-1@dz23.local>" },
+        ]),
+      },
+      mailOutbox: { updateMany: vi.fn() },
+      email: { updateMany: vi.fn() },
+      $transaction: vi.fn(),
+    } as any;
+
+    await expect(
+      resolveAmbiguousMailOutbox(db, { emailId: "email-1", attempt: 1 }),
+    ).resolves.toEqual({ resolved: false, reason: "RECIPIENT_NOT_ACCEPTED" });
+    expect(db.$transaction).not.toHaveBeenCalled();
   });
 
   it("keeps terminal and dispatch transitions explicit", async () => {

@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { resolveAmbiguousMailOutbox } from "./mail-outbox";
 
 export type PostfixDeliveryStatus = "ACCEPTED" | "DEFERRED" | "BOUNCED";
 
@@ -16,6 +17,10 @@ export type PostfixLogEvent =
     };
 
 type DeliveryDb = Pick<PrismaClient, "deliveryRecipient">;
+type PostfixAttemptDb = Pick<
+  PrismaClient,
+  "deliveryRecipient" | "mailOutbox" | "email" | "$transaction"
+>;
 
 function canonicalMessageId(value: string) {
   return value.trim().replace(/^</, "").replace(/>$/, "");
@@ -94,7 +99,10 @@ export async function reconcilePostfixLogs(
           ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
           transportMessageId: { in: messageIdCandidates(event.transportMessageId) },
         },
-        data: { queueId: event.queueId },
+        data: {
+          queueId: event.queueId,
+          transportMessageId: event.transportMessageId,
+        },
       });
       messageRows += result.count;
       continue;
@@ -130,4 +138,18 @@ export async function reconcilePostfixLogs(
   }
 
   return { messageRows, deliveryRows };
+}
+
+/**
+ * Reconciles one known ambiguous attempt and applies the conservative
+ * terminal transition only when every recipient is observed as sent.
+ */
+export async function reconcilePostfixAttempt(
+  db: PostfixAttemptDb,
+  lines: Iterable<string>,
+  input: { emailId: string; attempt: number; now?: Date },
+) {
+  const logs = await reconcilePostfixLogs(db, lines, input);
+  const resolution = await resolveAmbiguousMailOutbox(db, input);
+  return { ...logs, resolution };
 }

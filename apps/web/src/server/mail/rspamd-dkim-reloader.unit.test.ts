@@ -1,0 +1,98 @@
+import { mkdtemp, readFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it, vi } from "vitest";
+import { encryptDkimPrivateKey } from "./dkim-key-crypto";
+import { createDkimKeyMaterial } from "./owned-dkim-authority";
+import { reconcileAndVerifyTeamDkimKeys } from "./rspamd-dkim-reloader";
+
+const masterKey = "fixture-dkim-master-key-with-32-chars";
+
+async function fixtureRoot() {
+  return mkdtemp(join(tmpdir(), "dz23-rspamd-reloader-"));
+}
+
+function dbForFixture() {
+  const material = createDkimKeyMaterial({
+    tenantId: 7,
+    domain: "reload.example.test",
+    state: "ACTIVE",
+  });
+  const findMany = vi.fn().mockResolvedValue([
+    {
+      id: "dkim_reload_1",
+      teamId: 7,
+      domainId: 19,
+      selector: material.selector,
+      version: material.version,
+      state: "ACTIVE",
+      publicKey: material.publicKeyBase64,
+      privateKeyCiphertext: encryptDkimPrivateKey(
+        material.privateKeyPem,
+        masterKey,
+      ),
+      createdAt: new Date(material.createdAt),
+      activatedAt: new Date(material.createdAt),
+      retiredAt: null,
+      domain: { name: material.domain },
+    },
+  ]);
+  return {
+    db: { dkimKey: { findMany } } as never,
+    privateKey: material.privateKeyPem,
+  };
+}
+
+describe("Rspamd DKIM reload boundary", () => {
+  it("returns success only after reload and healthcheck", async () => {
+    const root = await fixtureRoot();
+    const fixture = dbForFixture();
+    const reloader = {
+      reload: vi.fn().mockResolvedValue(undefined),
+      healthcheck: vi.fn().mockResolvedValue(true),
+    };
+
+    const result = await reconcileAndVerifyTeamDkimKeys(
+      fixture.db,
+      root,
+      7,
+      masterKey,
+      reloader,
+    );
+
+    expect(result).toMatchObject({ syncedKeys: 1, reloaded: true });
+    expect(reloader.reload).toHaveBeenCalledOnce();
+    expect(reloader.healthcheck).toHaveBeenCalledOnce();
+    expect(result.files[0]).not.toHaveProperty("privateKeyPem");
+    await expect(readFile(result.files[0]!.keyPath, "utf8")).resolves.toBe(
+      fixture.privateKey,
+    );
+  });
+
+  it("fails closed when reload fails and never calls healthcheck", async () => {
+    const root = await fixtureRoot();
+    const fixture = dbForFixture();
+    const reloader = {
+      reload: vi.fn().mockRejectedValue(new Error("reload refused")),
+      healthcheck: vi.fn(),
+    };
+
+    await expect(
+      reconcileAndVerifyTeamDkimKeys(fixture.db, root, 7, masterKey, reloader),
+    ).rejects.toThrow("apply failed closed: reload refused");
+    expect(reloader.healthcheck).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when healthcheck is false", async () => {
+    const root = await fixtureRoot();
+    const fixture = dbForFixture();
+    const reloader = {
+      reload: vi.fn().mockResolvedValue(undefined),
+      healthcheck: vi.fn().mockResolvedValue(false),
+    };
+
+    await expect(
+      reconcileAndVerifyTeamDkimKeys(fixture.db, root, 7, masterKey, reloader),
+    ).rejects.toThrow("apply failed closed: Rspamd healthcheck failed");
+  });
+});

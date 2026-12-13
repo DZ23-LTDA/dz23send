@@ -306,3 +306,9 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: apps/marketing/src/app/layout.tsx, page.tsx, privacy/page.tsx, terms/page.tsx, update/september-outage/page.mdx e componentes públicos -> referências visíveis ao upstream removidas, módulos DZ23 Send/Forward/Mailbox apresentados, GitHub apontado para DZ23-LTDA/dz23send e conteúdo legado de sponsors/depoimentos eliminado; rg residual limitado a imports técnicos @usesend/ui.`
 
 `EVIDENCE: pnpm --filter marketing lint; SKIP_ENV_VALIDATION=true NEXT_PUBLIC_APP_URL=http://localhost:3000 NEXT_PUBLIC_SITE_URL=http://localhost:3001 pnpm --filter marketing build; git diff --check -> lint exit 0, build Next.js/export concluído com 5 rotas estáticas e diff sem whitespace error.`
+
+`EVIDENCE: apps/marketing/src/app/legal/source/page.tsx + apps/marketing/src/components/SiteFooter.tsx -> rota pública /legal/source identifica o repositório, referência codex/dz23send-v5-f0, licença principal, matriz SPDX, documentação e scripts; o rodapé expõe o link Source. Oferta de fonte correspondente foi implementada, mas C10/F0-S7 continua PARTIAL até inventário SPDX completo, notices e decisão do dono.`
+
+`EVIDENCE: pnpm --filter marketing lint; SKIP_ENV_VALIDATION=true NEXT_PUBLIC_APP_URL=http://localhost:3000 NEXT_PUBLIC_SITE_URL=http://localhost:3001 pnpm --filter marketing build -> lint exit 0, build exportou 8 rotas estáticas incluindo /legal/source.`
+
+`EVIDENCE: inspeção CUA em http://localhost:3001/legal/source com viewports 1440x900 e 375x812; Playwright evaluate -> clientWidth=360, scrollWidth=360, console sem error/warn; hierarquia, card de referência e reflow mobile observados.`

@@ -139,6 +139,14 @@ export function SiteFooter() {
                       Terms
                     </Link>
                   </li>
+                  <li>
+                    <Link
+                      href="/legal/source"
+                      className="hover:text-foreground text-xs"
+                    >
+                      Source
+                    </Link>
+                  </li>
                 </ul>
               </div>
             </div>

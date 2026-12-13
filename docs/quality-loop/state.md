@@ -79,3 +79,5 @@ EVIDENCE: `.\\docker\\mail-own\\probe-stalwart-provision.ps1 -SearchCount 1` →
 EVIDENCE: `pnpm build:web` com `DATABASE_URL`, `NEXTAUTH_*` e `REDIS_URL` locais → 4/4 tarefas, compilação e rotas concluídas; `ECONNREFUSED` em Redis durante page data.
 
 EVIDENCE: `docker compose -f docker/testing/compose.yml up -d --wait` + `pnpm build:web` com Redis/Postgres descartáveis → 4/4 tarefas concluídas sem `ECONNREFUSED` de Redis; `down -v` executado.
+
+EVIDENCE: `apps/web/scripts/mailbox-e2e-seed.mjs` + servidor Next.js de produção + Playwright → sessão sintética autenticada abriu `/mailbox`, mensagem/conversa renderizou, rascunho apareceu em Rascunhos, favorito/filtro funcionaram, viewport 390x844 não teve overflow e console terminou sem erros; store Postgres, não Stalwart.

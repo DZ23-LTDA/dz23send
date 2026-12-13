@@ -1,0 +1,100 @@
+import { PrismaClient, Role } from "@prisma/client";
+
+const db = new PrismaClient();
+const email = "e2e-owner@fixture.test";
+const sessionToken = "dz23-e2e-session-token";
+const mailboxAddress = "e2e@fixture.test";
+
+async function main() {
+  const previousUser = await db.user.findUnique({
+    where: { email },
+    select: { id: true, teamUsers: { select: { teamId: true } } },
+  });
+
+  if (previousUser) {
+    await db.team.deleteMany({
+      where: { id: { in: previousUser.teamUsers.map(({ teamId }) => teamId) } },
+    });
+    await db.user.delete({ where: { id: previousUser.id } });
+  }
+
+  const expires = new Date(Date.now() + 60 * 60 * 1000);
+  const user = await db.user.create({
+    data: {
+      email,
+      name: "DZ23 E2E Owner",
+      isBetaUser: true,
+      isWaitlisted: false,
+    },
+  });
+  const team = await db.team.create({
+    data: {
+      name: "DZ23 E2E Fixture",
+      freePlanAllowed: true,
+    },
+  });
+  await db.teamUser.create({
+    data: { userId: user.id, teamId: team.id, role: Role.ADMIN },
+  });
+  await db.session.create({
+    data: { sessionToken, userId: user.id, expires },
+  });
+  await db.sesSetting.upsert({
+    where: { region: "us-east-1" },
+    update: {},
+    create: {
+      region: "us-east-1",
+      idPrefix: "e2e-fixture",
+      topic: "e2e-fixture-topic",
+      callbackUrl: "http://127.0.0.1:3001/api/ses_callback",
+      transactionalQuota: 50,
+      sesEmailRateLimit: 1,
+    },
+  });
+  const mailbox = await db.mailbox.create({
+    data: {
+      teamId: team.id,
+      address: mailboxAddress,
+      displayName: "Fixture principal",
+    },
+  });
+  const label = await db.mailboxLabel.create({
+    data: { mailboxId: mailbox.id, name: "Cliente", color: "#2563eb" },
+  });
+  const message = await db.mailboxMessage.create({
+    data: {
+      mailboxId: mailbox.id,
+      messageId: "<e2e-message-1@fixture.test>",
+      threadId: "cmj8h3x9w0000e2e1thread1",
+      folder: "INBOX",
+      from: "alice@fixture.test",
+      to: [mailboxAddress],
+      cc: [],
+      bcc: [],
+      subject: "Mensagem de teste DZ23SEND",
+      text: "Conteúdo sintético para o ensaio autenticado.",
+      html: "<p>Conteúdo sintético para o ensaio autenticado.</p>",
+      sizeBytes: 64,
+    },
+  });
+  await db.mailboxMessageLabel.create({
+    data: { messageId: message.id, labelId: label.id },
+  });
+
+  console.log(
+    JSON.stringify({
+      baseUrl: process.env.NEXTAUTH_URL ?? "http://127.0.0.1:3001",
+      mailboxId: mailbox.id,
+      sessionCookie: "next-auth.session-token",
+      sessionToken,
+      userId: user.id,
+      teamId: team.id,
+    }),
+  );
+}
+
+try {
+  await main();
+} finally {
+  await db.$disconnect();
+}

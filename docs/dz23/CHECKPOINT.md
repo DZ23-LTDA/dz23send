@@ -64,6 +64,8 @@ O aceite é do backend tRPC autenticado em PostgreSQL descartável. A rota HTTP 
 
 `EVIDENCE: docker compose -f docker/testing/compose.yml up -d --wait; DATABASE_URL='<local>'; NEXTAUTH_SECRET='<efêmero>'; NEXTAUTH_URL=http://localhost:3000; REDIS_URL=redis://127.0.0.1:6380; pnpm build:web -> Postgres/Redis saudáveis, 4/4 tarefas concluídas, sem ECONNREFUSED de Redis; teardown -v executado.`
 
+`EVIDENCE: docker testing fixture + apps/web/scripts/mailbox-e2e-seed.mjs + Next.js production server + Playwright -> sessão NextAuth sintética abriu /mailbox; mensagem abriu/conversa renderizou; rascunho foi salvo e apareceu em Rascunhos; favorito e filtro foram exercitados; viewport 390x844 reportou scrollWidth sem overflow; console terminou com 0 erros. Store usado nesta prova: Postgres, não Stalwart.`
+
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.
 - F2–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
 

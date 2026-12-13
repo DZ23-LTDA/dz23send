@@ -84,6 +84,8 @@ O aceite de labels via UI passou no runtime Stalwart local/efêmero. BOX-002 e B
 
 `EVIDENCE: Get-Command gitleaks -ErrorAction SilentlyContinue -> gitleaks-not-installed; nenhuma aprovação de varredura foi inferida e a limitação permanece registrada.`
 
+`EVIDENCE: apps/web/src/app/(dashboard)/mailbox/page.tsx + pnpm build:web com Postgres/Redis descartáveis saudáveis -> tela de edição de rascunho lista e permite baixar anexos persistidos; build 4/4 concluído, sem ECONNREFUSED de Redis; teardown -v executado.`
+
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.
 - F2–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
 

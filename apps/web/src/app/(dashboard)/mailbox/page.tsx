@@ -505,6 +505,23 @@ export default function MailboxPage() {
                   event.currentTarget.value = "";
                 }}
               />
+              {messageDetail.attachments.length ? (
+                <div className="space-y-2 border-t pt-3">
+                  <h3 className="font-medium">Anexos do rascunho</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {messageDetail.attachments.map((attachment) => (
+                      <Button
+                        key={attachment.id}
+                        size="sm"
+                        variant="outline"
+                        onClick={() => void downloadAttachment(attachment.id)}
+                      >
+                        {attachment.filename} · {attachment.sizeBytes} bytes
+                      </Button>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
               <div className="flex gap-2">
                 <Button
                   disabled={updateDraft.isPending}

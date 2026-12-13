@@ -91,3 +91,5 @@ EVIDENCE: `stalwart-e2e-imap.mjs` → login/select e busca por assunto passaram 
 EVIDENCE: `vitest stalwart-jmap.unit.test.ts` → 6/6; keywords `dz23-label-<id>` têm round-trip determinístico, keywords JMAP externas são preservadas na mutação e labels conhecidas são reprojetadas para `MailboxMessageLabel` durante sync.
 
 EVIDENCE: `pnpm build:web` → 4/4 tarefas concluídas; `start-mailbox-e2e.ps1` + Playwright com bundle recompilado → mailbox/label criadas pela UI e label aplicada ao email importado do Stalwart; consulta JMAP/Prisma → `localLabelApplied=True`, `remoteLabelApplied=True`; console → 0 erros.
+
+EVIDENCE: `apps/web/src/app/(dashboard)/mailbox/page.tsx` + `pnpm build:web` com Postgres/Redis descartáveis → anexos de rascunho passam a ser listados/baixáveis na edição; build 4/4 e teardown limpo.

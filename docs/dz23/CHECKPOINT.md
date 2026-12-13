@@ -349,4 +349,6 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: apps/web/src/app/(dashboard)/campaigns/[campaignId]/page.tsx -> última mensagem visível de suporte não usa mais endereço upstream; permanece somente o contrato técnico legado dos headers X-UseSend-* no webhook.`
 
+`EVIDENCE: apps/web/src/server/mail/owned-dkim-authority.ts + owned-dkim-authority.unit.test.ts -> fixture local gera RSA-2048, produz TXT DKIM público, cria caminho tenant-scoped para mapa Rspamd, impede seletor ativo duplicado, preserva isolamento entre tenants e rejeita domínio/selector/tenant/chave fracos; 1 arquivo / 5 testes, typecheck e lint exit 0. Não é integração de produção nem persistência/secret store.`
+
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/email-templates src/server/service/sending-rules-service.unit.test.ts src/server/service/new-sender-ramp.unit.test.ts src/server/service/domain-service.unit.test.ts; pnpm --filter web typecheck; pnpm --filter web lint -> 3 arquivos / 52 testes aprovados, typecheck/lint exit 0.`

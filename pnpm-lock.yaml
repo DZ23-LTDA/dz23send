@@ -56,9 +56,6 @@ importers:
       '@types/node':
         specifier: ^22.15.2
         version: 22.20.1
-      tsup:
-        specifier: ^8.4.0
-        version: 8.5.1(jiti@2.7.0)(postcss@8.5.30)(supports-color@10.2.2)(typescript@5.9.3)(yaml@2.9.0)
       typescript:
         specifier: ^5.8.3
         version: 5.9.3

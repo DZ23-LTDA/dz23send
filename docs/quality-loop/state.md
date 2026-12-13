@@ -67,6 +67,8 @@ EVIDENCE: `SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.
 
 EVIDENCE: `pnpm exec node -e "...nodemailer..."` em `127.0.0.1:11025` → Postfix aceitou fixture e registrou queue-ID `A69692E487A`; teste externo e integração DZ23-ID ainda pendentes.
 
+EVIDENCE: `pnpm --filter @dz23/inbound run build` + `pnpm --filter @dz23/inbound exec vitest run` → build exit 0 e 2 arquivos/6 testes aprovados; boundary local de inbound/spool durável recuperado para fonte rastreável. Integração SMTP/MX não foi inferida.
+
 ## Atualização 2026-12-13
 
 - ✅ Probe Stalwart v1.2.4 repetido com fixture descartável: JMAP HTTPS, TLS 1.2/1.3, provisionamento, quota, FTS pt-BR, isolamento, restore, IMAP TLS e ManageSieve passaram.

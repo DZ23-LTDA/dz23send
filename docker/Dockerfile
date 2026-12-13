@@ -50,6 +50,15 @@ COPY --from=builder /app/out/full/ .
 
 RUN pnpm turbo run build --filter=web...
 
+# Produce an isolated production dependency tree for the runtime image. This
+# keeps Prisma's CLI and engine closure local, so migrations never invoke pnpx
+# or download packages at runtime.
+RUN pnpm --filter web deploy --prod --legacy /app/runtime-web
+RUN cd /app/runtime-web \
+  && PRISMA_GENERATE_SKIP_AUTOINSTALL=1 \
+    node /app/runtime-web/node_modules/prisma/build/index.js generate \
+      --schema=/app/runtime-web/prisma/schema.prisma
+
 FROM base AS runner
 WORKDIR /app
 
@@ -67,12 +76,19 @@ COPY --from=installer  /app/apps/web/public ./apps/web/public
 # Copy prisma files
 COPY --from=installer  /app/apps/web/prisma/schema.prisma ./apps/web/prisma/schema.prisma
 COPY --from=installer  /app/apps/web/prisma/migrations ./apps/web/prisma/migrations
-COPY --from=installer  /app/apps/web/node_modules/prisma ./node_modules/prisma
-COPY --from=installer  /app/apps/web/node_modules/@prisma ./node_modules/@prisma
+# Copy the isolated production dependency tree, including Prisma and its
+# migration engines.
+COPY --from=installer /app/runtime-web/node_modules ./node_modules
 
-# Symlink the prisma binary
-RUN mkdir node_modules/.bin
-RUN ln -s /app/node_modules/prisma/build/index.js ./node_modules/.bin/prisma
+# pnpm deploy keeps transitive Prisma packages in the virtual store. Expose
+# the package links the CLI resolves from the image root without relying on a
+# workspace symlink layout.
+RUN for package in engines engines-version debug fetch-engine get-platform config; do \
+    target=$(find "/app/node_modules/.pnpm" -type d -path "*/node_modules/@prisma/$package" | head -n 1); \
+    if [ -n "$target" ] && [ ! -e "/app/node_modules/@prisma/$package" ]; then \
+      ln -s "$target" "/app/node_modules/@prisma/$package"; \
+    fi; \
+  done
 
 # set this so it throws error where starting server
 ENV SKIP_ENV_VALIDATION="false"

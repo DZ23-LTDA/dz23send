@@ -29,3 +29,10 @@ Nenhum arquivo do clone `useSend-main` foi usado como destino de edição.
 - A rota de envio do worker foi isolada em `apps/web/src/server/mail/owned-smtp.ts`; SES/SNS continuam apenas em compatibilidade, administração e callbacks legados ainda em inventário.
 
 EVIDENCE: `git log --left-right --cherry-pick HEAD...FETCH_HEAD` -> #549/#550 ancestrais; #551 integrado em `b96a668`; branches de estacionamento verificadas com `git branch --list 'park/*'`.
+
+## Runtime Docker offline — 2026-12-13
+
+- `docker/Dockerfile`: o estágio runner copia uma árvore de produção isolada via `pnpm deploy`, expõe o fechamento de dependências Prisma e gera o cliente dentro dessa árvore antes da cópia final.
+- `docker/start.sh`: migrações usam o CLI Prisma local por `node`, sem `pnpx` nem download de pacote durante o boot.
+
+EVIDENCE: `docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector build mail-web; ... up -d --force-recreate --wait mail-web` -> imagem construída, container saudável, 55 migrações sem pendências; `new PrismaClient()` e `require('@prisma/engines')` passaram em container limpo.

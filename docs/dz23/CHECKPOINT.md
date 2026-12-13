@@ -169,6 +169,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: pnpm test:web:integration:full com compose Valkey -> 61 migrations, 12 arquivos passed / 1 skipped esperado, 33 testes passed / 1 skipped esperado; teste de corrida do reconciliador mantém apenas as invariantes de uma reconciliação e um append, sem depender de qual worker consulta primeiro; teardown -v concluído.`
 
+`EVIDENCE: docker testing + 61 migrations + mail-outbox-chaos.integration.test.ts -> intenção criada no Postgres, container Valkey parado durante o teste, claimRecoverableMailOutbox recuperou a mesma intenção e count permaneceu 1; Valkey restaurado no finally; 1/1 teste aprovado, typecheck exit 0 e teardown -v concluído.`
+
 `EVIDENCE: docker compose -f docker/testing/compose.yml up -d --wait + pnpm --filter web test:integration:prepare:local + RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/service/alias-service.integration.test.ts -> 61 migrations aplicadas; 1 arquivo / 2 testes aprovados; importação idempotente/isolation e rollback de destino não verificado passaram; teardown -v removeu Postgres/Redis.`
 
 `EVIDENCE: apps/inbound/src/mx-cutover.ts + mx-cutover.unit.test.ts -> estado PLANNED→PARALLEL→ACTIVE e rollback local preservando previousMx; tsc exit 0 e Vitest inbound 4 arquivos / 20 testes aprovados. DNS/MX público, ingestão paralela real e rollback externo permanecem não testados.`

@@ -22,6 +22,25 @@ describe("getEmailPreviewSrcDoc", () => {
     expect(srcDoc).toContain("Safe");
   });
 
+  it("removes SVG/link/style payloads and entity-obfuscated URLs", () => {
+    const html = `<svg onload="alert(1)"><script>alert(2)</script></svg><link rel="stylesheet" href="https://evil.test/x.css"><style>@import url(https://evil.test/x.css)</style><a href="java&#x73;cript:alert(3)">Safe link</a><img src="java&colon;alert(4)">`;
+    const srcDoc = getEmailPreviewSrcDoc(html, null);
+    expect(srcDoc).not.toContain("<svg");
+    expect(srcDoc).not.toContain("<link");
+    expect(srcDoc).not.toContain("<style");
+    expect(srcDoc).not.toMatch(/javascript\s*:/i);
+    expect(srcDoc).toContain("Safe link");
+  });
+
+  it("does not throw on malformed numeric entities", () => {
+    expect(() =>
+      getEmailPreviewSrcDoc(
+        '<a href="java&#999999999;script:alert(1)">Safe</a>',
+        null,
+      ),
+    ).not.toThrow();
+  });
+
   it("wraps a text-only body in a plain-text document", () => {
     const srcDoc = getEmailPreviewSrcDoc(null, "Hello\n\nworld");
     expect(srcDoc).toContain("<pre");

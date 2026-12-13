@@ -101,3 +101,5 @@ EVIDENCE: `pnpm --filter web exec tsc --noEmit --pretty false` → exit 0; `pnpm
 EVIDENCE: `mailbox-attachments.unit.test.ts` → 3/3; MIME com quebra de linha/formato inválido, traversal e chave fora do tenant são rejeitados; `addDraftAttachment` confere o tamanho do objeto S3 antes de persistir metadata.
 
 EVIDENCE: `docker/mail-own/start-mailbox-e2e.ps1` + Playwright + RustFS → PUT e `addDraftAttachment` retornaram 200, objeto de 39 bytes foi conferido, metadata foi persistida, URL de download assinada abriu e browser console terminou sem erros; `pnpm build:web` → 4/4.
+
+EVIDENCE: `apps/web/src/lib/email-preview.ts` + `email-preview.unit.test.ts` → 8/8; preview mantém CSP/sandbox e remove tags ativas, SVG/MathML/link/style, handlers, CSS URL/import e esquemas perigosos ofuscados por entidades, sem lançar com entidade numérica inválida; `pnpm build:web` → 4/4.

@@ -9,19 +9,58 @@ const escapeHtml = (value: string) =>
 const PREVIEW_CSP =
   "default-src 'none'; img-src data:; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'; frame-src 'none'; object-src 'none'; script-src 'none'; connect-src 'none'";
 
+function decodeUrlEntities(value: string) {
+  const decodeCodePoint = (raw: string, radix: number, original: string) => {
+    const code = Number.parseInt(raw, radix);
+    return Number.isInteger(code) && code >= 0 && code <= 0x10ffff
+      ? String.fromCodePoint(code)
+      : original;
+  };
+  return value
+    .replace(/&#x([0-9a-f]+);?/gi, (original, code: string) =>
+      decodeCodePoint(code, 16, original),
+    )
+    .replace(/&#([0-9]+);?/g, (original, code: string) =>
+      decodeCodePoint(code, 10, original),
+    )
+    .replace(/&colon;/gi, ":");
+}
+
+function isDangerousUrl(value: string) {
+  const normalized = decodeUrlEntities(value)
+    .replace(/[\u0000-\u0020]/g, "")
+    .toLowerCase();
+  return /^(?:javascript|vbscript|data):/.test(normalized);
+}
+
+function removeDangerousUrlAttributes(html: string) {
+  return html.replace(
+    /\s+(href|src|action|formaction|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
+    (match, _name: string, doubleQuoted?: string, singleQuoted?: string, unquoted?: string) => {
+      const value = doubleQuoted ?? singleQuoted ?? unquoted ?? "";
+      if (isDangerousUrl(value) || (value.includes(",") && value.split(",").some(isDangerousUrl))) {
+        return "";
+      }
+      return match;
+    },
+  );
+}
+
 /**
  * Email HTML is untrusted content. The iframe is sandboxed by the caller, but
  * we also apply defense in depth here so the document cannot execute scripts,
  * submit forms, embed active content, or make network requests.
  */
 function sanitizeEmailHtml(html: string): string {
-  return html
+  const sanitized = html
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<\s*(script|iframe|frame|frameset|object|embed|applet|form|base|meta)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
-    .replace(/<\s*(script|iframe|frame|frameset|object|embed|applet|form|base|meta)\b[^>]*\/?>/gi, "")
+    .replace(/<\s*(script|iframe|frame|frameset|object|embed|applet|form|base|meta|svg|math|link|style)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
+    .replace(/<\s*(script|iframe|frame|frameset|object|embed|applet|form|base|meta|svg|math|link|style)\b[^>]*\/?>/gi, "")
     .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-    .replace(/\s+(?:href|src|action|formaction)\s*=\s*(["'])\s*(?:javascript|vbscript|data):[\s\S]*?\1/gi, "")
-    .replace(/\s+(?:href|src|action|formaction)\s*=\s*(?:javascript|vbscript|data):[^\s>]+/gi, "");
+    .replace(/\s+style\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, (match) =>
+      /url\s*\(|@import/i.test(match) ? "" : match,
+    );
+  return removeDangerousUrlAttributes(sanitized);
 }
 
 function addPreviewCsp(html: string): string {

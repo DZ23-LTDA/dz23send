@@ -28,6 +28,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: payments.unit.test.ts + pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/billing/payments.unit.test.ts -> 3/3; Forward gera checkout sem usage, Send adiciona usage e módulos duplicados são deduplicados, preço ausente falha fechado. pnpm --filter web test:unit -> 74 arquivos, 620 testes passed; typecheck/lint exit 0. Commit e push c0974b3 em refs/heads/codex/dz23send-v5-f0.`
 
+`EVIDENCE: pnpm --filter smtp-server test; pnpm --filter smtp-server build -> 4 arquivos, 23 testes passed e bundle TypeScript gerado com sucesso. O relay SMTP continua chamando POST /api/v1/emails, portanto herda o enforcement de ProductModule.SEND; isto não aceita ainda o gate SEND-002 de 587/465 TLS/AUTH real, política única, quota e transcript público.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

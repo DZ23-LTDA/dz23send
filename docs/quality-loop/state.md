@@ -3,7 +3,7 @@
 - Data: 2026-12-13
 - Fase: F0/F1 — transporte próprio e webmail em execução
 - Branch: `dz23/main` / publicação `codex/dz23send-v5-f0`
-- HEAD: `576aef66c0e8125472f2f0fd3fff865a9be6eeeb` (fixture de login local publicado)
+- HEAD: `0da5e8efe7336d6b1bbd8c252f97718c90bfe4e6` (projeção JMAP Stalwart publicada)
 - Status: `🌗 IN_PROGRESS`
 - Próxima fatia: traduzir flags/pastas/labels/anexos do webmail para JMAP e executar o E2E contra um runtime Stalwart configurado; depois fechar IMAP/JMAP autenticado. F0 externo/ARM64 segue separado.
 

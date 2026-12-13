@@ -78,3 +78,16 @@ export const getDocumentDownloadUrl = async (
     { expiresIn: 60 },
   );
 };
+
+export const getDocumentBytes = async (
+  key: string,
+  bucket: string = DEFAULT_BUCKET,
+) => {
+  const s3Client = getClient();
+  if (!s3Client) throw new Error("R2 is not configured");
+  const response = await s3Client.send(
+    new GetObjectCommand({ Bucket: bucket, Key: key }),
+  );
+  if (!response.Body) throw new Error("Attachment object is empty");
+  return Buffer.from(await response.Body.transformToByteArray());
+};

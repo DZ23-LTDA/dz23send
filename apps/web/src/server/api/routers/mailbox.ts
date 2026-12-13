@@ -4,7 +4,7 @@ import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { createTRPCRouter, teamAdminProcedure, teamProcedure } from "~/server/api/trpc";
 import { sendEmail } from "~/server/service/email-service";
-import { getDocumentDownloadUrl, getDocumentUploadUrl } from "~/server/service/storage-service";
+import { getDocumentBytes, getDocumentDownloadUrl, getDocumentUploadUrl } from "~/server/service/storage-service";
 
 const MAX_MAILBOX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
@@ -238,6 +238,41 @@ export const mailboxRouter = createTRPCRouter({
       });
       if (!attachment) throw new TRPCError({ code: "NOT_FOUND", message: "Attachment not found" });
       return { downloadUrl: await getDocumentDownloadUrl(attachment.storageKey, undefined) };
+    }),
+  sendDraft: teamProcedure
+    .input(z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const draft = await ctx.db.mailboxMessage.findFirst({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          folder: MailboxFolder.DRAFTS,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        include: { attachments: true, mailbox: { select: { address: true } } },
+      });
+      if (!draft) throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
+      const attachments = await Promise.all(draft.attachments.map(async (attachment) => ({
+        filename: attachment.filename,
+        content: (await getDocumentBytes(attachment.storageKey)).toString("base64"),
+      })));
+      const email = await sendEmail({
+        teamId: ctx.team.id,
+        from: draft.mailbox.address,
+        to: draft.to,
+        cc: draft.cc,
+        bcc: draft.bcc,
+        subject: draft.subject,
+        text: draft.text ?? undefined,
+        html: draft.html ?? undefined,
+        attachments,
+        storeBody: true,
+      });
+      return ctx.db.mailboxMessage.update({
+        where: { id: draft.id },
+        data: { messageId: `sent-${email.id}`, folder: MailboxFolder.SENT, isRead: true },
+        select: { id: true, messageId: true, threadId: true, folder: true },
+      });
     }),
   reply: teamProcedure
     .input(z.object({

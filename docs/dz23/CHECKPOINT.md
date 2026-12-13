@@ -8,6 +8,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: docker buildx build --platform linux/arm64 --file docker/Dockerfile --tag dz23-mail-web:arm64 --load . -> dependências, Prisma Client, SDK/editor e início do Next.js concluíram; a geração de páginas ficou sem saída após Retry 1/3 e foi interrompida, portanto a imagem web ARM64 não foi aceita.`
 
+`EVIDENCE: SKIP_ENV_VALIDATION=true NODE_ENV=production NEXT_PUBLIC_IS_CLOUD=false NEXTAUTH_URL=http://localhost:3000 NEXTAUTH_SECRET=<efêmero> DATABASE_URL=<local> REDIS_URL=redis://127.0.0.1:6379 pnpm --filter web build -> Next.js compilou, gerou 11 páginas estáticas, finalizou traces e saiu 0; warnings existentes de jsx-email/url.parse não bloquearam. Isso valida o código no host, não a imagem linux/arm64.`
+
 `EVIDENCE: docs/dz23/COMMERCIAL-POSITIONING.md + OWNER-DECISIONS.md -> posicionamento alinhado para venda própria em Send/API/SMTP, Forward/MX e Mailbox; referências Resend/ImprovMX são de categoria e não são dependências, revenda ou marca do produto.`
 
 ## Gate atual

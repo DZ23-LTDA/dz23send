@@ -1,26 +1,14 @@
 import "./globals.css";
 
-import { Inter } from "next/font/google";
-import { JetBrains_Mono } from "next/font/google";
 import { Toaster } from "@usesend/ui/src/toaster";
 import { AppThemeProvider } from "~/components/ThemeProviderClient";
 
 import { TRPCReactProvider } from "~/trpc/react";
 import { Metadata } from "next";
 
-const inter = Inter({
-  subsets: ["latin"],
-  variable: "--font-sans",
-});
-
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-mono",
-});
-
 export const metadata: Metadata = {
-  title: "useSend",
-  description: "Open source email platform",
+  title: "DZ23SEND",
+  description: "Plataforma própria de envio, encaminhamento e caixas de e-mail",
   icons: [{ rel: "icon", url: "/favicon.ico" }],
 };
 
@@ -32,7 +20,7 @@ export default async function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning className="bg-sidebar-background">
       <body
-        className={`font-sans ${inter.variable} ${jetbrainsMono.variable} app bg-sidebar-background`}
+        className="font-sans app bg-sidebar-background"
       >
         <AppThemeProvider>
           <Toaster />

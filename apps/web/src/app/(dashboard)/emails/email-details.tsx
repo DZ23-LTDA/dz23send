@@ -1,6 +1,5 @@
 "use client";
 
-import { UAParser } from "ua-parser-js";
 import { api } from "~/trpc/react";
 import { Separator } from "@usesend/ui/src/separator";
 import { EmailStatusBadge, EmailStatusIcon } from "./email-status-badge";
@@ -347,10 +346,32 @@ const getComplaintMessage = (errorType: string) => {
 };
 
 const getUserAgent = (userAgent: string) => {
-  const parser = new UAParser(userAgent);
+  // Keep this display-only parser local. The email event payload is
+  // untrusted, and pulling a full UA database into the web bundle adds a
+  // copyleft dependency for a two-label diagnostic view.
+  const browser = userAgent.match(
+    /(Edg|Edge|OPR|Opera|Chrome|Firefox|Version|Safari|MSIE|Trident)\/?\s*([\d.]+)/i,
+  );
+  const os = userAgent.match(
+    /(Windows NT|Android|iPhone OS|iPad; CPU OS|Mac OS X|Linux)[\s/]?([\d._-]+)?/i,
+  );
+
+  const browserName = browser?.[1]?.toLowerCase() === "opr"
+    ? "Opera"
+    : browser?.[1] === "Edg" || browser?.[1] === "Edge"
+      ? "Edge"
+      : browser?.[1] === "Version"
+        ? "Safari"
+        : browser?.[1] ?? "";
+  const osName = os?.[1] === "Windows NT"
+    ? "Windows"
+    : os?.[1] === "iPhone OS" || os?.[1] === "iPad; CPU OS"
+      ? "iOS"
+      : os?.[1] ?? "";
+
   return {
-    browser: parser.getBrowser(),
-    os: parser.getOS(),
-    device: parser.getDevice(),
+    browser: { name: browserName, version: browser?.[2] },
+    os: { name: osName, version: os?.[2] },
+    device: {},
   };
 };

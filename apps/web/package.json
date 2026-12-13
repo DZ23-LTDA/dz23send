@@ -83,7 +83,6 @@
     "stripe": "18.0.0",
     "superjson": "^2.2.2",
     "tldts": "^7.0.4",
-    "ua-parser-js": "^2.0.3",
     "use-debounce": "^10.0.4",
     "zod": "^3.24.3",
     "zustand": "^5.0.8"
@@ -97,7 +96,6 @@
     "@types/node": "^22.15.2",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
-    "@types/ua-parser-js": "^0.7.39",
     "@typescript-eslint/eslint-plugin": "^8.31.0",
     "@typescript-eslint/parser": "^8.31.0",
     "@usesend/eslint-config": "workspace:*",

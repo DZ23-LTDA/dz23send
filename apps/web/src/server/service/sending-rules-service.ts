@@ -254,8 +254,8 @@ async function actOnTeam(
     inBackground(
       emailTeam(
         teamId,
-        "useSend: sending is blocked on your account",
-        `Hi ${name} team,\n\nWe've blocked sending on your useSend account because ${verdict.reason}.\n\nEmails won't go out until we've reviewed the account with you. Reply to this email to talk to us.\n\nuseSend`,
+        "DZ23: sending is blocked on your account",
+        `Hi ${name} team,\n\nWe've blocked sending on your DZ23 account because ${verdict.reason}.\n\nEmails won't go out until we've reviewed the account with you. Reply to this email to talk to us.\n\nDZ23`,
       ),
       "Team email",
     );
@@ -264,8 +264,8 @@ async function actOnTeam(
     inBackground(
       emailTeam(
         teamId,
-        "useSend: we paused sending on your account",
-        `Hi ${name} team,\n\nWe paused sending on your useSend account because ${verdict.reason} over the last ${SENDING_RULES.windowDays} days.\n\nThis usually means some addresses on your list are old, mistyped, or never signed up to hear from you. Please remove them, then reply to this email and we'll turn sending back on.\n\nWhile sending is paused, new emails fail instead of going out.\n\nuseSend`,
+        "DZ23: we paused sending on your account",
+        `Hi ${name} team,\n\nWe paused sending on your DZ23 account because ${verdict.reason} over the last ${SENDING_RULES.windowDays} days.\n\nThis usually means some addresses on your list are old, mistyped, or never signed up to hear from you. Please remove them, then reply to this email and we'll turn sending back on.\n\nWhile sending is paused, new emails fail instead of going out.\n\nDZ23`,
       ),
       "Team email",
     );
@@ -379,8 +379,8 @@ async function checkCampaign(teamId: number, campaignId: string, reset: Reset) {
   inBackground(
     emailTeam(
       teamId,
-      `useSend: we paused your campaign "${campaign.name}"`,
-      `Hi there,\n\nWe paused your campaign "${campaign.name}" because ${verdict.reason}.\n\nPlease check where these contacts came from before you resume it. If it keeps going and gets worse, we'll have to block sending on your account.\n\nuseSend`,
+      `DZ23: we paused your campaign "${campaign.name}"`,
+      `Hi there,\n\nWe paused your campaign "${campaign.name}" because ${verdict.reason}.\n\nPlease check where these contacts came from before you resume it. If it keeps going and gets worse, we'll have to block sending on your account.\n\nDZ23`,
     ),
     "Team email",
   );

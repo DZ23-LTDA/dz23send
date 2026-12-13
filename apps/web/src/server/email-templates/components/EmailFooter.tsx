@@ -7,8 +7,8 @@ interface EmailFooterProps {
 }
 
 export function EmailFooter({
-  companyName = "useSend",
-  supportUrl = "mailto:hey@usesend.com",
+  companyName = "DZ23",
+  supportUrl = "https://github.com/DZ23-LTDA/dz23send/issues",
 }: EmailFooterProps) {
   return (
     <Container

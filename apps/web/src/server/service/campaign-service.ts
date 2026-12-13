@@ -564,7 +564,7 @@ function campaignUnderReviewError() {
   return new UnsendApiError({
     code: "FORBIDDEN",
     message:
-      "Our team is reviewing this campaign. Write to hey@usesend.com if you have questions.",
+      "Our team is reviewing this campaign. Reply to this email if you have questions.",
   });
 }
 
@@ -872,7 +872,7 @@ export function campaignOnHoldEmail(input: {
     "",
     "If we got this wrong, just reply to this email and we'll take a look, usually within a day.",
     "",
-    "useSend",
+    "DZ23",
   ].join("\n");
 }
 
@@ -960,7 +960,7 @@ export async function adminReleaseCampaign(campaignId: string, actor: string) {
       "",
       `Thanks for waiting. We've checked your campaign "${campaign.name}" and released it; it will continue as scheduled.`,
       "",
-      "useSend",
+      "DZ23",
     ].join("\n"),
   ).catch((error: unknown) =>
     logger.error({ err: error, campaignId }, "[Guard]: Released email failed"),

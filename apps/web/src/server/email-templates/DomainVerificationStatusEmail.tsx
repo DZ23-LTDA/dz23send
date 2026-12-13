@@ -114,7 +114,7 @@ export function DomainVerificationStatusEmail({
         >
           Thanks,
           <br />
-          useSend Team
+          DZ23 Team
         </Text>
       </Container>
 

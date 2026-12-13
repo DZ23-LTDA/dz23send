@@ -44,7 +44,7 @@ export function OtpEmail({
             textAlign: "left" as const,
           }}
         >
-          Use the verification code below to sign in to your useSend account:
+          Use the verification code below to sign in to your DZ23 account:
         </Text>
 
         <Container

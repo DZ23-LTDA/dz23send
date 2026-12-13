@@ -580,12 +580,12 @@ export function abusePauseEmail(input: {
     .map((subject) => `- "${subject}"`)
     .join("\n");
   return {
-    subject: "useSend: we paused sending on your account",
-    text: `Hi ${input.teamName} team,\n\nWe paused sending on your useSend account because emails sent from it look like ${ABUSE_LABEL[input.abuse]}, which our terms don't allow, for example:\n${subjects}\n\n${
+    subject: "DZ23: we paused sending on your account",
+    text: `Hi ${input.teamName} team,\n\nWe paused sending on your DZ23 account because emails sent from it look like ${ABUSE_LABEL[input.abuse]}, which our terms don't allow, for example:\n${subjects}\n\n${
       LIKELY_LEAKED.has(input.abuse)
-        ? "If you didn't send these, one of your API keys has probably leaked, often from a hacked website. Delete that key in useSend, create a new one, and check the site that used it.\n\nReply to this email and we'll turn sending back on once it's sorted."
+        ? "If you didn't send these, one of your API keys has probably leaked, often from a hacked website. Delete that key in DZ23, create a new one, and check the site that used it.\n\nReply to this email and we'll turn sending back on once it's sorted."
         : "If we got this wrong, reply to this email and tell us who these emails go to and how they signed up; we'll take another look."
-    } While sending is paused, new emails fail instead of going out.\n\nuseSend`,
+    } While sending is paused, new emails fail instead of going out.\n\nDZ23`,
   };
 }
 

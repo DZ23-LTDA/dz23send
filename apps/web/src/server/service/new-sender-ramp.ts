@@ -62,7 +62,7 @@ export function newSenderLimitEmail(input: {
       `- ${i === 0 ? "first 3 days" : `until day ${s.beforeDay}`}: ${formatCount(s.perDay)} emails a day`,
   ).join("\n");
   return {
-    subject: "useSend: an email went over today's limit for new accounts",
-    text: `Hi ${input.teamName} team,\n\nNew accounts can email up to ${formatCount(input.limit)} recipients a day (each to, cc and bcc address counts as one). An email that would go over today's limit isn't sent: it fails instead. Smaller emails can still go out while there's room, and the limit resets at midnight UTC.\n\nNew accounts start lower and grow automatically over the first two weeks, as long as bounces and spam complaints stay low:\n${steps}\n- after that: your plan's full daily limit\n\nIf you're moving existing sending to useSend and need more from day one, reply to this email and tell us about it.\n\n${input.settingsUrl}\n\nuseSend`,
+    subject: "DZ23: an email went over today's limit for new accounts",
+    text: `Hi ${input.teamName} team,\n\nNew accounts can email up to ${formatCount(input.limit)} recipients a day (each to, cc and bcc address counts as one). An email that would go over today's limit isn't sent: it fails instead. Smaller emails can still go out while there's room, and the limit resets at midnight UTC.\n\nNew accounts start lower and grow automatically over the first two weeks, as long as bounces and spam complaints stay low:\n${steps}\n- after that: your plan's full daily limit\n\nIf you're moving existing sending to DZ23 and need more from day one, reply to this email and tell us about it.\n\n${input.settingsUrl}\n\nDZ23`,
   };
 }

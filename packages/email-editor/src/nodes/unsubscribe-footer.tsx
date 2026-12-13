@@ -1,7 +1,6 @@
-import { NodeViewProps, NodeViewWrapper, NodeViewContent } from "@tiptap/react";
-import { cn } from "@usesend/ui/lib/utils";
+import { NodeViewWrapper, NodeViewContent } from "@tiptap/react";
 
-export function UnsubscribeFooterComponent(props: NodeViewProps) {
+export function UnsubscribeFooterComponent() {
   return (
     <NodeViewWrapper
       className={`react-component footer`}

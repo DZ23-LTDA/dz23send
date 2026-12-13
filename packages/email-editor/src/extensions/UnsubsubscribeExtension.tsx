@@ -4,6 +4,7 @@ import { ReactNodeViewRenderer } from "@tiptap/react";
 import { UnsubscribeFooterComponent } from "../nodes/unsubscribe-footer";
 
 declare module "@tiptap/core" {
+  // eslint-disable-next-line no-unused-vars
   interface Commands<ReturnType> {
     unsubscribeFooter: {
       setUnsubscribeFooter: () => ReturnType;

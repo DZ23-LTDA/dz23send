@@ -11,13 +11,11 @@ import {
   Heading,
   Hr,
   Img,
-  Preview,
   Row,
   Column,
   render,
   Code,
 } from "jsx-email";
-import { AllowedAlignments } from "./types";
 import { EmailButton } from "./email-button";
 
 interface NodeOptions {

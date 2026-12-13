@@ -14,10 +14,8 @@ import {
   ListIcon,
   ListOrderedIcon,
   LucideIcon,
-  PilcrowIcon,
   StrikethroughIcon,
   TextIcon,
-  TextQuoteIcon,
   UnderlineIcon,
 } from "lucide-react";
 import { TextMenuButton } from "./TextMenuButton";
@@ -28,7 +26,7 @@ import {
   PopoverTrigger,
 } from "@usesend/ui/src/popover";
 import { Separator } from "@usesend/ui/src/separator";
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { LinkEditorPanel } from "../components/panels/LinkEditorPanel";
 // import { allowedLogoAlignment } from "../nodes/logo";
 
@@ -284,14 +282,6 @@ export function TextMenu(props: TextMenuProps) {
   };
 
   const selectedColor = editor?.getAttributes("textStyle")?.color;
-  const activeItem = useMemo(
-    () =>
-      contentTypePickerOptions.find(
-        (option) => option.type === "option" && option.isActive()
-      ),
-    [contentTypePickerOptions]
-  );
-
   return (
     <BubbleMenu
       {...bubbleMenuProps}

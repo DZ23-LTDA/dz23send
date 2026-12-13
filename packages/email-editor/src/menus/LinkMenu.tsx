@@ -38,14 +38,6 @@ export const LinkMenu = ({ editor, appendTo }: MenuProps): React.ReactNode => {
     return null;
   }, [editor]);
 
-  const onShowEdit = useCallback(() => {
-    setShowEdit(true);
-  }, []);
-
-  const onHideEdit = useCallback(() => {
-    setShowEdit(false);
-  }, []);
-
   return (
     <BaseBubbleMenu
       editor={editor}

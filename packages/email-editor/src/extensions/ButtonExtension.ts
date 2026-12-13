@@ -1,11 +1,10 @@
 import { mergeAttributes, Node } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
-import { AllowedAlignments } from "../types";
-
 import { ButtonComponent } from "../nodes/button";
 // import { AllowedLogoAlignment } from '../nodes/logo';
 
 declare module "@tiptap/core" {
+  // eslint-disable-next-line no-unused-vars
   interface Commands<ReturnType> {
     button: {
       setButton: () => ReturnType;

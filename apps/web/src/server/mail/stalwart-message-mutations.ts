@@ -3,6 +3,7 @@ import { TRPCError } from "@trpc/server";
 import { env } from "~/env";
 import { decryptMailboxCredential } from "./mailbox-store-crypto";
 import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
+import { stalwartLabelKeyword } from "./stalwart-labels";
 
 const MAIL_ACCOUNT = "urn:ietf:params:jmap:mail";
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
@@ -24,6 +25,7 @@ export async function updateStalwartMessage(
     isRead?: boolean;
     isStarred?: boolean;
     folder?: MailboxFolder;
+    labelIds?: string[];
   },
 ) {
   if (env.DZ23_MAILBOX_STORE !== "stalwart") return;
@@ -68,6 +70,28 @@ export async function updateStalwartMessage(
       "$flagged": input.isStarred ?? message.isStarred,
     },
   };
+  if (input.labelIds) {
+    const email = jmapMethodResult(
+      await client.call(USING, [
+        [
+          "Email/get",
+          { accountId, ids: [message.storeEmailId], properties: ["keywords"] },
+          "message",
+        ],
+      ]),
+      "message",
+    ).list?.[0] as { keywords?: Record<string, boolean> } | undefined;
+    const keywords = Object.fromEntries(
+      Object.entries(email?.keywords ?? {}).filter(
+        ([keyword, enabled]) =>
+          enabled && !keyword.startsWith("dz23-label-"),
+      ),
+    );
+    for (const labelId of input.labelIds) {
+      keywords[stalwartLabelKeyword(labelId)] = true;
+    }
+    update.keywords = keywords;
+  }
   if (input.folder) {
     const role = roleForFolder[input.folder];
     const mailboxes = jmapMethodResult(

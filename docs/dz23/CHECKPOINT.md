@@ -74,6 +74,10 @@ O aceite é do backend tRPC autenticado em PostgreSQL descartável. A rota HTTP 
 
 `EVIDENCE: apps/web/scripts/stalwart-e2e-imap.mjs -> loginAndSelectOk=True e messageFound=True na porta IMAP TLS 19994 da mesma mailbox; fixture/servidor encerrados após o ensaio.`
 
+`EVIDENCE: vitest stalwart-jmap.unit.test.ts -> 6/6; labels DZ23 usam keywords JMAP dz23-label-<id>, preservam keywords externas e a sincronização remota/local está coberta pelo fluxo de projeção.`
+
+Limite mantido: o E2E autenticado comprovou JMAP/IMAP e favorito, mas a aplicação de labels pela UI ainda não foi repetida no runtime Stalwart nesta fatia.
+
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.
 - F2–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
 

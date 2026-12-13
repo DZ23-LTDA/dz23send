@@ -354,6 +354,11 @@ export const mailboxRouter = createTRPCRouter({
           code: "BAD_REQUEST",
           message: "Invalid mailbox label",
         });
+      await updateStalwartMessage(ctx.db, {
+        mailboxId: input.mailboxId,
+        messageId: input.messageId,
+        labelIds: labels.map((label) => label.id),
+      });
       await ctx.db.$transaction([
         ctx.db.mailboxMessageLabel.deleteMany({
           where: { messageId: message.id },

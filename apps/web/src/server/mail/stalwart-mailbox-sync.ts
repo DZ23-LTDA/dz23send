@@ -5,6 +5,7 @@ import { env } from "~/env";
 import { getDocumentUploadUrl } from "~/server/service/storage-service";
 import { decryptMailboxCredential } from "./mailbox-store-crypto";
 import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
+import { mailboxLabelIdFromStalwartKeyword } from "./stalwart-labels";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
 const MAIL_ACCOUNT = "urn:ietf:params:jmap:mail";
@@ -154,6 +155,11 @@ export async function syncStalwartMailbox(
     ],
   ]);
   const emails = (jmapMethodResult(emailResponse, "emails").list ?? []) as StoreEmail[];
+  const labels = await db.mailboxLabel.findMany({
+    where: { mailboxId: mailbox.id },
+    select: { id: true },
+  });
+  const knownLabelIds = new Set(labels.map((label) => label.id));
   for (const email of emails) {
     const threadSeed = email.threadId ?? email.id;
     const projected = await db.mailboxMessage.upsert({
@@ -245,6 +251,15 @@ export async function syncStalwartMailbox(
       ...(importedAttachments.length
         ? [db.mailboxMessageAttachment.createMany({ data: importedAttachments })]
         : []),
+      db.mailboxMessageLabel.deleteMany({ where: { messageId: projected.id } }),
+      ...(Object.keys(email.keywords ?? {})
+        .map(mailboxLabelIdFromStalwartKeyword)
+        .filter((labelId): labelId is string => Boolean(labelId && knownLabelIds.has(labelId)))
+        .map((labelId) =>
+          db.mailboxMessageLabel.create({
+            data: { messageId: projected.id, labelId },
+          }),
+        )),
     ]);
   }
   return emails.length;

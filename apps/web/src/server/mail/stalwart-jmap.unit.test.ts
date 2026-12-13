@@ -14,8 +14,22 @@ import {
 } from "./mailbox-store-crypto";
 import { StalwartJmapClient } from "./stalwart-jmap";
 import { syncStalwartMailbox } from "./stalwart-mailbox-sync";
+import {
+  mailboxLabelIdFromStalwartKeyword,
+  stalwartLabelKeyword,
+} from "./stalwart-labels";
 
 const servers: http.Server[] = [];
+
+describe("Stalwart label keywords", () => {
+  it("round-trips DZ23 label ids and ignores unrelated keywords", () => {
+    expect(stalwartLabelKeyword("clabel123")).toBe("dz23-label-clabel123");
+    expect(mailboxLabelIdFromStalwartKeyword("dz23-label-clabel123")).toBe(
+      "clabel123",
+    );
+    expect(mailboxLabelIdFromStalwartKeyword("$flagged")).toBeNull();
+  });
+});
 
 afterEach(async () => {
   vi.unstubAllGlobals();
@@ -169,7 +183,7 @@ describe("StalwartJmapClient", () => {
                       messageId: ["<message-1@example.test>"],
                       threadId: "thread-1",
                       mailboxIds: { "inbox-1": true },
-                      keywords: { "$seen": true },
+                      keywords: { "$seen": true, "dz23-label-clabel123": true },
                       from: [{ email: "sender@example.test" }],
                       to: [{ email: "alice@example.test" }],
                       subject: "Ação recebida",
@@ -208,11 +222,19 @@ describe("StalwartJmapClient", () => {
     const upsert = vi.fn().mockResolvedValue({ id: "c-projected" });
     const deleteMany = vi.fn();
     const create = vi.fn();
+    const labelFindMany = vi.fn().mockResolvedValue([{ id: "clabel123" }]);
+    const messageLabelDeleteMany = vi.fn();
+    const messageLabelCreate = vi.fn();
     const count = await syncStalwartMailbox(
       {
         $transaction: vi.fn(async (operations: unknown[]) => Promise.all(operations)),
         mailboxMessage: { upsert },
         mailboxMessageAttachment: { deleteMany, createMany: create },
+        mailboxLabel: { findMany: labelFindMany },
+        mailboxMessageLabel: {
+          deleteMany: messageLabelDeleteMany,
+          create: messageLabelCreate,
+        },
       } as any,
       {
         id: "c-mailbox",
@@ -251,6 +273,12 @@ describe("StalwartJmapClient", () => {
           storageKey: expect.stringContaining("store-email-1"),
         }),
       ],
+    });
+    expect(messageLabelDeleteMany).toHaveBeenCalledWith({
+      where: { messageId: "c-projected" },
+    });
+    expect(messageLabelCreate).toHaveBeenCalledWith({
+      data: { messageId: "c-projected", labelId: "clabel123" },
     });
   });
 

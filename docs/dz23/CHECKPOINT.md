@@ -242,3 +242,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: apps/web/src/server/api/routers/aliases.ts + aliases.trpc.test.ts -> 3 testes tRPC aprovados; admin recebe o teamId autenticado, MEMBER é rejeitado antes do serviço e ausência de FROM_EMAIL é traduzida para PRECONDITION_FAILED em vez de INTERNAL_SERVER_ERROR.`
 
 `EVIDENCE: apps/web/src/app/(dashboard)/aliases/page.tsx + pnpm --filter web typecheck; pnpm --filter web lint -> erros de criação/verificação/alias agora são tratados com mensagem sanitizada e aria-live; token só aparece quando o backend o fornece em modo de teste. E2E visual/teclado/mobile da tela continua pendente.`
+
+`EVIDENCE: alinhamento controlado com upstream/main -> cinco commits upstream integrados sem remover inbound/forwarding/mailbox/outbox/Stalwart/migrations; conflito email-queue preservou SMTP próprio e conflito smtp-server adotou relay sanitizado. Checks: smtp-server 23/23, web privacy/queue 31/31, typecheck e lint PASS. Isso é sincronização de base, não aceite de produção.`

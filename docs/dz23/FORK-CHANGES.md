@@ -139,3 +139,13 @@ EVIDENCE: `mailbox.trpc.integration.test.ts` + `pnpm test:web:integration:full` 
 - `docker/mail-own/compose.collector.yml`: define `FROM_EMAIL=no-reply@fixture.invalid` somente no overlay de laboratório, permitindo que NextAuth renderize a entrada EmailProvider sem OAuth real.
 
 EVIDENCE: `docker compose ... up -d --force-recreate --no-build mail-web; Invoke-WebRequest http://127.0.0.1:3000/login` -> container recriado e login respondeu HTTP 200; proxy temporário foi removido após a inspeção. Nenhum segredo ou endereço real foi versionado.
+
+## Alinhamento upstream preservando o produto DZ23 — 2026-12-13
+
+- Foram integrados os cinco commits que estavam ausentes em `upstream/main`: trim de variáveis de contato (`bca121b`), exclusão de domínio após remoção externa (`28fe32b`), privacidade de conteúdo (`5c04786`), refatoração do exemplo de código (`ff1b1e6`) e redaction de logs (`ce65ad6`).
+- O conflito em `email-queue-service` preservou o caminho SMTP próprio e absorveu a correção de privacidade sem reintroduzir dependência de configuration set SES.
+- O conflito em `apps/smtp-server/src/server.ts` preservou o relay operacional do produto e adotou o relay sanitizado upstream, removendo logging de payload/PII.
+- Nenhum arquivo dos módulos DZ23 de inbound, forwarding, mailbox, outbox, Stalwart, migrations ou docs foi removido pelo alinhamento.
+
+EVIDENCE: `git rev-list --left-right --count dz23/main...upstream/main` antes/depois -> divergência de `149/5` para `156/5`; `git log --oneline -8` mostra os cinco commits upstream integrados e os commits DZ23 preservados.
+EVIDENCE: `pnpm --filter smtp-server test` -> 4 arquivos / 23 testes aprovados; `pnpm --filter web exec vitest run -c vitest.config.ts src/server/service/email-queue-service.unit.test.ts src/server/logger/log.unit.test.ts src/server/service/ses-hook-parser.unit.test.ts` -> 3 arquivos / 31 testes aprovados.

@@ -111,3 +111,5 @@ EVIDENCE: alias-service + migration `20261213170000_dz23_forwarding_token_expiry
 EVIDENCE: auditoria de `apps/inbound`, `apps/smtp-server` e serviços web -> não existe pipeline inbound rastreável para SRS/ARC/loop token/catch-all/MX cutover; FWD-001/002/003/004/006/007/008 e C12 permanecem NOT_TESTED, sem promoção por inferência.
 
 EVIDENCE: `apps/web/src/server/service/forwarding-router.unit.test.ts` -> 3 testes; núcleo puro de roteamento implementa token HMAC vinculado a tenant/mensagem, histórico, limite de hops, deduplicação e apenas destinos verificados; a integração MX/Postfix continua ausente.
+
+EVIDENCE: `pnpm --filter web run test:unit` -> 63 arquivos / 583 testes aprovados; `pnpm build:web` com env descartável e `NODE_ENV=production` -> 4/4 tarefas e 11 páginas estáticas; `git diff --check` -> exit 0.

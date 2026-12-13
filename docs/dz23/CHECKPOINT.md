@@ -316,3 +316,7 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: docker run --rm -v "<repo>:/repo:ro" zricethezav/gitleaks:v8.24.2 detect --source /repo --config /repo/.gitleaks.toml --redact --no-banner -> 760 commits, ~8.42 MB, no leaks found; exit 0.`
 
 `EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> commit ba8ef0c85cc3a460129b32c24d9515449f1cc4e3 publicado na branch autorizada; working tree limpo.`
+
+`EVIDENCE: Test-Path dos módulos documentados + rg -n "smtp-options|mail-outbox|postfix-reconciler|stalwart-jmap|forwarding-delivery|suppression-service|module-entitlements" apps/web apps/smtp-server apps/inbound; git diff --check -> todos os caminhos da matriz de autoridade existem, referências de importação foram localizadas e diff sem erro; isso reconcilia documentação, não aceita ensaio externo.`
+
+`EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> aa71feadb0e30ea6b66612cd2513396977b6aa53 publicado; working tree limpo.`

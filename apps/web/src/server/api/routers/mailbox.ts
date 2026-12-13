@@ -252,10 +252,13 @@ export const mailboxRouter = createTRPCRouter({
         include: { attachments: true, mailbox: { select: { address: true } } },
       });
       if (!draft) throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
-      const attachments = await Promise.all(draft.attachments.map(async (attachment) => ({
-        filename: attachment.filename,
-        content: (await getDocumentBytes(attachment.storageKey)).toString("base64"),
-      })));
+      const attachments = await Promise.all(draft.attachments.map(async (attachment) => {
+        const bytes = await getDocumentBytes(attachment.storageKey);
+        if (bytes.length !== attachment.sizeBytes || bytes.length > MAX_MAILBOX_ATTACHMENT_BYTES) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: "Attachment size does not match metadata" });
+        }
+        return { filename: attachment.filename, content: bytes.toString("base64") };
+      }));
       const email = await sendEmail({
         teamId: ctx.team.id,
         from: draft.mailbox.address,

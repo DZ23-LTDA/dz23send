@@ -34,7 +34,13 @@ export const aliasesRouter = createTRPCRouter({
   list: teamProcedure.query(({ ctx }) => listAliases(ctx.team.id)),
   createDestination: teamAdminProcedure
     .input(z.object({ email: z.string().email() }))
-    .mutation(({ ctx, input }) => createForwardingDestination(ctx.team.id, input.email)),
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await createForwardingDestination(ctx.team.id, input.email);
+      } catch (error) {
+        return rethrow(error);
+      }
+    }),
   verifyDestination: teamAdminProcedure
     .input(z.object({ id: z.string().cuid(), token: z.string().min(16).max(128) }))
     .mutation(async ({ ctx, input }) => {

@@ -2,6 +2,7 @@ import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
 import { SMTPServer, type SMTPServerDataStream, type SMTPServerSession } from "smtp-server";
+import { mintSrsAddress, type SrsSecret } from "./srs.js";
 
 export const MAX_INBOUND_MESSAGE_BYTES = 25 * 1024 * 1024;
 export const MAX_FORWARDING_DESTINATIONS = 10;
@@ -16,6 +17,7 @@ export type InboundMessage = {
   tenantId: number;
   recipient: string;
   raw: string;
+  mailFrom?: string;
   routeToken?: string;
   routingHistory?: string[];
 };
@@ -24,6 +26,8 @@ export type Destination = {
   id: string;
   tenantId: number;
   deliver: (message: InboundMessage) => Promise<void>;
+  forwardingDomain?: string;
+  srsSecrets?: SrsSecret[];
 };
 
 export type TenantAliasRoutes = {
@@ -211,6 +215,14 @@ export class InboundWorker {
           tenantId: record.tenantId,
           recipient: record.recipient,
           raw: record.raw,
+          mailFrom: record.mailFrom && destination.forwardingDomain && destination.srsSecrets?.length
+            ? mintSrsAddress({
+              originalSender: record.mailFrom,
+              tenantId: record.tenantId,
+              forwardingDomain: destination.forwardingDomain,
+              secrets: destination.srsSecrets,
+            })
+            : record.mailFrom,
           routeToken: record.routeToken,
           routingHistory: record.routingHistory,
         });
@@ -339,6 +351,7 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
             tenantId,
             recipient,
             raw,
+            mailFrom: typeof session.envelope.mailFrom === "string" ? session.envelope.mailFrom : undefined,
           });
         }
         callback();

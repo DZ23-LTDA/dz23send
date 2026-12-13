@@ -151,6 +151,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: apps/inbound/src/srs.ts + srs.unit.test.ts -> núcleo local SRS com HMAC tenant-scoped, secretId para rotação, janela de validade e comparação constant-time; tsc exit 0 e Vitest 10/10 no pacote inbound. Integração Postfix/ARC/DKIM/retorno SMTP permanece parcial.`
 
+`EVIDENCE: apps/inbound/src/index.ts + apps/inbound/src/srs.ts + index.unit.test.ts -> SMTP captura MAIL FROM e o InboundWorker só o reescreve para SRS quando domínio/segredos são configurados; teste verifica tenant e sender original via verifySrsAddress; tsc exit 0 e Vitest 12/12. Postfix, ARC, DKIM e retorno SMTP real permanecem parciais.`
+
 `EVIDENCE: apps/inbound/src/index.ts + index.unit.test.ts -> catch-all opt-in aplica tarpit e rate limit por tenant/IP; SMTP real aceitou a primeira tentativa com atraso configurado e retornou 451 na segunda antes de DATA; tsc exit 0 e Vitest 11/11.`
 
 `EVIDENCE: apps/web/src/server/service/alias-csv.ts + alias-csv.unit.test.ts -> parser CSV de aliases normaliza e-mail, aceita CRLF/BOM/quotes, agrupa/deduplica destinos, limita dez destinos por alias e rejeita header/linha/endereço inválidos; teste unitário local aprovado. Importação transacional, cutover MX e rollback ainda não aceitos.`

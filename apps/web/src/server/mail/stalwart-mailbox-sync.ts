@@ -6,10 +6,13 @@ import { getDocumentUploadUrl } from "~/server/service/storage-service";
 import { decryptMailboxCredential } from "./mailbox-store-crypto";
 import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
 import { mailboxLabelIdFromStalwartKeyword } from "./stalwart-labels";
+import { validateAttachmentPayload } from "./mailbox-attachments";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
 const MAIL_ACCOUNT = "urn:ietf:params:jmap:mail";
 const MAX_MAILBOX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
+export const MAX_MIME_PART_DEPTH = 20;
+export const MAX_MIME_PARTS = 1_000;
 
 type StoreMailbox = { id: string; role?: string; name: string };
 type StoreAddress = { email?: string; name?: string };
@@ -29,7 +32,7 @@ type StoreEmail = {
   bodyValues?: Record<string, { value?: string; type?: string }>;
   bodyStructure?: StorePart;
 };
-type StorePart = {
+export type StorePart = {
   blobId?: string;
   name?: string;
   type?: string;
@@ -53,14 +56,25 @@ function bodyText(email: StoreEmail) {
   return values.find((value) => value.type === "text/plain")?.value ?? values[0]?.value ?? null;
 }
 
-function attachmentParts(part: StorePart | undefined): StorePart[] {
+export function attachmentParts(
+  part: StorePart | undefined,
+  depth = 0,
+  state = { count: 0 },
+): StorePart[] {
   if (!part) return [];
+  if (depth > MAX_MIME_PART_DEPTH || state.count >= MAX_MIME_PARTS) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "MIME structure exceeds mailbox limits",
+    });
+  }
+  state.count += 1;
   const current =
     part.blobId && (part.disposition === "attachment" || Boolean(part.name))
       ? [part]
       : [];
   return current.concat(
-    (part.subParts ?? []).flatMap((child) => attachmentParts(child)),
+    (part.subParts ?? []).flatMap((child) => attachmentParts(child, depth + 1, state)),
   );
 }
 
@@ -223,6 +237,11 @@ export async function syncStalwartMailbox(
         });
       }
       const filename = safeAttachmentName(part.name);
+      validateAttachmentPayload(
+        bytes,
+        filename,
+        part.type ?? "application/octet-stream",
+      );
       const storageKey = `mailbox-attachments/${mailbox.id}/store-${email.id}-${localId(part.blobId)}-${filename}`;
       const uploadUrl = await getDocumentUploadUrl(storageKey, part.type ?? "application/octet-stream");
       const upload = await fetch(uploadUrl, {

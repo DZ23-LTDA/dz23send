@@ -103,3 +103,5 @@ EVIDENCE: `mailbox-attachments.unit.test.ts` → 3/3; MIME com quebra de linha/f
 EVIDENCE: `docker/mail-own/start-mailbox-e2e.ps1` + Playwright + RustFS → PUT e `addDraftAttachment` retornaram 200, objeto de 39 bytes foi conferido, metadata foi persistida, URL de download assinada abriu e browser console terminou sem erros; `pnpm build:web` → 4/4.
 
 EVIDENCE: `apps/web/src/lib/email-preview.ts` + `email-preview.unit.test.ts` → 8/8; preview mantém CSP/sandbox e remove tags ativas, SVG/MathML/link/style, handlers, CSS URL/import e esquemas perigosos ofuscados por entidades, sem lançar com entidade numérica inválida; `pnpm build:web` → 4/4.
+
+EVIDENCE: `mailbox-attachments.archive.unit.test.ts` + `stalwart-mailbox-sync.unit.test.ts` → 14/14 nos testes de arquivo/estrutura e mail; ZIP limitado por entradas, tamanho expandido, ratio e path, gzip limitado por expansão, MIME-part depth/count limitados; validação aplicada ao upload, sync Stalwart, envio e reconciliador; `pnpm build:web` → 4/4.

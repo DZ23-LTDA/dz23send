@@ -96,6 +96,8 @@ O aceite de labels via UI passou no runtime Stalwart local/efêmero. BOX-002 e B
 
 `EVIDENCE: pnpm build:web com Postgres/Redis descartáveis -> 4/4 tarefas concluídas após o endurecimento; teardown -v executado.`
 
+`EVIDENCE: mailbox-attachments.archive.unit.test.ts + stalwart-mailbox-sync.unit.test.ts -> 14/14 nos testes de arquivo/estrutura e mail; ZIP bounded por entradas/tamanho expandido/ratio/path, gzip limitado por expansão, MIME-part depth=20 e count=1000; pnpm build:web -> 4/4.`
+
 `EVIDENCE: apps/web/src/lib/email-preview.ts + email-preview.unit.test.ts -> 8/8; CSP restritiva e iframe sandbox existentes, corpus remove script/iframe/form/meta/svg/math/link/style, handlers, style URL/import e esquemas javascript/vbscript/data mesmo ofuscados por entidades, sem lançar com entidade numérica inválida; pnpm build:web -> 4/4.`
 
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.

@@ -24,6 +24,7 @@ import {
   isSafeAttachmentStorageKey,
   MAX_MAILBOX_ATTACHMENT_BYTES,
   safeAttachmentName,
+  validateAttachmentPayload,
 } from "~/server/mail/mailbox-attachments";
 import { env } from "~/env";
 
@@ -597,6 +598,14 @@ export const mailboxRouter = createTRPCRouter({
           message: "Attachment size does not match uploaded object",
         });
       }
+      try {
+        validateAttachmentPayload(bytes, input.filename, input.mimeType);
+      } catch {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Attachment content is invalid or unsafe",
+        });
+      }
       return ctx.db.mailboxMessageAttachment.create({
         data: {
           messageId: draft.id,
@@ -677,6 +686,7 @@ export const mailboxRouter = createTRPCRouter({
               message: "Attachment size does not match metadata",
             });
           }
+          validateAttachmentPayload(bytes, attachment.filename, attachment.mimeType);
           return { bytes, filename: attachment.filename, mimeType: attachment.mimeType };
         }),
       );
@@ -976,6 +986,7 @@ export const mailboxRouter = createTRPCRouter({
               message: "Attachment size does not match metadata",
             });
           }
+          validateAttachmentPayload(bytes, attachment.filename, attachment.mimeType);
           return {
             filename: attachment.filename,
             content: bytes.toString("base64"),

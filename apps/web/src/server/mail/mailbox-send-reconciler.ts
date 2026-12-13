@@ -1,5 +1,6 @@
 import { MailboxFolder, PrismaClient } from "@prisma/client";
 import { getDocumentBytes } from "~/server/service/storage-service";
+import { validateAttachmentPayload } from "./mailbox-attachments";
 import { appendStalwartSentMessage } from "./stalwart-message-sending";
 
 const DEFAULT_LIMIT = 25;
@@ -98,6 +99,7 @@ export async function reconcilePendingMailboxSends(
           if (bytes.length !== attachment.sizeBytes) {
             throw new Error(`Attachment size mismatch: ${attachment.id}`);
           }
+          validateAttachmentPayload(bytes, attachment.filename, attachment.mimeType);
           return {
             filename: attachment.filename,
             mimeType: attachment.mimeType,

@@ -1,0 +1,11 @@
+# F0-S8 — orçamento local da fixture
+
+Estado: `PARTIAL`.
+
+O probe [probe-resource-budget.ps1](../../docker/mail-own/probe-resource-budget.ps1) sobe somente a fixture `docker/mail-own`, coleta amostras de RSS dos quatro serviços próprios e mede os volumes de dados/configuração/log. O teto de planejamento usado é 12 GiB.
+
+## Evidência
+
+`EVIDENCE: .\docker\mail-own\probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -> samples=3 max_total_rss=0.319GiB budget=12GiB within_budget=True; per_service=mail-cache=0.004GiB,postfix=0.01GiB,rspamd=0.29GiB,stalwart=0.015GiB; volumes=stalwart-data=4096B,stalwart-config=4096B,rspamd-data=50337769B,postfix-logs=5123B.`
+
+O resultado é uma medição de fixture amd64 em repouso, não um SLO ou capacidade de produção. Faltam inventário da VM/tenancy Oracle, carga piloto, picos sob mensagens, política de swap/zram, alertas de disco 70/85/95%, custo e modelo de caixas × quota × índice × spool × backup.

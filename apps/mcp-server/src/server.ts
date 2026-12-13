@@ -8,7 +8,7 @@ import { getDz23ApiJson } from "./api-client.js";
 const port = Number(process.env.MCP_PORT ?? 8787);
 const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
 
-function createMcpServer(apiKey: string) {
+export function createMcpServer(apiKey: string, apiBaseUrlOverride = apiBaseUrl) {
   const server = new McpServer({ name: "dz23-mcp", version: "0.1.0" });
 
   server.registerTool(
@@ -20,7 +20,7 @@ function createMcpServer(apiKey: string) {
       annotations: { readOnlyHint: true },
     },
     async () => ({
-      content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(apiBaseUrl, "/api/v1/domains", apiKey)) }],
+      content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(apiBaseUrlOverride, "/api/v1/domains", apiKey)) }],
     }),
   );
 
@@ -33,7 +33,7 @@ function createMcpServer(apiKey: string) {
       annotations: { readOnlyHint: true },
     },
     async ({ domainId }) => ({
-      content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(apiBaseUrl, `/api/v1/domains/${domainId}`, apiKey)) }],
+      content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(apiBaseUrlOverride, `/api/v1/domains/${domainId}`, apiKey)) }],
     }),
   );
 
@@ -50,7 +50,7 @@ function createMcpServer(apiKey: string) {
         type: "text",
         text: JSON.stringify({
           untrustedContent: true,
-          data: await getDz23ApiJson(apiBaseUrl, `/api/v1/emails/${encodeURIComponent(emailId)}`, apiKey),
+          data: await getDz23ApiJson(apiBaseUrlOverride, `/api/v1/emails/${encodeURIComponent(emailId)}`, apiKey),
         }),
       }],
     }),
@@ -65,7 +65,7 @@ function createMcpServer(apiKey: string) {
       annotations: { readOnlyHint: true },
     },
     async ({ days }) => ({
-      content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(apiBaseUrl, `/api/v1/analytics/email-time-series?days=${days ?? "30"}`, apiKey)) }],
+      content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(apiBaseUrlOverride, `/api/v1/analytics/email-time-series?days=${days ?? "30"}`, apiKey)) }],
     }),
   );
 
@@ -83,7 +83,7 @@ function createMcpServer(apiKey: string) {
     async ({ page, limit }) => ({
       content: [{
         type: "text",
-        text: JSON.stringify(await getDz23ApiJson(apiBaseUrl, `/api/v1/emails?page=${page ?? 1}&limit=${limit ?? 20}`, apiKey)),
+        text: JSON.stringify(await getDz23ApiJson(apiBaseUrlOverride, `/api/v1/emails?page=${page ?? 1}&limit=${limit ?? 20}`, apiKey)),
       }],
     }),
   );
@@ -98,7 +98,7 @@ async function readBody(request: IncomingMessage): Promise<unknown> {
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
-async function handle(request: IncomingMessage, response: ServerResponse) {
+async function handle(request: IncomingMessage, response: ServerResponse, apiBaseUrlOverride: string) {
   if (request.url !== "/mcp") {
     response.writeHead(404).end("Not found");
     return;
@@ -106,7 +106,7 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
 
   try {
     const apiKey = extractBearer(request.headers.authorization);
-    const server = createMcpServer(apiKey);
+    const server = createMcpServer(apiKey, apiBaseUrlOverride);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
     response.on("close", () => void transport.close());
     await server.connect(transport);
@@ -120,9 +120,13 @@ async function handle(request: IncomingMessage, response: ServerResponse) {
   }
 }
 
-export const mcpServer = createServer((request, response) => {
-  void handle(request, response);
-});
+export function createMcpHttpServer(apiBaseUrlOverride = apiBaseUrl) {
+  return createServer((request, response) => {
+    void handle(request, response, apiBaseUrlOverride);
+  });
+}
+
+export const mcpServer = createMcpHttpServer();
 
 if (process.env.NODE_ENV !== "test") {
   mcpServer.listen(port, "127.0.0.1", () => {

@@ -175,3 +175,5 @@ EVIDENCE: `docker compose -p dz23-forwarding ... up -d --build --wait` + `seed-f
 - ⚠️ Cliente externo, revogação/escopo em runtime e isolamento entre dois tenants ainda exigem homologação de integração; mutações não foram implementadas.
 
 EVIDENCE: `pnpm --filter @dz23/mcp-server test` + `build` + `tsc --noEmit` -> 3 arquivos / 9 testes, ESM build e typecheck sem erros.
+
+EVIDENCE: `pnpm --filter @dz23/mcp-server test` -> 4 arquivos / 10 testes; cliente oficial MCP contra API fixture local confirmou isolamento entre tenantA/tenantB e rejeição funcional de chave revogada/sem escopo. API web/Postgres real ainda não homologada.

@@ -442,3 +442,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: git rev-parse HEAD:<arquivo> versus git rev-parse upstream/main:<arquivo> para os 7 arquivos dos fixes #549/#550; git merge-base --is-ancestor 5c04786 HEAD -> 7/7 hashes de segurança iguais ao upstream e #551 ancestral; nenhum cherry-pick redundante aplicado. F0-S0 continua NOT_TESTED até revisão independente do baseline completo.`
 
 `EVIDENCE: apps/smtp-server/src/server.ts + smtp-options.ts + submission.integration.test.ts + pnpm --filter smtp-server test/build -> o listener 25 usa disabledCommands=[AUTH] e não anuncia/aceita AUTH; 587/2587/465 usam AUTH somente após TLS; 5 arquivos / 26 testes e build tsup aprovados. Porta pública, certificados e rate limit de produção continuam pendentes.`
+
+`EVIDENCE: docs/dz23/C04-POLICY-CONVERGENCE.md + rg -n "sendEmail|/api/v1/emails|LimitService.checkEmailLimit|sendOwnedSmtpEmail" -> SMTP publica na API, API e webmail chamam sendEmail e o worker único aplica LimitService antes do SMTP; 26/26 testes smtp-server aprovados. C04/F0-S3 permanece PARTIAL até transcript SMTP + request API + linhas Email/MailOutbox/MTA na mesma fixture.`

@@ -376,6 +376,9 @@ model Mailbox {
   displayName String?
   quotaBytes  BigInt           @default(1073741824)
   enabled     Boolean          @default(true)
+  storeAccountId String?
+  storeCredentialCiphertext String?
+  storeProvisionedAt DateTime?
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
   team        Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)

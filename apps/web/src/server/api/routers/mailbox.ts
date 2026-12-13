@@ -14,6 +14,9 @@ import {
   getDocumentUploadUrl,
 } from "~/server/service/storage-service";
 import { forwardedText, uniqueMailboxRecipients } from "./mailbox-recipients";
+import { encryptMailboxCredential } from "~/server/mail/mailbox-store-crypto";
+import { stalwartAdminClient } from "~/server/mail/stalwart-jmap";
+import { env } from "~/env";
 
 const MAX_MAILBOX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
@@ -43,21 +46,66 @@ export const mailboxRouter = createTRPCRouter({
         displayName: z.string().trim().max(120).optional(),
       }),
     )
-    .mutation(({ ctx, input }) =>
-      ctx.db.mailbox.create({
-        data: {
-          teamId: ctx.team.id,
-          address: input.address.trim().toLowerCase(),
-          displayName: input.displayName,
-        },
-        select: {
-          id: true,
-          address: true,
-          displayName: true,
-          quotaBytes: true,
-        },
-      }),
-    ),
+    .mutation(async ({ ctx, input }) => {
+      const address = input.address.trim().toLowerCase();
+      const quotaBytes = BigInt(1073741824);
+      const store =
+        env.DZ23_MAILBOX_STORE === "stalwart" ? stalwartAdminClient() : null;
+      if (env.DZ23_MAILBOX_STORE === "stalwart" && !store) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Stalwart mailbox store is not configured",
+        });
+      }
+
+      let storeAccount: { accountId: string; credential: string } | null = null;
+      if (store) {
+        try {
+          storeAccount = await store.provisionAccount(address, quotaBytes);
+        } catch (error) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Mailbox store provisioning failed",
+            cause: error,
+          });
+        }
+      }
+
+      try {
+        return await ctx.db.mailbox.create({
+          data: {
+            teamId: ctx.team.id,
+            address,
+            displayName: input.displayName,
+            quotaBytes,
+            ...(storeAccount
+              ? {
+                  storeAccountId: storeAccount.accountId,
+                  storeCredentialCiphertext: encryptMailboxCredential(
+                    storeAccount.credential,
+                  ),
+                  storeProvisionedAt: new Date(),
+                }
+              : {}),
+          },
+          select: {
+            id: true,
+            address: true,
+            displayName: true,
+            quotaBytes: true,
+          },
+        });
+      } catch (error) {
+        if (store && storeAccount) {
+          try {
+            await store.deleteAccount(storeAccount.accountId);
+          } catch {
+            // The original database error is more actionable to the caller.
+          }
+        }
+        throw error;
+      }
+    }),
   labels: teamProcedure
     .input(z.object({ mailboxId: z.string().cuid() }))
     .query(({ ctx, input }) =>

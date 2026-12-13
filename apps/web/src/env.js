@@ -81,6 +81,15 @@ export const env = createEnv({
     STRIPE_LEGACY_BASIC_PRICE_ID: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
     DZ23_MAIL_TRANSPORT: z.enum(["smtp", "ses"]).default("smtp"),
+    DZ23_MAILBOX_STORE: z.enum(["postgres", "stalwart"]).default("postgres"),
+    STALWART_URL: z.string().url().optional(),
+    STALWART_ADMIN_USER: z.string().optional(),
+    STALWART_ADMIN_PASSWORD: z.string().optional(),
+    STALWART_DEFAULT_DOMAIN: z.string().optional(),
+    STALWART_INSECURE_TLS: z
+      .string()
+      .default("false")
+      .transform((str) => str === "true"),
     SMTP_HOST: z.string().default("127.0.0.1"),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(25),
     SMTP_SECURE: z
@@ -172,6 +181,12 @@ export const env = createEnv({
     STRIPE_LEGACY_BASIC_PRICE_ID: process.env.STRIPE_LEGACY_BASIC_PRICE_ID,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     DZ23_MAIL_TRANSPORT: process.env.DZ23_MAIL_TRANSPORT,
+    DZ23_MAILBOX_STORE: process.env.DZ23_MAILBOX_STORE,
+    STALWART_URL: process.env.STALWART_URL,
+    STALWART_ADMIN_USER: process.env.STALWART_ADMIN_USER,
+    STALWART_ADMIN_PASSWORD: process.env.STALWART_ADMIN_PASSWORD,
+    STALWART_DEFAULT_DOMAIN: process.env.STALWART_DEFAULT_DOMAIN,
+    STALWART_INSECURE_TLS: process.env.STALWART_INSECURE_TLS,
     SMTP_HOST: process.env.SMTP_HOST,
     SMTP_PORT: process.env.SMTP_PORT,
     SMTP_SECURE: process.env.SMTP_SECURE,

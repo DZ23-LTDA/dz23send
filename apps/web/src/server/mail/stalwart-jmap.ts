@@ -1,0 +1,182 @@
+import http from "node:http";
+import https from "node:https";
+import { randomBytes } from "node:crypto";
+import { env } from "~/env";
+
+type JmapMethodCall = [string, Record<string, unknown>, string];
+type JmapResponse = {
+  methodResponses?: Array<[string, Record<string, any>, string]>;
+};
+
+export class StalwartJmapError extends Error {
+  constructor(message: string, readonly response?: unknown) {
+    super(message);
+    this.name = "StalwartJmapError";
+  }
+}
+
+function jsonResponse(response: string): JmapResponse {
+  try {
+    return JSON.parse(response) as JmapResponse;
+  } catch {
+    throw new StalwartJmapError("Stalwart returned invalid JSON");
+  }
+}
+
+function methodResult(response: JmapResponse, tag: string) {
+  const method = response.methodResponses?.find((entry) => entry[2] === tag);
+  if (!method) throw new StalwartJmapError(`Stalwart response missing ${tag}`);
+  if (method[0] === "error") {
+    throw new StalwartJmapError(`Stalwart JMAP error for ${tag}`, method[1]);
+  }
+  return method[1];
+}
+
+function requestJson(url: URL, credential: string, body?: string) {
+  const transport = url.protocol === "https:" ? https : http;
+  return new Promise<string>((resolve, reject) => {
+    const request = transport.request(
+      url,
+      {
+        method: body ? "POST" : "GET",
+        headers: {
+          accept: "application/json",
+          ...(body ? { "content-type": "application/json" } : {}),
+          authorization: `Basic ${Buffer.from(credential).toString("base64")}`,
+        },
+        ...(url.protocol === "https:" && env.STALWART_INSECURE_TLS
+          ? { rejectUnauthorized: false }
+          : {}),
+      },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk: Buffer) => chunks.push(chunk));
+        response.on("end", () => {
+          const text = Buffer.concat(chunks).toString("utf8");
+          if ((response.statusCode ?? 500) < 200 || (response.statusCode ?? 500) >= 300) {
+            reject(new StalwartJmapError(`Stalwart HTTP ${response.statusCode}`, text));
+            return;
+          }
+          resolve(text);
+        });
+      },
+    );
+    request.on("error", reject);
+    if (body) request.write(body);
+    request.end();
+  });
+}
+
+export class StalwartJmapClient {
+  private readonly endpoint: URL;
+
+  constructor(
+    private readonly credential: string,
+    baseUrl = env.STALWART_URL,
+  ) {
+    if (!baseUrl) throw new StalwartJmapError("STALWART_URL is not configured");
+    this.endpoint = new URL("/jmap/", baseUrl);
+  }
+
+  async call(using: string[], methodCalls: JmapMethodCall[]) {
+    const response = jsonResponse(
+      await requestJson(
+        this.endpoint,
+        this.credential,
+        JSON.stringify({ using, methodCalls }),
+      ),
+    );
+    return response;
+  }
+
+  async session() {
+    return jsonResponse(
+      await requestJson(new URL("/jmap/session", this.endpoint), this.credential),
+    );
+  }
+
+  async provisionAccount(address: string, quotaBytes: bigint) {
+    const separator = address.lastIndexOf("@");
+    if (separator <= 0) throw new StalwartJmapError("Mailbox address has no domain");
+    const localPart = address.slice(0, separator);
+    const domain = address.slice(separator + 1);
+    const password = randomBytes(32).toString("base64url");
+    const using = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"];
+    const domains = methodResult(
+      await this.call(using, [["x:Domain/get", { ids: null }, "domain-get"]]),
+      "domain-get",
+    );
+    let domainId = (domains.list as Array<{ id: string; name: string }> | undefined)?.find(
+      (item) => item.name.toLowerCase() === domain.toLowerCase(),
+    )?.id;
+    if (!domainId) {
+      const createdDomain = methodResult(
+        await this.call(using, [
+          [
+            "x:Domain/set",
+            {
+              create: {
+                newDomain: {
+                  aliases: {},
+                  certificateManagement: { "@type": "Manual" },
+                  dnsManagement: { "@type": "Manual" },
+                  name: domain,
+                  subAddressing: { "@type": "Enabled" },
+                },
+              },
+            },
+            "domain-create",
+          ],
+        ]),
+        "domain-create",
+      );
+      const createdDomainId = (createdDomain.created as Record<string, { id: string }>).newDomain?.id;
+      if (!createdDomainId) throw new StalwartJmapError("Stalwart did not return a domain id");
+      domainId = createdDomainId;
+    }
+    const account = methodResult(
+      await this.call(using, [
+        [
+          "x:Account/set",
+          {
+            create: {
+              newAccount: {
+                "@type": "User",
+                aliases: {},
+                credentials: {
+                  "0": { "@type": "Password", secret: password },
+                },
+                domainId,
+                encryptionAtRest: { "@type": "Disabled" },
+                memberGroupIds: {},
+                name: localPart,
+                permissions: { "@type": "Inherit" },
+                quotas: { maxStorage: Number(quotaBytes) },
+                roles: { "@type": "User" },
+              },
+            },
+          },
+          "account-create",
+        ],
+      ]),
+      "account-create",
+    );
+    const accountId = (account.created as Record<string, { id: string }>).newAccount?.id;
+    if (!accountId) throw new StalwartJmapError("Stalwart did not return an account id");
+    return { accountId, credential: `${address}:${password}` };
+  }
+
+  async deleteAccount(accountId: string) {
+    const using = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"];
+    await this.call(using, [
+      ["x:Account/set", { destroy: [accountId] }, "account-destroy"],
+    ]);
+  }
+}
+
+export function stalwartAdminClient() {
+  if (!env.STALWART_ADMIN_USER || !env.STALWART_ADMIN_PASSWORD) return null;
+  return new StalwartJmapClient(
+    `${env.STALWART_ADMIN_USER}:${env.STALWART_ADMIN_PASSWORD}`,
+  );
+}

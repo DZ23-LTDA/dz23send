@@ -60,6 +60,15 @@ EVIDENCE: `vitest mailbox-recipients; pnpm --filter web typecheck; pnpm turbo bu
 
 EVIDENCE: `vitest mailbox-recipients; pnpm --filter web typecheck` -> 2/2 testes e typecheck 0; `forward` lê bytes do storage privado, rejeita divergência/tamanho acima do limite e preserva metadados de anexos na cópia SENT.
 
+## Identidade de caixa no Stalwart — 2026-12-13
+
+- `apps/web/src/server/mail/stalwart-jmap.ts`: cliente JMAP server-side para provisionar domínio/conta e compensar a conta se a persistência local falhar.
+- `apps/web/src/server/mail/mailbox-store-crypto.ts`: cifra AES-256-GCM da credencial por caixa, derivada do `NEXTAUTH_SECRET`; o navegador nunca recebe a credencial administrativa.
+- `apps/web/src/server/api/routers/mailbox.ts`: `DZ23_MAILBOX_STORE=stalwart` torna a criação de mailbox um fluxo provisionável; o default continua `postgres` até E2E real.
+- `apps/web/prisma/migrations/20261213120000_dz23_stalwart_mailbox_identity`: registra `storeAccountId`, ciphertext e data de provisionamento.
+
+EVIDENCE: `vitest stalwart-jmap.unit.test.ts; pnpm --filter web typecheck; docker compose -f docker/testing/compose.yml up -d --wait; DATABASE_URL=... pnpm --filter web exec prisma migrate deploy` -> 2/2 testes, typecheck 0 e 56 migrations aplicadas em Postgres descartável. O sync de mensagens JMAP e o E2E contra Stalwart real ainda não foram aceitos.
+
 ## Fixture local: provider de login — 2026-12-13
 
 - `docker/mail-own/compose.collector.yml`: define `FROM_EMAIL=no-reply@fixture.invalid` somente no overlay de laboratório, permitindo que NextAuth renderize a entrada EmailProvider sem OAuth real.

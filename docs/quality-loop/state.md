@@ -5,7 +5,7 @@
 - Branch: `dz23/main` / publicação `codex/dz23send-v5-f0`
 - HEAD: `576aef66c0e8125472f2f0fd3fff865a9be6eeeb` (fixture de login local publicado)
 - Status: `🌗 IN_PROGRESS`
-- Próxima fatia: conectar o webmail ao store canônico Stalwart por backend mediado, depois executar E2E autenticado e sincronização IMAP/JMAP; F0 externo/ARM64 segue separado.
+- Próxima fatia: sincronizar a projeção `MailboxMessage` com `Email/query/get` do store Stalwart e traduzir flags/pastas via backend mediado; depois executar E2E autenticado e IMAP/JMAP. F0 externo/ARM64 segue separado.
 
 ## Verificado
 
@@ -14,6 +14,7 @@
 - ✅ F0-03: inventário formal registrado em `docs/dz23/ORIGEM.md`.
 - ✅ M0 parcial: instalação, migration vazia, infraestrutura, unit, API, integração, typecheck e build com ambiente sintético verificados; avisos/lint upstream permanecem.
 - 🌗 M1 parcial: tenants, API/SMTP, outbox, aliases, destinos, entidades de caixas, drafts, UI webmail, resposta/encaminhamento e adaptador SMTP próprio têm base local; store canônico Stalwart mediado, MX integrado e sincronização JMAP/IMAP ainda não implementados.
+- 🌗 Store parcial: provisionamento JMAP server-side, identidade de conta e credencial cifrada foram implementados atrás de `DZ23_MAILBOX_STORE=stalwart`; projeção de mensagens e mutações JMAP ainda faltam.
 
 ## Não verificado
 
@@ -28,6 +29,8 @@
 EVIDENCE: `git -C app status --short --branch` → branch `dz23/main`, publicação `codex/dz23send-v5-f0`; antes da fatia atual, worktree limpo em `cae137e`.
 
 EVIDENCE: `git -C app log -1; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0` → HEAD local e publicação confirmados em `cae137ebb5f42939e590d2bcdca5db29adef26b8` antes da fatia atual.
+
+EVIDENCE: `vitest stalwart-jmap.unit.test.ts; pnpm --filter web typecheck; prisma migrate deploy em Postgres descartável` → 2/2 testes, typecheck exit 0 e 56 migrations aplicadas; integração JMAP real e sync de mensagens continuam não verificados.
 
 EVIDENCE: `docker compose ... up -d --force-recreate --no-build mail-web; Invoke-WebRequest http://127.0.0.1:3000/login` → `FROM_EMAIL` fixture-only habilitou o provider e `/login` respondeu HTTP 200; tela visual renderizada, sem autenticação ou mailbox E2E aceitos.
 

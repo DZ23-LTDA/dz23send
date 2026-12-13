@@ -6,6 +6,7 @@ CREATE TABLE "ForwardingDelivery" (
     "destinationId" TEXT,
     "status" TEXT NOT NULL DEFAULT 'PENDING',
     "attempts" INTEGER NOT NULL DEFAULT 0,
+    "availableAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "lockedAt" TIMESTAMP(3),
     "processedAt" TIMESTAMP(3),
     "transportId" TEXT,
@@ -18,6 +19,7 @@ CREATE TABLE "ForwardingDelivery" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "ForwardingDelivery_messageId_destinationId_key" ON "ForwardingDelivery"("messageId", "destinationId");
+CREATE INDEX "ForwardingDelivery_status_availableAt_idx" ON "ForwardingDelivery"("status", "availableAt");
 CREATE INDEX "ForwardingDelivery_teamId_status_createdAt_idx" ON "ForwardingDelivery"("teamId", "status", "createdAt");
 CREATE INDEX "ForwardingDelivery_destinationId_status_createdAt_idx" ON "ForwardingDelivery"("destinationId", "status", "createdAt");
 

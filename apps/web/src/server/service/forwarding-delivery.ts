@@ -11,7 +11,12 @@ export type ForwardingDeliveryInput = {
 export type ForwardingDeliveryResult =
   | { status: "DELIVERED"; transportId: string }
   | { status: "ALREADY_DELIVERED"; transportId: string | null }
-  | { status: "BUSY" };
+  | { status: "BUSY" }
+  | { status: "EXHAUSTED" };
+
+export const MAX_FORWARDING_ATTEMPTS = 8;
+const FORWARDING_BACKOFF_BASE_MS = 5_000;
+const FORWARDING_BACKOFF_MAX_MS = 15 * 60_000;
 
 type DeliveryDb = Pick<PrismaClient, "forwardingDelivery" | "forwardingDestination">;
 
@@ -21,6 +26,11 @@ type RawSender = (input: {
   to: string[];
   emailId: string;
 }) => Promise<string>;
+
+export function forwardingBackoffMs(attempts: number) {
+  if (!Number.isSafeInteger(attempts) || attempts < 1) return FORWARDING_BACKOFF_BASE_MS;
+  return Math.min(FORWARDING_BACKOFF_MAX_MS, FORWARDING_BACKOFF_BASE_MS * 2 ** (attempts - 1));
+}
 
 function validateInput(input: ForwardingDeliveryInput) {
   if (!input.messageId || input.messageId.length > 128) throw new Error("INVALID_FORWARDING_MESSAGE_ID");
@@ -60,17 +70,22 @@ export async function deliverForwardingMessage(
       teamId: input.teamId,
       destinationId: input.destinationId,
       status: "PENDING",
+      availableAt: now,
     },
     update: {},
   });
   if (existing.status === "COMPLETED") {
     return { status: "ALREADY_DELIVERED", transportId: existing.transportId };
   }
+  if (existing.status === "EXHAUSTED" || existing.attempts >= MAX_FORWARDING_ATTEMPTS) {
+    return { status: "EXHAUSTED" };
+  }
 
   const cutoff = new Date(now.getTime() - leaseMs);
   const claimed = await db.forwardingDelivery.updateMany({
     where: {
       id: existing.id,
+      availableAt: { lte: now },
       OR: [
         { status: { in: ["PENDING", "FAILED"] } },
         { status: "PROCESSING", lockedAt: { lt: cutoff } },
@@ -93,14 +108,50 @@ export async function deliverForwardingMessage(
     });
     return { status: "DELIVERED", transportId };
   } catch (error) {
+    const attempts = existing.attempts + 1;
+    const exhausted = attempts >= MAX_FORWARDING_ATTEMPTS;
     await db.forwardingDelivery.updateMany({
       where: { id: existing.id, status: "PROCESSING" },
       data: {
-        status: "FAILED",
+        status: exhausted ? "EXHAUSTED" : "FAILED",
+        availableAt: new Date(now.getTime() + forwardingBackoffMs(attempts)),
         lockedAt: null,
         lastError: error instanceof Error ? error.message.slice(0, 500) : String(error).slice(0, 500),
       },
     });
     throw error;
   }
+}
+
+/** Releases abandoned SMTP effects without touching the raw message spool. */
+export async function reconcileForwardingDeliveries(
+  db: DeliveryDb,
+  input: { now?: Date; leaseMs?: number; limit?: number } = {},
+) {
+  const now = input.now ?? new Date();
+  const leaseCutoff = new Date(now.getTime() - (input.leaseMs ?? 120_000));
+  const rows = await db.forwardingDelivery.findMany({
+    where: { status: "PROCESSING", lockedAt: { lt: leaseCutoff } },
+    orderBy: { lockedAt: "asc" },
+    take: input.limit ?? 100,
+    select: { id: true, attempts: true, lockedAt: true },
+  });
+  let released = 0;
+  let exhausted = 0;
+  for (const row of rows) {
+    const terminal = row.attempts >= MAX_FORWARDING_ATTEMPTS;
+    const result = await db.forwardingDelivery.updateMany({
+      where: { id: row.id, status: "PROCESSING", lockedAt: row.lockedAt },
+      data: {
+        status: terminal ? "EXHAUSTED" : "FAILED",
+        availableAt: new Date(now.getTime() + forwardingBackoffMs(row.attempts)),
+        lockedAt: null,
+        lastError: "FORWARDING_PROCESSING_LEASE_EXPIRED",
+      },
+    });
+    if (result.count !== 1) continue;
+    if (terminal) exhausted += 1;
+    else released += 1;
+  }
+  return { released, exhausted };
 }

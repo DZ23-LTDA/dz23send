@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { deliverForwardingMessage } from "./forwarding-delivery";
+import { deliverForwardingMessage, reconcileForwardingDeliveries } from "./forwarding-delivery";
 
 function fakeDb() {
   const row = {
@@ -18,6 +18,7 @@ function fakeDb() {
         Object.assign(row, data);
         return { count: 1 };
       }),
+      findMany: vi.fn(async () => []),
     },
   };
 }
@@ -59,9 +60,11 @@ describe("forwarding delivery effect", () => {
       raw: "Subject: test\r\n\r\nbody",
     };
 
-    await expect(deliverForwardingMessage(db, input, sendRaw)).rejects.toThrow("temporary smtp failure");
+    const firstNow = new Date("2026-12-13T12:00:00Z");
+    await expect(deliverForwardingMessage(db, input, sendRaw, firstNow)).rejects.toThrow("temporary smtp failure");
     expect(fake.row.status).toBe("FAILED");
-    await expect(deliverForwardingMessage(db, input, sendRaw)).resolves.toMatchObject({ status: "DELIVERED" });
+    await expect(deliverForwardingMessage(db, input, sendRaw, new Date(firstNow.getTime() + 5_001)))
+      .resolves.toMatchObject({ status: "DELIVERED" });
   });
 
   it("rejects an unverified or cross-tenant destination before claiming", async () => {
@@ -75,5 +78,19 @@ describe("forwarding delivery effect", () => {
       raw: "message",
     }, vi.fn())).rejects.toThrow("FORWARDING_DESTINATION_NOT_VERIFIED");
     expect(fake.forwardingDelivery.upsert).not.toHaveBeenCalled();
+  });
+
+  it("releases an expired lease and exhausts a row at the attempt limit", async () => {
+    const db = fakeDb();
+    const rows = [
+      { id: "release", attempts: 2, lockedAt: new Date("2026-12-13T11:00:00Z") },
+      { id: "exhaust", attempts: 8, lockedAt: new Date("2026-12-13T11:00:00Z") },
+    ];
+    db.forwardingDelivery.findMany.mockResolvedValueOnce(rows as never);
+    const result = await reconcileForwardingDeliveries(
+      db as unknown as Parameters<typeof deliverForwardingMessage>[0],
+      { now: new Date("2026-12-13T12:00:00Z"), leaseMs: 120_000 },
+    );
+    expect(result).toEqual({ released: 1, exhausted: 1 });
   });
 });

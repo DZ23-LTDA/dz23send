@@ -52,7 +52,7 @@ export async function POST(request: Request) {
       sendOwnedSmtpRawEmail,
     );
     return Response.json(result, {
-      status: result.status === "BUSY" ? 202 : 200,
+      status: result.status === "BUSY" ? 202 : result.status === "EXHAUSTED" ? 409 : 200,
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

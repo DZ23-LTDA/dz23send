@@ -16,9 +16,11 @@ const controlUrl = process.env.DZ23_INBOUND_CONTROL_URL;
 const syncToken = process.env.DZ23_INBOUND_SYNC_TOKEN;
 const syncIntervalMs = Number(process.env.DZ23_INBOUND_SYNC_INTERVAL_MS ?? 30_000);
 const deliveryUrl = process.env.DZ23_INBOUND_DELIVERY_URL;
+const reconcileUrl = process.env.DZ23_INBOUND_RECONCILE_URL;
 
 if (controlUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with control URL");
 if (deliveryUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with delivery URL");
+if (reconcileUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with reconcile URL");
 if (!routesJson && !controlUrl) {
   throw new Error("DZ23_INBOUND_ROUTES_JSON or DZ23_INBOUND_CONTROL_URL is required");
 }
@@ -60,6 +62,16 @@ async function deliverDestination(destinationId: string, message: InboundMessage
     signal: AbortSignal.timeout(Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000)),
   });
   if (!response.ok) throw new Error(`INBOUND_DELIVERY_HTTP_${response.status}`);
+}
+
+async function reconcileDeliveries() {
+  if (!reconcileUrl || !syncToken) return;
+  const response = await fetch(reconcileUrl, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${syncToken}` },
+    signal: AbortSignal.timeout(Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000)),
+  });
+  if (!response.ok) throw new Error(`INBOUND_RECONCILE_HTTP_${response.status}`);
 }
 
 const spool = createLocalSpool(spoolRoot);
@@ -116,6 +128,7 @@ if (worker) {
     if (running) return;
     running = true;
     try {
+      await reconcileDeliveries();
       await worker.runOnce();
     } catch {
       console.error("DZ23 inbound delivery worker failed; retaining spool record");
@@ -125,6 +138,15 @@ if (worker) {
   };
   void runWorker();
   const timer = setInterval(() => void runWorker(), Math.max(syncIntervalMs, 1_000));
+  timer.unref();
+}
+
+if (reconcileUrl && !worker) {
+  const timer = setInterval(() => {
+    reconcileDeliveries().catch(() => {
+      console.error("DZ23 inbound delivery reconciliation failed");
+    });
+  }, Math.max(syncIntervalMs, 1_000));
   timer.unref();
 }
 

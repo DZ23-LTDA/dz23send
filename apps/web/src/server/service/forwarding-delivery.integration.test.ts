@@ -6,7 +6,7 @@ import {
   integrationEnabled,
   resetDatabase,
 } from "~/test/integration/helpers";
-import { deliverForwardingMessage } from "./forwarding-delivery";
+import { deliverForwardingMessage, reconcileForwardingDeliveries } from "./forwarding-delivery";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
 
@@ -75,12 +75,57 @@ describeIntegration("forwarding delivery persistence", () => {
       raw: "Subject: retry\r\n\r\nbody",
     };
 
-    await expect(deliverForwardingMessage(db, input, sendRaw)).rejects.toThrow("temporary MTA unavailable");
-    await expect(deliverForwardingMessage(db, input, sendRaw)).resolves.toMatchObject({ status: "DELIVERED" });
+    const firstNow = new Date("2026-12-13T12:00:00Z");
+    await expect(deliverForwardingMessage(db, input, sendRaw, firstNow)).rejects.toThrow("temporary MTA unavailable");
+    await expect(deliverForwardingMessage(db, input, sendRaw, new Date(firstNow.getTime() + 5_001)))
+      .resolves.toMatchObject({ status: "DELIVERED" });
     expect(sendRaw).toHaveBeenCalledTimes(2);
     await expect(db.forwardingDelivery.findUnique({
       where: { messageId_destinationId: { messageId: input.messageId, destinationId: destination.id } },
       select: { status: true, attempts: true, lastError: true },
     })).resolves.toEqual({ status: "COMPLETED", attempts: 2, lastError: null });
+  });
+
+  it("releases abandoned leases and marks exhausted effects terminally", async () => {
+    const team = await createTeam({ name: "Forwarding Reconciliation Team" });
+    const destination = await db.forwardingDestination.create({
+      data: { teamId: team.id, email: "lease@example.test", verifiedAt: new Date() },
+    });
+    const lockedAt = new Date("2026-12-13T11:00:00Z");
+    await db.forwardingDelivery.createMany({
+      data: [
+        {
+          messageId: "lease-message",
+          teamId: team.id,
+          destinationId: destination.id,
+          status: "PROCESSING",
+          attempts: 2,
+          availableAt: lockedAt,
+          lockedAt,
+        },
+        {
+          messageId: "exhausted-message",
+          teamId: team.id,
+          destinationId: destination.id,
+          status: "PROCESSING",
+          attempts: 8,
+          availableAt: lockedAt,
+          lockedAt,
+        },
+      ],
+    });
+
+    await expect(reconcileForwardingDeliveries(db, {
+      now: new Date("2026-12-13T12:00:00Z"),
+      leaseMs: 120_000,
+    })).resolves.toEqual({ released: 1, exhausted: 1 });
+    await expect(db.forwardingDelivery.findMany({
+      where: { teamId: team.id },
+      orderBy: { messageId: "asc" },
+      select: { messageId: true, status: true, lockedAt: true, lastError: true },
+    })).resolves.toEqual([
+      { messageId: "exhausted-message", status: "EXHAUSTED", lockedAt: null, lastError: "FORWARDING_PROCESSING_LEASE_EXPIRED" },
+      { messageId: "lease-message", status: "FAILED", lockedAt: null, lastError: "FORWARDING_PROCESSING_LEASE_EXPIRED" },
+    ]);
   });
 });

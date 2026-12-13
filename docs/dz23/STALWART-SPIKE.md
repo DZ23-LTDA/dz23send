@@ -4,7 +4,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 
 ## Estado honesto
 
-`PARTIAL / NOT_TESTED` para F0-S4. A imagem inicia, o bootstrap JMAP, duas contas autenticáveis, JMAP Mail, IMAP TLS, ManageSieve e busca pt-BR foram exercitados em fixture efêmera; isso ainda não prova restore, isolamento multi-tenant, quotas, LMTP ou operação de produção.
+`PARTIAL / NOT_TESTED` para F0-S4. A imagem inicia, o bootstrap JMAP, duas contas autenticáveis, JMAP Mail, IMAP TLS, ManageSieve, busca pt-BR e restore dos volumes em runtime novo foram exercitados em fixture efêmera; isso ainda não prova isolamento multi-tenant, quotas, LMTP ou operação de produção.
 
 ## Observação executada
 
@@ -20,6 +20,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 | `x:Bootstrap/set` declarativo + restart + `https://127.0.0.1:18443/jmap/session` | 🌗 `set` aceitou hostname/domínio de laboratório e a sessão HTTPS respondeu `200`; criação de conta, JMAP Mail e dados de caixa ainda não foram provados |
 | `docker/mail-own/probe-stalwart-provision.ps1` com segredo somente no ambiente do processo | ✅ sessão HTTPS, `x:Domain/set` e `x:Account/set` aceitos; domínio `probe.example.test` e contas `alice`/`bob` criados em fixture limpa; senha de usuário não foi inferida nem persistida |
 | probe de usuário e caixa (`JMAP session`, `Mailbox/get`, `Email/set`, `Email/query` com `ação`, IMAP STARTTLS/LOGIN/SELECT, ManageSieve STARTTLS/AUTH/LISTSCRIPTS) | ✅ todos os checks retornaram `True` na execução limpa; mensagem sintética e credenciais foram descartadas com a fixture |
+| cópia dos volumes para volumes novos + runtime recriado sem recovery admin + sessão/busca | ✅ `restore_user_session_and_fts=True`; a mensagem sintética foi encontrada no runtime restaurado |
 | listeners pós-setup em fixture efêmera | 🌗 portas IMAP TLS 993 e ManageSieve 4190 aceitaram conexão TCP; handshake/autenticação e operações ainda não foram provados |
 | teardown `down -v` | ✅ containers, rede e volumes temporários removidos |
 
@@ -27,12 +28,12 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 
 - O uso de T-A continua provisório; a escolha Community/Enterprise permanece pendente de Q07 e de prova das funções requeridas.
 - Não foi gravada credencial bootstrap, token ou senha no repositório, logs de evidência ou vault.
-- A documentação oficial descreve bootstrap via `Bootstrap/set`, JMAP de gestão em `/jmap/`, diretório interno e stores separados; bootstrap, provisionamento, autenticação e operações básicas de caixa foram exercitados, mas ainda faltam restore, isolamento multi-tenant, quotas e LMTP.
+- A documentação oficial descreve bootstrap via `Bootstrap/set`, JMAP de gestão em `/jmap/`, diretório interno e stores separados; bootstrap, provisionamento, autenticação, operações básicas de caixa e restore de fixture foram exercitados, mas ainda faltam isolamento multi-tenant, quotas e LMTP.
 
 ## Próxima prova
 
 1. Fixar uma configuração declarativa de laboratório sem segredo no Git (segredo somente por ambiente efêmero).
-2. Provar restore, isolamento negativo entre tenants, quotas e reconciliação com LMTP.
+2. Provar isolamento negativo entre tenants, quotas e reconciliação com LMTP.
 3. Conectar Postfix→LMTP e registrar o resultado na matriz de autoridade.
 
 ## Evidência
@@ -46,5 +47,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 `EVIDENCE: $env:DZ23_STALWART_BOOTSTRAP_PASSWORD='<efêmero>'; .\docker\mail-own\probe-stalwart-provision.ps1 -> session_https=True domain_created=True accounts_created=True; x:Domain/set e x:Account/set retornaram created para fixture limpa; containers e volumes removidos no finally.`
 
 `EVIDENCE: mesma execução efêmera -> session_https=True user_session_https=True domain_created=True accounts_created=True mailbox_read=True email_created=True fts_ptbr=True imap_tls_login_select=True managesieve_tls_auth_list=True; nenhuma senha ou corpo de resposta foi persistido.`
+
+`EVIDENCE: mesma execução -> runtime original parado; data/config copiados para volumes novos; runtime restaurado sem STALWART_RECOVERY_ADMIN; restore_user_session_and_fts=True; volumes e containers descartados no finally. Isto é restore de fixture, não DR Oracle nem RTO/RPO de produção.`
 
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).

@@ -8,7 +8,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - F0-S2: `PARTIAL`. Fixture amd64 Postfix→Rspamd milter→entrega local comprovada; reputação de IP OCI não verificada.
 - F0-S3: `PARTIAL`. Há registros duráveis por destinatário/tentativa, parser que reconhece o formato real Message-ID→queue-ID→status do Postfix, cursor anti-gap e collector operacional por arquivo; o compose overlay compartilha o volume real Postfix→web, correlacionou dois destinatários ao mesmo queue-ID e sobreviveu ao restart. Ainda falta crash do worker/replay e spool externo.
 - F0-S5: `PARTIAL`. `MailOutbox` é fonte de verdade antes do Redis, com recuperação por lease e `jobId` idempotente; o ensaio completo worker→MTA ainda não foi aceito.
-- F0-S4: `PARTIAL`. Fixture Stalwart provisionou duas contas, autenticou usuário, leu Inbox/criou mensagem/buscou `ação` via JMAP, autenticou IMAP TLS e ManageSieve STARTTLS; restore, isolamento multi-tenant, quotas e LMTP ainda faltam.
+- F0-S4: `PARTIAL`. Fixture Stalwart provisionou duas contas, autenticou usuário, leu Inbox/criou mensagem/buscou `ação` via JMAP, autenticou IMAP TLS e ManageSieve STARTTLS; cópia dos volumes para volumes novos e busca após runtime restaurado passaram. Isolamento multi-tenant, quotas e LMTP ainda faltam.
 - F0-S6/F0-S7/F0-S8/F0-S9/F0-S10: `NOT_TESTED` ou dependentes de infraestrutura/decisão.
 - F1–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
 

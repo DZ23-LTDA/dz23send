@@ -13,10 +13,14 @@ if ([string]::IsNullOrWhiteSpace($BootstrapPassword) -or [string]::IsNullOrWhite
 
 $bootstrapContainer = "dz23-stalwart-probe-bootstrap"
 $runtimeContainer = "dz23-stalwart-probe-runtime"
+$restoreContainer = "dz23-stalwart-probe-restore"
 $dataVolume = "dz23-stalwart-probe-data"
 $configVolume = "dz23-stalwart-probe-config"
+$restoreDataVolume = "dz23-stalwart-probe-restore-data"
+$restoreConfigVolume = "dz23-stalwart-probe-restore-config"
 $bootstrapPort = 18082
 $httpsPort = 18444
+$restoreHttpsPort = 18445
 
 function Invoke-Jmap {
   param(
@@ -135,8 +139,8 @@ function Invoke-SieveProbe {
 }
 
 function Remove-ProbeResources {
-  docker rm -f $bootstrapContainer $runtimeContainer 2>$null | Out-Null
-  docker volume rm $dataVolume $configVolume 2>$null | Out-Null
+  docker rm -f $bootstrapContainer $runtimeContainer $restoreContainer 2>$null | Out-Null
+  docker volume rm $dataVolume $configVolume $restoreDataVolume $restoreConfigVolume 2>$null | Out-Null
 }
 
 try {
@@ -308,6 +312,46 @@ try {
   $imapOk = Invoke-ImapProbe "alice@probe.example.test" $UserPassword 19994
   $sieveOk = Invoke-SieveProbe "alice@probe.example.test" $UserPassword 14191
 
+  docker stop $runtimeContainer | Out-Null
+  docker volume create $restoreDataVolume | Out-Null
+  docker volume create $restoreConfigVolume | Out-Null
+  docker run --rm -v "${dataVolume}:/src:ro" -v "${restoreDataVolume}:/dst" alpine:3.20 sh -c "cp -a /src/. /dst/" | Out-Null
+  docker run --rm -v "${configVolume}:/src:ro" -v "${restoreConfigVolume}:/dst" alpine:3.20 sh -c "cp -a /src/. /dst/" | Out-Null
+  docker run -d --name $restoreContainer `
+    -p "${restoreHttpsPort}:443" `
+    -v "${restoreDataVolume}:/var/lib/stalwart" `
+    -v "${restoreConfigVolume}:/etc/stalwart" `
+    $Image | Out-Null
+  Wait-TcpPort $restoreHttpsPort
+  $restoreSession = $null
+  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    try {
+      $restoreSession = Invoke-Jmap "https://127.0.0.1:$restoreHttpsPort/jmap/session" "alice@probe.example.test:$UserPassword" "" -Tls -Get
+      break
+    } catch {
+      Start-Sleep -Seconds 1
+    }
+  }
+  $restoreOk = $false
+  $restoreError = ""
+  if ($restoreSession) {
+    $restoreAccountId = $restoreSession.primaryAccounts.'urn:ietf:params:jmap:mail'
+    $restoreQuery = @{
+      methodCalls = @(, @(
+          "Email/query",
+          @{ accountId = $restoreAccountId; filter = @{ text = "ação" }; limit = 10 },
+          "r1"
+        ))
+      using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
+    } | ConvertTo-Json -Depth 12 -Compress
+    $restoreResponse = Invoke-Jmap "https://127.0.0.1:$restoreHttpsPort/jmap/" "alice@probe.example.test:$UserPassword" $restoreQuery -Tls
+    $restoreResult = $restoreResponse.methodResponses[0][1]
+    $restoreOk = $null -ne $restoreResult.ids -and @($restoreResult.ids).Count -gt 0
+    if ($restoreResult.type) { $restoreError = $restoreResult.type }
+  } else {
+    $restoreError = "session_timeout"
+  }
+
   $sessionOk = $null -ne $session.state
   $domainOk = $null -ne $domainId
   $accountsOk = $null -ne $created.alice.id -and $null -ne $created.bob.id
@@ -320,8 +364,8 @@ try {
   $accountKeys = ($accountResponse.methodResponses[0][1].psobject.Properties.Name -join ",")
   $domainError = if ($domainResponse.methodResponses[0][1].notCreated) { ($domainResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $accountError = if ($accountResponse.methodResponses[0][1].notCreated) { ($accountResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
-  Write-Output "session_https=$sessionOk user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk fts_ptbr=$ftsOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError fts_error=$ftsError"
-  if (-not ($sessionOk -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $ftsOk -and $imapOk -and $sieveOk)) {
+  Write-Output "session_https=$sessionOk user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk fts_ptbr=$ftsOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError fts_error=$ftsError restore_error=$restoreError"
+  if (-not ($sessionOk -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $ftsOk -and $restoreOk -and $imapOk -and $sieveOk)) {
     throw "Stalwart provisioning acceptance failed"
   }
 } finally {

@@ -32,6 +32,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: apps/smtp-server/src/smtp-options.ts + submission.integration.test.ts + pnpm --filter smtp-server test -> 5 arquivos, 25 testes passed; socket SMTP real recusou AUTH sem TLS (530/538), aceitou AUTH após STARTTLS e em TLS implícito; pnpm --filter smtp-server build saiu 0. Commit/push 9d39d6c em refs/heads/codex/dz23send-v5-f0. Isto fecha a prova local de comportamento, mas SEND-002 segue NOT_TESTED para o runtime público, política/quota/transcript do ambiente Oracle.`
 
+`EVIDENCE: refactor SMTP DZ23 em apps/smtp-server + apps/docs/get-started/smtp.mdx; pnpm --filter smtp-server test -> 5 arquivos, 25 testes passed; pnpm --filter smtp-server build -> exit 0; nova configuração usa DZ23_BASE_URL/DZ23_API_* e branding DZ23, com aliases USESEND_*/UNSEND_* mantidos somente para compatibilidade. Commit/push 4c80fbd em refs/heads/codex/dz23send-v5-f0.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

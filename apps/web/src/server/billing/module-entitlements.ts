@@ -12,6 +12,23 @@ export type ProductEntitlement = Pick<
   "module" | "enabled" | "stripePriceId"
 >;
 
+export type ModulePriceConfig = Partial<Record<ProductModule, string>>;
+
+export function resolveEnabledModules(
+  priceIds: string[],
+  subscriptionEntitled: boolean,
+  prices: ModulePriceConfig,
+): Set<ProductModule> {
+  if (!subscriptionEntitled) return new Set();
+
+  return new Set(
+    PRODUCT_MODULES.filter((module) => {
+      const priceId = prices[module];
+      return priceId !== undefined && priceIds.includes(priceId);
+    }),
+  );
+}
+
 /**
  * Resolves every commercial module explicitly. Missing rows are disabled so a
  * partially migrated tenant cannot inherit access to another module.

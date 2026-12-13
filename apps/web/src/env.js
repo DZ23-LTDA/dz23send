@@ -80,6 +80,9 @@ export const env = createEnv({
     STRIPE_BASIC_PRICE_ID: z.string().optional(),
     STRIPE_BASIC_USAGE_PRICE_ID: z.string().optional(),
     STRIPE_LEGACY_BASIC_PRICE_ID: z.string().optional(),
+    STRIPE_SEND_PRICE_ID: z.string().optional(),
+    STRIPE_FORWARD_PRICE_ID: z.string().optional(),
+    STRIPE_MAILBOX_PRICE_ID: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
     DZ23_MAIL_TRANSPORT: z
       .enum(["smtp", "ses"])
@@ -188,6 +191,9 @@ export const env = createEnv({
     STRIPE_BASIC_PRICE_ID: process.env.STRIPE_BASIC_PRICE_ID,
     STRIPE_BASIC_USAGE_PRICE_ID: process.env.STRIPE_BASIC_USAGE_PRICE_ID,
     STRIPE_LEGACY_BASIC_PRICE_ID: process.env.STRIPE_LEGACY_BASIC_PRICE_ID,
+    STRIPE_SEND_PRICE_ID: process.env.STRIPE_SEND_PRICE_ID,
+    STRIPE_FORWARD_PRICE_ID: process.env.STRIPE_FORWARD_PRICE_ID,
+    STRIPE_MAILBOX_PRICE_ID: process.env.STRIPE_MAILBOX_PRICE_ID,
     STRIPE_WEBHOOK_SECRET: process.env.STRIPE_WEBHOOK_SECRET,
     DZ23_MAIL_TRANSPORT: process.env.DZ23_MAIL_TRANSPORT,
     DZ23_MAILBOX_STORE: process.env.DZ23_MAILBOX_STORE,

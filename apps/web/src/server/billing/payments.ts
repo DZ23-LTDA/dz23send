@@ -1,10 +1,12 @@
 import Stripe from "stripe";
+import { ProductModule } from "@prisma/client";
 import { env } from "~/env";
 import { isEntitledSubscriptionStatus } from "~/lib/subscription-status";
 import { db } from "../db";
 import { sendSubscriptionConfirmationEmail } from "../mailer";
 import { TeamService } from "../service/team-service";
 import { logger } from "../logger/log";
+import { resolveEnabledModules } from "./module-entitlements";
 
 export function getStripe() {
   if (!env.STRIPE_SECRET_KEY) {
@@ -153,6 +155,17 @@ export async function syncStripeData(customerId: string) {
   const isEntitled = isEntitledSubscriptionStatus(subscription.status);
   const isNowPaid = subscription.status === "active" && nextPlan !== "FREE";
   const shouldSendSubscriptionConfirmation = !wasPaid && isNowPaid;
+  const modulePrices = {
+    [ProductModule.SEND]:
+      env.STRIPE_SEND_PRICE_ID ?? env.STRIPE_BASIC_PRICE_ID,
+    [ProductModule.FORWARD]: env.STRIPE_FORWARD_PRICE_ID,
+    [ProductModule.MAILBOX]: env.STRIPE_MAILBOX_PRICE_ID,
+  };
+  const enabledModules = resolveEnabledModules(
+    priceIds,
+    isEntitled,
+    modulePrices,
+  );
 
   await db.subscription.upsert({
     where: { id: subscription.id },
@@ -195,6 +208,24 @@ export async function syncStripeData(customerId: string) {
     plan: subscription.status === "canceled" ? "FREE" : nextPlan,
     isActive: isEntitled,
   });
+
+  await db.$transaction(
+    Object.values(ProductModule).map((module) =>
+      db.teamModuleEntitlement.upsert({
+        where: { teamId_module: { teamId: team.id, module } },
+        update: {
+          enabled: enabledModules.has(module),
+          stripePriceId: modulePrices[module] ?? null,
+        },
+        create: {
+          teamId: team.id,
+          module,
+          enabled: enabledModules.has(module),
+          stripePriceId: modulePrices[module] ?? null,
+        },
+      }),
+    ),
+  );
 
   if (shouldSendSubscriptionConfirmation) {
     try {

@@ -1,6 +1,6 @@
 import { ProductModule } from "@prisma/client";
 import { describe, expect, it } from "vitest";
-import { resolveModuleEntitlements } from "./module-entitlements";
+import { resolveEnabledModules, resolveModuleEntitlements } from "./module-entitlements";
 
 describe("resolveModuleEntitlements", () => {
   it("returns all modules and disables missing rows fail-closed", () => {
@@ -23,5 +23,24 @@ describe("resolveModuleEntitlements", () => {
       enabled: false,
       stripePriceId: null,
     });
+  });
+
+  it("maps only configured Stripe prices to modules", () => {
+    const enabled = resolveEnabledModules(
+      ["price_send", "price_forward"],
+      true,
+      {
+        [ProductModule.SEND]: "price_send",
+        [ProductModule.FORWARD]: "price_forward",
+        [ProductModule.MAILBOX]: "price_mailbox",
+      },
+    );
+
+    expect([...enabled]).toEqual([ProductModule.SEND, ProductModule.FORWARD]);
+    expect(
+      resolveEnabledModules(["price_send"], false, {
+        [ProductModule.SEND]: "price_send",
+      }).size,
+    ).toBe(0);
   });
 });

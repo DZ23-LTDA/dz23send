@@ -24,7 +24,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: apps/web/src/server/public-api/hono.ts + hono.api.test.ts -> bodyLimit de 30 MiB rejeita corpo oversized antes de auth/parse com 413 PAYLOAD_TOO_LARGE; teste focado 5/5, suíte API completa 12 arquivos/90 testes, typecheck e lint exit 0. Mitigação não substitui a migração Zod 4.`
 
-`EVIDENCE: env DZ23_MODULE_SEND_ENABLED/DZ23_MODULE_FORWARD_ENABLED/DZ23_MODULE_MAILBOX_ENABLED + hasModuleEntitlement -> kill switches globais independentes entram no enforcement central, default true; module-entitlements.unit.test.ts 4/4, typecheck e lint global 6/6 passaram. Desligar um módulo retorna entitlement falso sem alterar os demais.`
+`EVIDENCE: env DZ23_MODULE_SEND_ENABLED/DZ23_MODULE_FORWARD_ENABLED/DZ23_MODULE_MAILBOX_ENABLED + hasModuleEntitlement -> kill switches globais independentes entram no enforcement central, default true; testes de mapeamento e enforcement 6/6, typecheck e lint direcionado passaram. Módulo desligado retorna entitlement falso antes da consulta ao banco, sem alterar os demais.`
 
 `EVIDENCE: após kill switches, docker compose -f docker/testing/compose.yml ...; pnpm --filter=web test:integration:full -> 66 migrations já aplicadas; 20 arquivos, 49 testes aprovados e 1 skip esperado; Postgres/Redis removidos no teardown.`
 

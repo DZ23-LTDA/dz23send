@@ -253,6 +253,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: docker compose -f docker/testing/compose.yml up -d --wait + pnpm --filter web test:integration:prepare:local + RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/service/alias-service.integration.test.ts -> 61 migrations aplicadas; 1 arquivo / 2 testes aprovados; importação idempotente/isolation e rollback de destino não verificado passaram; teardown -v removeu Postgres/Redis.`
 
+`EVIDENCE: docker compose -f docker/testing/compose.yml up -d --wait + pnpm --filter web test:integration:prepare:local + RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-chaos.integration.test.ts -> 66 migrations aplicadas; 1 arquivo / 2 testes aprovados; perda do Valkey e término abrupto de processo com lease expirado foram recuperados, sem duplicar a linha MailOutbox; teardown -v concluído. C05/F0-S5 continua PARTIAL até reconciliação operacional MTA/Oracle homologada.`
+
 `EVIDENCE: apps/inbound/src/mx-cutover.ts + mx-cutover.unit.test.ts -> estado PLANNED→PARALLEL→ACTIVE e rollback local preservando previousMx; tsc exit 0 e Vitest inbound 4 arquivos / 20 testes aprovados. DNS/MX público, ingestão paralela real e rollback externo permanecem não testados.`
 
 `EVIDENCE: apps/inbound/src/mx-cutover.ts + mx-cutover.unit.test.ts -> DurableMxCutoverCoordinator relê ACTIVE após recriação e persiste ROLLED_BACK; tsc exit 0 e Vitest inbound 4 arquivos / 21 testes aprovados. Persistência compartilhada e DNS/MX externo continuam pendentes.`

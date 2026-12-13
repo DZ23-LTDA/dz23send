@@ -74,6 +74,8 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 
 `EVIDENCE: RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/postfix-reconciler.integration.test.ts -> 2/2; MailLogCursor avançou 0→512 e rejeitou reprocessamento iniciado no offset 0 após restart.`
 
+`EVIDENCE: docker compose -f docker/testing/compose.yml up -d --wait + 66 migrations + RUN_INTEGRATION=true vitest src/server/mail/mail-outbox-chaos.integration.test.ts -> 1 arquivo / 2 testes aprovados; além da perda do Valkey, um processo filho mantido como worker foi terminado abruptamente, o lease expirado foi recuperado e permaneceu uma única linha MailOutbox. Fixture descartável desmontada com down -v.`
+
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/instrumentation.unit.test.ts src/server/mail/postfix-log-file-consumer.unit.test.ts src/server/mail/postfix-log-cursor.unit.test.ts src/server/mail/postfix-reconciler.unit.test.ts -> 9/9; collector preserva partial record e o job só é importado quando DZ23_POSTFIX_LOG_PATH existe.`
 
 `EVIDENCE: pnpm --filter web test:integration:prepare:local -> 52 migrações aplicadas, incluindo 20261212215900_dz23_delivery_recipients, em PostgreSQL descartável 127.0.0.1:54329.`

@@ -1,4 +1,4 @@
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { promisify } from "node:util";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { db } from "~/server/db";
@@ -9,7 +9,12 @@ import {
   resetDatabase,
   resetRedis,
 } from "~/test/integration/helpers";
-import { claimRecoverableMailOutbox, stageMailOutbox } from "./mail-outbox";
+import {
+  claimRecoverableMailOutbox,
+  markMailOutboxEnqueued,
+  markMailOutboxProcessing,
+  stageMailOutbox,
+} from "./mail-outbox";
 
 const run = promisify(execFile);
 const describeIntegration = integrationEnabled ? describe : describe.skip;
@@ -61,5 +66,45 @@ describeIntegration("mail outbox cache-loss chaos", () => {
     } finally {
       await compose("up", "-d", "--wait", "redis");
     }
+  }, 30_000);
+
+  it("reclaims a lease after an abruptly terminated worker process", async () => {
+    const team = await createTeam({ name: "Worker Termination Team" });
+    const email = await db.email.create({
+      data: {
+        teamId: team.id,
+        from: "sender@example.com",
+        to: ["recipient@example.com"],
+        subject: "worker termination",
+        text: "recoverable intent",
+      },
+    });
+    await stageMailOutbox(db, {
+      emailId: email.id,
+      teamId: team.id,
+      region: "us-east-1",
+      transactional: true,
+      content: { text: "recoverable intent" },
+    });
+    await markMailOutboxEnqueued(db, email.id);
+    await markMailOutboxProcessing(db, email.id);
+
+    const worker = spawn(process.execPath, ["-e", "setInterval(() => undefined, 1000)"], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    await new Promise<void>((resolve, reject) => {
+      worker.once("spawn", () => resolve());
+      worker.once("error", reject);
+    });
+    worker.kill();
+    await new Promise<void>((resolve) => worker.once("exit", () => resolve()));
+
+    const recovered = await claimRecoverableMailOutbox(db, {
+      now: new Date(Date.now() + 121_000),
+      leaseMs: 120_000,
+    });
+    expect(recovered.map(({ emailId }) => emailId)).toEqual([email.id]);
+    await expect(db.mailOutbox.count({ where: { emailId: email.id } })).resolves.toBe(1);
   }, 30_000);
 });

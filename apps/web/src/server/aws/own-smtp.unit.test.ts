@@ -55,4 +55,32 @@ describe("sendRawEmail own SMTP transport", () => {
       "Email accepted by DZ23 SMTP",
     );
   });
+
+  it("writes RFC reply threading headers into the MIME sent to the MTA", async () => {
+    const renderSendMail = vi.fn().mockResolvedValue({
+      message: Readable.from([Buffer.from("From: sender@example.test\r\n\r\nbody")]),
+    });
+    const sendMail = vi.fn().mockResolvedValue({
+      messageId: "<dz23-local-reply@example.test>",
+    });
+    createTransport
+      .mockReset()
+      .mockReturnValueOnce({ sendMail: renderSendMail })
+      .mockReturnValueOnce({ sendMail });
+
+    const { sendOwnedSmtpEmail } = await import("~/server/mail/owned-smtp");
+    await sendOwnedSmtpEmail({
+      from: "sender@example.test",
+      to: ["recipient@example.test"],
+      subject: "Re: Local transport",
+      text: "reply",
+      inReplyToMessageId: "<incoming-42@example.test>",
+    });
+
+    const renderedOptions = renderSendMail.mock.calls[0]?.[0];
+    expect(renderedOptions?.headers).toMatchObject({
+      "In-Reply-To": "<incoming-42@example.test>",
+      References: "<incoming-42@example.test>",
+    });
+  });
 });

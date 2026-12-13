@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { createTRPCRouter, teamAdminProcedure, teamProcedure } from "~/server/api/trpc";
+import { sendEmail } from "~/server/service/email-service";
 
 const folder = z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX);
 
@@ -137,6 +138,60 @@ export const mailboxRouter = createTRPCRouter({
         throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
       }
       return { deleted: true };
+    }),
+  reply: teamProcedure
+    .input(z.object({
+      mailboxId: z.string().cuid(),
+      messageId: z.string().cuid(),
+      text: z.string().trim().min(1).max(2_000_000),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const original = await ctx.db.mailboxMessage.findFirst({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: { id: true, threadId: true, from: true, subject: true },
+      });
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
+        select: { address: true },
+      });
+      if (!original || !mailbox) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Message not found" });
+      }
+
+      const subject = /^re:/i.test(original.subject)
+        ? original.subject
+        : `Re: ${original.subject}`;
+      const email = await sendEmail({
+        teamId: ctx.team.id,
+        from: mailbox.address,
+        to: [original.from],
+        subject,
+        text: input.text,
+        storeBody: true,
+      });
+
+      const sent = await ctx.db.mailboxMessage.create({
+        data: {
+          mailboxId: input.mailboxId,
+          messageId: `sent-${email.id}`,
+          threadId: original.threadId,
+          folder: MailboxFolder.SENT,
+          from: mailbox.address,
+          to: [original.from],
+          cc: [],
+          bcc: [],
+          subject,
+          text: input.text,
+          sizeBytes: Buffer.byteLength(input.text),
+          isRead: true,
+        },
+        select: { id: true, messageId: true, threadId: true, folder: true },
+      });
+      return { emailId: email.id, message: sent };
     }),
   createDraft: teamProcedure
     .input(z.object({ mailboxId: z.string().cuid(), to: z.array(z.string().email()).max(100), subject: z.string().max(998).default(""), text: z.string().max(2_000_000).default("") }))

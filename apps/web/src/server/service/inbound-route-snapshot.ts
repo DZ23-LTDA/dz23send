@@ -8,6 +8,7 @@ export type InboundRouteSnapshot = {
     string,
     {
       aliases: Record<string, string[]>;
+      mailboxes?: Record<string, string[]>;
     }
   >;
 };
@@ -53,6 +54,13 @@ type SnapshotAlias = {
   }>;
 };
 
+type SnapshotMailbox = {
+  teamId: number;
+  address: string;
+  enabled: boolean;
+  id: string;
+};
+
 function normalizeAddress(address: string) {
   return address.trim().toLowerCase();
 }
@@ -63,6 +71,7 @@ function normalizeAddress(address: string) {
  */
 export function buildInboundRouteSnapshot(
   aliases: readonly SnapshotAlias[],
+  mailboxes: readonly SnapshotMailbox[] = [],
 ): InboundRouteSnapshot {
   const tenants: InboundRouteSnapshot["tenants"] = {};
 
@@ -86,6 +95,14 @@ export function buildInboundRouteSnapshot(
     tenant.aliases[normalizeAddress(alias.address)] = destinationIds;
   }
 
+  for (const mailbox of mailboxes) {
+    if (!mailbox.enabled) continue;
+    const tenant = (tenants[String(mailbox.teamId)] ??= { aliases: {} });
+    const mailboxRoutes = (tenant.mailboxes ??= {});
+    const address = normalizeAddress(mailbox.address);
+    mailboxRoutes[address] = [...new Set([...(mailboxRoutes[address] ?? []), mailbox.id])];
+  }
+
   return { tenants };
 }
 
@@ -93,7 +110,8 @@ export function buildInboundRouteSnapshot(
 export async function readInboundRouteSnapshot(
   teamId?: number,
 ): Promise<InboundRouteSnapshot> {
-  const aliases = await db.alias.findMany({
+  const [aliases, mailboxes] = await Promise.all([
+    db.alias.findMany({
     where: {
       ...(teamId === undefined ? {} : { teamId }),
       enabled: true,
@@ -109,7 +127,16 @@ export async function readInboundRouteSnapshot(
       },
     },
     orderBy: [{ teamId: "asc" }, { address: "asc" }],
-  });
+    }),
+    db.mailbox.findMany({
+      where: {
+        ...(teamId === undefined ? {} : { teamId }),
+        enabled: true,
+      },
+      select: { teamId: true, address: true, enabled: true, id: true },
+      orderBy: [{ teamId: "asc" }, { address: "asc" }],
+    }),
+  ]);
 
-  return buildInboundRouteSnapshot(aliases);
+  return buildInboundRouteSnapshot(aliases, mailboxes);
 }

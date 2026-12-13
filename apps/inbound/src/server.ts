@@ -2,7 +2,7 @@ import {
   createInboundSmtpServer,
   createLocalSpool,
   InboundWorker,
-  routeRecipient,
+  routeTargets,
   type AliasTable,
   type InboundMessage,
 } from "./index.js";
@@ -94,7 +94,7 @@ if (controlUrl) {
 function resolveTenant(recipient: string): number | undefined {
   const matches = Object.keys(table.tenants)
     .map(Number)
-    .filter((tenantId) => Number.isSafeInteger(tenantId) && routeRecipient(tenantId, recipient, table).length > 0);
+    .filter((tenantId) => Number.isSafeInteger(tenantId) && routeTargets(tenantId, recipient, table).length > 0);
   return matches.length === 1 ? matches[0] : undefined;
 }
 

@@ -9,6 +9,7 @@ import {
   createInboundSmtpServer,
   recipientUsesCatchAll,
   routeRecipient,
+  routeTargets,
   type AliasTable,
   type InboundPolicy,
   type InboundMessage,
@@ -110,6 +111,49 @@ function message(overrides: Partial<InboundMessage> = {}): InboundMessage {
 }
 
 describe("inbound routing and durable spool", () => {
+  it("combines mailbox and forwarding targets for the same address", async () => {
+    const { spool } = await fixture();
+    const dualTable: AliasTable = {
+      tenants: {
+        "7": {
+          aliases: { "dual@example.test": ["dest-a"] },
+          mailboxes: { "dual@example.test": ["mailbox-7"] },
+        },
+      },
+    };
+    expect(routeTargets(7, "DUAL@EXAMPLE.TEST", dualTable)).toEqual([
+      { kind: "forward", id: "dest-a" },
+      { kind: "mailbox", id: "mailbox-7" },
+    ]);
+
+    const delivered: string[] = [];
+    const worker = new InboundWorker(spool, dualTable, new Map([
+      ["dest-a", { id: "dest-a", tenantId: 7, deliver: async () => { delivered.push("forward"); } }],
+    ]), {
+      deliverMailbox: async (mailboxId) => { delivered.push(`mailbox:${mailboxId}`); },
+    });
+    await spool.enqueue(message({ recipient: "dual@example.test" }));
+    await expect(worker.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+    expect(delivered).toEqual(["forward", "mailbox:mailbox-7"]);
+    expect(await spool.records()).toEqual([]);
+  });
+
+  it("rejects mailbox-only RCPT when mailbox delivery is not configured", async () => {
+    const { spool } = await fixture();
+    const server = createInboundSmtpServer({
+      table: { tenants: { "7": { aliases: {}, mailboxes: { "mailbox@example.test": ["mailbox-7"] } } } },
+      spool,
+      resolveTenant: (recipient) => recipient === "mailbox@example.test" ? 7 : undefined,
+    });
+    try {
+      const port = await listen(server);
+      await expect(rejectSmtpRecipient(port, "mailbox@example.test")).resolves.toMatch(/^550/);
+      expect(await spool.records()).toEqual([]);
+    } finally {
+      await closeServer(server);
+    }
+  });
+
   it("resolves exact aliases per tenant and keeps catch-all disabled by default", () => {
     expect(routeRecipient(7, " Alias@Example.Test ", table)).toEqual(["dest-a"]);
     expect(routeRecipient(8, "alias@example.test", table)).toEqual([]);

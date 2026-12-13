@@ -69,4 +69,30 @@ describeIntegration("inbound route snapshot integration", () => {
       },
     });
   });
+
+  it("projects a mailbox and alias together for one envelope address", async () => {
+    const team = await createTeam({ name: "Dual route team" });
+    const destination = await db.forwardingDestination.create({
+      data: { teamId: team.id, email: "forward@example.test", verifiedAt: new Date() },
+    });
+    await db.alias.create({
+      data: {
+        teamId: team.id,
+        address: "dual@example.test",
+        destinations: { create: { destinationId: destination.id } },
+      },
+    });
+    const mailbox = await db.mailbox.create({
+      data: { teamId: team.id, address: "DUAL@EXAMPLE.TEST" },
+    });
+
+    await expect(readInboundRouteSnapshot(team.id)).resolves.toEqual({
+      tenants: {
+        [team.id]: {
+          aliases: { "dual@example.test": [destination.id] },
+          mailboxes: { "dual@example.test": [mailbox.id] },
+        },
+      },
+    });
+  });
 });

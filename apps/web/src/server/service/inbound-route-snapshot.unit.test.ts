@@ -52,6 +52,27 @@ describe("inbound route snapshot", () => {
     ).toEqual({ tenants: {} });
   });
 
+  it("projects an active mailbox alongside an alias on the same address", () => {
+    expect(
+      buildInboundRouteSnapshot(
+        [{
+          teamId: 7,
+          address: "dual@example.test",
+          enabled: true,
+          destinations: [destination("forward-1")],
+        }],
+        [{ teamId: 7, address: "DUAL@EXAMPLE.TEST", enabled: true, id: "mailbox-7" }],
+      ),
+    ).toEqual({
+      tenants: {
+        "7": {
+          aliases: { "dual@example.test": ["forward-1"] },
+          mailboxes: { "dual@example.test": ["mailbox-7"] },
+        },
+      },
+    });
+  });
+
   it("fails closed when the route exceeds the inbound fan-out limit", () => {
     expect(() =>
       buildInboundRouteSnapshot([

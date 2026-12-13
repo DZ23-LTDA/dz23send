@@ -32,6 +32,8 @@ export type Destination = {
 
 export type TenantAliasRoutes = {
   aliases: Record<string, string[]>;
+  /** Active mailbox store accounts keyed by envelope address. */
+  mailboxes?: Record<string, string[]>;
   catchAll?: string[];
   catchAllEnabled?: boolean;
 };
@@ -84,10 +86,16 @@ export type InboundSmtpOptions = {
   catchAllPolicy?: CatchAllPolicy;
   now?: () => number;
   policy?: InboundPolicy;
+  mailboxDeliveryConfigured?: boolean;
 };
 
 export type InboundDestinationDelivery = (
   destinationId: string,
+  message: InboundMessage,
+) => Promise<void>;
+
+export type InboundMailboxDelivery = (
+  mailboxId: string,
   message: InboundMessage,
 ) => Promise<void>;
 
@@ -125,6 +133,34 @@ export function routeRecipient(
     return [...new Set(routes.catchAll)];
   }
   return [];
+}
+
+export type InboundRouteTarget =
+  | { kind: "forward"; id: string }
+  | { kind: "mailbox"; id: string };
+
+/** Resolves exact mailbox and forwarding routes together for one envelope address. */
+export function routeTargets(
+  tenantId: number,
+  recipient: string,
+  table: AliasTable,
+): InboundRouteTarget[] {
+  const routes = tenantRoutes(tenantId, table);
+  if (!routes) return [];
+  const normalized = normalizeAddress(recipient);
+  const exactForwarding = routes.aliases[normalized] ?? [];
+  const exactMailboxes = routes.mailboxes?.[normalized] ?? [];
+  if (exactForwarding.length || exactMailboxes.length) {
+    const targets: InboundRouteTarget[] = [
+      ...new Set(exactForwarding).values(),
+    ].map((id) => ({ kind: "forward" as const, id }));
+    targets.push(
+      ...[...new Set(exactMailboxes)].map((id) => ({ kind: "mailbox" as const, id })),
+    );
+    return targets;
+  }
+  return (routes.catchAllEnabled ? routes.catchAll ?? [] : [])
+    .map((id) => ({ kind: "forward" as const, id }));
 }
 
 export class DurableSpool {
@@ -230,6 +266,7 @@ export class InboundWorker {
     private readonly options: {
       getTable?: () => AliasTable;
       deliverDestination?: InboundDestinationDelivery;
+      deliverMailbox?: InboundMailboxDelivery;
     } = {},
   ) {}
 
@@ -238,15 +275,23 @@ export class InboundWorker {
     let rejected = 0;
     for (const record of await this.spool.records()) {
       const table = this.options.getTable?.() ?? this.table;
-      const destinationIds = routeRecipient(record.tenantId, record.recipient, table);
-      if (destinationIds.length === 0 || destinationIds.length > MAX_FORWARDING_DESTINATIONS) {
+      const targets = routeTargets(record.tenantId, record.recipient, table);
+      if (targets.length === 0 || targets.length > MAX_FORWARDING_DESTINATIONS) {
         rejected += 1;
         await this.spool.remove(record.id);
         continue;
       }
 
-      for (const destinationId of destinationIds) {
-        if (record.deliveredDestinationIds.includes(destinationId)) continue;
+      for (const target of targets) {
+        const targetKey = target.kind === "mailbox" ? `mailbox:${target.id}` : target.id;
+        if (record.deliveredDestinationIds.includes(targetKey)) continue;
+        if (target.kind === "mailbox") {
+          if (!this.options.deliverMailbox) throw new Error("INBOUND_MAILBOX_DELIVERY_NOT_CONFIGURED");
+          await this.options.deliverMailbox(target.id, record);
+          await this.spool.markDelivered(record.id, targetKey);
+          continue;
+        }
+        const destinationId = target.id;
         const destination = this.destinations.get(destinationId) ?? (this.options.deliverDestination
           ? {
               id: destinationId,
@@ -400,7 +445,9 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
         callback(smtpError(550, "recipient rejected"));
         return;
       }
-      const routes = routeRecipient(tenantId, recipient, table);
+      const routes = routeTargets(tenantId, recipient, table).filter(
+        (target) => target.kind === "forward" || options.mailboxDeliveryConfigured === true,
+      );
       if (routes.length === 0 || routes.length > MAX_FORWARDING_DESTINATIONS) {
         callback(smtpError(550, "recipient rejected"));
         return;

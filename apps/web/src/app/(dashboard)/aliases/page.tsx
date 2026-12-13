@@ -10,8 +10,18 @@ import { H1 } from "@usesend/ui";
 export default function AliasesPage() {
   const utils = api.useUtils();
   const { data: aliases, isLoading } = api.aliases.list.useQuery();
+  const { data: destinations, isLoading: destinationsLoading } = api.aliases.listDestinations.useQuery();
   const createDestination = api.aliases.createDestination.useMutation();
   const verifyDestination = api.aliases.verifyDestination.useMutation();
+  const rotateDestination = api.aliases.rotateDestinationVerification.useMutation({
+    onSuccess: () => utils.aliases.listDestinations.invalidate(),
+  });
+  const revokeDestination = api.aliases.revokeDestination.useMutation({
+    onSuccess: () => {
+      void utils.aliases.listDestinations.invalidate();
+      void utils.aliases.list.invalidate();
+    },
+  });
   const createAlias = api.aliases.create.useMutation({ onSuccess: () => utils.aliases.list.invalidate() });
   const [destinationEmail, setDestinationEmail] = useState("");
   const [verification, setVerification] = useState("");
@@ -37,6 +47,7 @@ export default function AliasesPage() {
     try {
       const result = await createDestination.mutateAsync({ email: destinationEmail });
       setDestinationId(result.destination.id);
+      void utils.aliases.listDestinations.invalidate();
       setMessage(result.verificationToken
         ? `Destino criado. Token de teste local: ${result.verificationToken}`
         : "Destino criado. Verifique o e-mail enviado para concluir a confirmação.");
@@ -50,6 +61,7 @@ export default function AliasesPage() {
     if (!destinationId) return;
     try {
       await verifyDestination.mutateAsync({ id: destinationId, token: verification });
+      void utils.aliases.listDestinations.invalidate();
       setMessage("Destino verificado. Agora ele pode receber um alias.");
       setVerification("");
     } catch (error) {
@@ -78,6 +90,7 @@ export default function AliasesPage() {
       </div>
       {message ? <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{message}</p> : null}
       <Card className="p-5"><h2 className="mb-4 font-semibold">Aliases configurados</h2>{isLoading ? <p>Carregando…</p> : aliases?.length ? <div className="space-y-3">{aliases.map((alias) => <div key={alias.id} className="rounded border p-3"><div className="font-medium">{alias.address}</div><div className="text-sm text-muted-foreground">{alias.destinations.map(({ destination }) => destination.email).join(", ") || "Sem destino"}</div></div>)}</div> : <p className="text-sm text-muted-foreground">Nenhum alias configurado.</p>}</Card>
+      <Card className="p-5"><h2 className="mb-4 font-semibold">Destinos de encaminhamento</h2>{destinationsLoading ? <p>Carregando…</p> : destinations?.length ? <div className="space-y-3">{destinations.map((destination) => <div key={destination.id} className="flex flex-wrap items-center justify-between gap-3 rounded border p-3"><div><div className="font-medium">{destination.email}</div><div className="text-sm text-muted-foreground">{destination.verifiedAt ? "Verificado" : "Aguardando verificação"}</div></div><div className="flex gap-2">{!destination.verifiedAt ? <Button variant="outline" disabled={rotateDestination.isPending} onClick={() => { setDestinationId(destination.id); void rotateDestination.mutateAsync({ id: destination.id }).then(() => setMessage("Novo token enviado por e-mail."), (error) => setMessage(readableError(error))); }}>Reenviar verificação</Button> : null}<Button variant="outline" disabled={revokeDestination.isPending} onClick={() => { void revokeDestination.mutateAsync({ id: destination.id }).then(() => { if (destination.id === destinationId) setDestinationId(undefined); setMessage("Destino revogado."); }, (error) => setMessage(readableError(error))); }}>Revogar</Button></div></div>)}</div> : <p className="text-sm text-muted-foreground">Nenhum destino cadastrado.</p>}</Card>
     </div>
   );
 }

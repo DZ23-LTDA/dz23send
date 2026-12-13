@@ -74,6 +74,14 @@ export async function listAliases(teamId: number) {
   });
 }
 
+export async function listForwardingDestinations(teamId: number) {
+  return db.forwardingDestination.findMany({
+    where: { teamId },
+    select: { id: true, email: true, verifiedAt: true, createdAt: true },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 export async function createForwardingDestination(teamId: number, email: string) {
   const verificationToken = randomBytes(24).toString("hex");
   const verificationTokenExpiresAt = new Date(Date.now() + FORWARDING_TOKEN_TTL_MS);

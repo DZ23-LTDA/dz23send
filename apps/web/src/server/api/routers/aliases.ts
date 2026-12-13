@@ -5,6 +5,7 @@ import {
   createAlias,
   createForwardingDestination,
   importAliasesFromCsv,
+  listForwardingDestinations,
   listAliases,
   revokeForwardingDestination,
   rotateForwardingDestinationVerification,
@@ -32,6 +33,7 @@ function rethrow(error: unknown): never {
 
 export const aliasesRouter = createTRPCRouter({
   list: teamProcedure.query(({ ctx }) => listAliases(ctx.team.id)),
+  listDestinations: teamProcedure.query(({ ctx }) => listForwardingDestinations(ctx.team.id)),
   createDestination: teamAdminProcedure
     .input(z.object({ email: z.string().email() }))
     .mutation(async ({ ctx, input }) => {
@@ -53,7 +55,13 @@ export const aliasesRouter = createTRPCRouter({
     }),
   revokeDestination: teamAdminProcedure
     .input(z.object({ id: z.string().cuid() }))
-    .mutation(({ ctx, input }) => revokeForwardingDestination(ctx.team.id, input.id)),
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await revokeForwardingDestination(ctx.team.id, input.id);
+      } catch (error) {
+        return rethrow(error);
+      }
+    }),
   create: teamAdminProcedure
     .input(z.object({ address: z.string().email(), destinationIds: z.array(z.string().cuid()).min(1).max(10) }))
     .mutation(async ({ ctx, input }) => {

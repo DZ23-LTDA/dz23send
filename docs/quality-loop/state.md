@@ -158,3 +158,12 @@ EVIDENCE: `start-mailbox-e2e.ps1` + Playwright real + screenshots nomeados -> `m
 - ⚠️ Limites: fixture efêmera, sem entrega MX/TCP25 externa, Oracle, carga ou label/anexo nesta execução; o primeiro ensaio 18444 foi uma falha de endpoint do runner, corrigida para o container restaurado em 18445.
 
 EVIDENCE: `start-mailbox-e2e.ps1` + Playwright + `stalwart-e2e-inject.mjs` + `stalwart-e2e-verify.mjs` + `stalwart-e2e-imap.mjs` -> `accountIdPresent=true`, `emailIdPresent=true`, `remoteMessageFound=true`, `remoteStarred=true`, `loginAndSelectOk=true`, `messageFound=true`; UI reportou `Resposta enviada`.
+
+## Forward local autenticado — 2026-12-13
+
+- ✅ Fixture própria subiu com Postgres, Redis, Postfix, inbound, Rspamd, Stalwart e sink.
+- ✅ SMTP aceitou `inbox@example.test`; o snapshot assinado do alias foi sincronizado pelo inbound.
+- ✅ A mensagem atravessou o boundary local e chegou ao sink; `ForwardingDelivery` ficou `COMPLETED` com `attempts=1`.
+- ⚠️ Limite: boundary local apenas; MX público, DNS, SRS/ARC/DSN e TCP25 externo permanecem fora deste ensaio.
+
+EVIDENCE: `docker compose -p dz23-forwarding ... up -d --build --wait` + `seed-forwarding-fixture.mjs` + `probe-forwarding-e2e.ps1` + logs Postfix/sink + Prisma -> queue-ID `215744A1BB6`, sink com `Subject: DZ23 forwarding E2E`, delivery `COMPLETED/1`; `down -v` executado.

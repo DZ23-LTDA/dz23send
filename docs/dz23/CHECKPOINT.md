@@ -36,6 +36,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: campaignSendProcedure + domain sendTestEmailFromDomain -> agendamento/retomada de campanha e e-mail de teste exigem ProductModule.SEND; pausa continua permitida para contenção. campaign-security.trpc.test.ts 6/6, suíte tRPC 8 arquivos/40 testes, typecheck/lint exit 0; integração com fixture testing 18 arquivos/42 testes/1 skip e teardown concluído. Commit/push edcc959 em refs/heads/codex/dz23send-v5-f0.`
 
+`EVIDENCE: payments.unit.test.ts syncStripeData -> assinatura Stripe sintética com price_send + price_forward habilita Send/Forward e mantém Mailbox desabilitado; teste focado 4/4, suíte unitária 74 arquivos/621 testes, typecheck exit 0. Commit/push 2f87e26 em refs/heads/codex/dz23send-v5-f0. Stripe live ainda não configurado.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

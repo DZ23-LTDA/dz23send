@@ -9,8 +9,8 @@ $webNetwork = "dz23-egress-probe-web"
 $mxContainer = "dz23-egress-probe-mx"
 
 function Remove-ProbeResources {
-  docker rm -f $mxContainer 2>$null | Out-Null
-  docker network rm $mtaNetwork $webNetwork 2>$null | Out-Null
+  try { docker rm -f $mxContainer 2>$null | Out-Null } catch { }
+  try { docker network rm $mtaNetwork $webNetwork 2>$null | Out-Null } catch { }
 }
 
 try {

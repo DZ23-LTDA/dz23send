@@ -26,3 +26,5 @@ F0-S6 precisa aplicar nftables/policy de rede Docker em fixture descartável, te
 EVIDENCE: `rg -n "RESEND|IMPROVMX" apps/web package.json turbo.json packages` → nenhum uso ativo encontrado no caminho web revisado; isso não substitui prova de egress.
 
 EVIDENCE: `docker/mail-own/probe-egress-policy.ps1` -> `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`, `web_to_external_blocked=True`, `mta_network_internal=True`, `web_network_internal=True`; redes e container removidos no `finally`. Ensaio Docker local, sem inferir nftables/OCI/pcap.
+
+EVIDENCE: `powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-egress-policy.ps1` -> exit 0; após corrigir a limpeza idempotente, o probe reproduziu os cinco invariantes acima e não deixou as redes/containers da fixture.

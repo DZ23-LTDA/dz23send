@@ -3,7 +3,7 @@
 - Data: 2026-12-13
 - Fase: F0/F1 — transporte próprio e webmail em execução
 - Branch: `dz23/main` / publicação `codex/dz23send-v5-f0`
-- HEAD: `d154a41206a8557929fef9b4cf1dcc8a33f049ca` (E2E cliente Stalwart publicado)
+- HEAD: `fc3989a183fa7bb0bfb09d2aeacc44814c1f39e7` (anexos JMAP importados ao storage privado)
 - Status: `🌗 IN_PROGRESS`
 - Próxima fatia: integrar labels e envio/rascunho com JMAP (incluindo upload de anexos), depois executar o E2E da rota autenticada contra um runtime Stalwart configurado e fechar IMAP/JMAP. F0 externo/ARM64 segue separado.
 

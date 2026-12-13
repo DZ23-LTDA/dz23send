@@ -1,6 +1,6 @@
 # Acceptance — DZ23SEND F0–F4
 
-Fonte vigente: `GOAL-DZ23SEND-V5.txt`, `PLANO-MESTRE-DZ23SEND-V6.md` e `MATRIZ-DZ23SEND-V6.csv`. Os planos V1–V4 ficam históricos.
+Fonte vigente: `GOAL-DZ23SEND-V6.txt`, `PLANO-MESTRE-DZ23SEND-V7.md` e `MATRIZ-DZ23SEND-V7.csv`. Os planos V1–V6 ficam históricos.
 
 ## Critério de encerramento
 

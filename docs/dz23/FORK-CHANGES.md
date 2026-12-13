@@ -57,3 +57,5 @@ EVIDENCE: `POST /api/v1/emails` com um destinatário permitido e outro em `Suppr
 - `apps/web/src/app/(dashboard)/mailbox/page.tsx`: controles reais de responder a todos, encaminhar e download de anexos.
 
 EVIDENCE: `vitest mailbox-recipients; pnpm --filter web typecheck; pnpm turbo build --filter=web` -> 2/2 testes, typecheck 0, build 4/4; commit `2777193`. E2E visual e sincronização IMAP/JMAP permanecem pendentes.
+
+EVIDENCE: `vitest mailbox-recipients; pnpm --filter web typecheck` -> 2/2 testes e typecheck 0; `forward` lê bytes do storage privado, rejeita divergência/tamanho acima do limite e preserva metadados de anexos na cópia SENT.

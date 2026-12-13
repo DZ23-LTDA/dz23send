@@ -728,6 +728,7 @@ export const mailboxRouter = createTRPCRouter({
           subject: true,
           text: true,
           createdAt: true,
+          attachments: true,
         },
       });
       const mailbox = await ctx.db.mailbox.findFirst({
@@ -747,12 +748,36 @@ export const mailboxRouter = createTRPCRouter({
         date: original.createdAt,
         note: input.note,
       });
+      const attachments = await Promise.all(
+        original.attachments.map(async (attachment) => {
+          const bytes = await getDocumentBytes(attachment.storageKey);
+          if (
+            bytes.length !== attachment.sizeBytes ||
+            bytes.length > MAX_MAILBOX_ATTACHMENT_BYTES
+          ) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Attachment size does not match metadata",
+            });
+          }
+          return {
+            filename: attachment.filename,
+            content: bytes.toString("base64"),
+            mimeType: attachment.mimeType,
+            source: attachment,
+          };
+        }),
+      );
       const email = await sendEmail({
         teamId: ctx.team.id,
         from: mailbox.address,
         to: input.to,
         subject,
         text,
+        attachments: attachments.map(({ filename, content }) => ({
+          filename,
+          content,
+        })),
         storeBody: true,
       });
       const sent = await ctx.db.mailboxMessage.create({
@@ -772,6 +797,17 @@ export const mailboxRouter = createTRPCRouter({
         },
         select: { id: true, messageId: true, threadId: true, folder: true },
       });
+      if (attachments.length > 0) {
+        await ctx.db.mailboxMessageAttachment.createMany({
+          data: attachments.map(({ source }) => ({
+            messageId: sent.id,
+            filename: source.filename,
+            mimeType: source.mimeType,
+            sizeBytes: source.sizeBytes,
+            storageKey: source.storageKey,
+          })),
+        });
+      }
       return { emailId: email.id, message: sent };
     }),
   createDraft: teamProcedure

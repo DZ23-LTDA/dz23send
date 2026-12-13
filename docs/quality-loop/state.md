@@ -1,11 +1,11 @@
 # Quality loop state — DZ23SEND
 
-- Data: 2026-12-12
-- Fase: F0 — viabilidade do transporte próprio
-- Branch: `dz23/main`
-- HEAD: `6d8882699ba8c9ff1f7d5b903f546ab386c9d7a6`
+- Data: 2026-12-13
+- Fase: F0/F1 — transporte próprio e webmail em execução
+- Branch: `dz23/main` / publicação `codex/dz23send-v5-f0`
+- HEAD: `81ec2a70ac18822b8de3ee08230e32d5ac665457`
 - Status: `🌗 IN_PROGRESS`
-- Próxima fatia: executar F0-S3/F0-S4 com ARM64, correlação de fila, provisionamento JMAP/IMAP e comparar T-B/T-C.
+- Próxima fatia: conectar o webmail ao store canônico Stalwart por backend mediado, depois executar E2E autenticado e sincronização IMAP/JMAP; F0 externo/ARM64 segue separado.
 
 ## Verificado
 
@@ -13,7 +13,7 @@
 - 🟣 F0-02: ZIP não é requisito do objetivo vigente; trabalho segue sem ele.
 - ✅ F0-03: inventário formal registrado em `docs/dz23/ORIGEM.md`.
 - ✅ M0 parcial: instalação, migration vazia, infraestrutura, unit, API, integração, typecheck e build com ambiente sintético verificados; avisos/lint upstream permanecem.
-- 🌗 M1 parcial: tenants, API/SMTP, outbox, aliases, destinos, entidades de caixas, drafts, UI inicial e adaptador SMTP próprio têm base local; MX integrado, JMAP/IMAP, webmail completo e reconciliação ainda não implementados.
+- 🌗 M1 parcial: tenants, API/SMTP, outbox, aliases, destinos, entidades de caixas, drafts, UI webmail, resposta/encaminhamento e adaptador SMTP próprio têm base local; store canônico Stalwart mediado, MX integrado e sincronização JMAP/IMAP ainda não implementados.
 
 ## Não verificado
 
@@ -25,9 +25,9 @@
 
 ## Evidência
 
-EVIDENCE: `git -C app status --short --branch` → branch `dz23/main` com alterações locais auditáveis.
+EVIDENCE: `git -C app status --short --branch` → branch `dz23/main`, publicação `codex/dz23send-v5-f0`, worktree sem alterações locais após commit `81ec2a7`.
 
-EVIDENCE: `git -C app log -1` → HEAD `6d8882699ba8c9ff1f7d5b903f546ab386c9d7a6`, tag `v1.11.0`.
+EVIDENCE: `git -C app log -1` → HEAD `81ec2a70ac18822b8de3ee08230e32d5ac665457`; `git ls-remote` confirmou a mesma revisão na branch de publicação.
 
 EVIDENCE: `pnpm test:web:integration:full` → 7 arquivos e 25 testes aprovados; compose de teste removido.
 

@@ -161,6 +161,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: node scripts/evidence-manifest.mjs generate + node scripts/evidence-manifest.mjs verify -> manifesto sanitizado fechado com 5 artefatos, tamanhos e SHA-256; verificação exit 0. O manifest não substitui homologação nem contém evidência bruta/segredos.`
 
+`EVIDENCE: docker compose -f docker/testing/compose.yml up -d --wait + pnpm --filter web test:integration:prepare:local + RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/service/alias-service.integration.test.ts -> 61 migrations aplicadas; 1 arquivo / 2 testes aprovados; importação idempotente/isolation e rollback de destino não verificado passaram; teardown -v removeu Postgres/Redis.`
+
 `EVIDENCE: apps/inbound/src/index.ts + index.unit.test.ts -> catch-all opt-in aplica tarpit e rate limit por tenant/IP; SMTP real aceitou a primeira tentativa com atraso configurado e retornou 451 na segunda antes de DATA; tsc exit 0 e Vitest 11/11.`
 
 `EVIDENCE: apps/web/src/server/service/alias-csv.ts + alias-csv.unit.test.ts -> parser CSV de aliases normaliza e-mail, aceita CRLF/BOM/quotes, agrupa/deduplica destinos, limita dez destinos por alias e rejeita header/linha/endereço inválidos; teste unitário local aprovado. Importação transacional, cutover MX e rollback ainda não aceitos.`

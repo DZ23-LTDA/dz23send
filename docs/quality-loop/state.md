@@ -55,6 +55,8 @@ EVIDENCE: vitest `mailbox-send-reconciler.unit.test.ts` → 3/3; `pnpm --filter 
 
 EVIDENCE: `pnpm test:web:integration:full` → 60 migrations aplicadas, 9 arquivos, 29 testes aprovados e 1 skip; teardown limpo.
 
+EVIDENCE: `pnpm test:web:integration:full` → 60 migrations aplicadas, 10 arquivos, 30 testes aprovados e 1 skip; integração do reconciliador confirmou claim único em corrida.
+
 EVIDENCE: `pnpm --filter @dz23/inbound test` e `pnpm --filter @dz23/mcp-server test` → 4 e 5 testes aprovados.
 
 EVIDENCE: `Get-Content GOAL-DZ23SEND-V5.txt`, `PLANO-MESTRE-DZ23SEND-V6.md` e `MATRIZ-DZ23SEND-V6.csv` → runtime próprio obrigatório; gates F0–F4 e status operacionais permanecem abertos.

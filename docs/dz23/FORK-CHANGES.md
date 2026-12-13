@@ -125,6 +125,8 @@ EVIDENCE: `vitest mailbox-send-reconciler.unit.test.ts` -> 3/3: não publica ant
 
 EVIDENCE: `pnpm --filter web exec tsc --noEmit; pnpm test:web:integration:full` -> typecheck exit 0; 60 migrations, 9 arquivos, 29 testes aprovados e 1 skip; teardown limpo.
 
+EVIDENCE: integração `mailbox-send-reconciler.integration.test.ts` + `pnpm test:web:integration:full` -> dois workers concorrentes produziram uma única reconciliação; 60 migrations, 10 arquivos, 30 testes aprovados e 1 skip; teardown limpo.
+
 ## Fixture local: provider de login — 2026-12-13
 
 - `docker/mail-own/compose.collector.yml`: define `FROM_EMAIL=no-reply@fixture.invalid` somente no overlay de laboratório, permitindo que NextAuth renderize a entrada EmailProvider sem OAuth real.

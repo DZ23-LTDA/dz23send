@@ -48,6 +48,8 @@ O vínculo agora persiste `sendKey`/`outboundEmailId` na mensagem de caixa e `ma
 
 O job `mailbox-send-reconciliation` roda a cada 15s somente no store Stalwart com Redis; falhas ficam em `sendReconcileLastError` e não viram SENT localmente. O E2E autenticado da rota webmail ainda não foi aceito.
 
+`EVIDENCE: pnpm test:web:integration:full -> 60 migrations aplicadas; 10 arquivos, 30 testes passed e 1 skipped; mailbox-send-reconciler.integration.test.ts confirmou uma única reconciliação em corrida de dois workers.`
+
 `EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> c81a09e5e432ab758a9efdae46acaf5afcd34467; worktree limpo.`
 
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.

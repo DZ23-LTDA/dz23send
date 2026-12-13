@@ -159,6 +159,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: apps/inbound/src/quarantine.ts + quarantine.unit.test.ts -> release at-least-once entrega antes de remover e preserva o registro quando o handler falha; tsc exit 0 e Vitest inbound 3 arquivos / 17 testes aprovados.`
 
+`EVIDENCE: node scripts/evidence-manifest.mjs generate + node scripts/evidence-manifest.mjs verify -> manifesto sanitizado fechado com 5 artefatos, tamanhos e SHA-256; verificação exit 0. O manifest não substitui homologação nem contém evidência bruta/segredos.`
+
 `EVIDENCE: apps/inbound/src/index.ts + index.unit.test.ts -> catch-all opt-in aplica tarpit e rate limit por tenant/IP; SMTP real aceitou a primeira tentativa com atraso configurado e retornou 451 na segunda antes de DATA; tsc exit 0 e Vitest 11/11.`
 
 `EVIDENCE: apps/web/src/server/service/alias-csv.ts + alias-csv.unit.test.ts -> parser CSV de aliases normaliza e-mail, aceita CRLF/BOM/quotes, agrupa/deduplica destinos, limita dez destinos por alias e rejeita header/linha/endereço inválidos; teste unitário local aprovado. Importação transacional, cutover MX e rollback ainda não aceitos.`

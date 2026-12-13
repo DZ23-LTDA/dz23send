@@ -1,0 +1,60 @@
+import { createHash } from "node:crypto";
+import { readFile, writeFile } from "node:fs/promises";
+import { fileURLToPath } from "node:url";
+import { resolve } from "node:path";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const manifestPath = resolve(root, "docs/dz23/EVIDENCE-MANIFEST.json");
+const trackedFiles = [
+  "docs/dz23/CHECKPOINT.md",
+  "docs/dz23/INBOUND-SPOOL.md",
+  "docs/dz23/SRS.md",
+  "docs/dz23/FWD-ROUTING.md",
+  "docs/quality-loop/state.md",
+].sort();
+
+async function digest(relativePath) {
+  const content = await readFile(resolve(root, relativePath));
+  return {
+    path: relativePath,
+    bytes: content.byteLength,
+    sha256: createHash("sha256").update(content).digest("hex"),
+  };
+}
+
+async function generate() {
+  const manifest = {
+    schemaVersion: 1,
+    hashAlgorithm: "sha256",
+    generatedBy: "scripts/evidence-manifest.mjs",
+    files: await Promise.all(trackedFiles.map(digest)),
+  };
+  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  console.log(`generated ${manifest.files.length} evidence entries`);
+}
+
+async function verify() {
+  const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  if (manifest.schemaVersion !== 1 || manifest.hashAlgorithm !== "sha256" || !Array.isArray(manifest.files)) {
+    throw new Error("INVALID_EVIDENCE_MANIFEST");
+  }
+  const expected = new Map(trackedFiles.map((path) => [path, path]));
+  if (manifest.files.length !== trackedFiles.length) throw new Error("EVIDENCE_MANIFEST_FILE_SET_MISMATCH");
+  for (const entry of manifest.files) {
+    if (!entry || typeof entry.path !== "string" || !expected.delete(entry.path)) throw new Error("EVIDENCE_MANIFEST_FILE_SET_MISMATCH");
+    const actual = await digest(entry.path);
+    if (actual.bytes !== entry.bytes || actual.sha256 !== entry.sha256) {
+      throw new Error(`EVIDENCE_MANIFEST_MISMATCH:${entry.path}`);
+    }
+  }
+  if (expected.size) throw new Error("EVIDENCE_MANIFEST_FILE_SET_MISMATCH");
+  console.log(`verified ${manifest.files.length} evidence entries`);
+}
+
+const command = process.argv[2];
+if (command === "generate") await generate();
+else if (command === "verify") await verify();
+else {
+  console.error("usage: node scripts/evidence-manifest.mjs <generate|verify>");
+  process.exitCode = 2;
+}

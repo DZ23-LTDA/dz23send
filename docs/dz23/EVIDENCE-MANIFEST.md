@@ -1,0 +1,17 @@
+# Manifesto de evidências sanitizadas
+
+`EVIDENCE-MANIFEST.json` contém SHA-256 e tamanho dos artefatos documentais selecionados para rastreabilidade local. O manifesto não contém corpo de e-mail, segredo, token, credencial, IP de produção ou captura bruta.
+
+Gerar após atualizar os artefatos:
+
+```text
+node scripts/evidence-manifest.mjs generate
+```
+
+Verificar integridade:
+
+```text
+pnpm evidence:manifest
+```
+
+O verificador exige o conjunto fechado de arquivos definido pelo script e falha se qualquer arquivo for alterado, removido ou adicionado fora da lista. Isso comprova integridade dos artefatos selecionados; não transforma evidência sintética em homologação de produção.

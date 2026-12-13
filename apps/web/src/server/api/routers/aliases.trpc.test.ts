@@ -1,7 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockDb, mockCreateDestination } = vi.hoisted(() => ({
-  mockDb: { teamUser: { findFirst: vi.fn() } },
+  mockDb: {
+    teamUser: { findFirst: vi.fn() },
+    teamModuleEntitlement: { findUnique: vi.fn() },
+  },
   mockCreateDestination: vi.fn(),
 }));
 
@@ -42,6 +45,7 @@ function getContext(role: "ADMIN" | "MEMBER" = "ADMIN") {
 describe("aliasesRouter destination authorization", () => {
   beforeEach(() => {
     mockDb.teamUser.findFirst.mockReset();
+    mockDb.teamModuleEntitlement.findUnique.mockReset();
     mockCreateDestination.mockReset();
     mockDb.teamUser.findFirst.mockResolvedValue({
       teamId: 42,
@@ -49,6 +53,7 @@ describe("aliasesRouter destination authorization", () => {
       role: "ADMIN",
       team: { id: 42, name: "Forwarding Team" },
     });
+    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({ enabled: true });
     mockCreateDestination.mockResolvedValue({
       destination: { id: "destination-1", email: "destination@example.test" },
       verificationToken: undefined,
@@ -75,6 +80,17 @@ describe("aliasesRouter destination authorization", () => {
     await expect(createCaller(getContext("MEMBER")).createDestination({
       email: "destination@example.test",
     })).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(mockCreateDestination).not.toHaveBeenCalled();
+  });
+
+  it("rejects forwarding when the Forward module is disabled", async () => {
+    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({ enabled: false });
+
+    await expect(
+      createCaller(getContext()).createDestination({
+        email: "destination@example.test",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(mockCreateDestination).not.toHaveBeenCalled();
   });
 

@@ -1,4 +1,4 @@
-import { Role, type Prisma, type Team, type User } from "@prisma/client";
+import { ProductModule, Role, type Prisma, type Team, type User } from "@prisma/client";
 import { db } from "~/server/db";
 
 let sequence = 1;
@@ -23,12 +23,20 @@ export async function createUser(data?: Prisma.UserCreateInput): Promise<User> {
 
 export async function createTeam(data?: Prisma.TeamCreateInput): Promise<Team> {
   const n = nextValue();
-  return db.team.create({
+  const team = await db.team.create({
     data: {
       name: `Team ${n}`,
       ...data,
     },
   });
+  await db.teamModuleEntitlement.createMany({
+    data: [
+      { teamId: team.id, module: ProductModule.SEND, enabled: true },
+      { teamId: team.id, module: ProductModule.FORWARD, enabled: true },
+      { teamId: team.id, module: ProductModule.MAILBOX, enabled: true },
+    ],
+  });
+  return team;
 }
 
 export async function attachUserToTeam(

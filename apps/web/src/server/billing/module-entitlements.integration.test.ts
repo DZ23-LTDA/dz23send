@@ -17,11 +17,17 @@ describeIntegration("module entitlements", () => {
 
   it("keeps Send, Forward and Mailbox independent and fail-closed", async () => {
     const team = await createTeam({ name: "Module Entitlement Team" });
-    await db.teamModuleEntitlement.createMany({
-      data: [
-        { teamId: team.id, module: ProductModule.SEND, enabled: true, stripePriceId: "price_send" },
-        { teamId: team.id, module: ProductModule.FORWARD, enabled: false, stripePriceId: "price_forward" },
-      ],
+    await db.teamModuleEntitlement.update({
+      where: { teamId_module: { teamId: team.id, module: ProductModule.SEND } },
+      data: { enabled: true, stripePriceId: "price_send" },
+    });
+    await db.teamModuleEntitlement.update({
+      where: { teamId_module: { teamId: team.id, module: ProductModule.FORWARD } },
+      data: { enabled: false, stripePriceId: "price_forward" },
+    });
+    await db.teamModuleEntitlement.update({
+      where: { teamId_module: { teamId: team.id, module: ProductModule.MAILBOX } },
+      data: { enabled: false, stripePriceId: null },
     });
 
     await expect(hasModuleEntitlement(team.id, ProductModule.SEND)).resolves.toBe(true);

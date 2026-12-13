@@ -93,6 +93,13 @@ export class TeamService {
         },
       },
     });
+    await db.teamModuleEntitlement.createMany({
+      data: [
+        { teamId: created.id, module: "SEND", enabled: true },
+        { teamId: created.id, module: "FORWARD", enabled: false },
+        { teamId: created.id, module: "MAILBOX", enabled: false },
+      ],
+    });
     // Warm cache for the new team
     await TeamService.refreshTeamCache(created.id);
     return created;

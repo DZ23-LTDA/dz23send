@@ -1,11 +1,11 @@
-import { MailboxFolder, Prisma, PrismaClient } from "@prisma/client";
+import { MailboxFolder, Prisma, PrismaClient, ProductModule } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import {
   createTRPCRouter,
-  teamAdminProcedure,
-  teamProcedure,
+  teamModuleAdminProcedure,
+  teamModuleProcedure,
 } from "~/server/api/trpc";
 import { sendEmail } from "~/server/service/email-service";
 import {
@@ -33,6 +33,8 @@ function mailboxThreadId() {
 }
 
 const folder = z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX);
+const mailboxProcedure = teamModuleProcedure(ProductModule.MAILBOX);
+const mailboxAdminProcedure = teamModuleAdminProcedure(ProductModule.MAILBOX);
 
 async function ensurePendingMailboxMessage(
   db: PrismaClient,
@@ -77,14 +79,14 @@ async function ensurePendingMailboxMessage(
 }
 
 export const mailboxRouter = createTRPCRouter({
-  list: teamProcedure.query(({ ctx }) =>
+  list: mailboxProcedure.query(({ ctx }) =>
     ctx.db.mailbox.findMany({
       where: { teamId: ctx.team.id, enabled: true },
       select: { id: true, address: true, displayName: true, quotaBytes: true },
       orderBy: { address: "asc" },
     }),
   ),
-  create: teamAdminProcedure
+  create: mailboxAdminProcedure
     .input(
       z.object({
         address: z.string().email(),
@@ -151,7 +153,7 @@ export const mailboxRouter = createTRPCRouter({
         throw error;
       }
     }),
-  labels: teamProcedure
+  labels: mailboxProcedure
     .input(z.object({ mailboxId: z.string().cuid() }))
     .query(({ ctx, input }) =>
       ctx.db.mailboxLabel.findMany({
@@ -163,7 +165,7 @@ export const mailboxRouter = createTRPCRouter({
         orderBy: { name: "asc" },
       }),
     ),
-  createLabel: teamProcedure
+  createLabel: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -189,7 +191,7 @@ export const mailboxRouter = createTRPCRouter({
         select: { id: true, name: true, color: true },
       });
     }),
-  messages: teamProcedure
+  messages: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -279,7 +281,7 @@ export const mailboxRouter = createTRPCRouter({
       ]);
       return { data, count };
     }),
-  message: teamProcedure
+  message: mailboxProcedure
     .input(
       z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }),
     )
@@ -324,7 +326,7 @@ export const mailboxRouter = createTRPCRouter({
       });
       return message;
     }),
-  setLabels: teamProcedure
+  setLabels: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -378,7 +380,7 @@ export const mailboxRouter = createTRPCRouter({
       ]);
       return { labelIds: labels.map((label) => label.id) };
     }),
-  thread: teamProcedure
+  thread: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -407,7 +409,7 @@ export const mailboxRouter = createTRPCRouter({
         orderBy: { createdAt: "asc" },
       });
     }),
-  updateMessage: teamProcedure
+  updateMessage: mailboxProcedure
     .input(
       z
         .object({
@@ -453,7 +455,7 @@ export const mailboxRouter = createTRPCRouter({
         select: { id: true, folder: true, isRead: true, isStarred: true },
       });
     }),
-  updateDraft: teamProcedure
+  updateDraft: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -493,7 +495,7 @@ export const mailboxRouter = createTRPCRouter({
         select: { id: true, subject: true, folder: true, updatedAt: true },
       });
     }),
-  deleteDraft: teamProcedure
+  deleteDraft: mailboxProcedure
     .input(
       z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }),
     )
@@ -512,7 +514,7 @@ export const mailboxRouter = createTRPCRouter({
       }
       return { deleted: true };
     }),
-  createAttachmentUploadUrl: teamProcedure
+  createAttachmentUploadUrl: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -545,7 +547,7 @@ export const mailboxRouter = createTRPCRouter({
       const uploadUrl = await getDocumentUploadUrl(storageKey, input.mimeType);
       return { uploadUrl, storageKey, expiresIn: 3600 };
     }),
-  addDraftAttachment: teamProcedure
+  addDraftAttachment: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -617,7 +619,7 @@ export const mailboxRouter = createTRPCRouter({
         select: { id: true, filename: true, mimeType: true, sizeBytes: true },
       });
     }),
-  attachmentDownloadUrl: teamProcedure
+  attachmentDownloadUrl: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -649,7 +651,7 @@ export const mailboxRouter = createTRPCRouter({
         ),
       };
     }),
-  sendDraft: teamProcedure
+  sendDraft: mailboxProcedure
     .input(
       z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }),
     )
@@ -736,7 +738,7 @@ export const mailboxRouter = createTRPCRouter({
         select: { id: true, messageId: true, threadId: true, folder: true },
       });
     }),
-  reply: teamProcedure
+  reply: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -827,7 +829,7 @@ export const mailboxRouter = createTRPCRouter({
       });
       return { emailId: email.id, message: sent };
     }),
-  replyAll: teamProcedure
+  replyAll: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -926,7 +928,7 @@ export const mailboxRouter = createTRPCRouter({
       });
       return { emailId: email.id, message: sent };
     }),
-  forward: teamProcedure
+  forward: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -1067,7 +1069,7 @@ export const mailboxRouter = createTRPCRouter({
       });
       return { emailId: email.id, message: sent };
     }),
-  createDraft: teamProcedure
+  createDraft: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),

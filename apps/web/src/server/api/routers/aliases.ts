@@ -1,6 +1,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { createTRPCRouter, teamAdminProcedure, teamProcedure } from "~/server/api/trpc";
+import { ProductModule } from "@prisma/client";
+import { createTRPCRouter, teamModuleAdminProcedure, teamModuleProcedure } from "~/server/api/trpc";
 import {
   createAlias,
   createForwardingDestination,
@@ -11,6 +12,9 @@ import {
   rotateForwardingDestinationVerification,
   verifyForwardingDestination,
 } from "~/server/service/alias-service";
+
+const forwardingProcedure = teamModuleProcedure(ProductModule.FORWARD);
+const forwardingAdminProcedure = teamModuleAdminProcedure(ProductModule.FORWARD);
 
 function rethrow(error: unknown): never {
   if (error instanceof Error && error.message === "INVALID_DESTINATION_VERIFICATION") {
@@ -32,9 +36,9 @@ function rethrow(error: unknown): never {
 }
 
 export const aliasesRouter = createTRPCRouter({
-  list: teamProcedure.query(({ ctx }) => listAliases(ctx.team.id)),
-  listDestinations: teamProcedure.query(({ ctx }) => listForwardingDestinations(ctx.team.id)),
-  createDestination: teamAdminProcedure
+  list: forwardingProcedure.query(({ ctx }) => listAliases(ctx.team.id)),
+  listDestinations: forwardingProcedure.query(({ ctx }) => listForwardingDestinations(ctx.team.id)),
+  createDestination: forwardingAdminProcedure
     .input(z.object({ email: z.string().email() }))
     .mutation(async ({ ctx, input }) => {
       try {
@@ -43,17 +47,17 @@ export const aliasesRouter = createTRPCRouter({
         return rethrow(error);
       }
     }),
-  verifyDestination: teamAdminProcedure
+  verifyDestination: forwardingAdminProcedure
     .input(z.object({ id: z.string().cuid(), token: z.string().min(16).max(128) }))
     .mutation(async ({ ctx, input }) => {
       try { return await verifyForwardingDestination(ctx.team.id, input.id, input.token); } catch (error) { return rethrow(error); }
     }),
-  rotateDestinationVerification: teamAdminProcedure
+  rotateDestinationVerification: forwardingAdminProcedure
     .input(z.object({ id: z.string().cuid() }))
     .mutation(async ({ ctx, input }) => {
       try { return await rotateForwardingDestinationVerification(ctx.team.id, input.id); } catch (error) { return rethrow(error); }
     }),
-  revokeDestination: teamAdminProcedure
+  revokeDestination: forwardingAdminProcedure
     .input(z.object({ id: z.string().cuid() }))
     .mutation(async ({ ctx, input }) => {
       try {
@@ -62,12 +66,12 @@ export const aliasesRouter = createTRPCRouter({
         return rethrow(error);
       }
     }),
-  create: teamAdminProcedure
+  create: forwardingAdminProcedure
     .input(z.object({ address: z.string().email(), destinationIds: z.array(z.string().cuid()).min(1).max(10) }))
     .mutation(async ({ ctx, input }) => {
       try { return await createAlias(ctx.team.id, input.address, input.destinationIds); } catch (error) { return rethrow(error); }
     }),
-  importCsv: teamAdminProcedure
+  importCsv: forwardingAdminProcedure
     .input(z.object({ csv: z.string().min(1).max(5 * 1024 * 1024) }))
     .mutation(async ({ ctx, input }) => {
       try { return await importAliasesFromCsv(ctx.team.id, input.csv); } catch (error) { return rethrow(error); }

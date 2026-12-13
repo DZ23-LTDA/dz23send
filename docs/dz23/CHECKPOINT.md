@@ -20,6 +20,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: SKIP_ENV_VALIDATION=true NODE_ENV=production NEXT_PUBLIC_IS_CLOUD=false NEXTAUTH_URL=http://localhost:3000 NEXTAUTH_SECRET=<efêmero> DATABASE_URL=<local> REDIS_URL=redis://127.0.0.1:6379 pnpm --filter web build -> após checkout modular, Next.js compilou, gerou 11 páginas estáticas, finalizou traces e saiu 0; warnings upstream de jsx-email/url.parse permaneceram não bloqueantes.`
 
+`EVIDENCE: teamModuleProcedure/teamModuleAdminProcedure + aliases/mailbox routers + migration 20261213190000_dz23_module_entitlements -> Forward e Mailbox agora exigem entitlement antes do serviço; migration faz backfill Send=true/Forward=false/Mailbox=false para tenants legados e novos teams recebem linhas explícitas. pnpm test:web:integration:full -> 18 arquivos, 42 testes passed, 1 skip; aliases tRPC 4/4, typecheck e lint exit 0.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

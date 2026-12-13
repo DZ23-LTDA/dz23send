@@ -16,6 +16,8 @@ import { db } from "~/server/db";
 import { isPlatformAdmin } from "~/server/platform-admin";
 import { getChildLogger, withLogger } from "../logger/log";
 import { randomUUID } from "crypto";
+import { ProductModule } from "@prisma/client";
+import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
 
 /**
  * 1. CONTEXT
@@ -161,6 +163,28 @@ export const teamAdminProcedure = teamProcedure.use(async ({ ctx, next }) => {
 
   return next();
 });
+
+export const teamModuleProcedure = (module: ProductModule) =>
+  teamProcedure.use(async ({ ctx, next }) => {
+    if (!(await hasModuleEntitlement(ctx.team.id, module))) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: `The ${module.toLowerCase()} module is not enabled for this team`,
+      });
+    }
+    return next();
+  });
+
+export const teamModuleAdminProcedure = (module: ProductModule) =>
+  teamModuleProcedure(module).use(async ({ ctx, next }) => {
+    if (ctx.teamUser.role !== "ADMIN") {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You are not authorized to perform this action",
+      });
+    }
+    return next();
+  });
 
 export const domainProcedure = teamProcedure
   .input(z.object({ id: z.number() }))

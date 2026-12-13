@@ -20,3 +20,16 @@ CREATE INDEX "TeamModuleEntitlement_teamId_enabled_idx" ON "TeamModuleEntitlemen
 
 -- AddForeignKey
 ALTER TABLE "TeamModuleEntitlement" ADD CONSTRAINT "TeamModuleEntitlement_teamId_fkey" FOREIGN KEY ("teamId") REFERENCES "Team"("id") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- Preserve the existing free sending behavior while making the three
+-- commercial modules explicit for tenants that predate this table.
+INSERT INTO "TeamModuleEntitlement" ("id", "teamId", "module", "enabled", "createdAt", "updatedAt")
+SELECT concat('legacy-', t."id", '-', modules."module"),
+       t."id",
+       modules."module"::"ProductModule",
+       modules."module" = 'SEND',
+       CURRENT_TIMESTAMP,
+       CURRENT_TIMESTAMP
+FROM "Team" t
+CROSS JOIN (VALUES ('SEND'), ('FORWARD'), ('MAILBOX')) AS modules("module")
+ON CONFLICT ("teamId", "module") DO NOTHING;

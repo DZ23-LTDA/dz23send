@@ -1,4 +1,4 @@
-import { PrismaClient, ProductModule, Role } from "@prisma/client";
+import { DomainStatus, PrismaClient, ProductModule, Role } from "@prisma/client";
 
 const db = new PrismaClient();
 const email = "e2e-owner@fixture.test";
@@ -45,6 +45,16 @@ async function main() {
       module,
       enabled: true,
     })),
+  });
+  await db.domain.create({
+    data: {
+      name: "probe.example.test",
+      teamId: team.id,
+      status: DomainStatus.SUCCESS,
+      publicKey: "fixture-public-key",
+      dkimSelector: "dz23-fixture",
+      dkimStatus: "SUCCESS",
+    },
   });
   await db.session.create({
     data: { sessionToken, userId: user.id, expires },

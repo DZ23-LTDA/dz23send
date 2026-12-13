@@ -148,3 +148,13 @@ EVIDENCE: `pnpm --filter web run test:unit` -> 63 arquivos / 583 testes aprovado
 - ⚠️ Limites: Playwright MCP usou Chromium/emulação de viewport; não é Safari/iOS físico, não prova entrega externa, Oracle, carga ou F4.
 
 EVIDENCE: `start-mailbox-e2e.ps1` + Playwright real + screenshots nomeados -> `mailbox.create` 200, `mailbox.createLabel` 200, `mailbox.createDraft` 200, Rascunho visível, `horizontalOverflow=false` nos três viewports e console final 0 erros.
+
+## E2E Stalwart autenticado — 2026-12-13
+
+- ✅ A UI criou `e2e@probe.example.test` contra o store Stalwart restaurado; a identidade foi persistida com credencial cifrada.
+- ✅ Mensagem criada por `Email/set` apareceu na INBOX; favorito foi refletido localmente e no keyword remoto `$flagged`.
+- ✅ Resposta pelo webmail terminou com `Resposta enviada`; a linha SENT ficou persistida com `storeEmailId` e `outboundEmailId`.
+- ✅ IMAP TLS autenticou na porta local 19994 e encontrou o assunto injetado.
+- ⚠️ Limites: fixture efêmera, sem entrega MX/TCP25 externa, Oracle, carga ou label/anexo nesta execução; o primeiro ensaio 18444 foi uma falha de endpoint do runner, corrigida para o container restaurado em 18445.
+
+EVIDENCE: `start-mailbox-e2e.ps1` + Playwright + `stalwart-e2e-inject.mjs` + `stalwart-e2e-verify.mjs` + `stalwart-e2e-imap.mjs` -> `accountIdPresent=true`, `emailIdPresent=true`, `remoteMessageFound=true`, `remoteStarred=true`, `loginAndSelectOk=true`, `messageFound=true`; UI reportou `Resposta enviada`.

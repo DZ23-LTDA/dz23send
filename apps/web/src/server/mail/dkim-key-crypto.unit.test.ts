@@ -25,8 +25,9 @@ describe("DKIM key encryption", () => {
     const second = encryptDkimPrivateKey(privateKey, masterKey);
     expect(second).not.toBe(first);
     const parts = second.split(".");
-    const last = parts[2].slice(-1);
-    parts[2] = `${parts[2].slice(0, -1)}${last === "a" ? "b" : "a"}`;
+    const authTag = parts[2]!;
+    const last = authTag.slice(-1);
+    parts[2] = `${authTag.slice(0, -1)}${last === "a" ? "b" : "a"}`;
     expect(() => decryptDkimPrivateKey(parts.join("."), masterKey)).toThrow();
   });
 

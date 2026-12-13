@@ -5,6 +5,11 @@ import { SMTPServer, type SMTPServerDataStream, type SMTPServerSession } from "s
 
 export const MAX_INBOUND_MESSAGE_BYTES = 25 * 1024 * 1024;
 export const MAX_FORWARDING_DESTINATIONS = 10;
+export const DEFAULT_CATCH_ALL_POLICY = {
+  windowMs: 60_000,
+  maxRecipients: 20,
+  tarpitMs: 250,
+} as const;
 
 export type InboundMessage = {
   id: string;
@@ -31,11 +36,19 @@ export type AliasTable = {
   tenants: Record<string, TenantAliasRoutes>;
 };
 
+export type CatchAllPolicy = {
+  windowMs: number;
+  maxRecipients: number;
+  tarpitMs: number;
+};
+
 export type InboundSmtpOptions = {
   table: AliasTable;
   spool: DurableSpool;
   resolveTenant: (recipient: string) => number | undefined;
   maxMessageBytes?: number;
+  catchAllPolicy?: CatchAllPolicy;
+  now?: () => number;
 };
 
 type SpoolRecord = InboundMessage & {
@@ -48,6 +61,13 @@ function normalizeAddress(value: string) {
 
 function tenantRoutes(tenantId: number, table: AliasTable) {
   return table.tenants[String(tenantId)];
+}
+
+export function recipientUsesCatchAll(tenantId: number, recipient: string, table: AliasTable): boolean {
+  const routes = tenantRoutes(tenantId, table);
+  if (!routes) return false;
+  const normalized = normalizeAddress(recipient);
+  return !routes.aliases[normalized]?.length && Boolean(routes.catchAllEnabled && routes.catchAll?.length);
 }
 
 export function routeRecipient(
@@ -209,7 +229,34 @@ export function createLocalSpool(root: string): DurableSpool {
 }
 
 function smtpError(code: number, message: string): Error {
-  return new Error(`${code} ${message}`);
+  const error = new Error(message) as Error & { responseCode?: number };
+  error.responseCode = code;
+  return error;
+}
+
+class CatchAllRateLimiter {
+  private readonly attempts = new Map<string, number[]>();
+
+  constructor(private readonly policy: CatchAllPolicy, private readonly now: () => number) {
+    if (!Number.isInteger(policy.windowMs) || policy.windowMs < 1 ||
+      !Number.isInteger(policy.maxRecipients) || policy.maxRecipients < 1 ||
+      !Number.isInteger(policy.tarpitMs) || policy.tarpitMs < 0) {
+      throw new Error("INVALID_CATCH_ALL_POLICY");
+    }
+  }
+
+  consume(key: string): { allowed: boolean; delayMs: number } {
+    const now = this.now();
+    const cutoff = now - this.policy.windowMs;
+    const recent = (this.attempts.get(key) ?? []).filter((timestamp) => timestamp > cutoff);
+    recent.push(now);
+    this.attempts.set(key, recent);
+    return { allowed: recent.length <= this.policy.maxRecipients, delayMs: this.policy.tarpitMs };
+  }
+}
+
+function delay(milliseconds: number): Promise<void> {
+  return milliseconds === 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 async function readData(stream: SMTPServerDataStream, maxBytes: number): Promise<string> {
@@ -243,13 +290,17 @@ function inboundMessageId(raw: string, tenantId: number, recipient: string): str
 export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer {
   const tenantBySession = new WeakMap<SMTPServerSession, Map<string, number>>();
   const maxMessageBytes = options.maxMessageBytes ?? MAX_INBOUND_MESSAGE_BYTES;
+  const catchAllLimiter = new CatchAllRateLimiter(
+    options.catchAllPolicy ?? DEFAULT_CATCH_ALL_POLICY,
+    options.now ?? (() => Date.now()),
+  );
 
   return new SMTPServer({
     name: "dz23-inbound",
     size: maxMessageBytes,
     rejectOversized: true,
     disabledCommands: ["AUTH", "STARTTLS"],
-    onRcptTo(address, session, callback) {
+    async onRcptTo(address, session, callback) {
       const recipient = normalizeAddress(address.address);
       const tenantId = options.resolveTenant(recipient);
       if (tenantId === undefined) {
@@ -260,6 +311,15 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
       if (routes.length === 0 || routes.length > MAX_FORWARDING_DESTINATIONS) {
         callback(smtpError(550, "recipient rejected"));
         return;
+      }
+      if (recipientUsesCatchAll(tenantId, recipient, options.table)) {
+        const key = `${tenantId}:${session.remoteAddress ?? "unknown"}`;
+        const decision = catchAllLimiter.consume(key);
+        await delay(decision.delayMs);
+        if (!decision.allowed) {
+          callback(smtpError(451, "catch-all rate limit exceeded"));
+          return;
+        }
       }
       const recipients = tenantBySession.get(session) ?? new Map<string, number>();
       recipients.set(recipient, tenantId);

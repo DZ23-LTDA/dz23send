@@ -7,6 +7,7 @@ import {
   DurableSpool,
   InboundWorker,
   createInboundSmtpServer,
+  recipientUsesCatchAll,
   routeRecipient,
   type AliasTable,
   type InboundMessage,
@@ -111,6 +112,7 @@ describe("inbound routing and durable spool", () => {
     expect(routeRecipient(7, " Alias@Example.Test ", table)).toEqual(["dest-a"]);
     expect(routeRecipient(8, "alias@example.test", table)).toEqual([]);
     expect(routeRecipient(7, "unknown@example.test", table)).toEqual([]);
+    expect(recipientUsesCatchAll(7, "unknown@example.test", table)).toBe(false);
   });
 
   it("delivers each destination once and leaves failed work durable", async () => {
@@ -222,6 +224,31 @@ describe("inbound routing and durable spool", () => {
       );
       expect(oversized[5]).toMatch(/^552/);
       expect(await spool.records()).toEqual([]);
+    } finally {
+      await closeServer(server);
+    }
+  });
+
+  it("rate-limits catch-all RCPT attempts after the configured window budget", async () => {
+    const { spool } = await fixture();
+    const catchAllTable: AliasTable = {
+      tenants: { "7": { aliases: {}, catchAll: ["dest-catchall"], catchAllEnabled: true } },
+    };
+    const server = createInboundSmtpServer({
+      table: catchAllTable,
+      spool,
+      resolveTenant: () => 7,
+      catchAllPolicy: { windowMs: 60_000, maxRecipients: 1, tarpitMs: 5 },
+    });
+    try {
+      const port = await listen(server);
+      const startedAt = Date.now();
+      const accepted = await sendSmtpMessage(port, "first@example.test", "Subject: catch-all\n\nbody");
+      expect(Date.now() - startedAt).toBeGreaterThanOrEqual(4);
+      expect(accepted[3]).toMatch(/^250/);
+      expect(accepted[5]).toMatch(/^250/);
+      await expect(rejectSmtpRecipient(port, "second@example.test")).resolves.toMatch(/^451/);
+      expect(await spool.records()).toHaveLength(1);
     } finally {
       await closeServer(server);
     }

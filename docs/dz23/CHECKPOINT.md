@@ -38,6 +38,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: payments.unit.test.ts syncStripeData -> assinatura Stripe sintética com price_send + price_forward habilita Send/Forward e mantém Mailbox desabilitado; teste focado 4/4, suíte unitária 74 arquivos/621 testes, typecheck exit 0. Commit/push 2f87e26 em refs/heads/codex/dz23send-v5-f0. Stripe live ainda não configurado.`
 
+`EVIDENCE: createCheckoutSessionForTeam valida módulos, prices e usage antes de getStripe/createCustomerForTeam; payments.unit.test.ts prova ausência de Customer quando catálogo Forward está incompleto. Teste focado 5/5, suíte unitária 74 arquivos/622 testes, typecheck exit 0. Commit/push 8b5db88 em refs/heads/codex/dz23send-v5-f0.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

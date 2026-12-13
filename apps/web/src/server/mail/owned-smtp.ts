@@ -54,6 +54,7 @@ export async function sendOwnedSmtpEmail({
     .createTransport({ streamTransport: true })
     .sendMail({
       from: { name: parsedFrom.name, address: parsedFrom.address },
+      ...(emailId ? { messageId: `<${emailId}@dz23.local>` } : {}),
       to,
       subject,
       html,
@@ -87,13 +88,20 @@ export async function sendOwnedSmtpEmail({
     ...(env.SMTP_PASSWORD
       ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } }
       : {}),
-    ignoreTLS: env.NODE_ENV !== "production" && !env.SMTP_SECURE,
+    ignoreTLS: env.SMTP_IGNORE_TLS || (env.NODE_ENV !== "production" && !env.SMTP_SECURE),
     tls: { rejectUnauthorized: env.NODE_ENV === "production" },
   });
 
   const response = await smtpTransport.sendMail({
     raw: Buffer.concat(chunks),
+    envelope: {
+      from: parsedFrom.address,
+      to: [...(to ?? []), ...(cc ?? []), ...(bcc ?? [])],
+    },
   });
-  logger.info({ messageId: response.messageId }, "Email accepted by DZ23 SMTP");
-  return response.messageId;
+  const transportMessageId = emailId
+    ? `<${emailId}@dz23.local>`
+    : response.messageId;
+  logger.info({ messageId: transportMessageId }, "Email accepted by DZ23 SMTP");
+  return transportMessageId;
 }

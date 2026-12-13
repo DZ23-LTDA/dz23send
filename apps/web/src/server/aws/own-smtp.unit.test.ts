@@ -11,6 +11,7 @@ vi.mock("~/env", () => ({
     SMTP_HOST: "127.0.0.1",
     SMTP_PORT: 11025,
     SMTP_SECURE: false,
+    SMTP_IGNORE_TLS: false,
     SMTP_USER: "usesend",
     SMTP_PASSWORD: undefined,
   },
@@ -29,7 +30,7 @@ describe("sendRawEmail own SMTP transport", () => {
         }),
       })
       .mockReturnValueOnce({
-        sendMail: vi.fn().mockResolvedValue({ messageId: "<dz23-local-1@example.test>" }),
+        sendMail: vi.fn().mockResolvedValue({ messageId: "<nodemailer-response@example.test>" }),
       });
   });
 
@@ -41,17 +42,29 @@ describe("sendRawEmail own SMTP transport", () => {
       subject: "Local transport",
       text: "body",
       region: "local",
+      emailId: "email-fixture-1",
       configurationSetName: "unused-in-smtp-mode",
     });
 
-    expect(messageId).toBe("<dz23-local-1@example.test>");
+    expect(messageId).toBe("<email-fixture-1@dz23.local>");
     expect(createTransport).toHaveBeenNthCalledWith(2, expect.objectContaining({
       host: "127.0.0.1",
       port: 11025,
       secure: false,
     }));
+    expect(createTransport.mock.results[1]?.value.sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        envelope: {
+          from: "sender@example.test",
+          to: ["recipient@example.test"],
+        },
+      }),
+    );
+    expect(createTransport.mock.results[0]?.value.sendMail).toHaveBeenCalledWith(
+      expect.objectContaining({ messageId: "<email-fixture-1@dz23.local>" }),
+    );
     expect(logger.info).toHaveBeenCalledWith(
-      { messageId: "<dz23-local-1@example.test>" },
+      { messageId: "<email-fixture-1@dz23.local>" },
       "Email accepted by DZ23 SMTP",
     );
   });

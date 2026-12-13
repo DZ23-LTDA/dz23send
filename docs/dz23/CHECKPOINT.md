@@ -6,8 +6,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.
 - F0-S2: `PARTIAL`. Fixture amd64 Postfix→Rspamd milter→entrega local comprovada; reputação de IP OCI não verificada.
-- F0-S3: `PARTIAL`. Há registros duráveis por destinatário/tentativa, parser que reconhece o formato real Message-ID→queue-ID→status do Postfix, cursor anti-gap e collector operacional por arquivo; o compose overlay compartilha o volume real Postfix→web, correlacionou dois destinatários ao mesmo queue-ID e sobreviveu ao restart. O teste de crash/replay do outbox passou; ainda faltam spool externo e o ensaio worker→MTA.
-- F0-S5: `PARTIAL`. `MailOutbox` é fonte de verdade antes do Redis, com recuperação por lease, claim condicional concorrente e `jobId` idempotente; o worker em `DZ23_MAIL_TRANSPORT=smtp` agora não consulta `SesSettingsService`/SES legado, coberto por teste unitário; o ensaio completo worker→MTA ainda não foi aceito.
+- F0-S3: `PARTIAL`. Há registros duráveis por destinatário/tentativa, parser que reconhece o formato real Message-ID→queue-ID→status do Postfix, cursor anti-gap e collector operacional por arquivo; o compose overlay compartilha o volume real Postfix→web, correlacionou dois destinatários ao mesmo queue-ID e sobreviveu ao restart. O ensaio worker→MTA passou em fixture amd64; ainda faltam spool externo, crash/replay completo e entrega externa.
+- F0-S5: `PARTIAL`. `MailOutbox` é fonte de verdade antes do Redis, com recuperação por lease, claim condicional concorrente e `jobId` idempotente; o worker SMTP próprio passou no ensaio real até Postfix/reconciliador e atualiza `SENT`; SES legado permanece fora desse caminho e faltam crash/replay completo e produção.
 - F0-S4: `PARTIAL`. Probe efêmero Stalwart v1.2.4 provisionou duas contas, autenticou usuário, leu Inbox/criou mensagem/buscou `ação` via JMAP, autenticou IMAP TLS e ManageSieve STARTTLS; quota `maxEmails=1`, isolamento entre contas, cópia dos volumes para runtime restaurado e corpus sintético de 10.000 mensagens passaram (`bulk_elapsed_ms=57604`, `fts_elapsed_ms=49`). ARM64, prova formal de licença/edição, tenants Enterprise, LMTP e DR/RTO/RPO ainda faltam.
 - F0-S6: `PARTIAL`. Probe Docker com duas redes `internal` permitiu TCP/25 somente no caminho MTA→MX fixture e bloqueou web→MX e web→internet; nftables/pcap, OCI e inventário completo de SDKs ainda faltam.
 - F0-S8: `PARTIAL`. Probe de orçamento em três amostras mediu pico agregado de 0,319 GiB nos quatro serviços da fixture contra teto candidato de 12 GiB e mediu volumes próprios; carga piloto, Oracle, alertas 70/85/95% e custo ainda faltam.
@@ -36,7 +36,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 ## Próxima fatia
 
-1. Executar o ensaio completo Postgres→BullMQ→MTA, com término abrupto do worker e reconciliação de spool; o claim concorrente do outbox já foi aceito nesta fatia.
+1. Executar crash/replay do worker durante Postgres→BullMQ→MTA e reconciliação de spool; o caminho nominal worker→MTA já foi aceito nesta fatia.
 2. Provar supressão pré-submissão, duplicação/replay idempotente no MTA e restart do worker com dois destinatários.
 3. Então avançar para os gates F0-S6–S10 e para a decisão de topologia/licença; F0-S4 permanece parcial pelos limites registrados.
 4. Completar BOX-002/BOX-006: conversa, anexos, filtros/etiquetas, sanitização e sincronização IMAP/JMAP com E2E.

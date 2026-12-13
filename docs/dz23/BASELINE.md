@@ -99,3 +99,5 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 15/15 testes e typecheck exit 0; sem SesSetting, o init SMTP cria as filas próprias e o worker segue independente de SES.`
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector build mail-web; ... up -d --force-recreate --wait mail-web -> 55 migrações sem pendências, container saudável, `new PrismaClient()` e `require("@prisma/engines")` passaram em container limpo; boot usa CLI Prisma local e não usa `pnpx`.`
+
+`EVIDENCE: POST /api/v1/emails no compose collector reconstruído + Prisma após 18s -> HTTP 200, Email.latestStatus=SENT, MailOutbox=COMPLETED, DeliveryRecipient=ACCEPTED, queueId D17C79D92E e transportMessageId igual ao Message-ID estável; fixture descartada. O teste cobre worker→SMTP→Postfix→reconciliador em amd64 local, não entrega externa.`

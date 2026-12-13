@@ -660,6 +660,7 @@ async function executeEmail(job: QueueEmailJob) {
       where: { id: email.id },
       data: {
         sesEmailId: messageId,
+        latestStatus: "SENT",
         ...(content ? {} : { text }),
         attachments: null,
         headers: null,

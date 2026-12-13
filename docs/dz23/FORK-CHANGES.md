@@ -36,3 +36,12 @@ EVIDENCE: `git log --left-right --cherry-pick HEAD...FETCH_HEAD` -> #549/#550 an
 - `docker/start.sh`: migrações usam o CLI Prisma local por `node`, sem `pnpx` nem download de pacote durante o boot.
 
 EVIDENCE: `docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector build mail-web; ... up -d --force-recreate --wait mail-web` -> imagem construída, container saudável, 55 migrações sem pendências; `new PrismaClient()` e `require('@prisma/engines')` passaram em container limpo.
+
+## SMTP próprio e correlação nominal — 2026-12-13
+
+- `apps/web/src/env.js`: `SMTP_IGNORE_TLS` é explícito e só é ativado pela fixture com certificado self-signed; produção mantém TLS seguro por padrão.
+- `apps/web/src/server/mail/owned-smtp.ts`: o transporte fornece envelope SMTP explícito, fixa Message-ID derivado do email e retorna o mesmo identificador para outbox/reconciliador.
+- `apps/web/src/server/service/email-queue-service.ts`: aceitação pelo SMTP próprio persiste `latestStatus=SENT` junto com `sesEmailId`.
+- `docker/mail-own/compose.collector.yml`: overlay de laboratório configura `SMTP_IGNORE_TLS=true` para o Postfix self-signed, sem alterar o contrato produtivo.
+
+EVIDENCE: `vitest own-smtp + delivery-recipients; pnpm --filter web typecheck; docker compose ... build/up; POST /api/v1/emails; Prisma` -> 5/5 testes focados, typecheck 0, build/health OK, HTTP 200, outbox COMPLETED, recipient ACCEPTED, queue-ID D17C79D92E e email SENT; credenciais e fixture efêmeras descartadas.

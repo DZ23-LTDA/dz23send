@@ -87,6 +87,12 @@ export const env = createEnv({
       .string()
       .default("false")
       .transform((str) => str === "true"),
+    // Lab-only switch for fixtures whose local MTA has a self-signed STARTTLS
+    // certificate. Production keeps this false and uses verified TLS.
+    SMTP_IGNORE_TLS: z
+      .string()
+      .default("false")
+      .transform((str) => str === "true"),
     SMTP_USER: z.string().default("usesend"),
     SMTP_PASSWORD: z.string().optional(),
     DZ23_POSTFIX_LOG_PATH: z.string().optional(),
@@ -169,6 +175,7 @@ export const env = createEnv({
     SMTP_HOST: process.env.SMTP_HOST,
     SMTP_PORT: process.env.SMTP_PORT,
     SMTP_SECURE: process.env.SMTP_SECURE,
+    SMTP_IGNORE_TLS: process.env.SMTP_IGNORE_TLS,
     SMTP_USER: process.env.SMTP_USER,
     SMTP_PASSWORD: process.env.SMTP_PASSWORD,
     DZ23_POSTFIX_LOG_PATH: process.env.DZ23_POSTFIX_LOG_PATH,

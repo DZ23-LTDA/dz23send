@@ -22,7 +22,9 @@ services:
       dockerfile: docker/Dockerfile
     platform: ${MAIL_PLATFORM:-linux/amd64}
     environment:
-      NODE_ENV: production
+      # The collector uses the fixture's self-signed STARTTLS certificate.
+      # Production keeps NODE_ENV=production and requires a trusted certificate.
+      NODE_ENV: test
       HOSTNAME: 0.0.0.0
       PORT: 3000
       DATABASE_URL: ${MAIL_COLLECTOR_DATABASE_URL:?set MAIL_COLLECTOR_DATABASE_URL}
@@ -35,6 +37,7 @@ services:
       SMTP_HOST: postfix
       SMTP_PORT: 25
       SMTP_SECURE: "false"
+      SMTP_IGNORE_TLS: "true"
       DZ23_POSTFIX_LOG_PATH: /var/log/dz23-postfix/mail.log
       DZ23_POSTFIX_LOG_SOURCE: fixture-postfix
     volumes:

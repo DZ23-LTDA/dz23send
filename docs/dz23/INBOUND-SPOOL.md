@@ -11,6 +11,7 @@ Estado: `PARTIAL` — o boundary local de SMTP, Postfix, roteamento e persistên
 - `InboundWorker` limita o fan-out a dez destinos, exige `destination.tenantId === message.tenantId`, marca cada destino entregue e remove o item somente quando todos os destinos terminam.
 - Falha em um destino preserva o registro e os destinos já concluídos; um retry não reentrega os destinos marcados.
 - O contrato é **at-least-once**: uma falha entre a entrega externa e `markDelivered` ainda pode produzir duplicação; deduplicação final exige idempotency key no consumidor/MTA.
+- O boundary aceita hooks de política em ordem fixa: conexão, recipient, SPF, DKIM, DMARC, Rspamd, AV e então quarantine/reject antes do spool. Um hook de quarentena precisa persistir a decisão; sem ele, a mensagem é rejeitada com `451` para não ser descartada silenciosamente.
 
 ## Boundary SMTP local
 
@@ -27,5 +28,7 @@ Este boundary não implementa nem prova aceitação SMTP, RCPT/DATA, DNSBL, Rspa
 `EVIDENCE: apps/inbound/src/index.ts + apps/inbound/src/index.unit.test.ts -> tsc exit 0; Vitest 1 arquivo / 6 testes aprovados, incluindo conexão SMTP real em 127.0.0.1:porta efêmera, DATA persistido, worker entregue, RCPT desconhecido 550, DATA excedente 552 e dois enqueues concorrentes preservados.`
 
 `EVIDENCE: apps/inbound/src/index.ts + apps/inbound/src/index.unit.test.ts -> rate limit de catch-all e tarpit foram exercitados em sessão SMTP real; primeira tentativa recebeu 250 após atraso configurado e a segunda recebeu 451 antes de DATA; Vitest 11/11.`
+
+`EVIDENCE: apps/inbound/src/index.ts + apps/inbound/src/index.unit.test.ts -> hooks de policy em sessão SMTP real observaram connection → recipient → SPF → DKIM → DMARC → Rspamd → AV → quarantine; mensagem não entrou no spool; Vitest 13/13. Os hooks ainda são adaptadores locais e não provam Rspamd/AV/DNSBL/DMARC de produção.`
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml build inbound postfix; up -d --force-recreate --wait inbound rspamd postfix; Nodemailer→127.0.0.1:11025 -> Postfix queue-ID D03A61DF17F, relay inbound[172.25.0.5]:10025, status=sent/250, fila vazia; docker exec inbound -> spool contém tenantId=7 e inbox@example.test. Ensaio negativo posterior -> NOQUEUE reject no RCPT para unknown@example.test, cliente EENVELOPE/554 5.7.1 com causa 550 5.1.1.`

@@ -46,6 +46,35 @@ export type CatchAllPolicy = {
   tarpitMs: number;
 };
 
+export type InboundPolicyDecision = {
+  action: "accept" | "reject" | "quarantine";
+  code?: number;
+  reason?: string;
+};
+
+export type InboundPolicyContext = {
+  tenantId?: number;
+  recipient?: string;
+  remoteAddress: string;
+  mailFrom?: string;
+  raw?: string;
+};
+
+export type InboundPolicyCheck = (
+  context: InboundPolicyContext,
+) => Promise<InboundPolicyDecision | void> | InboundPolicyDecision | void;
+
+export type InboundPolicy = {
+  onConnection?: InboundPolicyCheck;
+  onRecipient?: InboundPolicyCheck;
+  spf?: InboundPolicyCheck;
+  dkim?: InboundPolicyCheck;
+  dmarc?: InboundPolicyCheck;
+  rspamd?: InboundPolicyCheck;
+  av?: InboundPolicyCheck;
+  quarantine?: (context: InboundPolicyContext, decision: InboundPolicyDecision) => Promise<void>;
+};
+
 export type InboundSmtpOptions = {
   table: AliasTable;
   spool: DurableSpool;
@@ -53,6 +82,7 @@ export type InboundSmtpOptions = {
   maxMessageBytes?: number;
   catchAllPolicy?: CatchAllPolicy;
   now?: () => number;
+  policy?: InboundPolicy;
 };
 
 type SpoolRecord = InboundMessage & {
@@ -271,6 +301,25 @@ function delay(milliseconds: number): Promise<void> {
   return milliseconds === 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
+function policyError(decision: InboundPolicyDecision): Error {
+  return smtpError(decision.code ?? 550, decision.reason ?? `inbound policy ${decision.action}`);
+}
+
+async function runPolicyChecks(
+  policy: InboundPolicy | undefined,
+  context: InboundPolicyContext,
+): Promise<InboundPolicyDecision> {
+  let quarantineDecision: InboundPolicyDecision | undefined;
+  for (const check of [policy?.spf, policy?.dkim, policy?.dmarc, policy?.rspamd, policy?.av]) {
+    if (!check) continue;
+    const decision = await check(context);
+    if (!decision || decision.action === "accept") continue;
+    if (decision.action === "reject") return decision;
+    quarantineDecision ??= decision;
+  }
+  return quarantineDecision ?? { action: "accept" };
+}
+
 async function readData(stream: SMTPServerDataStream, maxBytes: number): Promise<string> {
   const chunks: Buffer[] = [];
   let total = 0;
@@ -312,6 +361,20 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
     size: maxMessageBytes,
     rejectOversized: true,
     disabledCommands: ["AUTH", "STARTTLS"],
+    async onConnect(session, callback) {
+      try {
+        const decision = await options.policy?.onConnection?.({
+          remoteAddress: session.remoteAddress ?? "unknown",
+        });
+        if (decision?.action === "reject") {
+          callback(policyError(decision));
+          return;
+        }
+        callback();
+      } catch (error) {
+        callback(error instanceof Error ? error : new Error("inbound connection policy failed"));
+      }
+    },
     async onRcptTo(address, session, callback) {
       const recipient = normalizeAddress(address.address);
       const tenantId = options.resolveTenant(recipient);
@@ -333,6 +396,20 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
           return;
         }
       }
+      try {
+        const decision = await options.policy?.onRecipient?.({
+          tenantId,
+          recipient,
+          remoteAddress: session.remoteAddress ?? "unknown",
+        });
+        if (decision?.action === "reject") {
+          callback(policyError(decision));
+          return;
+        }
+      } catch (error) {
+        callback(error instanceof Error ? error : new Error("inbound recipient policy failed"));
+        return;
+      }
       const recipients = tenantBySession.get(session) ?? new Map<string, number>();
       recipients.set(recipient, tenantId);
       tenantBySession.set(session, recipients);
@@ -342,10 +419,37 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
       try {
         const raw = await readData(stream, maxMessageBytes);
         const tenants = tenantBySession.get(session) ?? new Map<string, number>();
-        for (const address of session.envelope.rcptTo) {
+        const recipients = session.envelope.rcptTo.map((address) => {
           const recipient = normalizeAddress(address.address);
           const tenantId = tenants.get(recipient);
           if (tenantId === undefined) throw smtpError(451, "recipient state unavailable");
+          return { recipient, tenantId };
+        });
+        const accepted: Array<{ recipient: string; tenantId: number }> = [];
+        const quarantined: Array<{ context: InboundPolicyContext; decision: InboundPolicyDecision }> = [];
+        for (const { recipient, tenantId } of recipients) {
+          const context: InboundPolicyContext = {
+            tenantId,
+            recipient,
+            remoteAddress: session.remoteAddress ?? "unknown",
+            mailFrom: typeof session.envelope.mailFrom === "string" ? session.envelope.mailFrom : undefined,
+            raw,
+          };
+          const decision = await runPolicyChecks(options.policy, context);
+          if (decision.action === "reject") throw policyError(decision);
+          if (decision.action === "quarantine") {
+            quarantined.push({ context, decision });
+          } else {
+            accepted.push({ recipient, tenantId });
+          }
+        }
+        if (quarantined.length && !options.policy?.quarantine) {
+          throw smtpError(451, "inbound quarantine is unavailable");
+        }
+        for (const { context, decision } of quarantined) {
+          await options.policy!.quarantine!(context, decision);
+        }
+        for (const { recipient, tenantId } of accepted) {
           await options.spool.enqueue({
             id: inboundMessageId(raw, tenantId, recipient),
             tenantId,

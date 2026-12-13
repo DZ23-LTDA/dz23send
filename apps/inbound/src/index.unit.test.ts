@@ -10,6 +10,7 @@ import {
   recipientUsesCatchAll,
   routeRecipient,
   type AliasTable,
+  type InboundPolicy,
   type InboundMessage,
 } from "./index.js";
 import { verifySrsAddress } from "./srs.js";
@@ -282,6 +283,36 @@ describe("inbound routing and durable spool", () => {
       expect(accepted[5]).toMatch(/^250/);
       await expect(rejectSmtpRecipient(port, "second@example.test")).resolves.toMatch(/^451/);
       expect(await spool.records()).toHaveLength(1);
+    } finally {
+      await closeServer(server);
+    }
+  });
+
+  it("runs policy stages in order and quarantines before spool", async () => {
+    const { spool } = await fixture();
+    const events: string[] = [];
+    const policy: InboundPolicy = {
+      onConnection: () => { events.push("connection"); },
+      onRecipient: () => { events.push("recipient"); },
+      spf: () => { events.push("spf"); },
+      dkim: () => { events.push("dkim"); },
+      dmarc: () => { events.push("dmarc"); },
+      rspamd: () => { events.push("rspamd"); return { action: "quarantine", reason: "fixture score" }; },
+      av: () => { events.push("av"); },
+      quarantine: async () => { events.push("quarantine"); },
+    };
+    const server = createInboundSmtpServer({
+      table,
+      spool,
+      policy,
+      resolveTenant: (recipient) => (recipient === "alias@example.test" ? 7 : undefined),
+    });
+    try {
+      const port = await listen(server);
+      const replies = await sendSmtpMessage(port, "alias@example.test", "Subject: policy\n\nbody");
+      expect(replies[5]).toMatch(/^250/);
+      expect(events).toEqual(["connection", "recipient", "spf", "dkim", "dmarc", "rspamd", "av", "quarantine"]);
+      expect(await spool.records()).toEqual([]);
     } finally {
       await closeServer(server);
     }

@@ -21,6 +21,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: runtime Stalwart v1.2.4 efêmero + vitest stalwart-jmap.integration.test.ts -> 1/1; provisionamento, mensagem, busca, keywords e destroy passaram; fixture descartada. A sessão autenticada do webmail e a rota tRPC ainda não foram exercitadas contra esse store.`
 
+`EVIDENCE: SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> 4/4 tarefas e `/mailbox` compilada; avisos existentes não bloquearam o build.`
+
 `EVIDENCE: compose collector recriado com FROM_EMAIL fixture-only; Invoke-WebRequest http://127.0.0.1:3000/login -> HTTP 200; inspeção visual confirmou a tela de login. Isto aceita apenas a acessibilidade/renderização da entrada, não autenticação, magic link, mailbox autenticado ou sincronização.`
 - F2–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
 

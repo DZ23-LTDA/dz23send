@@ -110,4 +110,6 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/api/routers/mailbox-recipients.unit.test.ts; pnpm --filter web typecheck -> 2/2 testes e typecheck exit 0 após encaminhamento carregar bytes privados, validar tamanho real e preservar referências de anexos na cópia SENT; E2E storage/SMTP continua não verificado.`
 
+`EVIDENCE: SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> 4/4 tarefas, rota /mailbox compilada e /login presente; avisos jsx-email/lint/turbo são upstream ou declarativos, sem erro de build.`
+
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector up -d --force-recreate --no-build mail-web; Invoke-WebRequest http://127.0.0.1:3000/login -> fixture-only FROM_EMAIL no-reply@fixture.invalid habilitou o provider Email e a rota de login respondeu HTTP 200; inspeção visual confirmou marca, campo de e-mail, CTA e link de cadastro. Sessão autenticada, mailbox E2E e entrega do magic link continuam não verificados.`

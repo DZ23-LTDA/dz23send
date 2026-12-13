@@ -3,6 +3,7 @@ import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
 const subject = process.env.E2E_MESSAGE_SUBJECT ?? "Mensagem recebida via Stalwart";
+const labelName = process.env.E2E_LABEL_NAME;
 
 function decrypt(value) {
   const [ivValue, tagValue, ciphertextValue] = value.split(".");
@@ -23,9 +24,11 @@ try {
   const message = await db.mailboxMessage.findFirst({
     where: { subject },
     select: {
+      mailboxId: true,
       storeEmailId: true,
       storeMessageId: true,
       isStarred: true,
+      labels: { select: { labelId: true } },
       mailbox: { select: { storeCredentialCiphertext: true } },
     },
   });
@@ -62,10 +65,22 @@ try {
   if (!response.ok) throw new Error(`JMAP HTTP ${response.status}`);
   const payload = await response.json();
   const item = payload.methodResponses[0][1].list?.[0];
+  const label = labelName
+    ? await db.mailboxLabel.findFirst({
+        where: { mailboxId: message.mailboxId, name: labelName },
+        select: { id: true },
+      })
+    : null;
   console.log(JSON.stringify({
     localStarred: message.isStarred,
+    localLabelApplied: label
+      ? message.labels.some(({ labelId }) => labelId === label.id)
+      : null,
     remoteMessageFound: Boolean(item),
     remoteStarred: Boolean(item?.keywords?.$flagged),
+    remoteLabelApplied: labelName && label
+      ? Boolean(item?.keywords?.[`dz23-label-${label.id}`])
+      : null,
     remoteMessageIdPresent: Boolean(item?.messageId),
     subject: item?.subject,
   }));

@@ -328,3 +328,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: docker compose -f docker/testing/compose.yml up -d --wait + 63 migrations + RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox.integration.test.ts src/server/mail/mail-outbox-chaos.integration.test.ts + teardown -v -> 2 arquivos / 3 testes aprovados; perda do Valkey, lease stale, concorrência de recovery e unicidade da linha durável passaram.`
 
 `EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> commit de código b06991f publicado na branch autorizada antes deste checkpoint.`
+
+`EVIDENCE: docker run --rm -v "<repo>:/repo:ro" zricethezav/gitleaks:v8.24.2 detect --source /repo --config /repo/.gitleaks.toml --redact --no-banner -> 765 commits, ~8.43 MB, no leaks found; exit 0.`

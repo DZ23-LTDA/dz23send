@@ -2,82 +2,192 @@ import { MailboxFolder } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
-import { createTRPCRouter, teamAdminProcedure, teamProcedure } from "~/server/api/trpc";
+import {
+  createTRPCRouter,
+  teamAdminProcedure,
+  teamProcedure,
+} from "~/server/api/trpc";
 import { sendEmail } from "~/server/service/email-service";
-import { getDocumentBytes, getDocumentDownloadUrl, getDocumentUploadUrl } from "~/server/service/storage-service";
+import {
+  getDocumentBytes,
+  getDocumentDownloadUrl,
+  getDocumentUploadUrl,
+} from "~/server/service/storage-service";
+import { forwardedText, uniqueMailboxRecipients } from "./mailbox-recipients";
 
 const MAX_MAILBOX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
 function safeAttachmentName(value: string) {
-  return value.trim().replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "attachment";
+  return (
+    value
+      .trim()
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(0, 120) || "attachment"
+  );
 }
 
 const folder = z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX);
 
 export const mailboxRouter = createTRPCRouter({
-  list: teamProcedure.query(({ ctx }) => ctx.db.mailbox.findMany({
-    where: { teamId: ctx.team.id, enabled: true },
-    select: { id: true, address: true, displayName: true, quotaBytes: true },
-    orderBy: { address: "asc" },
-  })),
-  create: teamAdminProcedure
-    .input(z.object({ address: z.string().email(), displayName: z.string().trim().max(120).optional() }))
-    .mutation(({ ctx, input }) => ctx.db.mailbox.create({
-      data: { teamId: ctx.team.id, address: input.address.trim().toLowerCase(), displayName: input.displayName },
+  list: teamProcedure.query(({ ctx }) =>
+    ctx.db.mailbox.findMany({
+      where: { teamId: ctx.team.id, enabled: true },
       select: { id: true, address: true, displayName: true, quotaBytes: true },
-    })),
+      orderBy: { address: "asc" },
+    }),
+  ),
+  create: teamAdminProcedure
+    .input(
+      z.object({
+        address: z.string().email(),
+        displayName: z.string().trim().max(120).optional(),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      ctx.db.mailbox.create({
+        data: {
+          teamId: ctx.team.id,
+          address: input.address.trim().toLowerCase(),
+          displayName: input.displayName,
+        },
+        select: {
+          id: true,
+          address: true,
+          displayName: true,
+          quotaBytes: true,
+        },
+      }),
+    ),
   labels: teamProcedure
     .input(z.object({ mailboxId: z.string().cuid() }))
-    .query(({ ctx, input }) => ctx.db.mailboxLabel.findMany({
-      where: { mailboxId: input.mailboxId, mailbox: { teamId: ctx.team.id, enabled: true } },
-      select: { id: true, name: true, color: true },
-      orderBy: { name: "asc" },
-    })),
+    .query(({ ctx, input }) =>
+      ctx.db.mailboxLabel.findMany({
+        where: {
+          mailboxId: input.mailboxId,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: { id: true, name: true, color: true },
+        orderBy: { name: "asc" },
+      }),
+    ),
   createLabel: teamProcedure
-    .input(z.object({ mailboxId: z.string().cuid(), name: z.string().trim().min(1).max(50), color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional() }))
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        name: z.string().trim().min(1).max(50),
+        color: z
+          .string()
+          .regex(/^#[0-9a-fA-F]{6}$/)
+          .optional(),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
-      const mailbox = await ctx.db.mailbox.findFirst({ where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true }, select: { id: true } });
-      if (!mailbox) throw new TRPCError({ code: "NOT_FOUND", message: "Mailbox not found" });
-      return ctx.db.mailboxLabel.create({ data: { mailboxId: mailbox.id, name: input.name, color: input.color }, select: { id: true, name: true, color: true } });
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
+        select: { id: true },
+      });
+      if (!mailbox)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Mailbox not found",
+        });
+      return ctx.db.mailboxLabel.create({
+        data: { mailboxId: mailbox.id, name: input.name, color: input.color },
+        select: { id: true, name: true, color: true },
+      });
     }),
   messages: teamProcedure
-    .input(z.object({
-      mailboxId: z.string().cuid(),
-      folder,
-      search: z.string().trim().max(120).optional(),
-      isRead: z.boolean().optional(),
-      isStarred: z.boolean().optional(),
-      labelId: z.string().cuid().optional(),
-      from: z.string().trim().max(320).optional(),
-      to: z.string().trim().max(320).optional(),
-      dateFrom: z.coerce.date().optional(),
-      dateTo: z.coerce.date().optional(),
-      page: z.number().int().min(1).default(1),
-      limit: z.number().int().min(1).max(100).default(25),
-    }))
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        folder,
+        search: z.string().trim().max(120).optional(),
+        isRead: z.boolean().optional(),
+        isStarred: z.boolean().optional(),
+        labelId: z.string().cuid().optional(),
+        from: z.string().trim().max(320).optional(),
+        to: z.string().trim().max(320).optional(),
+        dateFrom: z.coerce.date().optional(),
+        dateTo: z.coerce.date().optional(),
+        page: z.number().int().min(1).default(1),
+        limit: z.number().int().min(1).max(100).default(25),
+      }),
+    )
     .query(async ({ ctx, input }) => {
-      const mailbox = await ctx.db.mailbox.findFirst({ where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true }, select: { id: true } });
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
+        select: { id: true },
+      });
       if (!mailbox) return { data: [], count: 0 };
-      const search = input.search ? { OR: [{ subject: { contains: input.search, mode: "insensitive" as const } }, { from: { contains: input.search, mode: "insensitive" as const } }, { text: { contains: input.search, mode: "insensitive" as const } }] } : {};
+      const search = input.search
+        ? {
+            OR: [
+              {
+                subject: {
+                  contains: input.search,
+                  mode: "insensitive" as const,
+                },
+              },
+              {
+                from: { contains: input.search, mode: "insensitive" as const },
+              },
+              {
+                text: { contains: input.search, mode: "insensitive" as const },
+              },
+            ],
+          }
+        : {};
       const where = {
         mailboxId: mailbox.id,
         folder: input.folder,
         ...(input.isRead === undefined ? {} : { isRead: input.isRead }),
-        ...(input.isStarred === undefined ? {} : { isStarred: input.isStarred }),
-        ...(input.labelId ? { labels: { some: { labelId: input.labelId } } } : {}),
-        ...(input.from ? { from: { contains: input.from, mode: "insensitive" as const } } : {}),
+        ...(input.isStarred === undefined
+          ? {}
+          : { isStarred: input.isStarred }),
+        ...(input.labelId
+          ? { labels: { some: { labelId: input.labelId } } }
+          : {}),
+        ...(input.from
+          ? { from: { contains: input.from, mode: "insensitive" as const } }
+          : {}),
         ...(input.to ? { to: { has: input.to } } : {}),
-        ...(input.dateFrom || input.dateTo ? { createdAt: { ...(input.dateFrom ? { gte: input.dateFrom } : {}), ...(input.dateTo ? { lte: input.dateTo } : {}) } } : {}),
+        ...(input.dateFrom || input.dateTo
+          ? {
+              createdAt: {
+                ...(input.dateFrom ? { gte: input.dateFrom } : {}),
+                ...(input.dateTo ? { lte: input.dateTo } : {}),
+              },
+            }
+          : {}),
         ...search,
       };
       const [data, count] = await ctx.db.$transaction([
-        ctx.db.mailboxMessage.findMany({ where, select: { id: true, messageId: true, threadId: true, from: true, to: true, subject: true, text: true, isRead: true, isStarred: true, createdAt: true }, orderBy: { createdAt: "desc" }, skip: (input.page - 1) * input.limit, take: input.limit }),
+        ctx.db.mailboxMessage.findMany({
+          where,
+          select: {
+            id: true,
+            messageId: true,
+            threadId: true,
+            from: true,
+            to: true,
+            subject: true,
+            text: true,
+            isRead: true,
+            isStarred: true,
+            createdAt: true,
+          },
+          orderBy: { createdAt: "desc" },
+          skip: (input.page - 1) * input.limit,
+          take: input.limit,
+        }),
         ctx.db.mailboxMessage.count({ where }),
       ]);
       return { data, count };
     }),
   message: teamProcedure
-    .input(z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }))
+    .input(
+      z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }),
+    )
     .query(async ({ ctx, input }) => {
       const message = await ctx.db.mailboxMessage.findFirst({
         where: {
@@ -101,58 +211,115 @@ export const mailboxRouter = createTRPCRouter({
           isStarred: true,
           createdAt: true,
           attachments: {
-            select: { id: true, filename: true, mimeType: true, sizeBytes: true, storageKey: true },
+            select: {
+              id: true,
+              filename: true,
+              mimeType: true,
+              sizeBytes: true,
+              storageKey: true,
+            },
           },
-          labels: { select: { label: { select: { id: true, name: true, color: true } } } },
+          labels: {
+            select: {
+              label: { select: { id: true, name: true, color: true } },
+            },
+          },
         },
       });
       return message;
     }),
   setLabels: teamProcedure
-    .input(z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid(), labelIds: z.array(z.string().cuid()).max(30) }))
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        messageId: z.string().cuid(),
+        labelIds: z.array(z.string().cuid()).max(30),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
-      const message = await ctx.db.mailboxMessage.findFirst({ where: { id: input.messageId, mailboxId: input.mailboxId, mailbox: { teamId: ctx.team.id, enabled: true } }, select: { id: true } });
-      if (!message) throw new TRPCError({ code: "NOT_FOUND", message: "Message not found" });
-      const labels = await ctx.db.mailboxLabel.findMany({ where: { id: { in: input.labelIds }, mailboxId: input.mailboxId }, select: { id: true } });
-      if (labels.length !== new Set(input.labelIds).size) throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid mailbox label" });
+      const message = await ctx.db.mailboxMessage.findFirst({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: { id: true },
+      });
+      if (!message)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Message not found",
+        });
+      const labels = await ctx.db.mailboxLabel.findMany({
+        where: { id: { in: input.labelIds }, mailboxId: input.mailboxId },
+        select: { id: true },
+      });
+      if (labels.length !== new Set(input.labelIds).size)
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Invalid mailbox label",
+        });
       await ctx.db.$transaction([
-        ctx.db.mailboxMessageLabel.deleteMany({ where: { messageId: message.id } }),
-        ...(labels.length ? [ctx.db.mailboxMessageLabel.createMany({ data: labels.map((label) => ({ messageId: message.id, labelId: label.id })), skipDuplicates: true })] : []),
+        ctx.db.mailboxMessageLabel.deleteMany({
+          where: { messageId: message.id },
+        }),
+        ...(labels.length
+          ? [
+              ctx.db.mailboxMessageLabel.createMany({
+                data: labels.map((label) => ({
+                  messageId: message.id,
+                  labelId: label.id,
+                })),
+                skipDuplicates: true,
+              }),
+            ]
+          : []),
       ]);
       return { labelIds: labels.map((label) => label.id) };
     }),
   thread: teamProcedure
-    .input(z.object({ mailboxId: z.string().cuid(), threadId: z.string().cuid() }))
-    .query(({ ctx, input }) => ctx.db.mailboxMessage.findMany({
-      where: {
-        mailboxId: input.mailboxId,
-        threadId: input.threadId,
-        mailbox: { teamId: ctx.team.id, enabled: true },
-      },
-      select: {
-        id: true,
-        messageId: true,
-        folder: true,
-        from: true,
-        to: true,
-        subject: true,
-        text: true,
-        isRead: true,
-        createdAt: true,
-      },
-      orderBy: { createdAt: "asc" },
-    })),
+    .input(
+      z.object({ mailboxId: z.string().cuid(), threadId: z.string().cuid() }),
+    )
+    .query(({ ctx, input }) =>
+      ctx.db.mailboxMessage.findMany({
+        where: {
+          mailboxId: input.mailboxId,
+          threadId: input.threadId,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: {
+          id: true,
+          messageId: true,
+          folder: true,
+          from: true,
+          to: true,
+          subject: true,
+          text: true,
+          isRead: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: "asc" },
+      }),
+    ),
   updateMessage: teamProcedure
-    .input(z.object({
-      mailboxId: z.string().cuid(),
-      messageId: z.string().cuid(),
-      isRead: z.boolean().optional(),
-      isStarred: z.boolean().optional(),
-      folder: z.nativeEnum(MailboxFolder).optional(),
-    }).refine(
-      (input) => input.isRead !== undefined || input.isStarred !== undefined || input.folder !== undefined,
-      "At least one message change is required",
-    ))
+    .input(
+      z
+        .object({
+          mailboxId: z.string().cuid(),
+          messageId: z.string().cuid(),
+          isRead: z.boolean().optional(),
+          isStarred: z.boolean().optional(),
+          folder: z.nativeEnum(MailboxFolder).optional(),
+        })
+        .refine(
+          (input) =>
+            input.isRead !== undefined ||
+            input.isStarred !== undefined ||
+            input.folder !== undefined,
+          "At least one message change is required",
+        ),
+    )
     .mutation(async ({ ctx, input }) => {
       const mailboxMessage = await ctx.db.mailboxMessage.findFirst({
         where: {
@@ -163,26 +330,33 @@ export const mailboxRouter = createTRPCRouter({
         select: { id: true },
       });
       if (!mailboxMessage) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Message not found" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Message not found",
+        });
       }
       return ctx.db.mailboxMessage.update({
         where: { id: mailboxMessage.id },
         data: {
           ...(input.isRead === undefined ? {} : { isRead: input.isRead }),
-          ...(input.isStarred === undefined ? {} : { isStarred: input.isStarred }),
+          ...(input.isStarred === undefined
+            ? {}
+            : { isStarred: input.isStarred }),
           ...(input.folder === undefined ? {} : { folder: input.folder }),
         },
         select: { id: true, folder: true, isRead: true, isStarred: true },
       });
     }),
   updateDraft: teamProcedure
-    .input(z.object({
-      mailboxId: z.string().cuid(),
-      messageId: z.string().cuid(),
-      to: z.array(z.string().email()).max(100),
-      subject: z.string().max(998),
-      text: z.string().max(2_000_000),
-    }))
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        messageId: z.string().cuid(),
+        to: z.array(z.string().email()).max(100),
+        subject: z.string().max(998),
+        text: z.string().max(2_000_000),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const draft = await ctx.db.mailboxMessage.findFirst({
         where: {
@@ -198,12 +372,19 @@ export const mailboxRouter = createTRPCRouter({
       }
       return ctx.db.mailboxMessage.update({
         where: { id: draft.id },
-        data: { to: input.to, subject: input.subject, text: input.text, sizeBytes: Buffer.byteLength(input.text) },
+        data: {
+          to: input.to,
+          subject: input.subject,
+          text: input.text,
+          sizeBytes: Buffer.byteLength(input.text),
+        },
         select: { id: true, subject: true, folder: true, updatedAt: true },
       });
     }),
   deleteDraft: teamProcedure
-    .input(z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }))
+    .input(
+      z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }),
+    )
     .mutation(async ({ ctx, input }) => {
       const result = await ctx.db.mailboxMessage.deleteMany({
         where: {
@@ -219,13 +400,19 @@ export const mailboxRouter = createTRPCRouter({
       return { deleted: true };
     }),
   createAttachmentUploadUrl: teamProcedure
-    .input(z.object({
-      mailboxId: z.string().cuid(),
-      messageId: z.string().cuid(),
-      filename: z.string().min(1).max(255),
-      mimeType: z.string().min(1).max(120),
-      sizeBytes: z.number().int().positive().max(MAX_MAILBOX_ATTACHMENT_BYTES),
-    }))
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        messageId: z.string().cuid(),
+        filename: z.string().min(1).max(255),
+        mimeType: z.string().min(1).max(120),
+        sizeBytes: z
+          .number()
+          .int()
+          .positive()
+          .max(MAX_MAILBOX_ATTACHMENT_BYTES),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const draft = await ctx.db.mailboxMessage.findFirst({
         where: {
@@ -236,24 +423,37 @@ export const mailboxRouter = createTRPCRouter({
         },
         select: { id: true },
       });
-      if (!draft) throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
+      if (!draft)
+        throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
       const storageKey = `mailbox-attachments/${ctx.team.id}/${input.mailboxId}/${input.messageId}/${randomUUID()}-${safeAttachmentName(input.filename)}`;
       const uploadUrl = await getDocumentUploadUrl(storageKey, input.mimeType);
       return { uploadUrl, storageKey, expiresIn: 3600 };
     }),
   addDraftAttachment: teamProcedure
-    .input(z.object({
-      mailboxId: z.string().cuid(),
-      messageId: z.string().cuid(),
-      filename: z.string().min(1).max(255),
-      mimeType: z.string().min(1).max(120),
-      sizeBytes: z.number().int().positive().max(MAX_MAILBOX_ATTACHMENT_BYTES),
-      storageKey: z.string().min(1).max(512),
-    }))
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        messageId: z.string().cuid(),
+        filename: z.string().min(1).max(255),
+        mimeType: z.string().min(1).max(120),
+        sizeBytes: z
+          .number()
+          .int()
+          .positive()
+          .max(MAX_MAILBOX_ATTACHMENT_BYTES),
+        storageKey: z.string().min(1).max(512),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const prefix = `mailbox-attachments/${ctx.team.id}/${input.mailboxId}/${input.messageId}/`;
-      if (!input.storageKey.startsWith(prefix) || input.storageKey.includes("..")) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid attachment key" });
+      if (
+        !input.storageKey.startsWith(prefix) ||
+        input.storageKey.includes("..")
+      ) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Invalid attachment key",
+        });
       }
       const draft = await ctx.db.mailboxMessage.findFirst({
         where: {
@@ -264,7 +464,8 @@ export const mailboxRouter = createTRPCRouter({
         },
         select: { id: true },
       });
-      if (!draft) throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
+      if (!draft)
+        throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
       return ctx.db.mailboxMessageAttachment.create({
         data: {
           messageId: draft.id,
@@ -277,21 +478,41 @@ export const mailboxRouter = createTRPCRouter({
       });
     }),
   attachmentDownloadUrl: teamProcedure
-    .input(z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid(), attachmentId: z.string().cuid() }))
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        messageId: z.string().cuid(),
+        attachmentId: z.string().cuid(),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const attachment = await ctx.db.mailboxMessageAttachment.findFirst({
         where: {
           id: input.attachmentId,
           messageId: input.messageId,
-          message: { mailboxId: input.mailboxId, mailbox: { teamId: ctx.team.id, enabled: true } },
+          message: {
+            mailboxId: input.mailboxId,
+            mailbox: { teamId: ctx.team.id, enabled: true },
+          },
         },
         select: { storageKey: true },
       });
-      if (!attachment) throw new TRPCError({ code: "NOT_FOUND", message: "Attachment not found" });
-      return { downloadUrl: await getDocumentDownloadUrl(attachment.storageKey, undefined) };
+      if (!attachment)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Attachment not found",
+        });
+      return {
+        downloadUrl: await getDocumentDownloadUrl(
+          attachment.storageKey,
+          undefined,
+        ),
+      };
     }),
   sendDraft: teamProcedure
-    .input(z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }))
+    .input(
+      z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }),
+    )
     .mutation(async ({ ctx, input }) => {
       const draft = await ctx.db.mailboxMessage.findFirst({
         where: {
@@ -302,14 +523,26 @@ export const mailboxRouter = createTRPCRouter({
         },
         include: { attachments: true, mailbox: { select: { address: true } } },
       });
-      if (!draft) throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
-      const attachments = await Promise.all(draft.attachments.map(async (attachment) => {
-        const bytes = await getDocumentBytes(attachment.storageKey);
-        if (bytes.length !== attachment.sizeBytes || bytes.length > MAX_MAILBOX_ATTACHMENT_BYTES) {
-          throw new TRPCError({ code: "BAD_REQUEST", message: "Attachment size does not match metadata" });
-        }
-        return { filename: attachment.filename, content: bytes.toString("base64") };
-      }));
+      if (!draft)
+        throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
+      const attachments = await Promise.all(
+        draft.attachments.map(async (attachment) => {
+          const bytes = await getDocumentBytes(attachment.storageKey);
+          if (
+            bytes.length !== attachment.sizeBytes ||
+            bytes.length > MAX_MAILBOX_ATTACHMENT_BYTES
+          ) {
+            throw new TRPCError({
+              code: "BAD_REQUEST",
+              message: "Attachment size does not match metadata",
+            });
+          }
+          return {
+            filename: attachment.filename,
+            content: bytes.toString("base64"),
+          };
+        }),
+      );
       const email = await sendEmail({
         teamId: ctx.team.id,
         from: draft.mailbox.address,
@@ -324,16 +557,22 @@ export const mailboxRouter = createTRPCRouter({
       });
       return ctx.db.mailboxMessage.update({
         where: { id: draft.id },
-        data: { messageId: `sent-${email.id}`, folder: MailboxFolder.SENT, isRead: true },
+        data: {
+          messageId: `sent-${email.id}`,
+          folder: MailboxFolder.SENT,
+          isRead: true,
+        },
         select: { id: true, messageId: true, threadId: true, folder: true },
       });
     }),
   reply: teamProcedure
-    .input(z.object({
-      mailboxId: z.string().cuid(),
-      messageId: z.string().cuid(),
-      text: z.string().trim().min(1).max(2_000_000),
-    }))
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        messageId: z.string().cuid(),
+        text: z.string().trim().min(1).max(2_000_000),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
       const original = await ctx.db.mailboxMessage.findFirst({
         where: {
@@ -341,14 +580,23 @@ export const mailboxRouter = createTRPCRouter({
           mailboxId: input.mailboxId,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
-        select: { id: true, messageId: true, threadId: true, from: true, subject: true },
+        select: {
+          id: true,
+          messageId: true,
+          threadId: true,
+          from: true,
+          subject: true,
+        },
       });
       const mailbox = await ctx.db.mailbox.findFirst({
         where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
         select: { address: true },
       });
       if (!original || !mailbox) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Message not found" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Message not found",
+        });
       }
 
       const subject = /^re:/i.test(original.subject)
@@ -383,11 +631,179 @@ export const mailboxRouter = createTRPCRouter({
       });
       return { emailId: email.id, message: sent };
     }),
-  createDraft: teamProcedure
-    .input(z.object({ mailboxId: z.string().cuid(), to: z.array(z.string().email()).max(100), subject: z.string().max(998).default(""), text: z.string().max(2_000_000).default("") }))
+  replyAll: teamProcedure
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        messageId: z.string().cuid(),
+        text: z.string().trim().min(1).max(2_000_000),
+      }),
+    )
     .mutation(async ({ ctx, input }) => {
-      const mailbox = await ctx.db.mailbox.findFirst({ where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true }, select: { id: true, address: true } });
+      const original = await ctx.db.mailboxMessage.findFirst({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: {
+          id: true,
+          messageId: true,
+          threadId: true,
+          from: true,
+          to: true,
+          cc: true,
+          subject: true,
+        },
+      });
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
+        select: { address: true },
+      });
+      if (!original || !mailbox)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Message not found",
+        });
+      const recipients = uniqueMailboxRecipients(
+        [original.from, ...original.to, ...original.cc],
+        mailbox.address,
+      );
+      if (recipients.length === 0)
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "No reply-all recipients",
+        });
+      const subject = /^re:/i.test(original.subject)
+        ? original.subject
+        : `Re: ${original.subject}`;
+      const email = await sendEmail({
+        teamId: ctx.team.id,
+        from: mailbox.address,
+        to: recipients,
+        subject,
+        text: input.text,
+        storeBody: true,
+        inReplyToMessageId: original.messageId,
+      });
+      const sent = await ctx.db.mailboxMessage.create({
+        data: {
+          mailboxId: input.mailboxId,
+          messageId: `sent-${email.id}`,
+          threadId: original.threadId,
+          folder: MailboxFolder.SENT,
+          from: mailbox.address,
+          to: recipients,
+          cc: [],
+          bcc: [],
+          subject,
+          text: input.text,
+          sizeBytes: Buffer.byteLength(input.text),
+          isRead: true,
+        },
+        select: { id: true, messageId: true, threadId: true, folder: true },
+      });
+      return { emailId: email.id, message: sent };
+    }),
+  forward: teamProcedure
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        messageId: z.string().cuid(),
+        to: z.array(z.string().email()).min(1).max(100),
+        note: z.string().max(2_000_000).default(""),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const original = await ctx.db.mailboxMessage.findFirst({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: {
+          from: true,
+          to: true,
+          cc: true,
+          subject: true,
+          text: true,
+          createdAt: true,
+        },
+      });
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
+        select: { address: true },
+      });
+      if (!original || !mailbox)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Message not found",
+        });
+      const subject = /^fwd:/i.test(original.subject)
+        ? original.subject
+        : `Fwd: ${original.subject}`;
+      const text = forwardedText({
+        ...original,
+        date: original.createdAt,
+        note: input.note,
+      });
+      const email = await sendEmail({
+        teamId: ctx.team.id,
+        from: mailbox.address,
+        to: input.to,
+        subject,
+        text,
+        storeBody: true,
+      });
+      const sent = await ctx.db.mailboxMessage.create({
+        data: {
+          mailboxId: input.mailboxId,
+          messageId: `sent-${email.id}`,
+          threadId: randomUUID(),
+          folder: MailboxFolder.SENT,
+          from: mailbox.address,
+          to: input.to,
+          cc: [],
+          bcc: [],
+          subject,
+          text,
+          sizeBytes: Buffer.byteLength(text),
+          isRead: true,
+        },
+        select: { id: true, messageId: true, threadId: true, folder: true },
+      });
+      return { emailId: email.id, message: sent };
+    }),
+  createDraft: teamProcedure
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        to: z.array(z.string().email()).max(100),
+        subject: z.string().max(998).default(""),
+        text: z.string().max(2_000_000).default(""),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
+        select: { id: true, address: true },
+      });
       if (!mailbox) throw new Error("Mailbox not found");
-      return ctx.db.mailboxMessage.create({ data: { mailboxId: mailbox.id, messageId: `draft-${randomUUID()}`, threadId: randomUUID(), folder: MailboxFolder.DRAFTS, from: mailbox.address, to: input.to, cc: [], bcc: [], subject: input.subject, text: input.text, sizeBytes: Buffer.byteLength(input.text) }, select: { id: true, subject: true, folder: true } });
+      return ctx.db.mailboxMessage.create({
+        data: {
+          mailboxId: mailbox.id,
+          messageId: `draft-${randomUUID()}`,
+          threadId: randomUUID(),
+          folder: MailboxFolder.DRAFTS,
+          from: mailbox.address,
+          to: input.to,
+          cc: [],
+          bcc: [],
+          subject: input.subject,
+          text: input.text,
+          sizeBytes: Buffer.byteLength(input.text),
+        },
+        select: { id: true, subject: true, folder: true },
+      });
     }),
 });

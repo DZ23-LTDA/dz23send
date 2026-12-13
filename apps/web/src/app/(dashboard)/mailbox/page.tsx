@@ -30,15 +30,26 @@ export default function MailboxPage() {
     { mailboxId: mailboxId! },
     { enabled: Boolean(mailboxId) },
   );
-  const createLabel = api.mailbox.createLabel.useMutation({ onSuccess: () => void utils.mailbox.labels.invalidate() });
+  const createLabel = api.mailbox.createLabel.useMutation({
+    onSuccess: () => void utils.mailbox.labels.invalidate(),
+  });
   const setLabels = api.mailbox.setLabels.useMutation({
     onSuccess: () => void utils.mailbox.message.invalidate(),
   });
   const { data: messages, isLoading } = api.mailbox.messages.useQuery(
-    { mailboxId: mailboxId!, folder, search: search || undefined, isRead: unreadOnly ? false : undefined, isStarred: starredOnly ? true : undefined, labelId: labelFilter },
+    {
+      mailboxId: mailboxId!,
+      folder,
+      search: search || undefined,
+      isRead: unreadOnly ? false : undefined,
+      isStarred: starredOnly ? true : undefined,
+      labelId: labelFilter,
+    },
     { enabled: Boolean(mailboxId) },
   );
-  const createMailbox = api.mailbox.create.useMutation({ onSuccess: () => utils.mailbox.list.invalidate() });
+  const createMailbox = api.mailbox.create.useMutation({
+    onSuccess: () => utils.mailbox.list.invalidate(),
+  });
   const createDraft = api.mailbox.createDraft.useMutation();
   const updateDraft = api.mailbox.updateDraft.useMutation({
     onSuccess: () => {
@@ -61,7 +72,23 @@ export default function MailboxPage() {
       setNotice("Resposta enviada.");
     },
   });
-  const createAttachmentUploadUrl = api.mailbox.createAttachmentUploadUrl.useMutation();
+  const replyAll = api.mailbox.replyAll.useMutation({
+    onSuccess: () => {
+      void utils.mailbox.messages.invalidate();
+      setReplyText("");
+      setNotice("Resposta para todos enviada.");
+    },
+  });
+  const forward = api.mailbox.forward.useMutation({
+    onSuccess: () => {
+      void utils.mailbox.messages.invalidate();
+      setForwardTo("");
+      setForwardNote("");
+      setNotice("Mensagem encaminhada.");
+    },
+  });
+  const createAttachmentUploadUrl =
+    api.mailbox.createAttachmentUploadUrl.useMutation();
   const addDraftAttachment = api.mailbox.addDraftAttachment.useMutation({
     onSuccess: () => {
       void utils.mailbox.message.invalidate();
@@ -97,12 +124,15 @@ export default function MailboxPage() {
   const [editDraftSubject, setEditDraftSubject] = useState("");
   const [editDraftText, setEditDraftText] = useState("");
   const [replyText, setReplyText] = useState("");
+  const [forwardTo, setForwardTo] = useState("");
+  const [forwardNote, setForwardNote] = useState("");
   const [labelName, setLabelName] = useState("");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [notice, setNotice] = useState<string>();
 
   async function uploadDraftAttachment(file: File) {
-    if (!mailboxId || !messageDetail || messageDetail.folder !== "DRAFTS") return;
+    if (!mailboxId || !messageDetail || messageDetail.folder !== "DRAFTS")
+      return;
     try {
       const upload = await createAttachmentUploadUrl.mutateAsync({
         mailboxId,
@@ -126,7 +156,9 @@ export default function MailboxPage() {
         storageKey: upload.storageKey,
       });
     } catch (error) {
-      setNotice(error instanceof Error ? error.message : "Falha ao adicionar anexo.");
+      setNotice(
+        error instanceof Error ? error.message : "Falha ao adicionar anexo.",
+      );
     }
   }
 
@@ -148,21 +180,524 @@ export default function MailboxPage() {
   }, [messageDetail]);
 
   useEffect(() => {
-    setSelectedLabelIds(messageDetail?.labels.map(({ label }) => label.id) ?? []);
+    setSelectedLabelIds(
+      messageDetail?.labels.map(({ label }) => label.id) ?? [],
+    );
   }, [messageDetail]);
 
   return (
     <div className="space-y-5">
-      {mailboxId ? <Card className="flex flex-wrap items-center gap-2 p-3"><span className="text-sm font-medium">Filtros:</span><Button size="sm" variant={unreadOnly ? "default" : "outline"} onClick={() => setUnreadOnly((value) => !value)}>Não lidas</Button><Button size="sm" variant={starredOnly ? "default" : "outline"} onClick={() => setStarredOnly((value) => !value)}>Favoritas</Button><select aria-label="Filtrar por etiqueta" className="h-9 rounded-md border bg-background px-2 text-sm" value={labelFilter ?? ""} onChange={(event) => setLabelFilter(event.target.value || undefined)}><option value="">Todas as etiquetas</option>{labels?.map((label) => <option key={label.id} value={label.id}>{label.name}</option>)}</select><Button size="sm" variant="ghost" onClick={() => { setUnreadOnly(false); setStarredOnly(false); setLabelFilter(undefined); }}>Limpar</Button></Card> : null}
-      {mailboxId ? <Card className="space-y-3 p-5"><h2 className="font-semibold">Etiquetas</h2><div className="flex flex-wrap gap-2">{labels?.map((label) => <Button key={label.id} size="sm" variant={selectedLabelIds.includes(label.id) ? "default" : "outline"} disabled={!selectedMessage || setLabels.isPending} onClick={() => { if (!selectedMessage) return; const next = selectedLabelIds.includes(label.id) ? selectedLabelIds.filter((id) => id !== label.id) : [...selectedLabelIds, label.id]; setSelectedLabelIds(next); void setLabels.mutateAsync({ mailboxId, messageId: selectedMessage, labelIds: next }); }}>{label.name}</Button>)}</div><div className="flex gap-2"><Input aria-label="Nome da etiqueta" placeholder="Trabalho" value={labelName} onChange={(event) => setLabelName(event.target.value)} /><Button disabled={!labelName.trim() || createLabel.isPending} onClick={async () => { await createLabel.mutateAsync({ mailboxId, name: labelName.trim() }); setLabelName(""); }}>Criar etiqueta</Button></div></Card> : null}
-      <div><H1>Caixas de e-mail</H1><p className="text-sm text-muted-foreground">Caixa própria DZ23SEND — entrada, busca e rascunhos.</p></div>
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Caixas">
-        {mailboxes?.map((mailbox) => <Button key={mailbox.id} variant={mailbox.id === mailboxId ? "default" : "outline"} onClick={() => setSelectedMailbox(mailbox.id)}>{mailbox.displayName || mailbox.address}</Button>)}
+      {mailboxId ? (
+        <Card className="flex flex-wrap items-center gap-2 p-3">
+          <span className="text-sm font-medium">Filtros:</span>
+          <Button
+            size="sm"
+            variant={unreadOnly ? "default" : "outline"}
+            onClick={() => setUnreadOnly((value) => !value)}
+          >
+            Não lidas
+          </Button>
+          <Button
+            size="sm"
+            variant={starredOnly ? "default" : "outline"}
+            onClick={() => setStarredOnly((value) => !value)}
+          >
+            Favoritas
+          </Button>
+          <select
+            aria-label="Filtrar por etiqueta"
+            className="h-9 rounded-md border bg-background px-2 text-sm"
+            value={labelFilter ?? ""}
+            onChange={(event) =>
+              setLabelFilter(event.target.value || undefined)
+            }
+          >
+            <option value="">Todas as etiquetas</option>
+            {labels?.map((label) => (
+              <option key={label.id} value={label.id}>
+                {label.name}
+              </option>
+            ))}
+          </select>
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => {
+              setUnreadOnly(false);
+              setStarredOnly(false);
+              setLabelFilter(undefined);
+            }}
+          >
+            Limpar
+          </Button>
+        </Card>
+      ) : null}
+      {mailboxId ? (
+        <Card className="space-y-3 p-5">
+          <h2 className="font-semibold">Etiquetas</h2>
+          <div className="flex flex-wrap gap-2">
+            {labels?.map((label) => (
+              <Button
+                key={label.id}
+                size="sm"
+                variant={
+                  selectedLabelIds.includes(label.id) ? "default" : "outline"
+                }
+                disabled={!selectedMessage || setLabels.isPending}
+                onClick={() => {
+                  if (!selectedMessage) return;
+                  const next = selectedLabelIds.includes(label.id)
+                    ? selectedLabelIds.filter((id) => id !== label.id)
+                    : [...selectedLabelIds, label.id];
+                  setSelectedLabelIds(next);
+                  void setLabels.mutateAsync({
+                    mailboxId,
+                    messageId: selectedMessage,
+                    labelIds: next,
+                  });
+                }}
+              >
+                {label.name}
+              </Button>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <Input
+              aria-label="Nome da etiqueta"
+              placeholder="Trabalho"
+              value={labelName}
+              onChange={(event) => setLabelName(event.target.value)}
+            />
+            <Button
+              disabled={!labelName.trim() || createLabel.isPending}
+              onClick={async () => {
+                await createLabel.mutateAsync({
+                  mailboxId,
+                  name: labelName.trim(),
+                });
+                setLabelName("");
+              }}
+            >
+              Criar etiqueta
+            </Button>
+          </div>
+        </Card>
+      ) : null}
+      <div>
+        <H1>Caixas de e-mail</H1>
+        <p className="text-sm text-muted-foreground">
+          Caixa própria DZ23SEND — entrada, busca e rascunhos.
+        </p>
       </div>
-      <Card className="space-y-3 p-5"><h2 className="font-semibold">Criar caixa</h2><div className="flex flex-wrap gap-2"><Input aria-label="Endereço da caixa" type="email" placeholder="pessoa@dominio.com" value={newAddress} onChange={(event) => setNewAddress(event.target.value)} /><Button disabled={!newAddress || createMailbox.isPending} onClick={() => void createMailbox.mutateAsync({ address: newAddress })}>Criar</Button></div></Card>
-      {mailboxId ? <Card className="space-y-3 p-5"><div className="flex flex-wrap gap-2" role="tablist" aria-label="Pastas"><span className="sr-only">Pasta</span>{folders.map(([value, label]) => <Button key={value} role="tab" aria-selected={folder === value} size="sm" variant={folder === value ? "default" : "outline"} onClick={() => { setFolder(value); setSelectedMessage(undefined); }}>{label}</Button>)}</div><div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-semibold">{folders.find(([value]) => value === folder)?.[1]}</h2><Input className="max-w-sm" aria-label="Buscar mensagens" placeholder="Buscar assunto, remetente ou texto" value={search} onChange={(event) => setSearch(event.target.value)} /></div>{isLoading ? <p>Carregando…</p> : messages?.data.length ? <div className="divide-y">{messages.data.map((message) => <article key={message.id} className="cursor-pointer py-3" onClick={() => { setSelectedMessage(message.id); if (!message.isRead) void updateMessage.mutateAsync({ mailboxId, messageId: message.id, isRead: true }); }}><div className="flex justify-between gap-3"><span className={message.isRead ? "" : "font-semibold"}>{message.subject || "(sem assunto)"}</span><time className="text-xs text-muted-foreground">{new Date(message.createdAt).toLocaleString("pt-BR")}</time></div><div className="flex items-center justify-between gap-3"><p className="text-sm text-muted-foreground">{message.from}</p><Button aria-label={message.isStarred ? "Remover favorito" : "Marcar favorito"} size="sm" variant="ghost" onClick={(event) => { event.stopPropagation(); void updateMessage.mutateAsync({ mailboxId, messageId: message.id, isStarred: !message.isStarred }); }}>{message.isStarred ? "★" : "☆"}</Button></div><p className="truncate text-sm">{message.text || "Mensagem sem texto"}</p></article>)}</div> : <p className="text-sm text-muted-foreground">Nenhuma mensagem nesta pasta.</p>}</Card> : <Card className="p-5"><p className="text-sm text-muted-foreground">Crie uma caixa para começar.</p></Card>}
-      {messageDetail ? <Card className="space-y-3 p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><h2 className="font-semibold">{messageDetail.subject || "(sem assunto)"}</h2><p className="text-sm text-muted-foreground">Conversa · {threadMessages?.length ?? 1} mensagem(ns)</p></div><div className="flex gap-2">{messageDetail.folder !== "DRAFTS" ? <><Button size="sm" variant="outline" onClick={() => void updateMessage.mutateAsync({ mailboxId: mailboxId!, messageId: messageDetail.id, folder: "ARCHIVE" })}>Arquivar</Button><Button size="sm" variant="outline" onClick={() => void updateMessage.mutateAsync({ mailboxId: mailboxId!, messageId: messageDetail.id, folder: "TRASH" })}>Lixeira</Button></> : null}<Button size="sm" variant="ghost" onClick={() => setSelectedMessage(undefined)}>Fechar</Button></div></div>{messageDetail.folder === "DRAFTS" ? <><Input aria-label="Destinatários do rascunho" placeholder="destinatario@exemplo.com" value={editDraftTo} onChange={(event) => setEditDraftTo(event.target.value)} /><Input aria-label="Assunto do rascunho" placeholder="Assunto" value={editDraftSubject} onChange={(event) => setEditDraftSubject(event.target.value)} /><textarea aria-label="Texto do rascunho" className="min-h-28 w-full rounded-md border bg-background p-3 text-sm" value={editDraftText} onChange={(event) => setEditDraftText(event.target.value)} /><Input aria-label="Adicionar anexo" type="file" onChange={(event) => { const file = event.target.files?.[0]; if (file) void uploadDraftAttachment(file); event.currentTarget.value = ""; }} /><div className="flex gap-2"><Button disabled={updateDraft.isPending} onClick={() => void updateDraft.mutateAsync({ mailboxId: mailboxId!, messageId: messageDetail.id, to: editDraftTo.split(",").map((value) => value.trim()).filter(Boolean), subject: editDraftSubject, text: editDraftText })}>Atualizar rascunho</Button><Button disabled={sendDraft.isPending} onClick={() => void sendDraft.mutateAsync({ mailboxId: mailboxId!, messageId: messageDetail.id })}>Enviar rascunho</Button><Button disabled={deleteDraft.isPending} variant="outline" onClick={() => void deleteDraft.mutateAsync({ mailboxId: mailboxId!, messageId: messageDetail.id })}>Excluir rascunho</Button></div></> : <><div className="space-y-3">{threadMessages?.map((threadMessage) => <article key={threadMessage.id} className="rounded-md border p-3"><div className="flex justify-between gap-3 text-sm"><span className="font-medium">{threadMessage.from}</span><time className="text-xs text-muted-foreground">{new Date(threadMessage.createdAt).toLocaleString("pt-BR")}</time></div><p className="whitespace-pre-wrap pt-2 text-sm">{threadMessage.text || "Mensagem sem texto"}</p></article>)}</div><div className="space-y-2 border-t pt-3"><h3 className="font-medium">Responder</h3><textarea aria-label="Texto da resposta" className="min-h-24 w-full rounded-md border bg-background p-3 text-sm" placeholder="Escreva sua resposta…" value={replyText} onChange={(event) => setReplyText(event.target.value)} /><Button disabled={!replyText.trim() || reply.isPending} onClick={() => void reply.mutateAsync({ mailboxId: mailboxId!, messageId: messageDetail.id, text: replyText })}>Enviar resposta</Button></div></>}</Card> : null}
-      {mailboxId ? <Card className="space-y-3 p-5"><h2 className="font-semibold">Novo rascunho</h2><Input aria-label="Assunto do rascunho" placeholder="Assunto" value={draftSubject} onChange={(event) => setDraftSubject(event.target.value)} /><textarea aria-label="Texto do rascunho" className="min-h-28 w-full rounded-md border bg-background p-3 text-sm" placeholder="Escreva uma mensagem…" value={draftText} onChange={(event) => setDraftText(event.target.value)} /><Button disabled={createDraft.isPending} onClick={async () => { await createDraft.mutateAsync({ mailboxId, to: [], subject: draftSubject, text: draftText }); setDraftSubject(""); setDraftText(""); setNotice("Rascunho salvo."); }}>Salvar rascunho</Button>{notice ? <p role="status" className="text-sm text-muted-foreground">{notice}</p> : null}</Card> : null}
+      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Caixas">
+        {mailboxes?.map((mailbox) => (
+          <Button
+            key={mailbox.id}
+            variant={mailbox.id === mailboxId ? "default" : "outline"}
+            onClick={() => setSelectedMailbox(mailbox.id)}
+          >
+            {mailbox.displayName || mailbox.address}
+          </Button>
+        ))}
+      </div>
+      <Card className="space-y-3 p-5">
+        <h2 className="font-semibold">Criar caixa</h2>
+        <div className="flex flex-wrap gap-2">
+          <Input
+            aria-label="Endereço da caixa"
+            type="email"
+            placeholder="pessoa@dominio.com"
+            value={newAddress}
+            onChange={(event) => setNewAddress(event.target.value)}
+          />
+          <Button
+            disabled={!newAddress || createMailbox.isPending}
+            onClick={() =>
+              void createMailbox.mutateAsync({ address: newAddress })
+            }
+          >
+            Criar
+          </Button>
+        </div>
+      </Card>
+      {mailboxId ? (
+        <Card className="space-y-3 p-5">
+          <div
+            className="flex flex-wrap gap-2"
+            role="tablist"
+            aria-label="Pastas"
+          >
+            <span className="sr-only">Pasta</span>
+            {folders.map(([value, label]) => (
+              <Button
+                key={value}
+                role="tab"
+                aria-selected={folder === value}
+                size="sm"
+                variant={folder === value ? "default" : "outline"}
+                onClick={() => {
+                  setFolder(value);
+                  setSelectedMessage(undefined);
+                }}
+              >
+                {label}
+              </Button>
+            ))}
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-semibold">
+              {folders.find(([value]) => value === folder)?.[1]}
+            </h2>
+            <Input
+              className="max-w-sm"
+              aria-label="Buscar mensagens"
+              placeholder="Buscar assunto, remetente ou texto"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+          {isLoading ? (
+            <p>Carregando…</p>
+          ) : messages?.data.length ? (
+            <div className="divide-y">
+              {messages.data.map((message) => (
+                <article
+                  key={message.id}
+                  className="cursor-pointer py-3"
+                  onClick={() => {
+                    setSelectedMessage(message.id);
+                    if (!message.isRead)
+                      void updateMessage.mutateAsync({
+                        mailboxId,
+                        messageId: message.id,
+                        isRead: true,
+                      });
+                  }}
+                >
+                  <div className="flex justify-between gap-3">
+                    <span className={message.isRead ? "" : "font-semibold"}>
+                      {message.subject || "(sem assunto)"}
+                    </span>
+                    <time className="text-xs text-muted-foreground">
+                      {new Date(message.createdAt).toLocaleString("pt-BR")}
+                    </time>
+                  </div>
+                  <div className="flex items-center justify-between gap-3">
+                    <p className="text-sm text-muted-foreground">
+                      {message.from}
+                    </p>
+                    <Button
+                      aria-label={
+                        message.isStarred
+                          ? "Remover favorito"
+                          : "Marcar favorito"
+                      }
+                      size="sm"
+                      variant="ghost"
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        void updateMessage.mutateAsync({
+                          mailboxId,
+                          messageId: message.id,
+                          isStarred: !message.isStarred,
+                        });
+                      }}
+                    >
+                      {message.isStarred ? "★" : "☆"}
+                    </Button>
+                  </div>
+                  <p className="truncate text-sm">
+                    {message.text || "Mensagem sem texto"}
+                  </p>
+                </article>
+              ))}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Nenhuma mensagem nesta pasta.
+            </p>
+          )}
+        </Card>
+      ) : (
+        <Card className="p-5">
+          <p className="text-sm text-muted-foreground">
+            Crie uma caixa para começar.
+          </p>
+        </Card>
+      )}
+      {messageDetail ? (
+        <Card className="space-y-3 p-5">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <h2 className="font-semibold">
+                {messageDetail.subject || "(sem assunto)"}
+              </h2>
+              <p className="text-sm text-muted-foreground">
+                Conversa · {threadMessages?.length ?? 1} mensagem(ns)
+              </p>
+            </div>
+            <div className="flex gap-2">
+              {messageDetail.folder !== "DRAFTS" ? (
+                <>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      void updateMessage.mutateAsync({
+                        mailboxId: mailboxId!,
+                        messageId: messageDetail.id,
+                        folder: "ARCHIVE",
+                      })
+                    }
+                  >
+                    Arquivar
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      void updateMessage.mutateAsync({
+                        mailboxId: mailboxId!,
+                        messageId: messageDetail.id,
+                        folder: "TRASH",
+                      })
+                    }
+                  >
+                    Lixeira
+                  </Button>
+                </>
+              ) : null}
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={() => setSelectedMessage(undefined)}
+              >
+                Fechar
+              </Button>
+            </div>
+          </div>
+          {messageDetail.folder === "DRAFTS" ? (
+            <>
+              <Input
+                aria-label="Destinatários do rascunho"
+                placeholder="destinatario@exemplo.com"
+                value={editDraftTo}
+                onChange={(event) => setEditDraftTo(event.target.value)}
+              />
+              <Input
+                aria-label="Assunto do rascunho"
+                placeholder="Assunto"
+                value={editDraftSubject}
+                onChange={(event) => setEditDraftSubject(event.target.value)}
+              />
+              <textarea
+                aria-label="Texto do rascunho"
+                className="min-h-28 w-full rounded-md border bg-background p-3 text-sm"
+                value={editDraftText}
+                onChange={(event) => setEditDraftText(event.target.value)}
+              />
+              <Input
+                aria-label="Adicionar anexo"
+                type="file"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) void uploadDraftAttachment(file);
+                  event.currentTarget.value = "";
+                }}
+              />
+              <div className="flex gap-2">
+                <Button
+                  disabled={updateDraft.isPending}
+                  onClick={() =>
+                    void updateDraft.mutateAsync({
+                      mailboxId: mailboxId!,
+                      messageId: messageDetail.id,
+                      to: editDraftTo
+                        .split(",")
+                        .map((value) => value.trim())
+                        .filter(Boolean),
+                      subject: editDraftSubject,
+                      text: editDraftText,
+                    })
+                  }
+                >
+                  Atualizar rascunho
+                </Button>
+                <Button
+                  disabled={sendDraft.isPending}
+                  onClick={() =>
+                    void sendDraft.mutateAsync({
+                      mailboxId: mailboxId!,
+                      messageId: messageDetail.id,
+                    })
+                  }
+                >
+                  Enviar rascunho
+                </Button>
+                <Button
+                  disabled={deleteDraft.isPending}
+                  variant="outline"
+                  onClick={() =>
+                    void deleteDraft.mutateAsync({
+                      mailboxId: mailboxId!,
+                      messageId: messageDetail.id,
+                    })
+                  }
+                >
+                  Excluir rascunho
+                </Button>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="space-y-3">
+                {threadMessages?.map((threadMessage) => (
+                  <article
+                    key={threadMessage.id}
+                    className="rounded-md border p-3"
+                  >
+                    <div className="flex justify-between gap-3 text-sm">
+                      <span className="font-medium">{threadMessage.from}</span>
+                      <time className="text-xs text-muted-foreground">
+                        {new Date(threadMessage.createdAt).toLocaleString(
+                          "pt-BR",
+                        )}
+                      </time>
+                    </div>
+                    <p className="whitespace-pre-wrap pt-2 text-sm">
+                      {threadMessage.text || "Mensagem sem texto"}
+                    </p>
+                  </article>
+                ))}
+              </div>
+              {messageDetail.attachments.length ? (
+                <div className="space-y-2 border-t pt-3">
+                  <h3 className="font-medium">Anexos</h3>
+                  {messageDetail.attachments.map((attachment) => (
+                    <Button
+                      key={attachment.id}
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void downloadAttachment(attachment.id)}
+                    >
+                      {attachment.filename} · {attachment.sizeBytes} bytes
+                    </Button>
+                  ))}
+                </div>
+              ) : null}
+              <div className="space-y-2 border-t pt-3">
+                <h3 className="font-medium">Responder</h3>
+                <textarea
+                  aria-label="Texto da resposta"
+                  className="min-h-24 w-full rounded-md border bg-background p-3 text-sm"
+                  placeholder="Escreva sua resposta…"
+                  value={replyText}
+                  onChange={(event) => setReplyText(event.target.value)}
+                />
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    disabled={!replyText.trim() || reply.isPending}
+                    onClick={() =>
+                      void reply.mutateAsync({
+                        mailboxId: mailboxId!,
+                        messageId: messageDetail.id,
+                        text: replyText,
+                      })
+                    }
+                  >
+                    Enviar resposta
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={!replyText.trim() || replyAll.isPending}
+                    onClick={() =>
+                      void replyAll.mutateAsync({
+                        mailboxId: mailboxId!,
+                        messageId: messageDetail.id,
+                        text: replyText,
+                      })
+                    }
+                  >
+                    Responder a todos
+                  </Button>
+                </div>
+              </div>
+              <div className="space-y-2 border-t pt-3">
+                <h3 className="font-medium">Encaminhar</h3>
+                <Input
+                  aria-label="Destinatários do encaminhamento"
+                  placeholder="destinatario@exemplo.com, outro@exemplo.com"
+                  value={forwardTo}
+                  onChange={(event) => setForwardTo(event.target.value)}
+                />
+                <textarea
+                  aria-label="Nota do encaminhamento"
+                  className="min-h-20 w-full rounded-md border bg-background p-3 text-sm"
+                  placeholder="Mensagem opcional"
+                  value={forwardNote}
+                  onChange={(event) => setForwardNote(event.target.value)}
+                />
+                <Button
+                  variant="outline"
+                  disabled={!forwardTo.trim() || forward.isPending}
+                  onClick={() =>
+                    void forward.mutateAsync({
+                      mailboxId: mailboxId!,
+                      messageId: messageDetail.id,
+                      to: forwardTo
+                        .split(",")
+                        .map((value) => value.trim())
+                        .filter(Boolean),
+                      note: forwardNote,
+                    })
+                  }
+                >
+                  Encaminhar
+                </Button>
+              </div>
+            </>
+          )}
+        </Card>
+      ) : null}
+      {mailboxId ? (
+        <Card className="space-y-3 p-5">
+          <h2 className="font-semibold">Novo rascunho</h2>
+          <Input
+            aria-label="Assunto do rascunho"
+            placeholder="Assunto"
+            value={draftSubject}
+            onChange={(event) => setDraftSubject(event.target.value)}
+          />
+          <textarea
+            aria-label="Texto do rascunho"
+            className="min-h-28 w-full rounded-md border bg-background p-3 text-sm"
+            placeholder="Escreva uma mensagem…"
+            value={draftText}
+            onChange={(event) => setDraftText(event.target.value)}
+          />
+          <Button
+            disabled={createDraft.isPending}
+            onClick={async () => {
+              await createDraft.mutateAsync({
+                mailboxId,
+                to: [],
+                subject: draftSubject,
+                text: draftText,
+              });
+              setDraftSubject("");
+              setDraftText("");
+              setNotice("Rascunho salvo.");
+            }}
+          >
+            Salvar rascunho
+          </Button>
+          {notice ? (
+            <p role="status" className="text-sm text-muted-foreground">
+              {notice}
+            </p>
+          ) : null}
+        </Card>
+      ) : null}
     </div>
   );
 }

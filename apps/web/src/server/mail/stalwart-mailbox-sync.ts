@@ -1,12 +1,14 @@
-import { createHash, randomUUID } from "node:crypto";
+import { createHash } from "node:crypto";
 import { MailboxFolder, PrismaClient } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
 import { env } from "~/env";
+import { getDocumentUploadUrl } from "~/server/service/storage-service";
 import { decryptMailboxCredential } from "./mailbox-store-crypto";
 import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
 const MAIL_ACCOUNT = "urn:ietf:params:jmap:mail";
+const MAX_MAILBOX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
 type StoreMailbox = { id: string; role?: string; name: string };
 type StoreAddress = { email?: string; name?: string };
@@ -23,6 +25,15 @@ type StoreEmail = {
   receivedAt?: string;
   size?: number;
   bodyValues?: Record<string, { value?: string; type?: string }>;
+  bodyStructure?: StorePart;
+};
+type StorePart = {
+  blobId?: string;
+  name?: string;
+  type?: string;
+  size?: number;
+  disposition?: string;
+  subParts?: StorePart[];
 };
 
 function localId(seed: string) {
@@ -38,6 +49,21 @@ function addressList(addresses: StoreAddress[] | undefined) {
 function bodyText(email: StoreEmail) {
   const values = Object.values(email.bodyValues ?? {});
   return values.find((value) => value.type === "text/plain")?.value ?? values[0]?.value ?? null;
+}
+
+function attachmentParts(part: StorePart | undefined): StorePart[] {
+  if (!part) return [];
+  const current =
+    part.blobId && (part.disposition === "attachment" || Boolean(part.name))
+      ? [part]
+      : [];
+  return current.concat(
+    (part.subParts ?? []).flatMap((child) => attachmentParts(child)),
+  );
+}
+
+function safeAttachmentName(value: string) {
+  return value.trim().replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "attachment";
 }
 
 function folderFor(email: StoreEmail, mailboxes: StoreMailbox[]) {
@@ -117,6 +143,7 @@ export async function syncStalwartMailbox(
           "receivedAt",
           "size",
           "bodyValues",
+          "bodyStructure",
         ],
         fetchTextBodyValues: true,
         bodyProperties: ["partId", "type"],
@@ -127,11 +154,11 @@ export async function syncStalwartMailbox(
   const emails = (jmapMethodResult(emailResponse, "emails").list ?? []) as StoreEmail[];
   for (const email of emails) {
     const threadSeed = email.threadId ?? email.id;
-    await db.mailboxMessage.upsert({
+    const projected = await db.mailboxMessage.upsert({
       where: { storeEmailId: email.id },
       create: {
         mailboxId: mailbox.id,
-        messageId: localId(`message:${email.id}:${randomUUID()}`),
+        messageId: localId(`message:${email.id}`),
         storeEmailId: email.id,
         storeThreadId: email.threadId,
         threadId: localId(`thread:${threadSeed}`),
@@ -161,7 +188,60 @@ export async function syncStalwartMailbox(
         isStarred: Boolean(email.keywords?.$flagged),
         sizeBytes: email.size ?? 0,
       },
+      select: { id: true },
     });
+    const parts = attachmentParts(email.bodyStructure);
+    const importedAttachments: Array<{
+      messageId: string;
+      filename: string;
+      mimeType: string;
+      sizeBytes: number;
+      storageKey: string;
+    }> = [];
+    for (const part of parts) {
+      if (!part.blobId || !part.name || (part.size ?? 0) > MAX_MAILBOX_ATTACHMENT_BYTES) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Stalwart attachment exceeds the mailbox limit or has no name",
+        });
+      }
+      const bytes = await client.downloadBlob(accountId, part.blobId, part.name);
+      if (bytes.length !== part.size) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Stalwart attachment size does not match metadata",
+        });
+      }
+      const filename = safeAttachmentName(part.name);
+      const storageKey = `mailbox-attachments/${mailbox.id}/store-${email.id}-${localId(part.blobId)}-${filename}`;
+      const uploadUrl = await getDocumentUploadUrl(storageKey, part.type ?? "application/octet-stream");
+      const upload = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: { "content-type": part.type ?? "application/octet-stream" },
+        body: new Uint8Array(bytes),
+      });
+      if (!upload.ok) {
+        throw new TRPCError({
+          code: "SERVICE_UNAVAILABLE",
+          message: "Mailbox attachment storage upload failed",
+        });
+      }
+      importedAttachments.push({
+        messageId: projected.id,
+        filename,
+        mimeType: part.type ?? "application/octet-stream",
+        sizeBytes: bytes.length,
+        storageKey,
+      });
+    }
+    await db.$transaction([
+      db.mailboxMessageAttachment.deleteMany({
+        where: { messageId: projected.id },
+      }),
+      ...(importedAttachments.length
+        ? [db.mailboxMessageAttachment.createMany({ data: importedAttachments })]
+        : []),
+    ]);
   }
   return emails.length;
 }

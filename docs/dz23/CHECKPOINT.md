@@ -18,6 +18,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - F1: `PARTIAL`. Além do fluxo existente, `/mailbox` agora oferece responder a todos (deduplicado e sem a própria caixa), encaminhar com contexto e anexos privados validados por tamanho real, e download de anexos; backend tRPC mantém autorização por mailbox/team e threading. Build e testes de helper passaram; E2E visual/teclado/mobile, storage real, sincronização IMAP/JMAP e E2E SMTP da UI ainda não foram aceitos.
 
 - F1 store: `PARTIAL`. A criação de caixa pode provisionar uma conta Stalwart via JMAP server-side quando `DZ23_MAILBOX_STORE=stalwart`; a identidade e a credencial cifrada são persistidas localmente com compensação em falha, consultas de lista/detalhe/conversa projetam `Mailbox/get`/`Email/query`/`Email/get`, e lida/estrela/pasta usam `Email/set`. Ainda faltam labels/anexos via JMAP, IMAP E2E e execução contra um runtime Stalwart configurado.
+- F1 attachments: `PARTIAL`. A projeção importa `bodyStructure`/`blobId` por download autenticado, valida 25 MiB, faz upload ao storage privado e grava metadata tenant-scoped após sucesso; envio de anexos para o store, MIME E2E e storage real ainda faltam.
 
 `EVIDENCE: runtime Stalwart v1.2.4 efêmero + vitest stalwart-jmap.integration.test.ts -> 1/1; provisionamento, mensagem, busca, keywords e destroy passaram; fixture descartada. A sessão autenticada do webmail e a rota tRPC ainda não foram exercitadas contra esse store.`
 

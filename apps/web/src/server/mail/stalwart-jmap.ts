@@ -68,6 +68,38 @@ function requestJson(url: URL, credential: string, body?: string) {
   });
 }
 
+function requestBytes(url: URL, credential: string) {
+  const transport = url.protocol === "https:" ? https : http;
+  return new Promise<Buffer>((resolve, reject) => {
+    const request = transport.request(
+      url,
+      {
+        method: "GET",
+        headers: {
+          accept: "application/octet-stream",
+          authorization: `Basic ${Buffer.from(credential).toString("base64")}`,
+        },
+        ...(url.protocol === "https:" && env.STALWART_INSECURE_TLS
+          ? { rejectUnauthorized: false }
+          : {}),
+      },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk: Buffer) => chunks.push(chunk));
+        response.on("end", () => {
+          if ((response.statusCode ?? 500) < 200 || (response.statusCode ?? 500) >= 300) {
+            reject(new StalwartJmapError(`Stalwart HTTP ${response.statusCode}`));
+            return;
+          }
+          resolve(Buffer.concat(chunks));
+        });
+      },
+    );
+    request.on("error", reject);
+    request.end();
+  });
+}
+
 export class StalwartJmapClient {
   private readonly endpoint: URL;
 
@@ -94,6 +126,14 @@ export class StalwartJmapClient {
     return jsonResponse(
       await requestJson(new URL("/jmap/session", this.endpoint), this.credential),
     );
+  }
+
+  async downloadBlob(accountId: string, blobId: string, name = "attachment") {
+    const url = new URL(
+      `/jmap/download/${encodeURIComponent(accountId)}/${encodeURIComponent(blobId)}/${encodeURIComponent(name)}`,
+      this.endpoint,
+    );
+    return requestBytes(url, this.credential);
   }
 
   async provisionAccount(address: string, quotaBytes: bigint) {

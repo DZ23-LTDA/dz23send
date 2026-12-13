@@ -1,5 +1,13 @@
 import http from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+const { mockUploadUrl } = vi.hoisted(() => ({
+  mockUploadUrl: vi.fn(async () => "http://storage.test/upload"),
+}));
+
+vi.mock("~/server/service/storage-service", () => ({
+  getDocumentUploadUrl: mockUploadUrl,
+}));
 import {
   decryptMailboxCredential,
   encryptMailboxCredential,
@@ -10,6 +18,7 @@ import { syncStalwartMailbox } from "./stalwart-mailbox-sync";
 const servers: http.Server[] = [];
 
 afterEach(async () => {
+  vi.unstubAllGlobals();
   await Promise.all(
     servers.splice(0).map(
       (server) =>
@@ -116,6 +125,11 @@ describe("StalwartJmapClient", () => {
         response.writeHead(200, { "content-type": "application/json" });
         response.end(JSON.stringify(body));
       };
+      if (request.method === "GET" && request.url?.includes("/download/")) {
+        response.writeHead(200, { "content-type": "application/octet-stream" });
+        response.end(Buffer.from("attachment-bytes"));
+        return;
+      }
       if (request.method === "GET") {
         finish({
           primaryAccounts: { "urn:ietf:params:jmap:mail": "account-1" },
@@ -161,6 +175,19 @@ describe("StalwartJmapClient", () => {
                       receivedAt: "2026-12-13T00:00:00.000Z",
                       size: 42,
                       bodyValues: { "1": { type: "text/plain", value: "corpo" } },
+                      bodyStructure: {
+                        type: "multipart/mixed",
+                        subParts: [
+                          { type: "text/plain" },
+                          {
+                            type: "text/plain",
+                            blobId: "blob-1",
+                            name: "report.txt",
+                            disposition: "attachment",
+                            size: 16,
+                          },
+                        ],
+                      },
                     },
                   ],
                 },
@@ -176,9 +203,16 @@ describe("StalwartJmapClient", () => {
     const address = server.address();
     if (!address || typeof address === "string") throw new Error("server did not start");
 
-    const upsert = vi.fn();
+    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
+    const upsert = vi.fn().mockResolvedValue({ id: "c-projected" });
+    const deleteMany = vi.fn();
+    const create = vi.fn();
     const count = await syncStalwartMailbox(
-      { mailboxMessage: { upsert } } as any,
+      {
+        $transaction: vi.fn(async (operations: unknown[]) => Promise.all(operations)),
+        mailboxMessage: { upsert },
+        mailboxMessageAttachment: { deleteMany, createMany: create },
+      } as any,
       {
         id: "c-mailbox",
         storeAccountId: "account-1",
@@ -201,6 +235,40 @@ describe("StalwartJmapClient", () => {
           isRead: true,
         }),
       }),
+    );
+    expect(mockUploadUrl).toHaveBeenCalledWith(
+      expect.stringContaining("store-email-1"),
+      "text/plain",
+    );
+    expect(create).toHaveBeenCalledWith({
+      data: [
+        expect.objectContaining({
+          messageId: "c-projected",
+          filename: "report.txt",
+          sizeBytes: 16,
+          storageKey: expect.stringContaining("store-email-1"),
+        }),
+      ],
+    });
+  });
+
+  it("downloads a protected JMAP blob through the server-side client", async () => {
+    const server = http.createServer((request, response) => {
+      expect(request.url).toContain("/jmap/download/account-1/blob-1/report.txt");
+      response.writeHead(200, { "content-type": "application/octet-stream" });
+      response.end(Buffer.from("attachment-bytes"));
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("server did not start");
+
+    const client = new StalwartJmapClient(
+      "alice@example.test:password",
+      `http://127.0.0.1:${address.port}`,
+    );
+    await expect(client.downloadBlob("account-1", "blob-1", "report.txt")).resolves.toEqual(
+      Buffer.from("attachment-bytes"),
     );
   });
 });

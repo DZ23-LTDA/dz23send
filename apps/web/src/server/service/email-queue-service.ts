@@ -426,6 +426,9 @@ export class EmailQueueService {
         sesSetting.transactionalQuota,
       );
     }
+    if (sesSettings.length === 0 && env.DZ23_MAIL_TRANSPORT === "smtp") {
+      this.initializeQueue(env.AWS_DEFAULT_REGION, 1, 100);
+    }
     this.initialized = true;
     await this.recoverPendingMailOutbox();
   }

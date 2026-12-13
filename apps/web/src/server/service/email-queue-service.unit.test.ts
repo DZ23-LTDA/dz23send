@@ -194,6 +194,22 @@ describe("EmailQueueService job options", () => {
       }),
     );
   });
+
+  it("initializes a default owned SMTP queue when SES has no settings", async () => {
+    const originalTransport = (env as { DZ23_MAIL_TRANSPORT?: string })
+      .DZ23_MAIL_TRANSPORT;
+    try {
+      (env as { DZ23_MAIL_TRANSPORT?: string }).DZ23_MAIL_TRANSPORT = "smtp";
+      mockDb.sesSetting.findMany.mockResolvedValue([]);
+      await EmailQueueService.init();
+
+      expect(EmailQueueService.transactionalQueue.has("us-east-1")).toBe(true);
+      expect(EmailQueueService.marketingQueue.has("us-east-1")).toBe(true);
+    } finally {
+      (env as { DZ23_MAIL_TRANSPORT?: string }).DZ23_MAIL_TRANSPORT =
+        originalTransport;
+    }
+  });
 });
 
 describe("EmailQueueService send retries", () => {

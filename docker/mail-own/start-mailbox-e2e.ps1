@@ -2,7 +2,8 @@
 param(
   [string]$BootstrapPassword = $env:DZ23_STALWART_BOOTSTRAP_PASSWORD,
   [string]$UserPassword = $env:DZ23_STALWART_USER_PASSWORD,
-  [int]$WebPort = 3001
+  [int]$WebPort = 3001,
+  [string]$WebLogPath = (Join-Path ([System.IO.Path]::GetTempPath()) "dz23-mailbox-e2e-web-$WebPort.log")
 )
 
 $ErrorActionPreference = "Stop"
@@ -59,7 +60,8 @@ try {
 
   $psi = [System.Diagnostics.ProcessStartInfo]::new()
   $psi.FileName = "cmd.exe"
-  $psi.Arguments = "/c pnpm --filter web exec next start -p $WebPort"
+  $quotedWebLogPath = '"' + $WebLogPath.Replace('"', '\"') + '"'
+  $psi.Arguments = "/c pnpm --filter web exec next start -p $WebPort > $quotedWebLogPath 2>&1"
   $psi.WorkingDirectory = $repoRoot
   $psi.UseShellExecute = $false
   $psi.CreateNoWindow = $true
@@ -67,12 +69,32 @@ try {
     $psi.Environment[$item.Name] = $item.Value
   }
   $webProcess = [System.Diagnostics.Process]::Start($psi)
-  Start-Sleep -Seconds 4
-  if ($webProcess.HasExited) {
-    throw "Web process exited during startup"
+
+  $ready = $false
+  $deadline = [DateTime]::UtcNow.AddSeconds(45)
+  while (-not $ready -and [DateTime]::UtcNow -lt $deadline) {
+    if ($webProcess.HasExited) {
+      throw "Web process exited during startup. See $WebLogPath"
+    }
+
+    try {
+      $response = Invoke-WebRequest "http://127.0.0.1:$WebPort/login" -UseBasicParsing -TimeoutSec 2
+      $ready = $response.StatusCode -ge 200 -and $response.StatusCode -lt 500
+    } catch {
+      Start-Sleep -Milliseconds 500
+    }
   }
 
-  Write-Output "web_pid=$($webProcess.Id) stalwart_https_port=18445"
+  if (-not $ready) {
+    $tail = if (Test-Path -LiteralPath $WebLogPath) {
+      (Get-Content -LiteralPath $WebLogPath -Tail 40) -join "`n"
+    } else {
+      "log file was not created"
+    }
+    throw "Web process did not become ready at /login within 45 seconds. See $WebLogPath`n$tail"
+  }
+
+  Write-Output "web_pid=$($webProcess.Id) stalwart_https_port=18445 web_log=$WebLogPath"
 } catch {
   Remove-MailboxE2eResources
   throw

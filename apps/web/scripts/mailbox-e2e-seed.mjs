@@ -1,4 +1,4 @@
-import { PrismaClient, Role } from "@prisma/client";
+import { PrismaClient, ProductModule, Role } from "@prisma/client";
 
 const db = new PrismaClient();
 const email = "e2e-owner@fixture.test";
@@ -36,6 +36,15 @@ async function main() {
   });
   await db.teamUser.create({
     data: { userId: user.id, teamId: team.id, role: Role.ADMIN },
+  });
+  // This fixture exercises the paid module boundaries through the real UI.
+  // Production tenants remain fail-closed until their own entitlements exist.
+  await db.teamModuleEntitlement.createMany({
+    data: Object.values(ProductModule).map((module) => ({
+      teamId: team.id,
+      module,
+      enabled: true,
+    })),
   });
   await db.session.create({
     data: { sessionToken, userId: user.id, expires },

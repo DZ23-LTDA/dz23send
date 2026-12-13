@@ -139,3 +139,12 @@ EVIDENCE HISTÓRICA, supersedida pelo listener local: a auditoria anterior não 
 EVIDENCE: `apps/web/src/server/service/forwarding-router.unit.test.ts` -> 3 testes; núcleo puro de roteamento implementa token HMAC vinculado a tenant/mensagem, histórico, limite de hops, deduplicação e apenas destinos verificados; a integração MX/Postfix continua ausente.
 
 EVIDENCE: `pnpm --filter web run test:unit` -> 63 arquivos / 583 testes aprovados; `pnpm build:web` com env descartável e `NODE_ENV=production` -> 4/4 tarefas e 11 páginas estáticas; `git diff --check` -> exit 0.
+
+## E2E autenticado DZ23 Mailbox — 2026-12-13
+
+- ✅ Fixture Stalwart/Redis/Postgres: tenant sintético autenticado criou mailbox, label e draft pela UI real; o draft foi reencontrado em Rascunhos.
+- ✅ Cross-viewport: desktop 1280×720, tablet 768×1024 e mobile 390×844 sem overflow horizontal; Tab encontrou foco visível.
+- ✅ Branding/Docs: shell exibiu DZ23 e `/docs` local respondeu com Documentação DZ23; console final sem erros.
+- ⚠️ Limites: Playwright MCP usou Chromium/emulação de viewport; não é Safari/iOS físico, não prova entrega externa, Oracle, carga ou F4.
+
+EVIDENCE: `start-mailbox-e2e.ps1` + Playwright real + screenshots nomeados -> `mailbox.create` 200, `mailbox.createLabel` 200, `mailbox.createDraft` 200, Rascunho visível, `horizontalOverflow=false` nos três viewports e console final 0 erros.

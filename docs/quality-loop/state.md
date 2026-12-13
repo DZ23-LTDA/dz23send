@@ -15,6 +15,7 @@
 - ✅ Build web repetido com variáveis sintéticas de validação: `pnpm turbo build --filter=web` terminou com `3 successful, 3 total`, incluindo a rota `/mailbox`.
 - ✅ Suítes locais: unidade `81 arquivos/645 testes` e tRPC `9 arquivos/43 testes` aprovados.
 - ✅ Gitleaks em container descartável: `798 commits` verificados, `no leaks found`.
+- ✅ Integração completa local: `66 migrations`, `20 arquivos`, `49 testes passed`, `1 skip esperado`; Postgres/Redis descartáveis foram encerrados após o teste.
 
 ## Verificado
 

@@ -18,6 +18,7 @@
 - ✅ Integração completa local: `66 migrations`, `20 arquivos`, `49 testes passed`, `1 skip esperado`; Postgres/Redis descartáveis foram encerrados após o teste.
 - ✅ Suíte API: `12 arquivos/89 testes` aprovados.
 - ✅ Lint global: `6 tarefas` aprovadas; manifesto de evidências gerado/verificado com `5 entradas`.
+- ✅ MCP: `4 arquivos/10 testes`, build e typecheck aprovados.
 
 ## Verificado
 

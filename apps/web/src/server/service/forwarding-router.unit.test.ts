@@ -6,7 +6,7 @@ import {
   verifyForwardingRouteToken,
 } from "./forwarding-router";
 
-const secret = "test-forwarding-secret-0123456789";
+const secret = "test-forwarding-secret";
 const verifiedAt = new Date("2026-12-13T00:00:00.000Z");
 
 function route(overrides: Partial<Parameters<typeof resolveForwardingRecipients>[0]> = {}) {

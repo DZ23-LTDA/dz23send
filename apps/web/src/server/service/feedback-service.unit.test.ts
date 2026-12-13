@@ -13,7 +13,7 @@ import {
 } from "~/server/service/feedback-service";
 
 const sender = { userId: 7, team: { id: 3, name: "Acme" } };
-const KEY = "1b4e28ba-2fa1-41d2-883f-0016d3cca427";
+const KEY = "feedback-test-key";
 
 function saved(overrides: Record<string, unknown> = {}) {
   return {

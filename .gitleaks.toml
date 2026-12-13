@@ -1,0 +1,7 @@
+[allowlist]
+description = "Non-production cryptographic fixtures and generated key-pair code; no credential is used outside tests or runtime key generation."
+paths = [
+  '''apps/smtp-server/src/__fixtures__/tls/key-a\.pem''',
+  '''apps/smtp-server/src/__fixtures__/tls/key-b\.pem''',
+  '''apps/web/src/server/aws/ses\.ts'''
+]

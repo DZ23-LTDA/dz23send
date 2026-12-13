@@ -165,6 +165,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: apps/inbound/src/mx-cutover.ts + mx-cutover.unit.test.ts -> estado PLANNED→PARALLEL→ACTIVE e rollback local preservando previousMx; tsc exit 0 e Vitest inbound 4 arquivos / 20 testes aprovados. DNS/MX público, ingestão paralela real e rollback externo permanecem não testados.`
 
+`EVIDENCE: apps/inbound/src/mx-cutover.ts + mx-cutover.unit.test.ts -> DurableMxCutoverCoordinator relê ACTIVE após recriação e persiste ROLLED_BACK; tsc exit 0 e Vitest inbound 4 arquivos / 21 testes aprovados. Persistência compartilhada e DNS/MX externo continuam pendentes.`
+
 `EVIDENCE: apps/inbound/src/index.ts + index.unit.test.ts -> catch-all opt-in aplica tarpit e rate limit por tenant/IP; SMTP real aceitou a primeira tentativa com atraso configurado e retornou 451 na segunda antes de DATA; tsc exit 0 e Vitest 11/11.`
 
 `EVIDENCE: apps/web/src/server/service/alias-csv.ts + alias-csv.unit.test.ts -> parser CSV de aliases normaliza e-mail, aceita CRLF/BOM/quotes, agrupa/deduplica destinos, limita dez destinos por alias e rejeita header/linha/endereço inválidos; teste unitário local aprovado. Importação transacional, cutover MX e rollback ainda não aceitos.`

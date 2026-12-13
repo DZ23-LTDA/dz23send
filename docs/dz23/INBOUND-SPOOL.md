@@ -13,7 +13,7 @@ Estado: `PARTIAL` — o boundary local de SMTP, Postfix, roteamento e persistên
 - O contrato é **at-least-once**: uma falha entre a entrega externa e `markDelivered` ainda pode produzir duplicação; deduplicação final exige idempotency key no consumidor/MTA.
 - O boundary aceita hooks de política em ordem fixa: conexão, recipient, SPF, DKIM, DMARC, Rspamd, AV e então quarantine/reject antes do spool. Um hook de quarentena precisa persistir a decisão; sem ele, a mensagem é rejeitada com `451` para não ser descartada silenciosamente.
 - `DurableQuarantine` fornece armazenamento JSON atômico, idempotência por tenant/destinatário/razão/conteúdo, `take()` explícito e `release()` at-least-once: entrega primeiro e remove somente após sucesso; o conteúdo não é escrito em logs.
-- `MxCutoverCoordinator` modela o cutover local como `PLANNED → PARALLEL → ACTIVE`, exige ingestão paralela antes da ativação e mantém `previousMx` para rollback explícito; não executa DNS.
+- `MxCutoverCoordinator` modela o cutover local como `PLANNED → PARALLEL → ACTIVE`, exige ingestão paralela antes da ativação e mantém `previousMx` para rollback explícito; `DurableMxCutoverCoordinator` persiste as transições com rename atômico e sobrevive a restart; nenhum deles executa DNS.
 
 ## Boundary SMTP local
 
@@ -38,5 +38,7 @@ Este boundary não implementa nem prova aceitação SMTP, RCPT/DATA, DNSBL, Rspa
 `EVIDENCE: apps/inbound/src/quarantine.ts + quarantine.unit.test.ts -> release mantém o registro após falha do handler e remove somente após entrega bem-sucedida; Vitest 4 testes no arquivo de quarentena.`
 
 `EVIDENCE: apps/inbound/src/mx-cutover.ts + mx-cutover.unit.test.ts -> 3 testes aprovados; ativação sem PARALLEL é rejeitada, tenant ownership é verificado e rollback preserva previousMx. O coordenador é local e não altera DNS/MX público.`
+
+`EVIDENCE: apps/inbound/src/mx-cutover.ts + mx-cutover.unit.test.ts -> estado ACTIVE foi relido por novo coordenador após recriação do processo e rollback persistiu como ROLLED_BACK; tsc exit 0 e Vitest inbound 4 arquivos / 21 testes.`
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml build inbound postfix; up -d --force-recreate --wait inbound rspamd postfix; Nodemailer→127.0.0.1:11025 -> Postfix queue-ID D03A61DF17F, relay inbound[172.25.0.5]:10025, status=sent/250, fila vazia; docker exec inbound -> spool contém tenantId=7 e inbox@example.test. Ensaio negativo posterior -> NOQUEUE reject no RCPT para unknown@example.test, cliente EENVELOPE/554 5.7.1 com causa 550 5.1.1.`

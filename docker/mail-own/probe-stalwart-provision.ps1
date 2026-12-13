@@ -35,9 +35,9 @@ function Invoke-Jmap {
   )
 
   $curlArgs = @("-sS", "-u", $Credential)
-  if (-not $Get) { $curlArgs += @("-H", "Content-Type: application/json", "-d", $Body) }
+  if (-not $Get) { $curlArgs += @("-H", "Content-Type: application/json", "--data-binary", "@-") }
   if ($Tls) { $curlArgs = @("-k") + $curlArgs }
-  $response = & curl.exe @curlArgs $Url
+  $response = if ($Get) { & curl.exe @curlArgs $Url } else { $Body | & curl.exe @curlArgs $Url }
   if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($response)) {
     throw "JMAP request failed: $Url"
   }
@@ -163,7 +163,7 @@ function Test-TlsProtocol {
 
 function Remove-ProbeResources {
   docker rm -f $bootstrapContainer $runtimeContainer $restoreContainer 2>$null | Out-Null
-  docker volume rm $dataVolume $configVolume $restoreDataVolume $restoreConfigVolume 2>$null | Out-Null
+  docker volume rm -f $dataVolume $configVolume $restoreDataVolume $restoreConfigVolume 2>$null | Out-Null
 }
 
 try {

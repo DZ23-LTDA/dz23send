@@ -220,3 +220,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -BudgetGiB 12 -> max_total_rss=0.296GiB, within_budget=True, volumes medidos e exit 0; medição amd64 em repouso, não capacidade Oracle nem carga piloto.`
 
 `EVIDENCE: powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:DZ23_STALWART_BOOTSTRAP_PASSWORD='<efêmero>'; $env:DZ23_STALWART_USER_PASSWORD='<efêmero>'; .\docker\mail-own\probe-stalwart-provision.ps1 -SearchCount 10000" -> 10.000 mensagens sintéticas, `fts_ptbr=True`, `fts_elapsed_ms=49`, sessão HTTPS/TLS1.2/TLS1.3, quota, isolamento cross-account, IMAP/ManageSieve e restore verificados; exit 0. Medição local, sem p95 sob carga concorrente ou aceite Oracle.`
+
+`EVIDENCE: fixture Stalwart v1.2.4 + x:NetworkListener/set LMTP + x:MtaStageAuth/set + restart -> listener/AUTH aceitos pelo JMAP, mas a porta 24 não entregou greeting LMTP; Postfix→Stalwart/LMTP não foi aceito e a decisão T-A permanece provisória.`

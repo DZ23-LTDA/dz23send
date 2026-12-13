@@ -61,4 +61,6 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 
 `EVIDENCE: $env:DZ23_STALWART_BOOTSTRAP_PASSWORD='<efêmero>'; .\docker\mail-own\probe-stalwart-provision.ps1 -SearchCount 10000 -> search_count=10000 bulk_created=10000 bulk_elapsed_ms=59966 fts_elapsed_ms=49 session_https=True tls12=True tls13=True user_session_https=True domain_created=True accounts_created=True mailbox_read=True email_created=True quota_enforced=True fts_ptbr=True isolation_cross_account=True restore_user_session_and_fts=True imap_tls_login_select=True managesieve_tls_auth_list=True; exit 0 e fixture removida no finally.`
 
+`EVIDENCE: fixture Stalwart v1.2.4 efêmera + x:NetworkListener/set(protocol=lmtp, bind=0.0.0.0:24) + x:MtaStageAuth/set(require com exceção protocol=lmtp) + restart -> objeto de listener e atualização de AUTH aceitos, mas a conexão TCP em 24 não entregou greeting LMTP nem resposta após o restart; o ensaio foi descartado e F0-S3/F0-S4 permanecem PARTIAL/NOT_TESTED para Postfix→LMTP.`
+
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).

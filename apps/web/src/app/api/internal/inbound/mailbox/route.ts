@@ -1,0 +1,41 @@
+import { env } from "~/env";
+import { db } from "~/server/db";
+import { deliverInboundMailbox } from "~/server/mail/stalwart-inbound-delivery";
+
+export const dynamic = "force-dynamic";
+
+function bearerToken(request: Request) {
+  const value = request.headers.get("authorization");
+  return value?.startsWith("Bearer ") ? value.slice("Bearer ".length) : undefined;
+}
+
+export async function POST(request: Request) {
+  const secret = env.DZ23_INBOUND_SYNC_TOKEN;
+  if (!secret) return new Response("Not found", { status: 404 });
+  if (bearerToken(request) !== secret) return new Response("Unauthorized", { status: 401 });
+
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return Response.json({ error: "INVALID_JSON" }, { status: 400 });
+  }
+  if (!body || typeof body !== "object") return Response.json({ error: "INVALID_REQUEST" }, { status: 400 });
+  const input = body as Partial<{ teamId: number; mailboxId: string; messageId: string; raw: string }>;
+  if (
+    typeof input.teamId !== "number" ||
+    typeof input.mailboxId !== "string" ||
+    typeof input.messageId !== "string" ||
+    typeof input.raw !== "string"
+  ) return Response.json({ error: "INVALID_REQUEST" }, { status: 400 });
+
+  try {
+    return Response.json(await deliverInboundMailbox(db, input as { teamId: number; mailboxId: string; messageId: string; raw: string }), {
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "MAILBOX_DELIVERY_FAILED";
+    const status = message.startsWith("INVALID_") || message === "MAILBOX_MESSAGE_TOO_LARGE" ? 400 : 502;
+    return Response.json({ error: message }, { status });
+  }
+}

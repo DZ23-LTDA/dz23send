@@ -73,6 +73,7 @@ services:
     environment:
       DZ23_INBOUND_CONTROL_URL: http://mail-web:3000/api/internal/inbound/routes
       DZ23_INBOUND_DELIVERY_URL: http://mail-web:3000/api/internal/inbound/deliver
+      DZ23_INBOUND_MAILBOX_DELIVERY_URL: http://mail-web:3000/api/internal/inbound/mailbox
       DZ23_INBOUND_RECONCILE_URL: http://mail-web:3000/api/internal/inbound/reconcile
       DZ23_INBOUND_SYNC_TOKEN: ${FORWARDING_SYNC_TOKEN:?set FORWARDING_SYNC_TOKEN}
       DZ23_INBOUND_SYNC_INTERVAL_MS: 1000

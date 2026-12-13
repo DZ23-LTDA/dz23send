@@ -16,10 +16,12 @@ const controlUrl = process.env.DZ23_INBOUND_CONTROL_URL;
 const syncToken = process.env.DZ23_INBOUND_SYNC_TOKEN;
 const syncIntervalMs = Number(process.env.DZ23_INBOUND_SYNC_INTERVAL_MS ?? 30_000);
 const deliveryUrl = process.env.DZ23_INBOUND_DELIVERY_URL;
+const mailboxDeliveryUrl = process.env.DZ23_INBOUND_MAILBOX_DELIVERY_URL;
 const reconcileUrl = process.env.DZ23_INBOUND_RECONCILE_URL;
 
 if (controlUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with control URL");
 if (deliveryUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with delivery URL");
+if (mailboxDeliveryUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with mailbox delivery URL");
 if (reconcileUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with reconcile URL");
 if (!routesJson && !controlUrl) {
   throw new Error("DZ23_INBOUND_ROUTES_JSON or DZ23_INBOUND_CONTROL_URL is required");
@@ -74,11 +76,31 @@ async function reconcileDeliveries() {
   if (!response.ok) throw new Error(`INBOUND_RECONCILE_HTTP_${response.status}`);
 }
 
+async function deliverMailbox(mailboxId: string, message: InboundMessage) {
+  if (!mailboxDeliveryUrl || !syncToken) throw new Error("INBOUND_MAILBOX_DELIVERY_NOT_CONFIGURED");
+  const response = await fetch(mailboxDeliveryUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${syncToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messageId: message.id,
+      teamId: message.tenantId,
+      mailboxId,
+      raw: message.raw,
+    }),
+    signal: AbortSignal.timeout(Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000)),
+  });
+  if (!response.ok) throw new Error(`INBOUND_MAILBOX_DELIVERY_HTTP_${response.status}`);
+}
+
 const spool = createLocalSpool(spoolRoot);
-const worker = deliveryUrl
+const worker = deliveryUrl || mailboxDeliveryUrl
   ? new InboundWorker(spool, table, new Map(), {
       getTable: () => table,
-      deliverDestination,
+      ...(deliveryUrl ? { deliverDestination } : {}),
+      ...(mailboxDeliveryUrl ? { deliverMailbox } : {}),
     })
   : undefined;
 
@@ -103,6 +125,7 @@ const server = createInboundSmtpServer({
   getTable: () => table,
   spool,
   resolveTenant,
+  mailboxDeliveryConfigured: Boolean(mailboxDeliveryUrl),
 });
 
 server.on("error", (error) => {

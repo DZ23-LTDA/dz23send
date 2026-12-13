@@ -41,4 +41,22 @@ describe("email header sanitization", () => {
     expect(headers["Precedence"]).toBe("bulk");
     expect(headers["X-Entity-Ref-ID"]).toBeTypeOf("string");
   });
+
+  it("preserves an RFC message id for reply threading", () => {
+    const headers = buildHeaders({
+      inReplyToMessageId: "<incoming-42@example.test>",
+    });
+
+    expect(headers["In-Reply-To"]).toBe("<incoming-42@example.test>");
+    expect(headers.References).toBe("<incoming-42@example.test>");
+  });
+
+  it("does not turn an injected reply id into a header", () => {
+    const headers = buildHeaders({
+      inReplyToMessageId: "<safe@example.test>\r\nBcc: attacker@example.test",
+    });
+
+    expect(headers["In-Reply-To"]).toBeUndefined();
+    expect(headers.References).toBeUndefined();
+  });
 });

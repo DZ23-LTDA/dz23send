@@ -8,6 +8,7 @@ export type MailOutboxPayload = {
   unsubUrl?: string;
   delay?: number;
   content?: { text?: string; html?: string };
+  inReplyToMessageId?: string;
 };
 
 export type MailOutboxStatus =
@@ -29,6 +30,9 @@ function toJsonPayload(input: MailOutboxPayload): Prisma.InputJsonValue {
     ...(input.unsubUrl === undefined ? {} : { unsubUrl: input.unsubUrl }),
     ...(input.delay === undefined ? {} : { delay: input.delay }),
     ...(input.content === undefined ? {} : { content: input.content }),
+    ...(input.inReplyToMessageId === undefined
+      ? {}
+      : { inReplyToMessageId: input.inReplyToMessageId }),
   };
 }
 

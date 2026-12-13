@@ -102,6 +102,7 @@ async function renderTemplate(
 export async function sendEmail(
   emailContent: EmailContent & {
     teamId: number;
+    inReplyToMessageId?: string;
     apiKeyId?: number;
     /**
      * false keeps the html and text out of the stored email: they go to the
@@ -127,6 +128,7 @@ export async function sendEmail(
     scheduledAt,
     apiKeyId,
     inReplyToId,
+    inReplyToMessageId,
     headers,
     storeBody = true,
   } = emailContent;
@@ -314,7 +316,8 @@ export async function sendEmail(
       true,
       undefined,
       delay,
-      storeBody ? undefined : { text, html }
+      storeBody ? undefined : { text, html },
+      inReplyToMessageId,
     );
   } catch (error: any) {
     await db.emailEvent.create({

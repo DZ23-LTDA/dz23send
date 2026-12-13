@@ -173,7 +173,7 @@ export const mailboxRouter = createTRPCRouter({
           mailboxId: input.mailboxId,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
-        select: { id: true, threadId: true, from: true, subject: true },
+        select: { id: true, messageId: true, threadId: true, from: true, subject: true },
       });
       const mailbox = await ctx.db.mailbox.findFirst({
         where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
@@ -193,6 +193,7 @@ export const mailboxRouter = createTRPCRouter({
         subject,
         text: input.text,
         storeBody: true,
+        inReplyToMessageId: original.messageId,
       });
 
       const sent = await ctx.db.mailboxMessage.create({

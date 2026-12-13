@@ -146,14 +146,19 @@ export function buildHeaders({
   }
 
   if (inReplyToMessageId) {
-    const formattedMessageId = `<${inReplyToMessageId}@email.amazonses.com>`;
+    const candidate = inReplyToMessageId.trim();
+    if (/^[^\r\n]+$/.test(candidate)) {
+      const formattedMessageId = candidate.startsWith("<") && candidate.endsWith(">")
+        ? candidate
+        : `<${candidate}@email.amazonses.com>`;
 
-    if (!sanitizedHeaderNames.has("in-reply-to")) {
-      defaultHeaders["In-Reply-To"] = formattedMessageId;
-    }
+      if (!sanitizedHeaderNames.has("in-reply-to")) {
+        defaultHeaders["In-Reply-To"] = formattedMessageId;
+      }
 
-    if (!sanitizedHeaderNames.has("references")) {
-      defaultHeaders["References"] = formattedMessageId;
+      if (!sanitizedHeaderNames.has("references")) {
+        defaultHeaders["References"] = formattedMessageId;
+      }
     }
   }
 

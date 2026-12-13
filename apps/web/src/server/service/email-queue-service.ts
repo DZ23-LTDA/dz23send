@@ -38,6 +38,7 @@ type QueueEmailJob = TeamJob<{
   isBulk?: boolean;
   /** The body, when it isn't stored on the email (system emails). */
   content?: { text?: string; html?: string };
+  inReplyToMessageId?: string;
 }>;
 
 // A queued email is retried only when SES explicitly refused it for sending
@@ -194,6 +195,7 @@ export class EmailQueueService {
     unsubUrl?: string,
     delay?: number,
     content?: { text?: string; html?: string },
+    inReplyToMessageId?: string,
   ) {
     if (!this.initialized) {
       await this.init();
@@ -210,6 +212,7 @@ export class EmailQueueService {
       unsubUrl,
       delay,
       content,
+      inReplyToMessageId,
     });
     if (!queue) {
       throw new Error(`Queue for region ${region} not found`);
@@ -224,6 +227,7 @@ export class EmailQueueService {
           isBulk,
           teamId,
           content,
+          inReplyToMessageId,
         },
         { jobId: emailId, delay, ...EMAIL_JOB_OPTIONS },
       );
@@ -452,6 +456,7 @@ export class EmailQueueService {
             isBulk: !payload.transactional,
             teamId: payload.teamId,
             content: payload.content,
+            inReplyToMessageId: payload.inReplyToMessageId,
           },
           { jobId: payload.emailId, ...EMAIL_JOB_OPTIONS },
         );
@@ -625,7 +630,7 @@ async function executeEmail(job: QueueEmailJob) {
       attachments: attachments.length > 0 ? attachments : undefined,
       unsubUrl,
       isBulk,
-      inReplyToMessageId,
+      inReplyToMessageId: job.data.inReplyToMessageId ?? inReplyToMessageId,
       emailId: email.id,
       sesTenantId: domain?.sesTenantId,
       headers: customHeaders,

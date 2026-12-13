@@ -34,6 +34,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: refactor SMTP DZ23 em apps/smtp-server + apps/docs/get-started/smtp.mdx; pnpm --filter smtp-server test -> 5 arquivos, 25 testes passed; pnpm --filter smtp-server build -> exit 0; nova configuração usa DZ23_BASE_URL/DZ23_API_* e branding DZ23, com aliases USESEND_*/UNSEND_* mantidos somente para compatibilidade. Commit/push 4c80fbd em refs/heads/codex/dz23send-v5-f0.`
 
+`EVIDENCE: campaignSendProcedure + domain sendTestEmailFromDomain -> agendamento/retomada de campanha e e-mail de teste exigem ProductModule.SEND; pausa continua permitida para contenção. campaign-security.trpc.test.ts 6/6, suíte tRPC 8 arquivos/40 testes, typecheck/lint exit 0; integração com fixture testing 18 arquivos/42 testes/1 skip e teardown concluído. Commit/push edcc959 em refs/heads/codex/dz23send-v5-f0.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

@@ -32,6 +32,10 @@ function safeAttachmentName(value: string) {
   );
 }
 
+function mailboxThreadId() {
+  return `c${randomUUID().replaceAll("-", "")}`;
+}
+
 const folder = z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX);
 
 async function ensurePendingMailboxMessage(
@@ -262,6 +266,7 @@ export const mailboxRouter = createTRPCRouter({
             id: true,
             messageId: true,
             threadId: true,
+            folder: true,
             from: true,
             to: true,
             subject: true,
@@ -379,7 +384,10 @@ export const mailboxRouter = createTRPCRouter({
     }),
   thread: teamProcedure
     .input(
-      z.object({ mailboxId: z.string().cuid(), threadId: z.string().cuid() }),
+      z.object({
+        mailboxId: z.string().cuid(),
+        threadId: z.string().min(1).max(128),
+      }),
     )
     .query(async ({ ctx, input }) => {
       await syncConfiguredMailbox(ctx.db, ctx.team.id, input.mailboxId);
@@ -968,7 +976,7 @@ export const mailboxRouter = createTRPCRouter({
       const pending = await ensurePendingMailboxMessage(ctx.db, {
         mailboxId: input.mailboxId,
         sendKey,
-        threadId: randomUUID(),
+        threadId: mailboxThreadId(),
         from: mailbox.address,
         to: input.to,
         cc: [],
@@ -1055,7 +1063,7 @@ export const mailboxRouter = createTRPCRouter({
         data: {
           mailboxId: mailbox.id,
           messageId: `draft-${randomUUID()}`,
-          threadId: randomUUID(),
+          threadId: mailboxThreadId(),
           folder: MailboxFolder.DRAFTS,
           from: mailbox.address,
           to: input.to,

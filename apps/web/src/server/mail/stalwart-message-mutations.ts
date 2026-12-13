@@ -39,6 +39,7 @@ export async function updateStalwartMessage(
       storeEmailId: true,
       isRead: true,
       isStarred: true,
+      folder: true,
       mailbox: {
         select: {
           storeAccountId: true,
@@ -47,7 +48,14 @@ export async function updateStalwartMessage(
       },
     },
   });
-  if (!message?.storeEmailId || !message.mailbox.storeAccountId || !message.mailbox.storeCredentialCiphertext) {
+  if (!message) {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "Message not found",
+    });
+  }
+  if (!message.storeEmailId && message.folder === MailboxFolder.DRAFTS) return;
+  if (!message.storeEmailId || !message.mailbox.storeAccountId || !message.mailbox.storeCredentialCiphertext) {
     throw new TRPCError({
       code: "BAD_REQUEST",
       message: "Message is not backed by the Stalwart store",

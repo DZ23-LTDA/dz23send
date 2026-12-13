@@ -366,7 +366,7 @@ export default function MailboxPage() {
                   className="cursor-pointer py-3"
                   onClick={() => {
                     setSelectedMessage(message.id);
-                    if (!message.isRead)
+                    if (!message.isRead && message.folder !== "DRAFTS")
                       void updateMessage.mutateAsync({
                         mailboxId,
                         messageId: message.id,

@@ -7,16 +7,15 @@ import { FeatureCard } from "~/components/FeatureCard";
 import { FeatureCardPlain } from "~/components/FeatureCardPlain";
 import { PricingCalculator } from "~/components/PricingCalculator";
 import CodeExample from "~/components/CodeExample";
-import { Avatar, AvatarFallback, AvatarImage } from "@usesend/ui/src/avatar";
 
-const APP_URL = "https://app.usesend.com";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
 
 export default function Page() {
   return (
     <main className="min-h-screen  text-foreground bg-background">
       <TopNav />
       <Hero />
-      <TrustedBy />
+      <ProductModules />
       <Features />
       <CodeExample />
       <Pricing />
@@ -33,14 +32,14 @@ function Hero() {
     <section>
       <div className="mx-auto max-w-6xl px-6 py-16 sm:py-24">
         <h1 className="mt-6 text-center text-2xl sm:text-4xl font-semibold text-primary font-sans">
-          The open source email platform for everyone
+          Infraestrutura própria de e-mail para produtos e equipes
         </h1>
         <p className="mt-4 text-center text-base sm:text-lg  font-sans max-w-2xl mx-auto">
-          Send product, transactional and marketing emails.{" "}
+          Envie mensagens transacionais, encaminhe domínios e opere caixas de e-mail.{" "}
           <span className="text-primary font-normal">
-            Pay only for what you send
+            Escolha apenas os módulos de que precisa
           </span>{" "}
-          and not for storing contacts.
+          com operação própria da DZ23.
         </p>
 
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -54,67 +53,15 @@ function Hero() {
         </div>
 
         <p className="mt-3 text-center text-xs text-muted-foreground">
-          Open source • Self-host for free • $10 a month on cloud
+          DZ23 Send • DZ23 Forward • DZ23 Mailbox • cobrança modular
         </p>
-
-        <div className="mt-12 text-center text-xs text-muted-foreground flex flex-col items-center justify-center gap-4">
-          <p className="text-xs">Proudly sponsored by</p>
-          <div className="flex flex-col items-center gap-2">
-            <a
-              href="https://coderabbit.ai/?utm_source=useSend.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Image
-                src="/code-rabbit-usesend-dark.svg"
-                alt="Code Rabbit"
-                width={200}
-                height={100}
-                className="dark:hidden"
-              />
-              <Image
-                src="/code-rabbit-usesend-light.svg"
-                alt="Code Rabbit"
-                width={200}
-                height={100}
-                className="hidden dark:block"
-              />
-            </a>
-          </div>
-
-          <div className="flex flex-col items-center gap-2 mt-4">
-            <p className="text-[11px] uppercase tracking-[0.25em] text-muted-foreground/80">
-              Bronze sponsor
-            </p>
-            <a
-              href="https://sayr.io/?utm_source=useSend.com"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Image
-                src="https://cdn.doras.to/Sayr/sayr%20black.png"
-                alt="Sayr"
-                width={80}
-                height={32}
-                className="h-8 w-auto dark:hidden"
-              />
-              <Image
-                src="https://cdn.doras.to/Sayr/Sayr%20white.png"
-                alt="Sayr"
-                width={80}
-                height={32}
-                className="hidden h-8 w-auto dark:block"
-              />
-            </a>
-          </div>
-        </div>
 
         <div className=" mt-32 mx-auto max-w-5xl">
           <div className="rounded-[18px] bg-primary/10 p-1 sm:p-1 ">
             <div className="rounded-2xl bg-primary/20 p-1 sm:p-1 ">
               <Image
                 src="/hero-light.webp"
-                alt="useSend product hero"
+                alt="Painel DZ23"
                 width={3456}
                 height={1914}
                 className="w-full h-auto rounded-xl block dark:hidden"
@@ -124,7 +71,7 @@ function Hero() {
               />
               <Image
                 src="/hero-dark.webp"
-                alt="useSend product hero"
+                alt="Painel DZ23"
                 width={3456}
                 height={1914}
                 className="w-full h-auto rounded-xl hidden dark:block"
@@ -142,121 +89,25 @@ function Hero() {
 
 // TopNav moved to a dedicated client component in ~/components/TopNav
 
-function TrustedBy() {
-  const featured = [
-    {
-      quote:
-        "Transitioned recently to open source email sender useSend for our 30k and growing newsletter. It's such a great product and amazing oss experience.",
-      author: "Marc Seitz",
-      company: "papermark.com",
-      image:
-        "https://pbs.twimg.com/profile_images/1176854646343852032/iYnUXJ-m_400x400.jpg",
-    },
-    {
-      quote:
-        "useSend was extremely easy to set up, and I love that it's open source. Koushik has been an absolute awesome person to deal with and helps us with any issues or feedback.",
-      author: "Tommerty",
-      company: "doras.to",
-      image:
-        "https://cdn.doras.to/doras/user/83bda65b-8d42-4011-9bf0-ab23402776f2-0.890688178917765.webp",
-    },
-  ];
-
-  const quick = [
-    {
-      quote: "don't sleep on useSend",
-      author: "shellscape",
-      company: "jsx.email",
-      image:
-        "https://pbs.twimg.com/profile_images/1698447401781022720/b0DZSc_D_400x400.jpg",
-    },
-    {
-      quote: "Thank you for making useSend!",
-      author: "Andras Bacsai",
-      company: "coolify.io",
-      image:
-        "https://pbs.twimg.com/profile_images/1884210412524027905/jW4NB4rx_400x400.jpg",
-    },
-    {
-      quote: "I KNOW WHAT TO DO",
-      author: "VicVijayakumar",
-      company: "onetimefax.com",
-      image:
-        "https://pbs.twimg.com/profile_images/1665351804685524995/W4BpDx5Z_400x400.jpg",
-    },
+function ProductModules() {
+  const modules = [
+    ["DZ23 Send", "API REST e SMTP para envio transacional."],
+    ["DZ23 Forward", "MX, aliases e encaminhamento com destinos verificados."],
+    ["DZ23 Mailbox", "Webmail, IMAP e JMAP com busca e armazenamento próprio."],
   ];
 
   return (
-    <section className="py-10 sm:py-20 ">
+    <section className="py-10 sm:py-20">
       <div className="mx-auto max-w-6xl px-6">
         <div className="text-center tracking-wider text-muted-foreground">
-          <span className="">Builders and open source teams love </span>
-          <span className="text-primary font-bold">useSend</span>
+          Uma plataforma, três módulos operados pela <span className="text-primary font-bold">DZ23</span>
         </div>
-
-        {/* Top: 2 larger testimonials */}
-        <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {featured.map((t) => (
-            <figure
-              key={t.author + t.company}
-              className="rounded-xl border border-primary/30 p-5 h-full"
-            >
-              <blockquote className="text-sm sm:text-base font-light font-sans ">
-                {t.quote}
-              </blockquote>
-              <div className="mt-5 flex items-center gap-3">
-                <Avatar className="rounded-lg border-2 border-primary/50 h-8 w-8">
-                  <AvatarImage src={t.image} alt={`${t.author} avatar`} />
-                  <AvatarFallback className="rounded-lg text-xs">
-                    {t.author.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <figcaption className="text-sm">
-                  <span className="font-medium">{t.author}</span>
-                  <a
-                    href={`https://${t.company}`}
-                    target="_blank"
-                    className="text-muted-foreground hover:text-primary-light"
-                  >
-                    {" "}
-                    — {t.company}
-                  </a>{" "}
-                </figcaption>
-              </div>
-            </figure>
-          ))}
-        </div>
-
-        {/* Bottom: 3 multi-line testimonials (same style as top) */}
-        <div className="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {quick.map((t) => (
-            <figure
-              key={t.author + t.company}
-              className="rounded-xl border border-primary/30 p-5 h-full"
-            >
-              <blockquote className="text-sm sm:text-base font-light font-sans leading-relaxed">
-                {t.quote}
-              </blockquote>
-              <div className="mt-5 flex items-center gap-3">
-                <Avatar className="rounded-lg border-2 border-primary/50 h-8 w-8">
-                  <AvatarImage src={t.image} alt={`${t.author} avatar`} />
-                  <AvatarFallback className="rounded-lg text-xs">
-                    {t.author.charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                <figcaption className="text-sm">
-                  <span className="font-medium">{t.author}</span>
-                  <a
-                    href={`https://${t.company}`}
-                    target="_blank"
-                    className="text-muted-foreground hover:text-primary-light"
-                  >
-                    {" "}
-                    — {t.company}
-                  </a>
-                </figcaption>
-              </div>
-            </figure>
+        <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {modules.map(([title, description]) => (
+            <div key={title} className="rounded-xl border border-primary/30 p-5">
+              <h3 className="font-medium text-primary">{title}</h3>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{description}</p>
+            </div>
           ))}
         </div>
       </div>
@@ -344,19 +195,19 @@ function Features() {
 
 function Pricing() {
   const selfHostPerks = [
-    "Open source, run it on your own servers",
-    "Sends through your own AWS SES account",
-    "You pay AWS directly, about $0.10 per 1,000 emails",
-    "Unlimited domains, contact books and team members",
-    "Set up in minutes with Docker or Railway",
+    "Operação própria em infraestrutura autorizada",
+    "SMTP, MX e caixas sob controle da DZ23",
+    "Domínios e módulos contratados separadamente",
+    "Entitlements por produto e cobrança Stripe",
+    "Onboarding com guias de DNS e SMTP",
   ];
 
   const cloudPerks = [
-    "Includes 25,000 transactional or 10,000 marketing emails a month",
-    "Then $0.40 per 1,000 transactional and $1 per 1,000 marketing emails",
-    "Unlimited domains, contact books and team members",
-    "We run it for you",
-    "Cancel anytime",
+    "DZ23 Send, Forward e Mailbox em módulos",
+    "Franquias e limites publicados por oferta",
+    "Painel único para API, aliases e caixas",
+    "Operação e suporte pela DZ23",
+    "Contratação modular e cancelamento conforme contrato",
   ];
 
   return (
@@ -367,7 +218,7 @@ function Pricing() {
             PRICING
           </div>
           <p className="mt-1 text-xs sm:text-sm text-muted-foreground max-w-2xl mx-auto">
-            pay for what you use, the most affordable email platform
+            escolha os módulos que sua operação realmente precisa
           </p>
         </div>
 
@@ -378,7 +229,7 @@ function Pricing() {
             note="free forever"
             perks={selfHostPerks}
             cta="Self-hosting guide"
-            href="https://docs.usesend.com/self-hosting/overview"
+            href={process.env.NEXT_PUBLIC_DOCS_URL ?? "/docs"}
           />
           <PricingCard
             title="Cloud"
@@ -455,21 +306,15 @@ function About() {
 
         <div className="mt-8 max-w-3xl mx-auto text-sm sm:text-base space-y-4">
           <p>
-            As most of email products out there, useSend also uses Amazon SES
-            under the hood to send emails. We provide an open and alternative
-            way to send emails reliably and cheaply with a great dashboard.
+            A DZ23 opera a aplicação, o transporte SMTP, o encaminhamento e as
+            caixas de e-mail com componentes próprios e de código aberto. Os
+            módulos são independentes para que cada cliente contrate apenas o
+            que precisa.
           </p>
           <p>
-            useSend is bootstrapped and funded by the cloud offering and
-            sponsors. If you self host useSend, please consider{" "}
-            <a
-              href="https://github.com/sponsors/KMKoushik"
-              target="_blank"
-              className="text-primary-light"
-            >
-              sponsoring us
-            </a>
-            .
+            O lançamento comercial depende da configuração de infraestrutura,
+            preços e políticas de entrega definidos pela DZ23. Consulte a
+            documentação para os limites e critérios de cada oferta.
           </p>
         </div>
       </div>

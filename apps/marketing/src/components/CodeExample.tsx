@@ -3,31 +3,34 @@ import { CodeBlock } from "@usesend/ui/src/code-block";
 import { CodeBlockWithCopy } from "@usesend/ui/src/code-block-with-copy";
 import { CodeExampleClient } from "./CodeExampleClient";
 
-const TS_CODE = `import { UseSend } from "usesend-js";
-
-const usesend = new UseSend("us_12345");
-
-usesend.emails.send({
+const TS_CODE = `const response = await fetch("https://api.example.com/v1/emails", {
+  method: "POST",
+  headers: {
+    "Content-Type": "application/json",
+    Authorization: "Bearer dz23_example_key",
+  },
+  body: JSON.stringify({
   to: "hello@acme.com",
   from: "hello@company.com",
-  subject: "useSend email",
-  html: "<p>useSend is the best open source product to send emails</p>",
-  text: "useSend is the best open source product to send emails",
+  subject: "DZ23 Send email",
+  html: "<p>Mensagem enviada pelo DZ23 Send</p>",
+  text: "Mensagem enviada pelo DZ23 Send",
+  }),
 });`;
 
-const PY_CODE = `from usesend import UseSend
+const PY_CODE = `import requests
 
-client = UseSend("us_12345")
-
-data, err = client.emails.send({
+response = requests.post("https://api.example.com/v1/emails", headers={
+    "Authorization": "Bearer dz23_example_key",
+}, json={
     "to": "hello@acme.com",
     "from": "hello@company.com",
-    "subject": "useSend email",
-    "html": "<p>useSend is the best open source product to send emails</p>",
-    "text": "useSend is the best open source product to send emails",
+    "subject": "DZ23 Send email",
+    "html": "<p>Mensagem enviada pelo DZ23 Send</p>",
+    "text": "Mensagem enviada pelo DZ23 Send",
 })
 
-print(data or err)`;
+print(response.json())`;
 
 const GO_CODE = `package main
 
@@ -39,13 +42,13 @@ import (
 )
 
 func main() {
-    url := "https://app.usesend.com/api/v1/emails"
+    url := "https://api.example.com/v1/emails"
 
-    payload := strings.NewReader("{\n     \\"to\\": \\"hello@acme.com\\",\n     \\"from\\": \\"hello@company.com\\",\n     \\"subject\\": \\"useSend email\\",\n     \\"html\\": \\"<p>useSend is the best open source product to send emails</p>\\",\n     \\"text\\": \\"useSend is the best open source product to send emails\\"\n    }")
+    payload := strings.NewReader("{\n     \\"to\\": \\"hello@acme.com\\",\n     \\"from\\": \\"hello@company.com\\",\n     \\"subject\\": \\"DZ23 email\\",\n     \\"html\\": \\"<p>DZ23 delivers reliable product email</p>\\",\n     \\"text\\": \\"DZ23 delivers reliable product email\\"\n    }")
 
     req, _ := http.NewRequest("POST", url, payload)
     req.Header.Add("Content-Type", "application/json")
-    req.Header.Add("Authorization", "Bearer us_12345")
+    req.Header.Add("Authorization", "Bearer dz23_example_key")
 
     res, _ := http.DefaultClient.Do(req)
     defer res.Body.Close()
@@ -57,20 +60,20 @@ func main() {
 
 const PHP_CODE = `<?php
 
-$ch = curl_init('https://app.usesend.com/api/v1/emails');
+$ch = curl_init('https://api.example.com/v1/emails');
 curl_setopt_array($ch, [
   CURLOPT_RETURNTRANSFER => true,
   CURLOPT_HTTPHEADER => [
     'Content-Type: application/json',
-    'Authorization: Bearer us_12345',
+    'Authorization: Bearer dz23_example_key',
   ],
   CURLOPT_POST => true,
   CURLOPT_POSTFIELDS => json_encode([
     'to' => 'hello@acme.com',
     'from' => 'hello@company.com',
-    'subject' => 'useSend email',
-    'html' => '<p>useSend is the best open source product to send emails</p>',
-    'text' => 'useSend is the best open source product to send emails',
+    'subject' => 'DZ23 Send email',
+    'html' => '<p>Mensagem enviada pelo DZ23 Send</p>',
+    'text' => 'Mensagem enviada pelo DZ23 Send',
   ]),
 ]);
 
@@ -145,7 +148,7 @@ export function CodeExample() {
         <div className="mt-6 flex items-center justify-center gap-3">
           <Button size="lg" className="px-6">
             <a
-              href="https://docs.usesend.com"
+              href={process.env.NEXT_PUBLIC_DOCS_URL ?? "/docs"}
               target="_blank"
               rel="noopener noreferrer"
             >

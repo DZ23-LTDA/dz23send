@@ -6,9 +6,10 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@usesend/ui/src/button";
 
-const REPO = "usesend/usesend";
+const REPO = "DZ23-LTDA/dz23send";
 const REPO_URL = `https://github.com/${REPO}`;
-const APP_URL = "https://app.usesend.com";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL ?? "/docs";
 
 export function TopNav() {
   const [open, setOpen] = useState(false);
@@ -20,8 +21,8 @@ export function TopNav() {
     <header className="py-4 border-b border-border sticky top-0 z-20 backdrop-blur supports-[backdrop-filter]:bg-sidebar-background/80">
       <div className="mx-auto max-w-6xl px-6 flex items-center justify-between gap-4 text-sm">
         <Link href="/" className="flex items-center gap-2 group">
-          <Image src="/logo-squircle.png" alt="useSend" width={24} height={24} />
-          <span className="text-primary font-mono text-[16px] group-hover:opacity-90">useSend</span>
+          <Image src="/logo-squircle.png" alt="DZ23" width={24} height={24} />
+          <span className="text-primary font-mono text-[16px] group-hover:opacity-90">DZ23</span>
         </Link>
 
         {/* Desktop nav */}
@@ -30,7 +31,7 @@ export function TopNav() {
             Pricing
           </Link>
           <a
-            href="https://docs.usesend.com"
+            href={DOCS_URL}
             target="_blank"
             rel="noopener noreferrer"
             className="hover:text-foreground"
@@ -76,7 +77,7 @@ export function TopNav() {
               Pricing
             </Link>
             <a
-              href="https://docs.usesend.com"
+              href={DOCS_URL}
               target="_blank"
               rel="noopener noreferrer"
               className="py-2 text-muted-foreground hover:text-foreground"

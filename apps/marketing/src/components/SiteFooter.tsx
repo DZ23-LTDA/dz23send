@@ -2,9 +2,10 @@ import Image from "next/image";
 import Link from "next/link";
 // Replaced StatusBadge with external status badge image
 
-const REPO = "usesend/usesend";
+const REPO = "DZ23-LTDA/dz23send";
 const REPO_URL = `https://github.com/${REPO}`;
-const APP_URL = "https://app.usesend.com";
+const APP_URL = process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000";
+const DOCS_URL = process.env.NEXT_PUBLIC_DOCS_URL ?? "/docs";
 
 export function SiteFooter() {
   return (
@@ -14,11 +15,11 @@ export function SiteFooter() {
           <div className="flex items-center gap-2 sm:w-56">
             <Image
               src="/logo-squircle.png"
-              alt="useSend"
+              alt="DZ23"
               width={24}
               height={24}
             />
-            <span className="text-primary font-mono">useSend</span>
+            <span className="text-primary font-mono">DZ23</span>
           </div>
 
           <div className="sm:ml-auto flex items-start gap-4">
@@ -50,7 +51,7 @@ export function SiteFooter() {
                   </li>
                   <li>
                     <a
-                      href="https://docs.usesend.com"
+                      href={DOCS_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:text-foreground text-xs"
@@ -68,50 +69,50 @@ export function SiteFooter() {
                 <ul className="space-y-2 text-muted-foreground">
                   <li>
                     <a
-                      href="mailto:hey@usesend.com"
+                      href={REPO_URL + "/issues"}
                       className="hover:text-foreground text-xs"
                     >
-                      Email
+                      Support
                     </a>
                   </li>
                   <li>
                     <a
-                      href="https://x.com/useSend_com"
+                      href={REPO_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:text-foreground text-xs"
                     >
-                      X (Twitter)
+                      GitHub
                     </a>
                   </li>
                   <li>
                     <a
-                      href="https://www.linkedin.com/company/use-send/"
+                      href={REPO_URL + "/discussions"}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:text-foreground text-xs"
                     >
-                      LinkedIn
+                      Discussions
                     </a>
                   </li>
                   <li>
                     <a
-                      href="https://discord.com/invite/BU8n8pJv8S"
+                      href={REPO_URL + "/issues"}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:text-foreground text-xs"
                     >
-                      Discord
+                      Issues
                     </a>
                   </li>
                   <li>
                     <a
-                      href="https://bsky.app/profile/usesend.com"
+                      href={REPO_URL}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="hover:text-foreground text-xs"
                     >
-                      Bluesky
+                      Community
                     </a>
                   </li>
                 </ul>
@@ -143,7 +144,7 @@ export function SiteFooter() {
             </div>
 
             <a
-              href="https://status.usesend.com"
+              href={REPO_URL + "/issues"}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Service status"
@@ -152,16 +153,16 @@ export function SiteFooter() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="https://status.usesend.com/api/badge/2/status?upColor=30D9BD&style=plastic"
-                alt="Service status"
-                className="h-5"
+                src="/logo-squircle.png"
+                alt="DZ23"
+                className="h-5 w-5"
               />
             </a>
           </div>
         </div>
 
         <div className="mt-6 text-xs text-muted-foreground mx-auto text-center">
-          © {new Date().getFullYear()} useSend. All rights reserved.
+          © {new Date().getFullYear()} DZ23. Todos os direitos reservados.
         </div>
       </div>
     </footer>

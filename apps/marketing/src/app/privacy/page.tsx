@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { TopNav } from "~/components/TopNav";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy – useSend",
-  description: "Simple privacy policy for the useSend marketing site.",
+  title: "Política de Privacidade – DZ23",
+  description: "Política de privacidade do site e dos serviços DZ23.",
 };
 
 export default function PrivacyPage() {
@@ -16,8 +16,7 @@ export default function PrivacyPage() {
         </h1>
         <p className="text-muted-foreground mb-8">
           This Privacy Policy explains how we collect, use, and share
-          information when you visit or interact with the useSend marketing
-          website at usesend.com. It also summarizes the limited information we
+          information when you visit or interact with the DZ23 site. It also summarizes the limited information we
           process when you sign up for our product and receive transactional or
           occasional marketing emails.
         </p>
@@ -25,17 +24,15 @@ export default function PrivacyPage() {
         <section className="space-y-3 mb-8">
           <h2 className="text-xl font-medium">Who We Are</h2>
           <p className="text-muted-foreground">
-            useSend ("we", "us") operates the marketing website at
-            <span className="mx-1 font-mono">usesend.com</span>. The marketing
-            site is hosted on Vercel. Our application is hosted on Railway. We
+            DZ23 ("we", "us") operates this site and the application in infrastructure controlled by DZ23. We
             are the controller of the information described in this policy for
             the marketing site. If you have questions about this policy or your
             data, contact us at
             <a
-              href="mailto:hey@usesend.com"
+              href="https://github.com/DZ23-LTDA/dz23send/issues"
               className="ml-1 underline decoration-dotted"
             >
-              hey@usesend.com
+              repositório DZ23
             </a>
             .
           </p>
@@ -56,15 +53,15 @@ export default function PrivacyPage() {
             </li>
             <li>
               <span className="text-foreground">Server and security logs:</span>{" "}
-              Our hosting providers (Vercel for the marketing site; Railway for
-              the app) may process IP addresses and basic request metadata
+              Our configured hosting providers may process IP addresses and
+              basic request metadata
               transiently for security, reliability, and debugging.
             </li>
             <li>
               <span className="text-foreground">
                 Account and email data (product):
               </span>{" "}
-              If you sign up for useSend, we process your account information
+              If you sign up for DZ23, we process your account information
               and send transactional emails. If you opt in, we may also send
               occasional marketing emails. You can unsubscribe at any time via
               the link in those emails.
@@ -105,9 +102,9 @@ export default function PrivacyPage() {
           </p>
           <ul className="list-disc pl-5 space-y-2 text-muted-foreground">
             <li>
-              <span className="text-foreground">Hosting:</span> Vercel
-              (marketing site) and Railway (application) for serving content,
-              networking, and security.
+              <span className="text-foreground">Hosting:</span> configured
+              infrastructure providers for serving content, networking, and
+              security.
             </li>
             <li>
               <span className="text-foreground">Analytics:</span> Simple
@@ -136,7 +133,7 @@ export default function PrivacyPage() {
             individuals.
           </p>
           <p className="text-muted-foreground">
-            The content of emails you send through useSend (HTML, text,
+            The content of emails you send through DZ23 (HTML, text,
             attachments and headers) is kept for at least 90 days after sending
             and then deleted. Delivery status, events and analytics are kept for as long
             as your account exists.
@@ -169,10 +166,10 @@ export default function PrivacyPage() {
           <p className="text-muted-foreground">
             For privacy requests or questions, email us at
             <a
-              href="mailto:hey@usesend.com"
+              href="https://github.com/DZ23-LTDA/dz23send/issues"
               className="ml-1 underline decoration-dotted"
             >
-              hey@usesend.com
+              repositório DZ23
             </a>
             .
           </p>

@@ -1,6 +1,6 @@
 import { Button } from "@usesend/ui/src/button";
 
-const REPO = "usesend/usesend";
+const REPO = "DZ23-LTDA/dz23send";
 const REPO_URL = `https://github.com/${REPO}`;
 const API_URL = `https://api.github.com/repos/${REPO}`;
 const REVALIDATE_SECONDS = 60 * 60 * 24 * 7; // 7 days
@@ -27,7 +27,7 @@ export async function GitHubStarsButton() {
   const headers: Record<string, string> = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "usesend-marketing",
+    "User-Agent": "dz23-marketing",
   };
   if (process.env.GITHUB_TOKEN)
     headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;

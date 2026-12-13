@@ -177,3 +177,11 @@ EVIDENCE: `docker compose -p dz23-forwarding ... up -d --build --wait` + `seed-f
 EVIDENCE: `pnpm --filter @dz23/mcp-server test` + `build` + `tsc --noEmit` -> 3 arquivos / 9 testes, ESM build e typecheck sem erros.
 
 EVIDENCE: `pnpm --filter @dz23/mcp-server test` -> 4 arquivos / 10 testes; cliente oficial MCP contra API fixture local confirmou isolamento entre tenantA/tenantB e rejeição funcional de chave revogada/sem escopo. API web/Postgres real ainda não homologada.
+
+## Mailbox Gmail-like — 2026-12-13
+
+- ✅ Compositor de novo rascunho agora coleta destinatários e preserva validação server-side.
+- ✅ Detalhe permite marcar lida/não lida, arquivar, enviar para spam, lixeira e restaurar na entrada; lista aceita Enter/espaço e expõe estados de carregamento/erro.
+- ⚠️ A fatia não substitui auditoria WCAG/axe, leitor de tela, E2E de cada ação ou teste de performance C09.
+
+EVIDENCE: `pnpm --filter web typecheck` + `SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web` -> typecheck exit 0, build web 3/3 tarefas, rota `/mailbox` compilada; avisos upstream jsx-email/url.parse permanecem.

@@ -36,7 +36,7 @@ export default function MailboxPage() {
   const setLabels = api.mailbox.setLabels.useMutation({
     onSuccess: () => void utils.mailbox.message.invalidate(),
   });
-  const { data: messages, isLoading } = api.mailbox.messages.useQuery(
+  const { data: messages, isLoading, error: messagesError } = api.mailbox.messages.useQuery(
     {
       mailboxId: mailboxId!,
       folder,
@@ -119,6 +119,7 @@ export default function MailboxPage() {
   );
   const [newAddress, setNewAddress] = useState("");
   const [draftSubject, setDraftSubject] = useState("");
+  const [draftTo, setDraftTo] = useState("");
   const [draftText, setDraftText] = useState("");
   const [editDraftTo, setEditDraftTo] = useState("");
   const [editDraftSubject, setEditDraftSubject] = useState("");
@@ -129,6 +130,13 @@ export default function MailboxPage() {
   const [labelName, setLabelName] = useState("");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [notice, setNotice] = useState<string>();
+
+  function parseRecipients(value: string) {
+    return value
+      .split(",")
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
 
   async function uploadDraftAttachment(file: File) {
     if (!mailboxId || !messageDetail || messageDetail.folder !== "DRAFTS")
@@ -187,6 +195,9 @@ export default function MailboxPage() {
 
   return (
     <div className="space-y-5">
+      <div aria-live="polite" role="status" className="min-h-5 text-sm text-muted-foreground">
+        {notice ?? ""}
+      </div>
       {mailboxId ? (
         <Card className="flex flex-wrap items-center gap-2 p-3">
           <span className="text-sm font-medium">Filtros:</span>
@@ -357,14 +368,32 @@ export default function MailboxPage() {
             />
           </div>
           {isLoading ? (
-            <p>Carregando…</p>
+            <p role="status" aria-busy="true">Carregando mensagens…</p>
+          ) : messagesError ? (
+            <p role="alert" className="text-sm text-destructive">
+              Não foi possível carregar esta pasta. Tente novamente.
+            </p>
           ) : messages?.data.length ? (
             <div className="divide-y">
               {messages.data.map((message) => (
                 <article
                   key={message.id}
                   className="cursor-pointer py-3"
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`Abrir mensagem ${message.subject || "sem assunto"} de ${message.from}`}
                   onClick={() => {
+                    setSelectedMessage(message.id);
+                    if (!message.isRead && message.folder !== "DRAFTS")
+                      void updateMessage.mutateAsync({
+                        mailboxId,
+                        messageId: message.id,
+                        isRead: true,
+                      });
+                  }}
+                  onKeyDown={(event) => {
+                    if (event.key !== "Enter" && event.key !== " ") return;
+                    event.preventDefault();
                     setSelectedMessage(message.id);
                     if (!message.isRead && message.folder !== "DRAFTS")
                       void updateMessage.mutateAsync({
@@ -446,6 +475,19 @@ export default function MailboxPage() {
                       void updateMessage.mutateAsync({
                         mailboxId: mailboxId!,
                         messageId: messageDetail.id,
+                        isRead: !messageDetail.isRead,
+                      })
+                    }
+                  >
+                    {messageDetail.isRead ? "Marcar não lida" : "Marcar lida"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      void updateMessage.mutateAsync({
+                        mailboxId: mailboxId!,
+                        messageId: messageDetail.id,
                         folder: "ARCHIVE",
                       })
                     }
@@ -465,8 +507,35 @@ export default function MailboxPage() {
                   >
                     Lixeira
                   </Button>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      void updateMessage.mutateAsync({
+                        mailboxId: mailboxId!,
+                        messageId: messageDetail.id,
+                        folder: "SPAM",
+                      })
+                    }
+                  >
+                    Spam
+                  </Button>
                 </>
-              ) : null}
+              ) : (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() =>
+                    void updateMessage.mutateAsync({
+                      mailboxId: mailboxId!,
+                      messageId: messageDetail.id,
+                      folder: "INBOX",
+                    })
+                  }
+                >
+                  Restaurar na entrada
+                </Button>
+              )}
               <Button
                 size="sm"
                 variant="ghost"
@@ -680,6 +749,12 @@ export default function MailboxPage() {
         <Card className="space-y-3 p-5">
           <h2 className="font-semibold">Novo rascunho</h2>
           <Input
+            aria-label="Destinatários do novo rascunho"
+            placeholder="Para: pessoa@exemplo.com, outra@exemplo.com"
+            value={draftTo}
+            onChange={(event) => setDraftTo(event.target.value)}
+          />
+          <Input
             aria-label="Assunto do rascunho"
             placeholder="Assunto"
             value={draftSubject}
@@ -695,24 +770,24 @@ export default function MailboxPage() {
           <Button
             disabled={createDraft.isPending}
             onClick={async () => {
-              await createDraft.mutateAsync({
-                mailboxId,
-                to: [],
-                subject: draftSubject,
-                text: draftText,
-              });
-              setDraftSubject("");
-              setDraftText("");
-              setNotice("Rascunho salvo.");
+              try {
+                await createDraft.mutateAsync({
+                  mailboxId,
+                  to: parseRecipients(draftTo),
+                  subject: draftSubject,
+                  text: draftText,
+                });
+                setDraftTo("");
+                setDraftSubject("");
+                setDraftText("");
+                setNotice("Rascunho salvo.");
+              } catch {
+                setNotice("Não foi possível salvar o rascunho. Verifique os destinatários.");
+              }
             }}
           >
             Salvar rascunho
           </Button>
-          {notice ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              {notice}
-            </p>
-          ) : null}
         </Card>
       ) : null}
     </div>

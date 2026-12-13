@@ -396,3 +396,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: pnpm --filter @dz23/mcp-server test; pnpm --filter @dz23/mcp-server build; pnpm --filter @dz23/mcp-server exec tsc --noEmit -> 3 arquivos / 9 testes, build ESM e typecheck concluídos; MCP v1 expõe somente ferramentas read-only via HTTP /mcp, sem acesso direto ao banco.`
 
 `EVIDENCE: pnpm --filter @dz23/mcp-server test -> 4 arquivos / 10 testes; cliente oficial StreamableHTTP conectou a fixture API local com dois tenants, cada tenant viu somente seu domínio e chaves revogada/sem escopo retornaram resultado MCP com isError=true; não é ainda homologação da API web com Postgres.`
+
+`EVIDENCE: apps/web/src/app/(dashboard)/mailbox/page.tsx + pnpm --filter web typecheck + SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> compositor passou a aceitar destinatários, ações de leitura/arquivo/spam/restauração, status de erro e foco por teclado; typecheck exit 0 e build 3/3 tarefas concluídas. Auditoria axe/leitor de tela e E2E completo de cada ação ainda não foram aceitos.`

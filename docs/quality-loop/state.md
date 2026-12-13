@@ -26,6 +26,7 @@
 - 🌗 Importação de aliases parcial: parser CSV estrito com normalização, deduplicação e limites possui teste unitário; persistência transacional sem bypass de verificação, cutover MX paralelo e rollback ainda faltam.
 - 🌗 Importação de aliases parcial: endpoint admin tenant-scoped agora usa transação aditiva/idempotente e só liga destinos verificados; execução real no banco/fixture, ingestão paralela, cutover MX e rollback ainda não foram verificados.
 - 🌗 Importação de aliases parcial: fixture Postgres/Redis aplicou 61 migrations e aprovou idempotência, isolamento tenant-scoped e rollback por destino não verificado; ingestão paralela, cutover MX e rollback DNS ainda faltam.
+- 🌗 Cutover MX parcial: coordenador local exige etapa PARALLEL, ativa somente após ela e preserva previousMx para rollback; DNS/MX público, ingestão paralela real e rollback externo ainda faltam.
 - 🌗 Outbox webmail: `MailboxMessage.sendKey`/`outboundEmailId` e `Email.mailboxSendKey` tornam retries de draft/reply/reply-all/forward reutilizáveis e mantêm a mensagem pendente até a cópia SENT; reconciliação automática de pendências antigas e E2E autenticado ainda faltam.
 - 🌗 Outbox webmail: o reconciliador com lease/contador agora varre pendências cujo Email está `SENT` e publica a cópia JMAP; só roda com `DZ23_MAILBOX_STORE=stalwart` + Redis. E2E autenticado permanece não aceito.
 - ✅ Cliente JMAP: runtime Stalwart v1.2.4 efêmero passou provisionamento, criação, busca, keywords e destroy; o aceite é do cliente/fixture, não do webmail autenticado.

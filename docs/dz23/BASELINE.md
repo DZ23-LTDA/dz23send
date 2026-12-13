@@ -82,7 +82,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 
 `EVIDENCE: DATABASE_URL=postgresql://...:54329/usesend_test REDIS_URL=redis://...:6380/15 RUN_INTEGRATION=true pnpm exec prisma migrate deploy; vitest ... mail-outbox.integration.test.ts -> 54 migrações aplicadas, 2/2 testes; após flushdb do Redis, MailOutbox continuou em Postgres, lease PROCESSING antiga foi recuperada e dois recuperadores concorrentes produziram 1 claim efetivo com 1 linha durável.`
 
-`EVIDENCE: pnpm --filter web typecheck; SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> typecheck sem erros; build 4/4 tarefas concluídas e rota /mailbox compilada. A alteração adiciona consulta detalhada e mutação tenant-scoped para lida/favorito/pasta; avisos upstream permanecem.`
+`EVIDENCE: pnpm --filter web typecheck; SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> typecheck sem erros; build 4/4 tarefas concluídas e rota /mailbox compilada. A alteração adiciona consulta detalhada, mutação tenant-scoped para lida/favorito/pasta e navegação pelas seis pastas canônicas; avisos upstream permanecem.`
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector config --quiet -> configuração válida com variáveis efêmeras não versionadas.`
 

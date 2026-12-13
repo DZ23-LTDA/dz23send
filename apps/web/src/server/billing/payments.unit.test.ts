@@ -1,7 +1,7 @@
 import { ProductModule } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { envState, dbState, stripeState } = vi.hoisted(() => ({
+const { envState, dbState, stripeState, teamServiceState } = vi.hoisted(() => ({
   envState: {
     STRIPE_SECRET_KEY: "stripe-test-key",
     STRIPE_SEND_PRICE_ID: "price_send",
@@ -26,15 +26,17 @@ const { envState, dbState, stripeState } = vi.hoisted(() => ({
   stripeState: {
     sessionsCreate: vi.fn(),
     subscriptionsList: vi.fn(),
+    customersCreate: vi.fn(),
+  },
+  teamServiceState: {
+    updateTeam: vi.fn(),
   },
 }));
 
 vi.mock("~/env", () => ({ env: envState }));
 vi.mock("~/server/db", () => ({ db: dbState }));
 vi.mock("~/server/service/team-service", () => ({
-  TeamService: {
-    updateTeam: vi.fn(),
-  },
+  TeamService: teamServiceState,
 }));
 vi.mock("~/server/mailer", () => ({
   sendSubscriptionConfirmationEmail: vi.fn(),
@@ -51,6 +53,9 @@ vi.mock("stripe", () => ({
     };
     subscriptions = {
       list: stripeState.subscriptionsList,
+    };
+    customers = {
+      create: stripeState.customersCreate,
     };
   },
 }));
@@ -125,6 +130,23 @@ describe("createCheckoutSessionForTeam", () => {
       createCheckoutSessionForTeam(23, [ProductModule.FORWARD]),
     ).rejects.toThrow("Stripe price is not configured for FORWARD");
     expect(stripeState.sessionsCreate).not.toHaveBeenCalled();
+  });
+
+  it("does not create a Stripe customer when catalog validation fails", async () => {
+    envState.STRIPE_FORWARD_PRICE_ID = undefined;
+    dbState.team.findUnique.mockResolvedValue({
+      id: 23,
+      isActive: false,
+      plan: "FREE",
+      stripeCustomerId: null,
+    });
+
+    await expect(
+      createCheckoutSessionForTeam(23, [ProductModule.FORWARD]),
+    ).rejects.toThrow("Stripe price is not configured for FORWARD");
+
+    expect(stripeState.customersCreate).not.toHaveBeenCalled();
+    expect(teamServiceState.updateTeam).not.toHaveBeenCalled();
   });
 
   it("syncs independent entitlements from the Stripe subscription prices", async () => {

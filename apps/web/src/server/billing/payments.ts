@@ -44,19 +44,6 @@ export async function createCheckoutSessionForTeam(
     throw new Error("Team is already active");
   }
 
-  const stripe = getStripe();
-
-  let customerId = team.stripeCustomerId;
-
-  if (!customerId) {
-    const customer = await createCustomerForTeam(teamId);
-    customerId = customer.id;
-  }
-
-  if (!customerId) {
-    throw new Error("Stripe customer is not set");
-  }
-
   const modules = [...new Set(requestedModules)];
   if (modules.length === 0) throw new Error("At least one module is required");
 
@@ -76,6 +63,21 @@ export async function createCheckoutSessionForTeam(
       throw new Error("Stripe Send usage price is not set");
     }
     lineItems.push({ price: env.STRIPE_BASIC_USAGE_PRICE_ID, quantity: 1 });
+  }
+
+  // Validate the complete purchase before creating any Stripe-side customer
+  // or checkout state. A misconfigured catalog must fail closed without a
+  // partial external side effect.
+  const stripe = getStripe();
+  let customerId = team.stripeCustomerId;
+
+  if (!customerId) {
+    const customer = await createCustomerForTeam(teamId);
+    customerId = customer.id;
+  }
+
+  if (!customerId) {
+    throw new Error("Stripe customer is not set");
   }
 
   const session = await stripe.checkout.sessions.create({

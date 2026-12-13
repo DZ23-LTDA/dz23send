@@ -222,3 +222,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: powershell -NoProfile -ExecutionPolicy Bypass -Command "$env:DZ23_STALWART_BOOTSTRAP_PASSWORD='<efêmero>'; $env:DZ23_STALWART_USER_PASSWORD='<efêmero>'; .\docker\mail-own\probe-stalwart-provision.ps1 -SearchCount 10000" -> 10.000 mensagens sintéticas, `fts_ptbr=True`, `fts_elapsed_ms=49`, sessão HTTPS/TLS1.2/TLS1.3, quota, isolamento cross-account, IMAP/ManageSieve e restore verificados; exit 0. Medição local, sem p95 sob carga concorrente ou aceite Oracle.`
 
 `EVIDENCE: fixture Stalwart v1.2.4 + x:NetworkListener/set LMTP + x:MtaStageAuth/set + restart -> listener/AUTH aceitos pelo JMAP, mas a porta 24 não entregou greeting LMTP; Postfix→Stalwart/LMTP não foi aceito e a decisão T-A permanece provisória.`
+
+`EVIDENCE: pnpm audit --prod -> 1 vulnerabilidade high em zod <4.6.6 via @hono/zod-openapi@0.10.1; tentativa controlada de @hono/zod-openapi@1.6.4 + zod@4.6.7 eliminou o audit, mas falhou typecheck em Hono OpenAPI, react-hook-form e schemas existentes; versões foram revertidas, pnpm --filter web typecheck e lint retornaram exit 0, worktree limpo.`

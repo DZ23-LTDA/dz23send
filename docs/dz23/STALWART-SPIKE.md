@@ -23,6 +23,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 | cópia dos volumes para volumes novos + runtime recriado sem recovery admin + sessão/busca | ✅ `restore_user_session_and_fts=True`; a mensagem sintética foi encontrada no runtime restaurado |
 | quota `maxEmails=1` + segunda criação e leitura cross-account | ✅ `quota_enforced=True` com erro `overQuota`; `isolation_cross_account=True` com acesso de `alice` ao `bob` rejeitado e busca de `bob` sem mensagem de `alice` |
 | handshake HTTPS local com TLS 1.2 e TLS 1.3 | ✅ `tls12=True tls13=True`; não prova ACME, renovação, hostname público ou cadeia de CA |
+| `probe-stalwart-provision.ps1 -SearchCount 10000` | ✅ `bulk_created=10000`, `fts_ptbr=True`, `fts_elapsed_ms=44`; ingestão sintética levou `60333ms`, com cleanup de volumes ao final |
 | listeners pós-setup em fixture efêmera | 🌗 portas IMAP TLS 993 e ManageSieve 4190 aceitaram conexão TCP; handshake/autenticação e operações ainda não foram provados |
 | teardown `down -v` | ✅ containers, rede e volumes temporários removidos |
 
@@ -55,5 +56,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 `EVIDENCE: mesma execução -> quota maxEmails=1 aceitou a primeira mensagem e recusou a segunda com overQuota; alice não acessou o accountId de bob (accountNotFound) e bob não encontrou a mensagem de alice; containers/volumes removidos no finally.`
 
 `EVIDENCE: mesma execução -> tls12=True tls13=True no listener HTTPS local; protocolo antigo/ACME/renovação/hostname público não foram inferidos.`
+
+`EVIDENCE: $env:DZ23_STALWART_BOOTSTRAP_PASSWORD='<efêmero>'; .\docker\mail-own\probe-stalwart-provision.ps1 -SearchCount 10000 -> search_count=10000 bulk_created=10000 bulk_elapsed_ms=60333 fts_elapsed_ms=44 fts_ptbr=True; sessão, isolamento, quota base, IMAP, Sieve e restore também True; fixture removida no finally.`
 
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).

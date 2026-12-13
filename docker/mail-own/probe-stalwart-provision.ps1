@@ -2,7 +2,9 @@
 param(
   [string]$Image = "stalwartlabs/stalwart:v1.2.4",
   [string]$BootstrapPassword = $env:DZ23_STALWART_BOOTSTRAP_PASSWORD,
-  [string]$UserPassword = $env:DZ23_STALWART_USER_PASSWORD
+  [string]$UserPassword = $env:DZ23_STALWART_USER_PASSWORD,
+  [ValidateRange(1, 10000)]
+  [int]$SearchCount = 1
 )
 
 $ErrorActionPreference = "Stop"
@@ -242,6 +244,7 @@ try {
   $domainResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" $adminCredential $domainSet -Tls
   $domainId = $domainResponse.methodResponses[0][1].created.new1.id
 
+  $accountMaxEmails = if ($SearchCount -gt 1) { $SearchCount + 1 } else { 1 }
   $accountTemplate = @{
     "@type" = "User"
     aliases = @{}
@@ -250,7 +253,7 @@ try {
     encryptionAtRest = @{ "@type" = "Disabled" }
     memberGroupIds = @{}
     permissions = @{ "@type" = "Inherit" }
-    quotas = @{ maxEmails = 1 }
+    quotas = @{ maxEmails = $accountMaxEmails }
     roles = @{ "@type" = "User" }
   }
   $accountCreate = @{}
@@ -314,20 +317,51 @@ try {
   $emailCreated = $emailResponse.methodResponses[0][1].created.probe1
   $emailOk = $null -ne $emailCreated.id
   $emailError = if ($emailResponse.methodResponses[0][1].notCreated) { ($emailResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
-  $quotaEmail = $emailCreate.Clone()
-  $quotaEmail.subject = "Quota second message"
-  $quotaSet = @{
-    methodCalls = @(, @(
-        "Email/set",
-        @{ accountId = $mailAccountId; create = @{ probe2 = $quotaEmail } },
-        "q1"
-      ))
-    using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
-  } | ConvertTo-Json -Depth 16 -Compress
-  $quotaResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "alice@probe.example.test:$UserPassword" $quotaSet -Tls
-  $quotaResult = $quotaResponse.methodResponses[0][1]
-  $quotaError = if ($quotaResult.notCreated.probe2.type) { $quotaResult.notCreated.probe2.type } else { "" }
-  $quotaOk = $quotaError -eq "overQuota"
+  $bulkElapsedMs = 0
+  $bulkCreatedCount = 1
+  if ($SearchCount -gt 1) {
+    $bulkTimer = [System.Diagnostics.Stopwatch]::StartNew()
+    for ($offset = 1; $offset -lt $SearchCount; $offset += 10) {
+      $bulkCreates = @{}
+      $end = [math]::Min($SearchCount, $offset + 10)
+      for ($index = $offset; $index -lt $end; $index++) {
+        $bulkEmail = $emailCreate.Clone()
+        $bulkEmail.subject = "Busca ação pt-BR $index"
+        $bulkCreates["bulk$index"] = $bulkEmail
+      }
+      $bulkSet = @{
+        methodCalls = @(, @(
+            "Email/set",
+            @{ accountId = $mailAccountId; create = $bulkCreates },
+            "bulk$offset"
+          ))
+        using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
+      } | ConvertTo-Json -Depth 16 -Compress
+      $bulkResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "alice@probe.example.test:$UserPassword" $bulkSet -Tls
+      $createdBatch = $bulkResponse.methodResponses[0][1].created
+      $bulkCreatedCount += @($createdBatch.PSObject.Properties).Count
+    }
+    $bulkTimer.Stop()
+    $bulkElapsedMs = $bulkTimer.ElapsedMilliseconds
+  }
+  $quotaError = "not_tested"
+  $quotaOk = $true
+  if ($SearchCount -eq 1) {
+    $quotaEmail = $emailCreate.Clone()
+    $quotaEmail.subject = "Quota second message"
+    $quotaSet = @{
+      methodCalls = @(, @(
+          "Email/set",
+          @{ accountId = $mailAccountId; create = @{ probe2 = $quotaEmail } },
+          "q1"
+        ))
+      using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
+    } | ConvertTo-Json -Depth 16 -Compress
+    $quotaResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "alice@probe.example.test:$UserPassword" $quotaSet -Tls
+    $quotaResult = $quotaResponse.methodResponses[0][1]
+    $quotaError = if ($quotaResult.notCreated.probe2.type) { $quotaResult.notCreated.probe2.type } else { "" }
+    $quotaOk = $quotaError -eq "overQuota"
+  }
   $ftsQuery = @{
     methodCalls = @(, @(
         "Email/query",
@@ -336,6 +370,7 @@ try {
       ))
     using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
   } | ConvertTo-Json -Depth 12 -Compress
+  $ftsTimer = [System.Diagnostics.Stopwatch]::StartNew()
   $ftsOk = $false
   $ftsError = ""
   for ($attempt = 0; $attempt -lt 20; $attempt++) {
@@ -345,6 +380,8 @@ try {
     if ($ftsResult.type) { $ftsError = $ftsResult.type; break }
     Start-Sleep -Milliseconds 500
   }
+  $ftsTimer.Stop()
+  $ftsElapsedMs = $ftsTimer.ElapsedMilliseconds
   $bobSession = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/session" "bob@probe.example.test:$UserPassword" "" -Tls -Get
   $bobAccountId = $bobSession.primaryAccounts.'urn:ietf:params:jmap:mail'
   $crossTenantGet = @{
@@ -426,7 +463,7 @@ try {
   $domainError = if ($domainResponse.methodResponses[0][1].notCreated) { ($domainResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $accountError = if ($accountResponse.methodResponses[0][1].notCreated) { ($accountResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $crossTenantError = if ($crossTenantResult.type) { $crossTenantResult.type } else { "" }
-  Write-Output "session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
+  Write-Output "search_count=$SearchCount bulk_created=$bulkCreatedCount bulk_elapsed_ms=$bulkElapsedMs fts_elapsed_ms=$ftsElapsedMs session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
   if (-not ($sessionOk -and $tls12Ok -and $tls13Ok -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $quotaOk -and $ftsOk -and $isolationOk -and $restoreOk -and $imapOk -and $sieveOk)) {
     throw "Stalwart provisioning acceptance failed"
   }

@@ -131,6 +131,10 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - Q01–Q20 sem respostas; Oracle, TCP25, PTR, domínio, IP, ARM64 e provedores externos não autorizados.
 - F0 não pode ser promovido a PASS por configuração ou teste sintético isolado.
 
+`EVIDENCE: apps/web/src/server/service/alias-service.ts` + migration `20261213170000_dz23_forwarding_token_expiry` -> FWD-005 parcial endurecido: token de destino expira em 24h, rotação exige destino ainda não verificado, verificação rejeita token ausente/expirado, revogação é tenant-scoped e o alias continua limitado a 10 destinos; unit test de fronteira 1/1 e typecheck exit 0.
+
+`EVIDENCE: Get-ChildItem apps/inbound -Recurse -File; rg -n -i "alias|forward|SRS|loop|Auto-Submitted|Precedence|List-Id|backscatter" apps/inbound apps/smtp-server apps/web/src/server -> apps/inbound não possui fonte rastreável além de artefatos; não há implementação verificável de pipeline MX/FWD, SRS, ARC, loop token, catch-all ou import/cutover.`
+
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 14/14 testes e typecheck exit 0; teste prova que o ramo SMTP próprio envia sem configuração SES, enquanto o ramo SES preserva a consulta de configuração.`
 
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 15/15 testes e typecheck exit 0; com zero registros SesSetting e DZ23_MAIL_TRANSPORT=smtp, init() cria filas transactional/marketing no AWS_DEFAULT_REGION.`

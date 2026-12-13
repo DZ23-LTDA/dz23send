@@ -5,6 +5,8 @@ import {
   createAlias,
   createForwardingDestination,
   listAliases,
+  revokeForwardingDestination,
+  rotateForwardingDestinationVerification,
   verifyForwardingDestination,
 } from "~/server/service/alias-service";
 
@@ -14,6 +16,12 @@ function rethrow(error: unknown): never {
   }
   if (error instanceof Error && error.message === "DESTINATIONS_NOT_VERIFIED") {
     throw new TRPCError({ code: "BAD_REQUEST", message: "All destinations must be verified" });
+  }
+  if (error instanceof Error && error.message === "DESTINATION_NOT_FOUND") {
+    throw new TRPCError({ code: "NOT_FOUND", message: "Forwarding destination not found" });
+  }
+  if (error instanceof Error && error.message === "DESTINATION_ALREADY_VERIFIED") {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Forwarding destination is already verified" });
   }
   throw error;
 }
@@ -28,6 +36,14 @@ export const aliasesRouter = createTRPCRouter({
     .mutation(async ({ ctx, input }) => {
       try { return await verifyForwardingDestination(ctx.team.id, input.id, input.token); } catch (error) { return rethrow(error); }
     }),
+  rotateDestinationVerification: teamAdminProcedure
+    .input(z.object({ id: z.string().cuid() }))
+    .mutation(async ({ ctx, input }) => {
+      try { return await rotateForwardingDestinationVerification(ctx.team.id, input.id); } catch (error) { return rethrow(error); }
+    }),
+  revokeDestination: teamAdminProcedure
+    .input(z.object({ id: z.string().cuid() }))
+    .mutation(({ ctx, input }) => revokeForwardingDestination(ctx.team.id, input.id)),
   create: teamAdminProcedure
     .input(z.object({ address: z.string().email(), destinationIds: z.array(z.string().cuid()).min(1).max(10) }))
     .mutation(async ({ ctx, input }) => {

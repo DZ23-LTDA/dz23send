@@ -105,3 +105,7 @@ EVIDENCE: `docker/mail-own/start-mailbox-e2e.ps1` + Playwright + RustFS → PUT 
 EVIDENCE: `apps/web/src/lib/email-preview.ts` + `email-preview.unit.test.ts` → 8/8; preview mantém CSP/sandbox e remove tags ativas, SVG/MathML/link/style, handlers, CSS URL/import e esquemas perigosos ofuscados por entidades, sem lançar com entidade numérica inválida; `pnpm build:web` → 4/4.
 
 EVIDENCE: `mailbox-attachments.archive.unit.test.ts` + `stalwart-mailbox-sync.unit.test.ts` → 14/14 nos testes de arquivo/estrutura e mail; ZIP limitado por entradas, tamanho expandido, ratio e path, gzip limitado por expansão, MIME-part depth/count limitados; validação aplicada ao upload, sync Stalwart, envio e reconciliador; `pnpm build:web` → 4/4.
+
+EVIDENCE: alias-service + migration `20261213170000_dz23_forwarding_token_expiry` -> FWD-005 parcial: verificação de destino com TTL de 24h, rotação de token não verificado, revogação administrativa tenant-scoped e limite de 10 destinos; unit 1/1, typecheck exit 0, diff-check limpo.
+
+EVIDENCE: auditoria de `apps/inbound`, `apps/smtp-server` e serviços web -> não existe pipeline inbound rastreável para SRS/ARC/loop token/catch-all/MX cutover; FWD-001/002/003/004/006/007/008 e C12 permanecem NOT_TESTED, sem promoção por inferência.

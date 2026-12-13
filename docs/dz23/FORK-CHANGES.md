@@ -127,6 +127,13 @@ EVIDENCE: `pnpm --filter web exec tsc --noEmit; pnpm test:web:integration:full` 
 
 EVIDENCE: integração `mailbox-send-reconciler.integration.test.ts` + `pnpm test:web:integration:full` -> dois workers concorrentes produziram uma única reconciliação; 60 migrations, 10 arquivos, 30 testes aprovados e 1 skip; teardown limpo.
 
+## Rota autenticada de draft e retry — 2026-12-13
+
+- `apps/web/src/server/api/routers/mailbox.trpc.integration.test.ts`: sessão real de usuário, membership/tenant e PostgreSQL descartável exercitam `sendDraft`; uma falha JMAP mantém o draft pendente com o mesmo `sendKey`/`outboundEmailId` e a segunda chamada conclui SENT.
+- Esta prova aceita o contrato autenticado do backend e o estado durável do retry; não substitui Playwright visual, runtime Stalwart real na rota HTTP, IMAP ou auditoria de acessibilidade.
+
+EVIDENCE: `mailbox.trpc.integration.test.ts` + `pnpm test:web:integration:full` -> 60 migrations, 11 arquivos, 31 testes aprovados e 1 skip; fixtures removidas.
+
 ## Fixture local: provider de login — 2026-12-13
 
 - `docker/mail-own/compose.collector.yml`: define `FROM_EMAIL=no-reply@fixture.invalid` somente no overlay de laboratório, permitindo que NextAuth renderize a entrada EmailProvider sem OAuth real.

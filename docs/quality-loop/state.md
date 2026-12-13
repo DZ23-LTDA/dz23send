@@ -57,6 +57,8 @@ EVIDENCE: `pnpm test:web:integration:full` → 60 migrations aplicadas, 9 arquiv
 
 EVIDENCE: `pnpm test:web:integration:full` → 60 migrations aplicadas, 10 arquivos, 30 testes aprovados e 1 skip; integração do reconciliador confirmou claim único em corrida.
 
+EVIDENCE: `pnpm test:web:integration:full` → 60 migrations aplicadas, 11 arquivos, 31 testes aprovados e 1 skip; `mailbox.trpc.integration.test.ts` confirmou sessão/membership, falha JMAP e retry de draft até SENT.
+
 EVIDENCE: `pnpm --filter @dz23/inbound test` e `pnpm --filter @dz23/mcp-server test` → 4 e 5 testes aprovados.
 
 EVIDENCE: `Get-Content GOAL-DZ23SEND-V5.txt`, `PLANO-MESTRE-DZ23SEND-V6.md` e `MATRIZ-DZ23SEND-V6.csv` → runtime próprio obrigatório; gates F0–F4 e status operacionais permanecem abertos.

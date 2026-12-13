@@ -50,6 +50,10 @@ O job `mailbox-send-reconciliation` roda a cada 15s somente no store Stalwart co
 
 `EVIDENCE: pnpm test:web:integration:full -> 60 migrations aplicadas; 10 arquivos, 30 testes passed e 1 skipped; mailbox-send-reconciler.integration.test.ts confirmou uma única reconciliação em corrida de dois workers.`
 
+`EVIDENCE: mailbox.trpc.integration.test.ts + pnpm test:web:integration:full -> sessão/membership reais, falha JMAP, draft pendente e retry SENT passaram; 60 migrations, 11 arquivos, 31 testes passed e 1 skipped.`
+
+O aceite é do backend tRPC autenticado em PostgreSQL descartável. A rota HTTP com navegador, runtime Stalwart real e IMAP ainda não foram aceitos.
+
 `EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> c81a09e5e432ab758a9efdae46acaf5afcd34467; worktree limpo.`
 
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.

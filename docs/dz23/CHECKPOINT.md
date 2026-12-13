@@ -240,3 +240,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: alias-service.delivery.smtp.integration.test.ts + alias-service.lifecycle.unit.test.ts + pnpm --filter web exec vitest run -c vitest.config.ts ... -> 2 arquivos / 4 testes aprovados; criação do destino mocka somente o banco, atravessa o SMTP TCP real e entrega o token MIME; verificação expirada/única, rotação de pendente, rejeição de verificado e revogação tenant-scoped também passam. FWD-005 ainda não tem prova com Prisma+MTA compartilhados nem submissão pública.`
 
 `EVIDENCE: apps/web/src/server/api/routers/aliases.ts + aliases.trpc.test.ts -> 3 testes tRPC aprovados; admin recebe o teamId autenticado, MEMBER é rejeitado antes do serviço e ausência de FROM_EMAIL é traduzida para PRECONDITION_FAILED em vez de INTERNAL_SERVER_ERROR.`
+
+`EVIDENCE: apps/web/src/app/(dashboard)/aliases/page.tsx + pnpm --filter web typecheck; pnpm --filter web lint -> erros de criação/verificação/alias agora são tratados com mensagem sanitizada e aria-live; token só aparece quando o backend o fornece em modo de teste. E2E visual/teclado/mobile da tela continua pendente.`

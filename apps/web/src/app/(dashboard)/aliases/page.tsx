@@ -19,27 +19,53 @@ export default function AliasesPage() {
   const [aliasAddress, setAliasAddress] = useState("");
   const [message, setMessage] = useState<string>();
 
+  function readableError(error: unknown) {
+    const detail = error instanceof Error ? error.message : "Erro inesperado";
+    if (detail.includes("sender address is not configured")) {
+      return "O remetente do sistema não está configurado. Avise o administrador.";
+    }
+    if (detail.includes("Invalid destination verification")) {
+      return "Token inválido ou expirado. Solicite uma nova verificação.";
+    }
+    if (detail.includes("already verified")) {
+      return "Este destino já foi verificado.";
+    }
+    return "Não foi possível concluir a operação. Tente novamente.";
+  }
+
   async function addDestination() {
-    const result = await createDestination.mutateAsync({ email: destinationEmail });
-    setDestinationId(result.destination.id);
-    setMessage(result.verificationToken
-      ? `Destino criado. Token de teste local: ${result.verificationToken}`
-      : "Destino criado. Verifique o e-mail enviado para concluir a confirmação.");
-    setDestinationEmail("");
+    try {
+      const result = await createDestination.mutateAsync({ email: destinationEmail });
+      setDestinationId(result.destination.id);
+      setMessage(result.verificationToken
+        ? `Destino criado. Token de teste local: ${result.verificationToken}`
+        : "Destino criado. Verifique o e-mail enviado para concluir a confirmação.");
+      setDestinationEmail("");
+    } catch (error) {
+      setMessage(readableError(error));
+    }
   }
 
   async function verify() {
     if (!destinationId) return;
-    await verifyDestination.mutateAsync({ id: destinationId, token: verification });
-    setMessage("Destino verificado. Agora ele pode receber um alias.");
-    setVerification("");
+    try {
+      await verifyDestination.mutateAsync({ id: destinationId, token: verification });
+      setMessage("Destino verificado. Agora ele pode receber um alias.");
+      setVerification("");
+    } catch (error) {
+      setMessage(readableError(error));
+    }
   }
 
   async function addAlias() {
     if (!destinationId) return;
-    await createAlias.mutateAsync({ address: aliasAddress, destinationIds: [destinationId] });
-    setAliasAddress("");
-    setMessage("Alias criado e associado ao destino verificado.");
+    try {
+      await createAlias.mutateAsync({ address: aliasAddress, destinationIds: [destinationId] });
+      setAliasAddress("");
+      setMessage("Alias criado e associado ao destino verificado.");
+    } catch (error) {
+      setMessage(readableError(error));
+    }
   }
 
   return (
@@ -50,7 +76,7 @@ export default function AliasesPage() {
         <Card className="space-y-3 p-5"><h2 className="font-semibold">2. Verificação</h2><Input aria-label="Token de verificação" placeholder="Token recebido" value={verification} onChange={(event) => setVerification(event.target.value)} /><Button disabled={!destinationId || !verification || verifyDestination.isPending} onClick={() => void verify()}>Verificar destino</Button></Card>
         <Card className="space-y-3 p-5"><h2 className="font-semibold">3. Alias</h2><Input aria-label="Endereço do alias" type="email" placeholder="suporte@seu-dominio.com" value={aliasAddress} onChange={(event) => setAliasAddress(event.target.value)} /><Button disabled={!destinationId || !aliasAddress || createAlias.isPending} onClick={() => void addAlias()}>Criar alias</Button></Card>
       </div>
-      {message ? <p role="status" className="text-sm text-muted-foreground">{message}</p> : null}
+      {message ? <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{message}</p> : null}
       <Card className="p-5"><h2 className="mb-4 font-semibold">Aliases configurados</h2>{isLoading ? <p>Carregando…</p> : aliases?.length ? <div className="space-y-3">{aliases.map((alias) => <div key={alias.id} className="rounded border p-3"><div className="font-medium">{alias.address}</div><div className="text-sm text-muted-foreground">{alias.destinations.map(({ destination }) => destination.email).join(", ") || "Sem destino"}</div></div>)}</div> : <p className="text-sm text-muted-foreground">Nenhum alias configurado.</p>}</Card>
     </div>
   );

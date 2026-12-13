@@ -15,6 +15,7 @@ function normalizeAddress(value: string) {
 }
 
 export const FORWARDING_TOKEN_TTL_MS = 24 * 60 * 60 * 1000;
+export const MAX_DESTINATIONS_PER_ALIAS = 10;
 
 export function isForwardingTokenExpired(
   expiresAt: Date | null | undefined,
@@ -111,17 +112,38 @@ export async function createForwardingDestination(teamId: number, email: string)
 
 export async function verifyForwardingDestination(teamId: number, id: string, token: string) {
   const destination = await db.forwardingDestination.findFirst({ where: { id, teamId } });
+  const now = new Date();
   if (
     !destination?.verificationTokenHash ||
-    isForwardingTokenExpired(destination.verificationTokenExpiresAt) ||
+    isForwardingTokenExpired(destination.verificationTokenExpiresAt, now.getTime()) ||
     !(await verifySecureHash(token, destination.verificationTokenHash))
   ) {
     throw new Error("INVALID_DESTINATION_VERIFICATION");
   }
+
+  // Make the credential genuinely single-use under concurrent requests. The
+  // hash and expiry are part of the write predicate, so only one verifier can
+  // consume this token; the loser cannot proceed to the response update.
+  const consumed = await db.forwardingDestination.updateMany({
+    where: {
+      id: destination.id,
+      teamId,
+      verifiedAt: null,
+      verificationTokenHash: destination.verificationTokenHash,
+      verificationTokenExpiresAt: { gt: now },
+    },
+    data: {
+      verifiedAt: now,
+      verificationTokenHash: null,
+      verificationTokenExpiresAt: null,
+    },
+  });
+  if (consumed.count !== 1) throw new Error("INVALID_DESTINATION_VERIFICATION");
+
   return db.forwardingDestination.update({
     where: { id: destination.id },
     data: {
-      verifiedAt: new Date(),
+      verifiedAt: now,
       verificationTokenHash: null,
       verificationTokenExpiresAt: null,
     },
@@ -183,12 +205,16 @@ export async function resolveAliasForwarding(
 }
 
 export async function createAlias(teamId: number, address: string, destinationIds: string[]) {
+  const uniqueDestinationIds = new Set(destinationIds);
+  if (uniqueDestinationIds.size < 1 || uniqueDestinationIds.size > MAX_DESTINATIONS_PER_ALIAS) {
+    throw new Error("DESTINATION_LIMIT_EXCEEDED");
+  }
   const normalizedAddress = normalizeAddress(address);
   const destinations = await db.forwardingDestination.findMany({
-    where: { id: { in: destinationIds }, teamId, verifiedAt: { not: null } },
+    where: { id: { in: [...uniqueDestinationIds] }, teamId, verifiedAt: { not: null } },
     select: { id: true },
   });
-  if (destinations.length !== new Set(destinationIds).size) throw new Error("DESTINATIONS_NOT_VERIFIED");
+  if (destinations.length !== uniqueDestinationIds.size) throw new Error("DESTINATIONS_NOT_VERIFIED");
   return db.alias.create({
     data: {
       teamId,

@@ -8,6 +8,7 @@ import {
   importAliasesFromCsv,
   listForwardingDestinations,
   listAliases,
+  MAX_DESTINATIONS_PER_ALIAS,
   revokeForwardingDestination,
   rotateForwardingDestinationVerification,
   verifyForwardingDestination,
@@ -19,6 +20,9 @@ const forwardingAdminProcedure = teamModuleAdminProcedure(ProductModule.FORWARD)
 function rethrow(error: unknown): never {
   if (error instanceof Error && error.message === "INVALID_DESTINATION_VERIFICATION") {
     throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid destination verification" });
+  }
+  if (error instanceof Error && error.message === "DESTINATION_LIMIT_EXCEEDED") {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "An alias can have at most 10 destinations" });
   }
   if (error instanceof Error && error.message === "DESTINATIONS_NOT_VERIFIED") {
     throw new TRPCError({ code: "BAD_REQUEST", message: "All destinations must be verified" });
@@ -67,7 +71,7 @@ export const aliasesRouter = createTRPCRouter({
       }
     }),
   create: forwardingAdminProcedure
-    .input(z.object({ address: z.string().email(), destinationIds: z.array(z.string().cuid()).min(1).max(10) }))
+    .input(z.object({ address: z.string().email(), destinationIds: z.array(z.string().cuid()).min(1).max(MAX_DESTINATIONS_PER_ALIAS) }))
     .mutation(async ({ ctx, input }) => {
       try { return await createAlias(ctx.team.id, input.address, input.destinationIds); } catch (error) { return rethrow(error); }
     }),

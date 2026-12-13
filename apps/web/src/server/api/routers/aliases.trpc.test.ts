@@ -11,6 +11,7 @@ const { mockDb, mockCreateDestination } = vi.hoisted(() => ({
 vi.mock("~/server/db", () => ({ db: mockDb }));
 vi.mock("~/server/auth", () => ({ getServerAuthSession: vi.fn() }));
 vi.mock("~/server/service/alias-service", () => ({
+  MAX_DESTINATIONS_PER_ALIAS: 10,
   createForwardingDestination: mockCreateDestination,
   createAlias: vi.fn(),
   importAliasesFromCsv: vi.fn(),

@@ -2,12 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const findFirst = vi.hoisted(() => vi.fn());
 const update = vi.hoisted(() => vi.fn());
+const updateMany = vi.hoisted(() => vi.fn());
 const deleteMany = vi.hoisted(() => vi.fn());
 const verifySecureHash = vi.hoisted(() => vi.fn());
 
 vi.mock("~/server/db", () => ({
   db: {
-    forwardingDestination: { findFirst, update, deleteMany },
+    forwardingDestination: { findFirst, update, updateMany, deleteMany },
   },
 }));
 vi.mock("~/server/crypto", () => ({
@@ -20,6 +21,7 @@ vi.mock("~/env", () => ({ env: { NODE_ENV: "test", FROM_EMAIL: undefined } }));
 describe("forwarding destination verification lifecycle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    updateMany.mockResolvedValue({ count: 1 });
   });
 
   it("verifies a live token once and clears the reusable credential", async () => {
@@ -42,6 +44,32 @@ describe("forwarding destination verification lifecycle", () => {
       where: { id: "destination-1" },
       data: { verifiedAt: expect.any(Date), verificationTokenHash: null, verificationTokenExpiresAt: null },
     }));
+    expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({
+      where: expect.objectContaining({
+        id: "destination-1",
+        teamId: 7,
+        verifiedAt: null,
+        verificationTokenHash: "hash",
+        verificationTokenExpiresAt: { gt: expect.any(Date) },
+      }),
+    }));
+  });
+
+  it("rejects a concurrent second consumption of the same token", async () => {
+    findFirst.mockResolvedValue({
+      id: "destination-race",
+      email: "destination@example.test",
+      verificationTokenHash: "hash",
+      verificationTokenExpiresAt: new Date(Date.now() + 60_000),
+    });
+    verifySecureHash.mockResolvedValue(true);
+    updateMany.mockResolvedValue({ count: 0 });
+    const { verifyForwardingDestination } = await import("./alias-service");
+
+    await expect(verifyForwardingDestination(7, "destination-race", "token")).rejects.toThrow(
+      "INVALID_DESTINATION_VERIFICATION",
+    );
+    expect(update).not.toHaveBeenCalled();
   });
 
   it("rejects expired or invalid tokens without mutating the destination", async () => {

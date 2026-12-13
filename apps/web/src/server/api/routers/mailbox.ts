@@ -63,6 +63,27 @@ export const mailboxRouter = createTRPCRouter({
       });
       return message;
     }),
+  thread: teamProcedure
+    .input(z.object({ mailboxId: z.string().cuid(), threadId: z.string().cuid() }))
+    .query(({ ctx, input }) => ctx.db.mailboxMessage.findMany({
+      where: {
+        mailboxId: input.mailboxId,
+        threadId: input.threadId,
+        mailbox: { teamId: ctx.team.id, enabled: true },
+      },
+      select: {
+        id: true,
+        messageId: true,
+        folder: true,
+        from: true,
+        to: true,
+        subject: true,
+        text: true,
+        isRead: true,
+        createdAt: true,
+      },
+      orderBy: { createdAt: "asc" },
+    })),
   updateMessage: teamProcedure
     .input(z.object({
       mailboxId: z.string().cuid(),

@@ -156,4 +156,85 @@ describeIntegration("Postfix recipient reconciliation", () => {
       sesEmailId: "<abc@example.test>",
     });
   });
+
+  it("replays the same chunk after a collector restart without resolving twice", async () => {
+    const startedAt = new Date("2026-12-13T20:00:00.000Z");
+    await db.mailOutbox.create({
+      data: {
+        emailId,
+        teamId,
+        region: "us-east-1",
+        transactional: true,
+        payload: { emailId, teamId, region: "us-east-1", transactional: true },
+        status: "PROCESSING",
+        lockedAt: startedAt,
+        submissionStartedAt: startedAt,
+      },
+    });
+    const lines = [
+      "postfix/cleanup[12]: A8BF92E4CF0: message-id=<abc@example.test>",
+      "postfix/smtp[13]: A8BF92E4CF0: to=<ok@example.net>, status=sent (250)",
+      "postfix/smtp[14]: A8BF92E4CF0: to=<later@example.net>, status=sent (250)",
+    ];
+
+    await expect(
+      consumePostfixLogChunk(db, {
+        source: "postfix-restart-fixture",
+        startOffset: 0n,
+        nextOffset: 512n,
+        attempt: 1,
+        lines,
+      }),
+    ).resolves.toMatchObject({ advanced: true, resolved: 1 });
+
+    await expect(
+      consumePostfixLogChunk(db, {
+        source: "postfix-restart-fixture",
+        startOffset: 0n,
+        nextOffset: 512n,
+        attempt: 1,
+        lines,
+      }),
+    ).resolves.toMatchObject({ advanced: false, expectedOffset: 512n });
+    await expect(
+      db.mailOutbox.count({ where: { emailId, status: "COMPLETED" } }),
+    ).resolves.toBe(1);
+  });
+
+  it("reports an ambiguous chunk without finalizing a deferred recipient", async () => {
+    const startedAt = new Date("2026-12-13T20:00:00.000Z");
+    await db.mailOutbox.create({
+      data: {
+        emailId,
+        teamId,
+        region: "us-east-1",
+        transactional: true,
+        payload: { emailId, teamId, region: "us-east-1", transactional: true },
+        status: "PROCESSING",
+        lockedAt: startedAt,
+        submissionStartedAt: startedAt,
+      },
+    });
+    await db.deliveryRecipient.updateMany({
+      where: { emailId, address: "later@example.net", attempt: 1 },
+      data: { status: "SUBMITTING" },
+    });
+
+    const result = await consumePostfixLogChunk(db, {
+      source: "postfix-ambiguous-fixture",
+      startOffset: 0n,
+      nextOffset: 512n,
+      attempt: 1,
+      lines: [
+        "postfix/cleanup[12]: A8BF92E4CF0: message-id=<abc@example.test>",
+        "postfix/smtp[13]: A8BF92E4CF0: to=<ok@example.net>, status=sent (250)",
+        "postfix/smtp[14]: A8BF92E4CF0: to=<later@example.net>, status=deferred (timeout)",
+      ],
+    });
+
+    expect(result).toMatchObject({ advanced: true, resolved: 0, ambiguous: 1 });
+    await expect(
+      db.mailOutbox.findUniqueOrThrow({ where: { emailId } }),
+    ).resolves.toMatchObject({ status: "PROCESSING" });
+  });
 });

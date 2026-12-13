@@ -14,8 +14,10 @@ on:
   push:
     branches:
       - main
+      - "codex/**"
     paths:
       - "apps/web/**"
+      - "apps/mcp-server/**"
       - "packages/**"
       - "package.json"
       - "pnpm-lock.yaml"
@@ -87,6 +89,12 @@ jobs:
 
       - name: Type check
         run: pnpm --filter=web typecheck
+
+      - name: MCP tests, build, and type check
+        run: |
+          pnpm --filter=@dz23/mcp-server test
+          pnpm --filter=@dz23/mcp-server build
+          pnpm --filter=@dz23/mcp-server exec tsc --noEmit
 
       # Next.js checks route handler signatures and page exports only during
       # a production build, which the typecheck doesn't cover.

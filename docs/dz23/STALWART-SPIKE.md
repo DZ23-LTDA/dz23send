@@ -4,7 +4,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 
 ## Estado honesto
 
-`PARTIAL / NOT_TESTED` para F0-S4. A imagem inicia e o bootstrap JMAP agora foi exercitado em fixture efêmera; isso ainda não prova conta de caixa, autenticação de usuário, JMAP Mail, IMAP com dados, Sieve, FTS, restore ou isolamento. A configuração atual também não conecta Postfix ao Stalwart por LMTP.
+`PARTIAL / NOT_TESTED` para F0-S4. A imagem inicia, o bootstrap JMAP e a criação de um domínio com duas contas foram exercitados em fixture efêmera; isso ainda não prova autenticação de usuário, JMAP Mail, IMAP com dados, Sieve, FTS, restore ou isolamento. A configuração atual também não conecta Postfix ao Stalwart por LMTP.
 
 ## Observação executada
 
@@ -18,6 +18,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 | `HEAD http://127.0.0.1:18080/` em volume recém-criado | ⚠️ `404` |
 | fixture efêmera com `STALWART_RECOVERY_ADMIN` + `x:Bootstrap/get` | ✅ JMAP de bootstrap respondeu; credencial usada somente por ambiente efêmero e redigida |
 | `x:Bootstrap/set` declarativo + restart + `https://127.0.0.1:18443/jmap/session` | 🌗 `set` aceitou hostname/domínio de laboratório e a sessão HTTPS respondeu `200`; criação de conta, JMAP Mail e dados de caixa ainda não foram provados |
+| `docker/mail-own/probe-stalwart-provision.ps1` com segredo somente no ambiente do processo | ✅ sessão HTTPS, `x:Domain/set` e `x:Account/set` aceitos; domínio `probe.example.test` e contas `alice`/`bob` criados em fixture limpa; senha de usuário não foi inferida nem persistida |
 | listeners pós-setup em fixture efêmera | 🌗 portas IMAP TLS 993 e ManageSieve 4190 aceitaram conexão TCP; handshake/autenticação e operações ainda não foram provados |
 | teardown `down -v` | ✅ containers, rede e volumes temporários removidos |
 
@@ -25,14 +26,13 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 
 - O uso de T-A continua provisório; a escolha Community/Enterprise permanece pendente de Q07 e de prova das funções requeridas.
 - Não foi gravada credencial bootstrap, token ou senha no repositório, logs de evidência ou vault.
-- A documentação oficial descreve bootstrap via `Bootstrap/set`, JMAP de gestão em `/jmap/`, diretório interno e stores separados; o endpoint foi exercitado, mas ainda falta provisionar contas e testar operações de caixa.
+- A documentação oficial descreve bootstrap via `Bootstrap/set`, JMAP de gestão em `/jmap/`, diretório interno e stores separados; o endpoint e o provisionamento de domínio/contas foram exercitados, mas ainda faltam autenticação e operações de caixa.
 
 ## Próxima prova
 
 1. Fixar uma configuração declarativa de laboratório sem segredo no Git (segredo somente por ambiente efêmero).
-2. Provisionar um domínio e duas caixas de tenants distintos via management JMAP/CLI.
-3. Provar JMAP, IMAP TLS, Sieve, FTS, restore e isolamento negativo.
-4. Conectar Postfix→LMTP e registrar o resultado na matriz de autoridade.
+2. Provar autenticação das contas, JMAP, IMAP TLS, Sieve, FTS, restore e isolamento negativo.
+3. Conectar Postfix→LMTP e registrar o resultado na matriz de autoridade.
 
 ## Evidência
 
@@ -40,6 +40,8 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 
 `EVIDENCE: docker run stalwartlabs/stalwart:v1.2.4 com volume descartável e STALWART_RECOVERY_ADMIN efêmero; x:Bootstrap/get + x:Bootstrap/set; restart; curl HTTPS /jmap/session; Test-NetConnection 993/4190 -> bootstrap JMAP aceito, sessão HTTPS 200 e listeners TCP disponíveis; senha não registrada, volume removido, operações de caixa ainda não aceitas.`
 
-`EVIDENCE: volumes separados montados em /var/lib/stalwart e /etc/stalwart; bootstrap container removido e runtime recriado sem STALWART_RECOVERY_ADMIN; curl -k -u <credencial efêmera> https://127.0.0.1:18444/jmap/session -> HTTP 200; Domain/set e Account/set não foram promovidos por ausência de saída autoritativa do runner.`
+`EVIDENCE: volumes separados montados em /var/lib/stalwart e /etc/stalwart; bootstrap container removido e runtime recriado sem STALWART_RECOVERY_ADMIN; curl -k -u <credencial efêmera> https://127.0.0.1:18444/jmap/session -> HTTP 200; esta checagem histórica antecede o harness de provisionamento e não cobre Domain/set/Account/set.`
+
+`EVIDENCE: $env:DZ23_STALWART_BOOTSTRAP_PASSWORD='<efêmero>'; .\docker\mail-own\probe-stalwart-provision.ps1 -> session_https=True domain_created=True accounts_created=True; x:Domain/set e x:Account/set retornaram created para fixture limpa; containers e volumes removidos no finally.`
 
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).

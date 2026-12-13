@@ -7,6 +7,7 @@ Fonte colável da sessão: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\OWNER-DE
 | Data | Decisão reconciliada | Estado |
 |---|---|---|
 | 13/12/2026 | A DZ23 venderá três módulos próprios: Send/API/SMTP (categoria Resend), Forward/MX (categoria ImprovMX) e Mailbox/webmail/IMAP/JMAP. As referências não são dependências, marcas revendidas ou relay externo. | REGISTRADA; preços e franquias continuam Q19 |
+| 13/12/2026 | MCP entra como módulo opcional do ecossistema DZ23; a v1 autorizada é somente leitura, tenant-scoped e sem dependência do caminho de e-mail. Ferramentas mutantes ficam pendentes de aprovação específica. | REGISTRADA; mutações pendentes |
 
 | ID | Pergunta | Impacto | Resposta | Estado |
 |---|---|---|---|---|

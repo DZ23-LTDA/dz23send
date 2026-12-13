@@ -2,7 +2,7 @@
 
 ## Arquivos novos
 
-- `apps/mcp-server`: servidor MCP histórico; não é carregado pelo runtime do V5 e permanece no backlog de expansão.
+- `apps/mcp-server`: servidor MCP v1 reativado como integração opcional somente leitura; não é dependência do runtime de entrega e ferramentas mutantes permanecem pendentes.
 - `apps/inbound`: base de roteamento/spool para a futura borda própria; ainda não conectado ao Postfix/Stalwart.
 - `docs/dz23`: origem, baseline, modo SaaS, relatórios e critérios auditáveis.
 - `docker/mail-own`: laboratório próprio Postfix/Rspamd/Stalwart/Valkey (protocolo Redis compatível).
@@ -26,7 +26,7 @@ Nenhum arquivo do clone `useSend-main` foi usado como destino de edição.
 
 - #549 e #550 já eram ancestrais da base `v1.11.0` (`6d88826`); não foram reaplicados.
 - #551 (`5c04786`) foi integrado por cherry-pick como `b96a668`. O ajuste de teste necessário para manter o transporte próprio foi separado em `23fd096`.
-- `apps/mcp-server` foi estacionado em `park/mcp-server` (`4dd4b9e`) sem apagar arquivos.
+- O servidor MCP histórico foi estacionado em `park/mcp-server` (`4dd4b9e`) sem apagar arquivos; a implementação v1 atual foi reintroduzida manualmente no branch principal, sem mesclar a branch estacionada.
 - `apps/inbound` foi estacionado em `park/inbound` (`1c88417`) sem apagar arquivos; não faz parte do lançamento V7.
 - A rota de envio do worker foi isolada em `apps/web/src/server/mail/owned-smtp.ts`; SES/SNS continuam apenas em compatibilidade, administração e callbacks legados ainda em inventário.
 

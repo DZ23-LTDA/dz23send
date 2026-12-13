@@ -167,3 +167,11 @@ EVIDENCE: `start-mailbox-e2e.ps1` + Playwright + `stalwart-e2e-inject.mjs` + `st
 - ⚠️ Limite: boundary local apenas; MX público, DNS, SRS/ARC/DSN e TCP25 externo permanecem fora deste ensaio.
 
 EVIDENCE: `docker compose -p dz23-forwarding ... up -d --build --wait` + `seed-forwarding-fixture.mjs` + `probe-forwarding-e2e.ps1` + logs Postfix/sink + Prisma -> queue-ID `215744A1BB6`, sink com `Subject: DZ23 forwarding E2E`, delivery `COMPLETED/1`; `down -v` executado.
+
+## MCP opcional somente leitura — 2026-12-13
+
+- ✅ Servidor HTTP `/mcp` com autenticação Bearer delegada à API DZ23 e cinco ferramentas read-only.
+- ✅ Testes de autenticação, sanitização de erro, boundary HTTP e build/typecheck passaram.
+- ⚠️ Cliente externo, revogação/escopo em runtime e isolamento entre dois tenants ainda exigem homologação de integração; mutações não foram implementadas.
+
+EVIDENCE: `pnpm --filter @dz23/mcp-server test` + `build` + `tsc --noEmit` -> 3 arquivos / 9 testes, ESM build e typecheck sem erros.

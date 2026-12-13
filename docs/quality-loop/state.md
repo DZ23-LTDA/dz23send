@@ -3,7 +3,7 @@
 - Data: 2026-12-13
 - Fase: F0/F1 — transporte próprio e webmail em execução
 - Branch: `dz23/main` / publicação `codex/dz23send-v5-f0`
-- HEAD: `81ec2a70ac18822b8de3ee08230e32d5ac665457`
+- HEAD: `cae137ebb5f42939e590d2bcdca5db29adef26b8` (último commit publicado; próximo commit registrará a correção do fixture de login)
 - Status: `🌗 IN_PROGRESS`
 - Próxima fatia: conectar o webmail ao store canônico Stalwart por backend mediado, depois executar E2E autenticado e sincronização IMAP/JMAP; F0 externo/ARM64 segue separado.
 
@@ -25,9 +25,11 @@
 
 ## Evidência
 
-EVIDENCE: `git -C app status --short --branch` → branch `dz23/main`, publicação `codex/dz23send-v5-f0`, worktree sem alterações locais após commit `81ec2a7`.
+EVIDENCE: `git -C app status --short --branch` → branch `dz23/main`, publicação `codex/dz23send-v5-f0`; antes da fatia atual, worktree limpo em `cae137e`.
 
-EVIDENCE: `git -C app log -1` → HEAD `81ec2a70ac18822b8de3ee08230e32d5ac665457`; `git ls-remote` confirmou a mesma revisão na branch de publicação.
+EVIDENCE: `git -C app log -1; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0` → HEAD local e publicação confirmados em `cae137ebb5f42939e590d2bcdca5db29adef26b8` antes da fatia atual.
+
+EVIDENCE: `docker compose ... up -d --force-recreate --no-build mail-web; Invoke-WebRequest http://127.0.0.1:3000/login` → `FROM_EMAIL` fixture-only habilitou o provider e `/login` respondeu HTTP 200; tela visual renderizada, sem autenticação ou mailbox E2E aceitos.
 
 EVIDENCE: `pnpm test:web:integration:full` → 7 arquivos e 25 testes aprovados; compose de teste removido.
 

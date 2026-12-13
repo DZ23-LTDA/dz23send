@@ -32,6 +32,9 @@ services:
       NEXTAUTH_URL: http://mail-web:3000
       NEXTAUTH_SECRET: ${MAIL_COLLECTOR_NEXTAUTH_SECRET:?set MAIL_COLLECTOR_NEXTAUTH_SECRET}
       NEXT_PUBLIC_IS_CLOUD: "false"
+      # Fixture-only EmailProvider so the local login route renders without
+      # OAuth credentials. The .invalid sender is never a real destination.
+      FROM_EMAIL: no-reply@fixture.invalid
       AWS_DEFAULT_REGION: us-east-1
       DZ23_MAIL_TRANSPORT: smtp
       SMTP_HOST: postfix

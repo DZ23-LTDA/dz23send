@@ -59,3 +59,9 @@ EVIDENCE: `POST /api/v1/emails` com um destinatário permitido e outro em `Suppr
 EVIDENCE: `vitest mailbox-recipients; pnpm --filter web typecheck; pnpm turbo build --filter=web` -> 2/2 testes, typecheck 0, build 4/4; commit `2777193`. E2E visual e sincronização IMAP/JMAP permanecem pendentes.
 
 EVIDENCE: `vitest mailbox-recipients; pnpm --filter web typecheck` -> 2/2 testes e typecheck 0; `forward` lê bytes do storage privado, rejeita divergência/tamanho acima do limite e preserva metadados de anexos na cópia SENT.
+
+## Fixture local: provider de login — 2026-12-13
+
+- `docker/mail-own/compose.collector.yml`: define `FROM_EMAIL=no-reply@fixture.invalid` somente no overlay de laboratório, permitindo que NextAuth renderize a entrada EmailProvider sem OAuth real.
+
+EVIDENCE: `docker compose ... up -d --force-recreate --no-build mail-web; Invoke-WebRequest http://127.0.0.1:3000/login` -> container recriado e login respondeu HTTP 200; proxy temporário foi removido após a inspeção. Nenhum segredo ou endereço real foi versionado.

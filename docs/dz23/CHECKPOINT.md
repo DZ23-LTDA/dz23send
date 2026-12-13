@@ -16,6 +16,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - F0-S7: `PARTIAL / RISK`. Rspamd foi confirmado Apache-2.0; Stalwart é Community AGPL-3.0 com alternativa Enterprise; Redis 7.4 é RSALv2/SSPLv1, não BSD-3. `pnpm licenses list` encontrou 18 buckets/1.120 entradas, mas rodou em pnpm 11.25.0 em vez do 11.11.0 fixado. Decisão do dono, SBOM/notices e mecanismo de corresponding source ainda faltam.
 - F0-S7: `PARTIAL / RISK`. Rspamd foi confirmado Apache-2.0; Stalwart é Community AGPL-3.0 com alternativa Enterprise; Redis 7.4 é RSALv2/SSPLv1, não BSD-3. `pnpm licenses list` encontrou 18 buckets/1.120 entradas, mas rodou em pnpm 11.25.0 em vez do 11.11.0 fixado. Decisão do dono, SBOM/notices e mecanismo de corresponding source ainda faltam.
 - F1: `PARTIAL`. Além do fluxo existente, `/mailbox` agora oferece responder a todos (deduplicado e sem a própria caixa), encaminhar com contexto e anexos privados validados por tamanho real, e download de anexos; backend tRPC mantém autorização por mailbox/team e threading. Build e testes de helper passaram; E2E visual/teclado/mobile, storage real, sincronização IMAP/JMAP e E2E SMTP da UI ainda não foram aceitos.
+
+`EVIDENCE: compose collector recriado com FROM_EMAIL fixture-only; Invoke-WebRequest http://127.0.0.1:3000/login -> HTTP 200; inspeção visual confirmou a tela de login. Isto aceita apenas a acessibilidade/renderização da entrada, não autenticação, magic link, mailbox autenticado ou sincronização.`
 - F2–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
 
 ## Feito verificado

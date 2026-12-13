@@ -15,7 +15,7 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 - F0-S10: `PARTIAL`. Probe criou 10.000 mensagens sintéticas com acento, encontrou `ação` via FTS em 44ms após ingestão de 60,333ms e limpou a fixture; p95 concorrente, corpus representativo e comparação Oracle ainda faltam.
 - F0-S7: `PARTIAL / RISK`. Rspamd foi confirmado Apache-2.0; Stalwart é Community AGPL-3.0 com alternativa Enterprise; Redis 7.4 é RSALv2/SSPLv1, não BSD-3. `pnpm licenses list` encontrou 18 buckets/1.120 entradas, mas rodou em pnpm 11.25.0 em vez do 11.11.0 fixado. Decisão do dono, SBOM/notices e mecanismo de corresponding source ainda faltam.
 - F0-S6/F0-S7/F0-S8/F0-S9/F0-S10: `NOT_TESTED` ou dependentes de infraestrutura/decisão.
-- F1: `PARTIAL`. A tela `/mailbox` agora navega Entrada/Enviados/Rascunhos/Spam/Lixeira/Arquivo, abre mensagem, marca lida, favorito, arquiva e move para lixeira; conversa, anexos, filtros, etiquetas, sincronização IMAP/JMAP e E2E ainda não foram aceitos.
+- F1: `PARTIAL`. A tela `/mailbox` agora navega Entrada/Enviados/Rascunhos/Spam/Lixeira/Arquivo, abre mensagem, marca lida, favorito, arquiva, move para lixeira e edita/exclui rascunhos; conversa, anexos, filtros, etiquetas, sincronização IMAP/JMAP e E2E ainda não foram aceitos.
 - F2–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
 
 ## Feito verificado

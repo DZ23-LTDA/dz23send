@@ -95,6 +95,49 @@ export const mailboxRouter = createTRPCRouter({
         select: { id: true, folder: true, isRead: true, isStarred: true },
       });
     }),
+  updateDraft: teamProcedure
+    .input(z.object({
+      mailboxId: z.string().cuid(),
+      messageId: z.string().cuid(),
+      to: z.array(z.string().email()).max(100),
+      subject: z.string().max(998),
+      text: z.string().max(2_000_000),
+    }))
+    .mutation(async ({ ctx, input }) => {
+      const draft = await ctx.db.mailboxMessage.findFirst({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          folder: MailboxFolder.DRAFTS,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: { id: true },
+      });
+      if (!draft) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
+      }
+      return ctx.db.mailboxMessage.update({
+        where: { id: draft.id },
+        data: { to: input.to, subject: input.subject, text: input.text, sizeBytes: Buffer.byteLength(input.text) },
+        select: { id: true, subject: true, folder: true, updatedAt: true },
+      });
+    }),
+  deleteDraft: teamProcedure
+    .input(z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const result = await ctx.db.mailboxMessage.deleteMany({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          folder: MailboxFolder.DRAFTS,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+      });
+      if (result.count !== 1) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
+      }
+      return { deleted: true };
+    }),
   createDraft: teamProcedure
     .input(z.object({ mailboxId: z.string().cuid(), to: z.array(z.string().email()).max(100), subject: z.string().max(998).default(""), text: z.string().max(2_000_000).default("") }))
     .mutation(async ({ ctx, input }) => {

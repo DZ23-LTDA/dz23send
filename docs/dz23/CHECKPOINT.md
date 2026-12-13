@@ -6,6 +6,10 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: MAIL_PLATFORM=linux/arm64 docker compose -p dz23-arm64-smoke -f docker/mail-own/compose.yml -f docker/mail-own/compose.arm64-smoke.yml up -d --wait; probe-forwarding-e2e.ps1 -> inbound, Rspamd, Valkey, Stalwart e Postfix ficaram saudáveis; Postfix aceitou queue-ID 4B49539FD12. O compose base sem overlay falhou fechado no Valkey com ARM64-COW-BUG do kernel Docker Desktop; o overlay só suprime esse alerta para cache descartável local e não é configuração de produção Oracle.`
 
+`EVIDENCE: docker buildx build --platform linux/arm64 --file docker/Dockerfile --tag dz23-mail-web:arm64 --load . -> dependências, Prisma Client, SDK/editor e início do Next.js concluíram; a geração de páginas ficou sem saída após Retry 1/3 e foi interrompida, portanto a imagem web ARM64 não foi aceita.`
+
+`EVIDENCE: docs/dz23/COMMERCIAL-POSITIONING.md + OWNER-DECISIONS.md -> posicionamento alinhado para venda própria em Send/API/SMTP, Forward/MX e Mailbox; referências Resend/ImprovMX são de categoria e não são dependências, revenda ou marca do produto.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

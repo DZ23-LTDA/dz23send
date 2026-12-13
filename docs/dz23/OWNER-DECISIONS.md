@@ -2,7 +2,11 @@
 
 Data de abertura: 2026-12-12. Silêncio não é aprovação. Itens externos, comerciais, legais e irreversíveis permanecem bloqueados.
 
-Fonte colável da sessão: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\OWNER-DECISIONS.md`. As quatro decisões registradas ali foram reconciliadas abaixo; as perguntas Q01–Q20 continuam pendentes.
+Fonte colável da sessão: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\OWNER-DECISIONS.md`. As cinco decisões registradas ali foram reconciliadas abaixo; as perguntas Q01–Q20 continuam pendentes.
+
+| Data | Decisão reconciliada | Estado |
+|---|---|---|
+| 13/12/2026 | A DZ23 venderá três módulos próprios: Send/API/SMTP (categoria Resend), Forward/MX (categoria ImprovMX) e Mailbox/webmail/IMAP/JMAP. As referências não são dependências, marcas revendidas ou relay externo. | REGISTRADA; preços e franquias continuam Q19 |
 
 | ID | Pergunta | Impacto | Resposta | Estado |
 |---|---|---|---|---|

@@ -29,6 +29,7 @@ services:
       POSTFIX_INBOUND_TRANSPORT_DOMAIN: example.test
       POSTFIX_INBOUND_HOST: inbound
       POSTFIX_INBOUND_PORT: 10025
+      POSTFIX_INBOUND_RECIPIENTS: inbox@example.test
     volumes:
       - postfix-logs:/var/log/dz23-postfix
     ports:

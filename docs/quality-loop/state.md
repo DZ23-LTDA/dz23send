@@ -73,6 +73,8 @@ EVIDENCE: `apps/inbound/src/index.unit.test.ts` executado com `tsc` e Vitest dir
 
 EVIDENCE: `docker compose -f docker/mail-own/compose.yml build inbound postfix` + `up -d --force-recreate --wait inbound rspamd postfix` + Nodemailer em `127.0.0.1:11025` → Postfix correlacionou queue-ID `D03A61DF17F` ao relay `inbound[172.25.0.5]:10025`, status `sent`, fila vazia e spool persistido por tenant/destinatário; MX público e filtros completos permanecem fora do aceite.
 
+EVIDENCE: `POSTFIX_INBOUND_RECIPIENTS=inbox@example.test` com regexp access map + Nodemailer para `unknown@example.test` → Postfix `NOQUEUE: reject` no RCPT, cliente `EENVELOPE`/`554 5.7.1` com causa `550 5.1.1`, sem queue-ID e sem entrega ao inbound.
+
 ## Atualização 2026-12-13
 
 - ✅ Probe Stalwart v1.2.4 repetido com fixture descartável: JMAP HTTPS, TLS 1.2/1.3, provisionamento, quota, FTS pt-BR, isolamento, restore, IMAP TLS e ManageSieve passaram.

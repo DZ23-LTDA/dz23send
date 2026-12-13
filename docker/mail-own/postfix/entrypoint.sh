@@ -15,6 +15,18 @@ if [ -n "${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_INBOUND_HOS
   postmap /etc/postfix/transport
   postconf -e "relay_domains=${POSTFIX_INBOUND_TRANSPORT_DOMAIN}"
   postconf -e "transport_maps=hash:/etc/postfix/transport"
+  if [ -n "${POSTFIX_INBOUND_RECIPIENTS:-}" ]; then
+    : > /etc/postfix/recipient_access
+    old_ifs=$IFS
+    IFS=,
+    for recipient in $POSTFIX_INBOUND_RECIPIENTS; do
+      escaped_recipient=$(printf '%s' "$recipient" | sed 's/[.]/[.]/g')
+      printf '/^%s$/ OK\n' "$escaped_recipient" >> /etc/postfix/recipient_access
+    done
+    IFS=$old_ifs
+    printf '/^.*$/ REJECT 550 5.1.1 recipient not configured\n' >> /etc/postfix/recipient_access
+    postconf -e "smtpd_recipient_restrictions=check_recipient_access regexp:/etc/postfix/recipient_access"
+  fi
   # The Docker service name is resolved by Docker DNS. Keep the internal
   # transport client outside Postfix's chroot so it can use that resolver.
   postconf -M smtp/unix="smtp unix - - n - - smtp"

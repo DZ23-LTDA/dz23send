@@ -17,6 +17,7 @@ Estado: `PARTIAL` — o boundary local de SMTP, Postfix, roteamento e persistên
 - Cada destinatário aceito recebe um registro próprio no spool, com id SHA-256 derivado de tenant, destinatário e conteúdo bruto; a mesma mensagem reenviada é idempotente no spool.
 - O limite de 25 MiB é anunciado e aplicado; RCPT desconhecido retorna 550 antes do DATA e DATA excedente retorna 552 sem persistência.
 - O compose de mail-own configura um `transport_map` opt-in para `example.test`; o cliente SMTP de saída do Postfix fica fora do chroot somente nesse transporte interno para resolver o DNS do Docker.
+- No fixture, `POSTFIX_INBOUND_RECIPIENTS` também gera uma access map: destinatários não configurados são rejeitados no RCPT pelo Postfix, antes do DATA; o inbound repete a validação como segunda barreira.
 
 ## Limite de aceite
 
@@ -24,4 +25,4 @@ Este boundary não implementa nem prova aceitação SMTP, RCPT/DATA, DNSBL, Rspa
 
 `EVIDENCE: apps/inbound/src/index.ts + apps/inbound/src/index.unit.test.ts -> tsc exit 0; Vitest 1 arquivo / 5 testes aprovados, incluindo conexão SMTP real em 127.0.0.1:porta efêmera, DATA persistido, worker entregue, RCPT desconhecido 550 e DATA excedente 552.`
 
-`EVIDENCE: docker compose -f docker/mail-own/compose.yml build inbound postfix; up -d --force-recreate --wait inbound rspamd postfix; Nodemailer→127.0.0.1:11025 -> Postfix queue-ID D03A61DF17F, relay inbound[172.25.0.5]:10025, status=sent/250, fila vazia; docker exec inbound -> spool contém tenantId=7 e inbox@example.test.`
+`EVIDENCE: docker compose -f docker/mail-own/compose.yml build inbound postfix; up -d --force-recreate --wait inbound rspamd postfix; Nodemailer→127.0.0.1:11025 -> Postfix queue-ID D03A61DF17F, relay inbound[172.25.0.5]:10025, status=sent/250, fila vazia; docker exec inbound -> spool contém tenantId=7 e inbox@example.test. Ensaio negativo posterior -> NOQUEUE reject no RCPT para unknown@example.test, cliente EENVELOPE/554 5.7.1 com causa 550 5.1.1.`

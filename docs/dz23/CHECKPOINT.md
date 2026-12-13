@@ -244,3 +244,9 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: apps/web/src/app/(dashboard)/aliases/page.tsx + pnpm --filter web typecheck; pnpm --filter web lint -> erros de criação/verificação/alias agora são tratados com mensagem sanitizada e aria-live; token só aparece quando o backend o fornece em modo de teste. E2E visual/teclado/mobile da tela continua pendente.`
 
 `EVIDENCE: alinhamento controlado com upstream/main -> cinco commits upstream integrados sem remover inbound/forwarding/mailbox/outbox/Stalwart/migrations; conflito email-queue preservou SMTP próprio e conflito smtp-server adotou relay sanitizado. Checks: smtp-server 23/23, web privacy/queue 31/31, typecheck e lint PASS. Isso é sincronização de base, não aceite de produção.`
+
+`EVIDENCE: apps/web/src/server/service/email-queue-service.ts + apps/web/src/env.js + email-queue-service.unit.test.ts -> em NODE_ENV=production e DZ23_MAIL_TRANSPORT=ses o job é recusado, o MailOutbox é marcado FAILED e nenhum envio é tentado; a validação de ambiente também exige smtp em produção. Teste focado: 1 arquivo / 16 testes aprovados.`
+
+`EVIDENCE: pnpm test:web -> 87 arquivos / 725 testes aprovados; pnpm --filter web typecheck -> exit 0; pnpm --filter web lint -> exit 0. A suíte local está verde, mas F0/F1 continuam PARTIAL e F2-F4 seguem não aceitos.`
+
+`EVIDENCE: SKIP_ENV_VALIDATION=true NODE_ENV=production DZ23_MAIL_TRANSPORT=smtp pnpm build:web -> compilação Next.js concluída, 4 tarefas Turbo bem-sucedidas e todas as rotas geradas; o encerramento ficou preso na gravação do cache Turbo e foi interrompido. O ambiente não tinha REDIS_URL real, portanto não é aceite de runtime.`

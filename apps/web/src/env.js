@@ -79,7 +79,14 @@ export const env = createEnv({
     STRIPE_BASIC_USAGE_PRICE_ID: z.string().optional(),
     STRIPE_LEGACY_BASIC_PRICE_ID: z.string().optional(),
     STRIPE_WEBHOOK_SECRET: z.string().optional(),
-    DZ23_MAIL_TRANSPORT: z.enum(["smtp", "ses"]).default("smtp"),
+    DZ23_MAIL_TRANSPORT: z
+      .enum(["smtp", "ses"])
+      .default("smtp")
+      .refine(
+        (transport) =>
+          process.env.NODE_ENV !== "production" || transport === "smtp",
+        "Production requires DZ23_MAIL_TRANSPORT=smtp",
+      ),
     DZ23_MAILBOX_STORE: z.enum(["postgres", "stalwart"]).default("postgres"),
     STALWART_URL: z.string().url().optional(),
     STALWART_ADMIN_USER: z.string().optional(),

@@ -438,4 +438,33 @@ describe("EmailQueueService send retries", () => {
         originalTransport;
     }
   });
+
+  it("fails the durable job closed when production is configured for SES", async () => {
+    const originalNodeEnv = (env as { NODE_ENV?: string }).NODE_ENV;
+    const originalTransport = (env as { DZ23_MAIL_TRANSPORT?: string })
+      .DZ23_MAIL_TRANSPORT;
+    try {
+      (env as { NODE_ENV?: string }).NODE_ENV = "production";
+      (env as { DZ23_MAIL_TRANSPORT?: string }).DZ23_MAIL_TRANSPORT = "ses";
+
+      await expect(
+        process({ attemptsMade: 0, attempts: 3 }),
+      ).resolves.toBeUndefined();
+
+      expect(mockSendRawEmail).not.toHaveBeenCalled();
+      expect(mockDb.mailOutbox.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: { emailId: email.id, status: { not: "COMPLETED" } },
+          data: expect.objectContaining({
+            status: "FAILED",
+            lastError: "Production requires the DZ23 SMTP transport",
+          }),
+        }),
+      );
+    } finally {
+      (env as { NODE_ENV?: string }).NODE_ENV = originalNodeEnv;
+      (env as { DZ23_MAIL_TRANSPORT?: string }).DZ23_MAIL_TRANSPORT =
+        originalTransport;
+    }
+  });
 });

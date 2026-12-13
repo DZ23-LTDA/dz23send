@@ -15,6 +15,8 @@
 - `apps/web/src/utils/common.ts`: contrato de modo SaaS.
 - `apps/web/src/server/utils/outbound-url-guard.ts`: bloqueio obrigatório de endereço privado em SaaS.
 - `apps/web/src/server/service/new-sender-ramp.ts` e `sending-rules.ts`: formatação determinística em inglês para limites.
+- `apps/web/src/server/service/email-queue-service.ts`: transporte de terceiros é recusado em produção e o outbox é encerrado como `FAILED`, sem deixar jobs presos em `PROCESSING`.
+- `apps/web/src/server/service/email-queue-service.unit.test.ts`: regressão para a política fail-closed do transporte de produção.
 - `apps/web/src/editor-dependencies.unit.test.ts`: parser de lockfile tolerante a CRLF.
 - `package.json` e `apps/web/package.json`: runners de integração portáveis.
 

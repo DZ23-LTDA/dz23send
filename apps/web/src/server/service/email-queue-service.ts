@@ -511,6 +511,20 @@ async function executeEmail(job: QueueEmailJob) {
   const content = job.data.content;
   // SES click events would expose links from queue-only mail in logs and webhooks.
   const usesOwnSmtp = env.DZ23_MAIL_TRANSPORT === "smtp";
+
+  // Production mail must stay on the DZ23-operated transport. Keep the
+  // legacy branch available for local compatibility, but fail the durable job
+  // instead of leaving it stuck in PROCESSING when misconfigured.
+  if (env.NODE_ENV === "production" && !usesOwnSmtp) {
+    const error = new Error("Production requires the DZ23 SMTP transport");
+    await markMailOutboxFailed(db, email.id, error);
+    logger.error(
+      { emailId: email.id },
+      "[EmailQueueService]: Refused third-party mail transport in production",
+    );
+    return;
+  }
+
   const configurationSetName = usesOwnSmtp
     ? undefined
     : ((await getConfigurationSetName(

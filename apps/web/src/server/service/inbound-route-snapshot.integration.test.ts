@@ -1,0 +1,72 @@
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { db } from "~/server/db";
+import { createTeam } from "~/test/factories/core";
+import {
+  closeIntegrationConnections,
+  integrationEnabled,
+  resetDatabase,
+} from "~/test/integration/helpers";
+import { readInboundRouteSnapshot } from "./inbound-route-snapshot";
+
+const describeIntegration = integrationEnabled ? describe : describe.skip;
+
+describeIntegration("inbound route snapshot integration", () => {
+  beforeEach(async () => {
+    await resetDatabase();
+  });
+
+  afterAll(async () => {
+    await closeIntegrationConnections();
+  });
+
+  it("reads active aliases and verified destinations without crossing tenants", async () => {
+    const team = await createTeam({ name: "Inbound Snapshot Team" });
+    const otherTeam = await createTeam({ name: "Other Snapshot Team" });
+    const verified = await db.forwardingDestination.create({
+      data: { teamId: team.id, email: "verified@example.test", verifiedAt: new Date() },
+    });
+    const pending = await db.forwardingDestination.create({
+      data: { teamId: team.id, email: "pending@example.test" },
+    });
+    const otherDestination = await db.forwardingDestination.create({
+      data: { teamId: otherTeam.id, email: "other@example.test", verifiedAt: new Date() },
+    });
+
+    await db.alias.create({
+      data: {
+        teamId: team.id,
+        address: "Alias@Example.TEST",
+        destinations: {
+          create: [{ destinationId: verified.id }, { destinationId: pending.id }],
+        },
+      },
+    });
+    await db.alias.create({
+      data: {
+        teamId: team.id,
+        address: "disabled@example.test",
+        enabled: false,
+        destinations: { create: { destinationId: verified.id } },
+      },
+    });
+    await db.alias.create({
+      data: {
+        teamId: otherTeam.id,
+        address: "other@example.test",
+        destinations: { create: { destinationId: otherDestination.id } },
+      },
+    });
+
+    await expect(readInboundRouteSnapshot(team.id)).resolves.toEqual({
+      tenants: {
+        [team.id]: { aliases: { "alias@example.test": [verified.id] } },
+      },
+    });
+    await expect(readInboundRouteSnapshot()).resolves.toEqual({
+      tenants: {
+        [team.id]: { aliases: { "alias@example.test": [verified.id] } },
+        [otherTeam.id]: { aliases: { "other@example.test": [otherDestination.id] } },
+      },
+    });
+  });
+});

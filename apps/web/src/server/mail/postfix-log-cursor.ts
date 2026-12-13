@@ -1,7 +1,10 @@
 import type { PrismaClient } from "@prisma/client";
-import { reconcilePostfixLogs } from "./postfix-reconciler";
+import { reconcilePostfixChunk } from "./postfix-reconciler";
 
-type CursorDb = Pick<PrismaClient, "mailLogCursor" | "deliveryRecipient">;
+type CursorDb = Pick<
+  PrismaClient,
+  "mailLogCursor" | "deliveryRecipient" | "mailOutbox" | "email" | "$transaction"
+>;
 
 /**
  * Applies one ordered log chunk and advances its durable cursor. A caller
@@ -33,7 +36,7 @@ export async function consumePostfixLogChunk(
     };
   }
 
-  const reconciled = await reconcilePostfixLogs(db, input.lines, {
+  const reconciled = await reconcilePostfixChunk(db, input.lines, {
     attempt: input.attempt,
   });
   const updated = await db.mailLogCursor.updateMany({

@@ -9,7 +9,11 @@ function makeDb(offset = 0n) {
     },
     deliveryRecipient: {
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+      findMany: vi.fn().mockResolvedValue([]),
     },
+    mailOutbox: { updateMany: vi.fn() },
+    email: { updateMany: vi.fn() },
+    $transaction: vi.fn(),
   } as any;
 }
 

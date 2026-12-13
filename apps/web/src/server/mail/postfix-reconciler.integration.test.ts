@@ -110,4 +110,50 @@ describeIntegration("Postfix recipient reconciliation", () => {
     });
     expect(stale).toMatchObject({ advanced: false, expectedOffset: 512n });
   });
+
+  it("resolves a processing outbox through the cursor after Postfix accepts all recipients", async () => {
+    const startedAt = new Date("2026-12-13T20:00:00.000Z");
+    await db.mailOutbox.create({
+      data: {
+        emailId,
+        teamId,
+        region: "us-east-1",
+        transactional: true,
+        payload: { emailId, teamId, region: "us-east-1", transactional: true },
+        status: "PROCESSING",
+        lockedAt: startedAt,
+        submissionStartedAt: startedAt,
+      },
+    });
+
+    const result = await consumePostfixLogChunk(db, {
+      source: "postfix-resolution-fixture",
+      startOffset: 0n,
+      nextOffset: 512n,
+      attempt: 1,
+      lines: [
+        "postfix/cleanup[12]: A8BF92E4CF0: message-id=<abc@example.test>",
+        "postfix/smtp[13]: A8BF92E4CF0: to=<ok@example.net>, status=sent (250)",
+        "postfix/smtp[14]: A8BF92E4CF0: to=<later@example.net>, status=sent (250)",
+      ],
+    });
+
+    expect(result).toMatchObject({
+      advanced: true,
+      resolved: 1,
+      ambiguous: 0,
+    });
+    await expect(
+      db.mailOutbox.findUniqueOrThrow({ where: { emailId } }),
+    ).resolves.toMatchObject({
+      status: "COMPLETED",
+      submissionStartedAt: startedAt,
+    });
+    await expect(
+      db.email.findUniqueOrThrow({ where: { id: emailId } }),
+    ).resolves.toMatchObject({
+      latestStatus: "SENT",
+      sesEmailId: "<abc@example.test>",
+    });
+  });
 });

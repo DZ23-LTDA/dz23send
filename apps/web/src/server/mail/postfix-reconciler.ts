@@ -21,6 +21,7 @@ type PostfixAttemptDb = Pick<
   PrismaClient,
   "deliveryRecipient" | "mailOutbox" | "email" | "$transaction"
 >;
+type PostfixCollectorDb = PostfixAttemptDb;
 
 function canonicalMessageId(value: string) {
   return value.trim().replace(/^</, "").replace(/>$/, "");
@@ -152,4 +153,57 @@ export async function reconcilePostfixAttempt(
   const logs = await reconcilePostfixLogs(db, lines, input);
   const resolution = await resolveAmbiguousMailOutbox(db, input);
   return { ...logs, resolution };
+}
+
+/**
+ * Collector entry point: discovers affected email attempts from queue IDs
+ * after the log slice has been applied, then resolves each one idempotently.
+ */
+export async function reconcilePostfixChunk(
+  db: PostfixCollectorDb,
+  lines: Iterable<string>,
+  input: { attempt?: number; now?: Date },
+) {
+  const materializedLines = [...lines];
+  const logs = await reconcilePostfixLogs(db, materializedLines, input);
+  const queueIds = [
+    ...new Set(
+      materializedLines
+        .map(parsePostfixLogLine)
+        .filter((event): event is PostfixLogEvent => Boolean(event))
+        .map((event) => event.queueId),
+    ),
+  ];
+  if (queueIds.length === 0) {
+    return { ...logs, resolved: 0, ambiguous: 0 };
+  }
+
+  const attempts = await db.deliveryRecipient.findMany({
+    where: {
+      queueId: { in: queueIds },
+      ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
+    },
+    select: { emailId: true, attempt: true },
+  });
+  const uniqueAttempts = [
+    ...new Map(
+      attempts.map((row) => [`${row.emailId}:${row.attempt}`, row] as const),
+    ).values(),
+  ];
+  const resolutions = await Promise.all(
+    uniqueAttempts.map((row) =>
+      resolveAmbiguousMailOutbox(db, {
+        emailId: row.emailId,
+        attempt: row.attempt,
+        now: input.now,
+      }),
+    ),
+  );
+  return {
+    ...logs,
+    resolved: resolutions.filter((result) => result.resolved).length,
+    ambiguous: resolutions.filter(
+      (result) => !result.resolved && result.reason !== "OUTBOX_NOT_PROCESSING",
+    ).length,
+  };
 }

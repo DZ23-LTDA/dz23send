@@ -440,3 +440,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: docker compose -f docker/prod/compose.yml config --quiet com variáveis descartáveis -> serviço de produção fixa DZ23_MAIL_TRANSPORT=smtp e exige FROM_EMAIL/SMTP_HOST; testes own-smtp + email-queue-service 2 arquivos / 19 testes, typecheck e lint exit 0. Homologação de egress OCI/nftables e MTA público continua pendente.`
 
 `EVIDENCE: git rev-parse HEAD:<arquivo> versus git rev-parse upstream/main:<arquivo> para os 7 arquivos dos fixes #549/#550; git merge-base --is-ancestor 5c04786 HEAD -> 7/7 hashes de segurança iguais ao upstream e #551 ancestral; nenhum cherry-pick redundante aplicado. F0-S0 continua NOT_TESTED até revisão independente do baseline completo.`
+
+`EVIDENCE: apps/smtp-server/src/server.ts + smtp-options.ts + submission.integration.test.ts + pnpm --filter smtp-server test/build -> o listener 25 usa disabledCommands=[AUTH] e não anuncia/aceita AUTH; 587/2587/465 usam AUTH somente após TLS; 5 arquivos / 26 testes e build tsup aprovados. Porta pública, certificados e rate limit de produção continuam pendentes.`

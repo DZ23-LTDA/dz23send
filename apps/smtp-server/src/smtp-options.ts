@@ -8,6 +8,8 @@ import { sendEmailToDz23Api } from "./relay";
 export interface SmtpServerConfig {
   authUsername: string;
   baseUrl: string;
+  /** AUTH is permitted only on authenticated submission listeners (587/465). */
+  allowAuth: boolean;
   key?: Buffer;
   cert?: Buffer;
 }
@@ -15,8 +17,25 @@ export interface SmtpServerConfig {
 export function createSmtpServerOptions(
   config: SmtpServerConfig,
 ): SMTPServerOptions {
+  const authOptions: Pick<SMTPServerOptions, "onAuth"> = config.allowAuth
+    ? {
+        onAuth(auth, session: any, callback: (error?: Error, user?: any) => void) {
+          if (!session.secure) {
+            callback(new Error("SMTP authentication requires TLS"));
+            return;
+          }
+          if (auth.username === config.authUsername && auth.password) {
+            callback(undefined, { user: auth.password });
+          } else {
+            callback(new Error("Invalid username or password"));
+          }
+        },
+      }
+    : {};
+
   return {
     secure: false,
+    ...(config.allowAuth ? {} : { disabledCommands: ["AUTH"] }),
     key: config.key,
     cert: config.cert,
     onData(
@@ -69,17 +88,7 @@ export function createSmtpServerOptions(
         ).then(() => callback(), callback);
       });
     },
-    onAuth(auth, session: any, callback: (error?: Error, user?: any) => void) {
-      if (!session.secure) {
-        callback(new Error("SMTP authentication requires TLS"));
-        return;
-      }
-      if (auth.username === config.authUsername && auth.password) {
-        callback(undefined, { user: auth.password });
-      } else {
-        callback(new Error("Invalid username or password"));
-      }
-    },
+    ...authOptions,
     size: 10485760,
   };
 }

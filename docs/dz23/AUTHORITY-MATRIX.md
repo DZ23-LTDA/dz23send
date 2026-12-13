@@ -4,7 +4,7 @@ Status do artefato: reconciliação documental com o código local. A coluna `Es
 
 | Função | Autoridade no desenho DZ23 | Implementação observável | Fronteira | Estado | Evidência local |
 |---|---|---|---|---|---|
-| TLS SMTP e AUTH | servidor SMTP DZ23 | `apps/smtp-server/src/smtp-options.ts` | submissão 587/465 com TLS; 25 sem AUTH | PARTIAL | `submission.integration.test.ts` prova socket local; certificado e porta pública não verificados |
+| TLS SMTP e AUTH | servidor SMTP DZ23 | `apps/smtp-server/src/smtp-options.ts`, `apps/smtp-server/src/server.ts` | submissão 587/465 com TLS; 25 sem AUTH | PARTIAL | `submission.integration.test.ts` prova AUTH em submissão e AUTH não anunciado/aceito no listener MX; certificado e porta pública não verificados |
 | SPF/DKIM/DMARC/ARC/spam | Rspamd na topologia T-A | `docker/mail-own/compose.yml` | único milter da rota escolhida | NOT_TESTED | compose/proposta; headers e eventos reais não executados |
 | SRS | serviço local de forwarding | `apps/web/src/server/service/forwarding-delivery.ts` e inbound | envelope de retorno, sem relay externo | NOT_TESTED | entrega local cobre destino; SRS/ARC público não executado |
 | AV e quarentena | scanner local, se habilitado | `apps/inbound/src/index.ts` aceita hooks de política | spool privado | PARTIAL | ordem de hooks unitária; scanner e liberação reais não executados |
@@ -29,3 +29,5 @@ Status do artefato: reconciliação documental com o código local. A coluna `Es
 Esta atualização corrige a divergência entre a tabela genérica V5/V6 e os nomes atuais de módulos/código. Ela não transforma testes locais em prova de MX público, Oracle, ARM64, entregabilidade, carga ou produção.
 
 `EVIDENCE: rg -n "smtp-options|mail-outbox|postfix-reconciler|stalwart-jmap|forwarding-delivery|suppression-service|module-entitlements" apps/web apps/smtp-server apps/inbound -> cada autoridade documentada aponta para um módulo/caminho existente; ensaios externos continuam ausentes.`
+
+`EVIDENCE: pnpm --filter smtp-server test; pnpm --filter smtp-server build -> 5 arquivos / 26 testes aprovados; listener MX usa disabledCommands=[AUTH], enquanto 587/2587/465 usam opções de submissão com AUTH somente após TLS; build TypeScript/tsup exit 0.`

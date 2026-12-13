@@ -28,9 +28,18 @@ function loadCertificates(): { key?: Buffer; cert?: Buffer } {
 
 const initialCerts = loadCertificates();
 
-const serverOptions = createSmtpServerOptions({
+const submissionOptions = createSmtpServerOptions({
   authUsername: AUTH_USERNAME,
   baseUrl: BASE_URL,
+  allowAuth: true,
+  key: initialCerts.key,
+  cert: initialCerts.cert,
+});
+
+const mxOptions = createSmtpServerOptions({
+  authUsername: AUTH_USERNAME,
+  baseUrl: BASE_URL,
+  allowAuth: false,
   key: initialCerts.key,
   cert: initialCerts.cert,
 });
@@ -42,7 +51,7 @@ function startServers() {
   if (SSL_KEY_PATH && SSL_CERT_PATH) {
     // Implicit SSL/TLS for ports 465 and 2465
     [465, 2465].forEach((port) => {
-      const server = new SMTPServer({ ...serverOptions, secure: true });
+      const server = new SMTPServer({ ...submissionOptions, secure: true });
 
       server.listen(port, () => {
       });
@@ -52,9 +61,18 @@ function startServers() {
     });
   }
 
-  // STARTTLS for ports 25, 587, and 2587
-  [25, 587, 2587].forEach((port) => {
-    const server = new SMTPServer(serverOptions);
+  // MX ingress has no AUTH; authenticated submission is separate on 587/2587.
+  [25].forEach((port) => {
+    const server = new SMTPServer(mxOptions);
+
+    server.listen(port, () => {
+    });
+
+    servers.push(server);
+  });
+
+  [587, 2587].forEach((port) => {
+    const server = new SMTPServer(submissionOptions);
 
     server.listen(port, () => {
     });

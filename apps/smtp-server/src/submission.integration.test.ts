@@ -85,6 +85,7 @@ describe("SMTP submission boundary", () => {
     const options = createSmtpServerOptions({
       authUsername: "dz23",
       baseUrl: "https://app.example.test",
+      allowAuth: true,
       ...tlsPair,
     });
     const server = new SMTPServer(options);
@@ -118,6 +119,7 @@ describe("SMTP submission boundary", () => {
       ...createSmtpServerOptions({
         authUsername: "dz23",
         baseUrl: "https://app.example.test",
+        allowAuth: true,
         ...tlsPair,
       }),
       secure: true,
@@ -127,5 +129,21 @@ describe("SMTP submission boundary", () => {
     await command(socket, "EHLO localhost");
     const authenticated = await command(socket, authLine());
     expect(authenticated).toMatch(/^235\s/m);
+  });
+
+  it("does not advertise or accept AUTH on the MX listener", async () => {
+    const server = new SMTPServer(createSmtpServerOptions({
+      authUsername: "dz23",
+      baseUrl: "https://app.example.test",
+      allowAuth: false,
+      ...tlsPair,
+    }));
+    const socket = await listen(server, false);
+
+    const ehlo = await command(socket, "EHLO localhost");
+    expect(ehlo).not.toMatch(/^250-AUTH\b/m);
+
+    const auth = await command(socket, authLine());
+    expect(auth).toMatch(/^5\d\d\s/m);
   });
 });

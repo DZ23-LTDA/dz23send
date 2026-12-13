@@ -13,7 +13,9 @@ Status: inventário inicial; confirmação por SHA, revisão jurídica e oferta 
 
 Antes de F4: decidir reuso/separação/substituição; publicar `/legal/source` com tag/commit, scripts, notices e download verificável quando a licença exigir oferta de Corresponding Source.
 
-EVIDENCE: `docker image inspect` em 2026-12-12 -> digests locais de Rspamd, Stalwart e Redis registrados acima; labels OCI de licença do Stalwart estavam vazios, portanto o SPDX foi confirmado por documentação oficial, não inferido do label.
+EVIDENCE: `docker image inspect rspamd/rspamd:3.11 stalwartlabs/stalwart:v1.2.4 redis:7.4-alpine --format ...` em 2026-12-13 -> digests locais confirmados e registrados também em `runtime-components.spdx.json`; labels OCI de licença do Stalwart estavam vazios, portanto o SPDX foi confirmado por documentação oficial, não inferido do label.
+
+EVIDENCE: `docs/dz23/runtime-components.spdx.json` -> SBOM SPDX-2.3 mínimo dos três componentes de imagem observados; `licenseConcluded=NOASSERTION` mantém revisão jurídica/notices/corresponding source como pendência. Não é aprovação comercial nem inventário completo de dependências.
 
 EVIDENCE: `pnpm licenses list --json` em 2026-12-12 -> 18 buckets e 1.120 entradas de dependências; a máquina executou pnpm 11.25.0, enquanto `package.json` fixa pnpm 11.11.0, e `corepack` não está disponível. Inventário preliminar apenas; não substitui SBOM CycloneDX, verificação por lockfile no toolchain pinado, notices ou revisão de licença.
 

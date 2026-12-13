@@ -161,6 +161,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: node scripts/evidence-manifest.mjs generate + node scripts/evidence-manifest.mjs verify -> manifesto sanitizado fechado com 5 artefatos, tamanhos e SHA-256; verificação exit 0. O manifest não substitui homologação nem contém evidência bruta/segredos.`
 
+`EVIDENCE: docker image inspect rspamd/rspamd:3.11 stalwartlabs/stalwart:v1.2.4 redis:7.4-alpine -> três digests locais confirmados; docs/dz23/runtime-components.spdx.json registra SBOM SPDX-2.3 mínimo com NOASSERTION onde necessário. Licença Redis, notices e inventário completo continuam pendentes.`
+
 `EVIDENCE: docker compose -f docker/testing/compose.yml up -d --wait + pnpm --filter web test:integration:prepare:local + RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/service/alias-service.integration.test.ts -> 61 migrations aplicadas; 1 arquivo / 2 testes aprovados; importação idempotente/isolation e rollback de destino não verificado passaram; teardown -v removeu Postgres/Redis.`
 
 `EVIDENCE: apps/inbound/src/mx-cutover.ts + mx-cutover.unit.test.ts -> estado PLANNED→PARALLEL→ACTIVE e rollback local preservando previousMx; tsc exit 0 e Vitest inbound 4 arquivos / 20 testes aprovados. DNS/MX público, ingestão paralela real e rollback externo permanecem não testados.`

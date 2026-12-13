@@ -23,6 +23,7 @@
 - 🌗 Quarentena parcial: armazenamento local atômico/idempotente e take para release/re-scan estão testados; job/UI de moderação, retenção, autoridade compartilhada e integração com motores externos ainda faltam.
 - 🌗 Quarentena parcial: release at-least-once mantém registro em falha e remove após entrega; job/UI de moderação, retenção/expiração, autoridade compartilhada e integração com motores externos ainda faltam.
 - 🌗 Evidência parcial: `scripts/evidence-manifest.mjs` gera/verifica SHA-256 de cinco artefatos documentais sanitizados; manifest de todas as execuções, armazenamento externo e revisor independente ainda faltam.
+- 🌗 Licenças/SBOM parcial: `runtime-components.spdx.json` registra os digests observados de Rspamd, Stalwart e Redis em SPDX-2.3; licença Redis, notices, corresponding source, dependências completas e decisão jurídica/comercial ainda faltam.
 - 🌗 Importação de aliases parcial: parser CSV estrito com normalização, deduplicação e limites possui teste unitário; persistência transacional sem bypass de verificação, cutover MX paralelo e rollback ainda faltam.
 - 🌗 Importação de aliases parcial: endpoint admin tenant-scoped agora usa transação aditiva/idempotente e só liga destinos verificados; execução real no banco/fixture, ingestão paralela, cutover MX e rollback ainda não foram verificados.
 - 🌗 Importação de aliases parcial: fixture Postgres/Redis aplicou 61 migrations e aprovou idempotência, isolamento tenant-scoped e rollback por destino não verificado; ingestão paralela, cutover MX e rollback DNS ainda faltam.

@@ -5,8 +5,8 @@
   "files": [
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 25548,
-      "sha256": "386029e260b7801cb9f7bb747ff5b4373d5a499763acc1b9a36c2548da021514"
+      "bytes": 26880,
+      "sha256": "f7bdb257a52984db3a27e6d84dd8b2a9199878e858a72ce410dd2cd14488321f"
     },
     {
       "path": "docs/dz23/FWD-ROUTING.md",
@@ -15,8 +15,8 @@
     },
     {
       "path": "docs/dz23/INBOUND-SPOOL.md",
-      "bytes": 5200,
-      "sha256": "73b18b8b148fd5da4279ebd88ad74ea48d498d7c96cf29ac959b68223073c3f4"
+      "bytes": 5994,
+      "sha256": "3d1a51ac61eb46ee922e341315ced8fc2d527d25139957d959e2064c37f34888"
     },
     {
       "path": "docs/dz23/SRS.md",
@@ -25,8 +25,8 @@
     },
     {
       "path": "docs/quality-loop/state.md",
-      "bytes": 15578,
-      "sha256": "e3a86b7081dc5040dd5fe4aa94e3cf0835e3991b98a7b1485f79d4f43bb8a19a"
+      "bytes": 16455,
+      "sha256": "c27667d749bc55f419cf09d72f52de15185f59bc74caa53a15c4487ec4543fae"
     }
   ]
 }

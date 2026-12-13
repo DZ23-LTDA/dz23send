@@ -26,4 +26,6 @@ O MCP pode ser instalado, atualizado ou removido sem interromper a entrega de e-
 
 `EVIDENCE: pnpm --filter @dz23/mcp-server build; pnpm --filter @dz23/mcp-server exec tsc --noEmit; git diff --check -> build ESM, typecheck e diff check concluídos sem erro.`
 
-`EVIDENCE: pnpm --filter @dz23/mcp-server test -> cliente oficial StreamableHTTP verificou tenantA/tenantB, chave revogada e chave sem escopo contra API fixture local; a API web real com Postgres ainda requer uma execução de integração separada.`
+`EVIDENCE: pnpm --filter @dz23/mcp-server test -> cliente oficial StreamableHTTP verificou tenantA/tenantB, chave revogada e chave sem escopo contra API fixture local.`
+
+`EVIDENCE: RUN_INTEGRATION=true vitest src/server/public-api/mcp.integration.test.ts + Postgres/Redis descartáveis -> public API Hono real, 65 migrations, dois tenants com chaves persistidas isolados e chave revogada recusada; o teste não autoriza produção nem ferramenta mutante.`

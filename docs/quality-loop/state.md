@@ -178,6 +178,8 @@ EVIDENCE: `pnpm --filter @dz23/mcp-server test` + `build` + `tsc --noEmit` -> 3 
 
 EVIDENCE: `pnpm --filter @dz23/mcp-server test` -> 4 arquivos / 10 testes; cliente oficial MCP contra API fixture local confirmou isolamento entre tenantA/tenantB e rejeição funcional de chave revogada/sem escopo. API web/Postgres real ainda não homologada.
 
+EVIDENCE: `docker compose -f docker/testing/compose.yml up -d --wait` + `pnpm --filter web test:integration:prepare` + `RUN_INTEGRATION=true vitest ... mcp.integration.test.ts` -> 65 migrations e 1/1 teste contra public API Hono/Postgres/Redis real; dois tenants persistidos isolados e chave revogada recusada; teardown `down -v` executado.
+
 ## Mailbox Gmail-like — 2026-12-13
 
 - ✅ Compositor de novo rascunho agora coleta destinatários e preserva validação server-side.

@@ -397,4 +397,6 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: pnpm --filter @dz23/mcp-server test -> 4 arquivos / 10 testes; cliente oficial StreamableHTTP conectou a fixture API local com dois tenants, cada tenant viu somente seu domínio e chaves revogada/sem escopo retornaram resultado MCP com isError=true; não é ainda homologação da API web com Postgres.`
 
+`EVIDENCE: docker compose -f docker/testing/compose.yml up -d --wait; pnpm --filter web test:integration:prepare; RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/public-api/mcp.integration.test.ts; teardown -> 65 migrations, 1/1 teste passou contra public API Hono real em HTTP, dois tenants/chaves persistidos ficaram isolados e chave revogada retornou erro MCP; fixture descartada.`
+
 `EVIDENCE: apps/web/src/app/(dashboard)/mailbox/page.tsx + pnpm --filter web typecheck + SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> compositor passou a aceitar destinatários, ações de leitura/arquivo/spam/restauração, status de erro e foco por teclado; typecheck exit 0 e build 3/3 tarefas concluídas. Auditoria axe/leitor de tela e E2E completo de cada ação ainda não foram aceitos.`

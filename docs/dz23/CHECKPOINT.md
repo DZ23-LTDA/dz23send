@@ -157,6 +157,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: apps/web/src/server/service/alias-service.ts + apps/web/src/server/api/routers/aliases.ts -> importCsv admin tenant-scoped usa transação, aceita apenas ForwardingDestination verificado, é aditivo/idempotente e não cria bypass de verificação; testes direcionados 5/5 e typecheck exit 0. Execução contra banco/fixture, ingestão paralela, cutover MX e rollback permanecem não testados.`
 
+`EVIDENCE: pnpm --filter web run test:unit -> 64 arquivos / 587 testes aprovados após a mutation de importação; avisos/logs de casos negativos SNS são esperados nos testes e não produziram falha.`
+
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 14/14 testes e typecheck exit 0; teste prova que o ramo SMTP próprio envia sem configuração SES, enquanto o ramo SES preserva a consulta de configuração.`
 
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 15/15 testes e typecheck exit 0; com zero registros SesSetting e DZ23_MAIL_TRANSPORT=smtp, init() cria filas transactional/marketing no AWS_DEFAULT_REGION.`

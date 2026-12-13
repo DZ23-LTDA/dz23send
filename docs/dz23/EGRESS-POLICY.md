@@ -28,3 +28,5 @@ EVIDENCE: `rg -n "RESEND|IMPROVMX" apps/web package.json turbo.json packages` �
 EVIDENCE: `docker/mail-own/probe-egress-policy.ps1` -> `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`, `web_to_external_blocked=True`, `mta_network_internal=True`, `web_network_internal=True`; redes e container removidos no `finally`. Ensaio Docker local, sem inferir nftables/OCI/pcap.
 
 EVIDENCE: `powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-egress-policy.ps1` -> exit 0; após corrigir a limpeza idempotente, o probe reproduziu os cinco invariantes acima e não deixou as redes/containers da fixture.
+
+EVIDENCE: `docker compose -p mail-own -f docker/mail-own/compose.yml up -d --wait; ... ps; ... down -v --remove-orphans` -> os cinco serviços mail-own ficaram saudáveis; `mail` foi criado como rede `internal: true`, `mta-egress` como rede roteada exclusiva do Postfix; teardown removeu containers, redes e volumes da fixture. A separação local não prova nftables/OCI.

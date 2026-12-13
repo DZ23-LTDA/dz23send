@@ -35,7 +35,7 @@ services:
     ports:
       - "11025:25"
       - "11587:587"
-    networks: [mail]
+    networks: [mail, mta-egress]
     depends_on:
       inbound:
         condition: service_healthy
@@ -80,6 +80,8 @@ services:
 
 networks:
   mail:
+    internal: true
+  mta-egress:
 
 volumes:
   inbound-spool:

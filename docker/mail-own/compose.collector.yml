@@ -55,5 +55,9 @@ services:
         condition: service_healthy
     profiles: [collector]
 
+networks:
+  mail:
+    internal: true
+
 volumes:
   collector-db:

@@ -212,3 +212,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: pnpm --filter web exec vitest run src/server/mail/owned-smtp.data-failure.integration.test.ts -> 1/1; fixture TCP local aceitou EHLO/MAIL/RCPT, respondeu 354 e encerrou a conexão durante DATA; sendOwnedSmtpEmail rejeitou sem deixar sucesso falso.`
 
 `EVIDENCE: pnpm test:web:integration:full -> 14 arquivos passed / 1 skipped esperado, 35 testes passed / 1 skipped esperado; inclui a prova de falha durante DATA e concluiu teardown dos containers de teste.`
+
+`EVIDENCE: docker compose -p mail-own -f docker/mail-own/compose.yml up -d --wait; ... ps; ... down -v --remove-orphans -> cinco serviços mail-own saudáveis; rede mail internal=true e mta-egress roteada exclusiva do Postfix; teardown da fixture concluído. Egress nftables/OCI ainda permanece PARTIAL.`

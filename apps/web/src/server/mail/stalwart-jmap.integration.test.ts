@@ -53,6 +53,37 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
       );
       const emailId = (created.created as Record<string, { id?: string }>).e2e?.id;
       if (!emailId) throw new Error("Stalwart did not return the created email id");
+      const attachmentBlobId = await user.uploadBlob(
+        accountId,
+        Buffer.from("attachment from real Stalwart"),
+        "text/plain",
+      );
+      const attachmentEmail = await user.createEmail(accountId, {
+        mailboxIds: { [inbox!.id]: true },
+        keywords: { "$seen": true },
+        from: [{ email: address }],
+        to: [{ email: address }],
+        subject: "DZ23 MIME attachment e2e",
+        bodyStructure: {
+          type: "multipart/mixed",
+          subParts: [
+            { type: "text/plain", partId: "1" },
+            {
+              type: "text/plain",
+              name: "attachment.txt",
+              disposition: "attachment",
+              blobId: attachmentBlobId,
+              size: Buffer.byteLength("attachment from real Stalwart"),
+            },
+          ],
+        },
+        bodyValues: { "1": { value: "body with attachment" } },
+      });
+      const attachmentEmailId = (attachmentEmail.created as Record<string, { id?: string }>).newEmail?.id;
+      if (!attachmentEmailId) throw new Error("Stalwart did not return MIME email id");
+      await expect(user.downloadBlob(accountId, attachmentBlobId, "attachment.txt")).resolves.toEqual(
+        Buffer.from("attachment from real Stalwart"),
+      );
       const query = jmapMethodResult(
         await user.call(using, [
           ["Email/query", { accountId, filter: { text: "JMAP e2e" } }, "query"],

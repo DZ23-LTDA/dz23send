@@ -271,4 +271,47 @@ describe("StalwartJmapClient", () => {
       Buffer.from("attachment-bytes"),
     );
   });
+
+  it("uploads a blob and creates an email through mediated JMAP", async () => {
+    const received = { bytes: Buffer.alloc(0), email: undefined as Record<string, any> | undefined };
+    const server = http.createServer((request, response) => {
+      const chunks: Buffer[] = [];
+      request.on("data", (chunk: Buffer) => chunks.push(chunk));
+      request.on("end", () => {
+        if (request.url?.includes("/jmap/upload/")) {
+          received.bytes = Buffer.concat(chunks);
+          response.writeHead(200, { "content-type": "application/json" });
+          response.end(JSON.stringify({ blobId: "blob-uploaded" }));
+          return;
+        }
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+          methodCalls: Array<[string, Record<string, any>, string]>;
+        };
+        received.email = body.methodCalls[0]?.[1].create?.newEmail;
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({
+          methodResponses: [["Email/set", { created: { newEmail: { id: "email-created" } } }, "email-create"]],
+        }));
+      });
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const serverAddress = server.address();
+    if (!serverAddress || typeof serverAddress === "string") throw new Error("server did not start");
+
+    const client = new StalwartJmapClient(
+      "alice@example.test:password",
+      `http://127.0.0.1:${serverAddress.port}`,
+    );
+    const blobId = await client.uploadBlob("account-1", Buffer.from("file"), "text/plain");
+    const result = await client.createEmail("account-1", {
+      bodyStructure: { type: "text/plain", partId: "1" },
+      bodyValues: { "1": { value: "body" } },
+      attachments: [{ blobId }],
+    });
+
+    expect(received.bytes).toEqual(Buffer.from("file"));
+    expect(received.email).toMatchObject({ attachments: [{ blobId: "blob-uploaded" }] });
+    expect((result.created as Record<string, { id: string }>).newEmail.id).toBe("email-created");
+  });
 });

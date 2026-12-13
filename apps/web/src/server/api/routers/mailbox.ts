@@ -18,6 +18,7 @@ import { encryptMailboxCredential } from "~/server/mail/mailbox-store-crypto";
 import { stalwartAdminClient } from "~/server/mail/stalwart-jmap";
 import { syncConfiguredMailbox } from "~/server/mail/stalwart-mailbox-sync";
 import { updateStalwartMessage } from "~/server/mail/stalwart-message-mutations";
+import { appendStalwartSentMessage } from "~/server/mail/stalwart-message-sending";
 import { env } from "~/env";
 
 const MAX_MAILBOX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
@@ -575,11 +576,20 @@ export const mailboxRouter = createTRPCRouter({
           folder: MailboxFolder.DRAFTS,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
-        include: { attachments: true, mailbox: { select: { address: true } } },
+        include: {
+          attachments: true,
+          mailbox: {
+            select: {
+              address: true,
+              storeAccountId: true,
+              storeCredentialCiphertext: true,
+            },
+          },
+        },
       });
       if (!draft)
         throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
-      const attachments = await Promise.all(
+      const storedAttachments = await Promise.all(
         draft.attachments.map(async (attachment) => {
           const bytes = await getDocumentBytes(attachment.storageKey);
           if (
@@ -591,12 +601,13 @@ export const mailboxRouter = createTRPCRouter({
               message: "Attachment size does not match metadata",
             });
           }
-          return {
-            filename: attachment.filename,
-            content: bytes.toString("base64"),
-          };
+          return { bytes, filename: attachment.filename, mimeType: attachment.mimeType };
         }),
       );
+      const attachments = storedAttachments.map((attachment) => ({
+        filename: attachment.filename,
+        content: attachment.bytes.toString("base64"),
+      }));
       const email = await sendEmail({
         teamId: ctx.team.id,
         from: draft.mailbox.address,
@@ -608,6 +619,16 @@ export const mailboxRouter = createTRPCRouter({
         html: draft.html ?? undefined,
         attachments,
         storeBody: true,
+      });
+      await appendStalwartSentMessage({
+        mailbox: draft.mailbox,
+        to: draft.to,
+        cc: draft.cc,
+        bcc: draft.bcc,
+        subject: draft.subject,
+        text: draft.text ?? undefined,
+        html: draft.html ?? undefined,
+        attachments: storedAttachments,
       });
       return ctx.db.mailboxMessage.update({
         where: { id: draft.id },

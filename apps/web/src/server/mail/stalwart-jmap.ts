@@ -100,6 +100,41 @@ function requestBytes(url: URL, credential: string) {
   });
 }
 
+function requestUpload(url: URL, credential: string, bytes: Buffer, contentType: string) {
+  const transport = url.protocol === "https:" ? https : http;
+  return new Promise<string>((resolve, reject) => {
+    const request = transport.request(
+      url,
+      {
+        method: "POST",
+        headers: {
+          accept: "application/json",
+          "content-type": contentType,
+          "content-length": bytes.length,
+          authorization: `Basic ${Buffer.from(credential).toString("base64")}`,
+        },
+        ...(url.protocol === "https:" && env.STALWART_INSECURE_TLS
+          ? { rejectUnauthorized: false }
+          : {}),
+      },
+      (response) => {
+        const chunks: Buffer[] = [];
+        response.on("data", (chunk: Buffer) => chunks.push(chunk));
+        response.on("end", () => {
+          const text = Buffer.concat(chunks).toString("utf8");
+          if ((response.statusCode ?? 500) < 200 || (response.statusCode ?? 500) >= 300) {
+            reject(new StalwartJmapError(`Stalwart HTTP ${response.statusCode}`, text));
+            return;
+          }
+          resolve(text);
+        });
+      },
+    );
+    request.on("error", reject);
+    request.end(bytes);
+  });
+}
+
 export class StalwartJmapClient {
   private readonly endpoint: URL;
 
@@ -134,6 +169,31 @@ export class StalwartJmapClient {
       this.endpoint,
     );
     return requestBytes(url, this.credential);
+  }
+
+  async uploadBlob(accountId: string, bytes: Buffer, contentType: string) {
+    const url = new URL(`/jmap/upload/${encodeURIComponent(accountId)}/`, this.endpoint);
+    let response: { blobId?: string };
+    try {
+      response = JSON.parse(
+        await requestUpload(url, this.credential, bytes, contentType),
+      ) as { blobId?: string };
+    } catch (error) {
+      if (error instanceof StalwartJmapError) throw error;
+      throw new StalwartJmapError("Stalwart returned invalid upload JSON");
+    }
+    if (!response.blobId) throw new StalwartJmapError("Stalwart upload returned no blob id");
+    return response.blobId;
+  }
+
+  async createEmail(accountId: string, email: Record<string, unknown>) {
+    const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
+    return jmapMethodResult(
+      await this.call(using, [
+        ["Email/set", { accountId, create: { newEmail: email } }, "email-create"],
+      ]),
+      "email-create",
+    );
   }
 
   async provisionAccount(address: string, quotaBytes: bigint) {

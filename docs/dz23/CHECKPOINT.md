@@ -135,6 +135,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: Get-ChildItem apps/inbound -Recurse -File; rg -n -i "alias|forward|SRS|loop|Auto-Submitted|Precedence|List-Id|backscatter" apps/inbound apps/smtp-server apps/web/src/server -> apps/inbound não possui fonte rastreável além de artefatos; não há implementação verificável de pipeline MX/FWD, SRS, ARC, loop token, catch-all ou import/cutover.`
 
+`EVIDENCE: apps/web/src/server/service/forwarding-router.unit.test.ts -> 3 testes; núcleo de roteamento valida token HMAC tenant/message-scoped, histórico de aliases, limite de 5 hops, destinos verificados, deduplicação e fan-out máximo de 10; typecheck exit 0.`
+
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 14/14 testes e typecheck exit 0; teste prova que o ramo SMTP próprio envia sem configuração SES, enquanto o ramo SES preserva a consulta de configuração.`
 
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 15/15 testes e typecheck exit 0; com zero registros SesSetting e DZ23_MAIL_TRANSPORT=smtp, init() cria filas transactional/marketing no AWS_DEFAULT_REGION.`

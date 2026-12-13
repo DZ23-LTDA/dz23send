@@ -109,3 +109,5 @@ EVIDENCE: `mailbox-attachments.archive.unit.test.ts` + `stalwart-mailbox-sync.un
 EVIDENCE: alias-service + migration `20261213170000_dz23_forwarding_token_expiry` -> FWD-005 parcial: verificação de destino com TTL de 24h, rotação de token não verificado, revogação administrativa tenant-scoped e limite de 10 destinos; unit 1/1, typecheck exit 0, diff-check limpo.
 
 EVIDENCE: auditoria de `apps/inbound`, `apps/smtp-server` e serviços web -> não existe pipeline inbound rastreável para SRS/ARC/loop token/catch-all/MX cutover; FWD-001/002/003/004/006/007/008 e C12 permanecem NOT_TESTED, sem promoção por inferência.
+
+EVIDENCE: `apps/web/src/server/service/forwarding-router.unit.test.ts` -> 3 testes; núcleo puro de roteamento implementa token HMAC vinculado a tenant/mensagem, histórico, limite de hops, deduplicação e apenas destinos verificados; a integração MX/Postfix continua ausente.

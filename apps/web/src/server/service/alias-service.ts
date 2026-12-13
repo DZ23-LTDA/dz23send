@@ -2,6 +2,11 @@ import { randomBytes } from "node:crypto";
 import { db } from "~/server/db";
 import { createSecureHash, verifySecureHash } from "~/server/crypto";
 import { env } from "~/env";
+import {
+  resolveForwardingRecipients,
+  type ForwardingRouteInput,
+  type ForwardingRouteResult,
+} from "./forwarding-router";
 
 function normalizeAddress(value: string) {
   return value.trim().toLowerCase();
@@ -90,6 +95,31 @@ export async function rotateForwardingDestinationVerification(teamId: number, id
 
 export async function revokeForwardingDestination(teamId: number, id: string) {
   await db.forwardingDestination.deleteMany({ where: { id, teamId } });
+}
+
+export async function resolveAliasForwarding(
+  teamId: number,
+  address: string,
+  input: Omit<ForwardingRouteInput, "tenantId">,
+): Promise<ForwardingRouteResult> {
+  const alias = await db.alias.findFirst({
+    where: { teamId, address: normalizeAddress(address) },
+    include: {
+      destinations: {
+        include: { destination: { select: { email: true, verifiedAt: true } } },
+      },
+    },
+  });
+  if (!alias) throw new Error("FORWARDING_ALIAS_NOT_FOUND");
+
+  return resolveForwardingRecipients(
+    {
+      address: alias.address,
+      enabled: alias.enabled,
+      destinations: alias.destinations.map(({ destination }) => destination),
+    },
+    { ...input, tenantId: teamId },
+  );
 }
 
 export async function createAlias(teamId: number, address: string, destinationIds: string[]) {

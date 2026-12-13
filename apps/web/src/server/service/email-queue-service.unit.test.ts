@@ -341,6 +341,7 @@ describe("EmailQueueService send retries", () => {
       where: { id: email.id },
       data: {
         sesEmailId: "ses-message-id",
+        latestStatus: "SENT",
         text: email.text,
         attachments: null,
         headers: null,
@@ -407,6 +408,7 @@ describe("EmailQueueService send retries", () => {
       where: { id: email.id },
       data: {
         sesEmailId: "ses-message-id",
+        latestStatus: "SENT",
         attachments: null,
         headers: null,
       },

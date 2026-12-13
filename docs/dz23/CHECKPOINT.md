@@ -25,6 +25,14 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 `EVIDENCE: SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> 4/4 tarefas e `/mailbox` compilada; avisos existentes não bloquearam o build.`
 
 `EVIDENCE: compose collector recriado com FROM_EMAIL fixture-only; Invoke-WebRequest http://127.0.0.1:3000/login -> HTTP 200; inspeção visual confirmou a tela de login. Isto aceita apenas a acessibilidade/renderização da entrada, não autenticação, magic link, mailbox autenticado ou sincronização.`
+
+`EVIDENCE: runtime Stalwart v1.2.4 efêmero + vitest stalwart-jmap.integration.test.ts -> 1/1; upload/download MIME e reply com inReplyTo preservando threadId passaram; fixture removida no finally.`
+
+`EVIDENCE: pnpm test:web:integration:full -> 9 arquivos, 29 testes passed e 1 skipped; Postgres descartável aplicou 58 migrations e compose/volumes foram removidos.`
+
+`EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> c81a09e5e432ab758a9efdae46acaf5afcd34467; worktree limpo.`
+
+Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.
 - F2–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
 
 ## Feito verificado

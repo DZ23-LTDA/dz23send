@@ -395,6 +395,9 @@ model MailboxMessage {
   messageId   String                     @unique
   sendKey     String?
   outboundEmailId String?                @unique
+  sendReconcileClaimedAt DateTime?
+  sendReconcileAttempts Int               @default(0)
+  sendReconcileLastError String?
   threadId    String
   folder      MailboxFolder              @default(INBOX)
   from        String

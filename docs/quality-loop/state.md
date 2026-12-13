@@ -17,6 +17,7 @@
 - 🌗 Store parcial: provisionamento JMAP server-side, identidade de conta, credencial cifrada, projeção `Mailbox/get`/`Email/query`/`Email/get` e mutação de flags/pastas via `Email/set` foram implementados atrás de `DZ23_MAILBOX_STORE=stalwart`; labels/anexos, envio e E2E real ainda faltam.
 - 🌗 Store parcial: anexos recebidos passam por download JMAP, validação e storage privado; draft, respostas e encaminhamento publicam MIME bruto e cópia SENT no JMAP via `Email/import`, com Message-ID/chave determinística e reconciliação paginada; fluxo tRPC/webmail autenticado, labels, storage real e E2E completo ainda faltam.
 - 🌗 Outbox webmail: `MailboxMessage.sendKey`/`outboundEmailId` e `Email.mailboxSendKey` tornam retries de draft/reply/reply-all/forward reutilizáveis e mantêm a mensagem pendente até a cópia SENT; reconciliação automática de pendências antigas e E2E autenticado ainda faltam.
+- 🌗 Outbox webmail: o reconciliador com lease/contador agora varre pendências cujo Email está `SENT` e publica a cópia JMAP; só roda com `DZ23_MAILBOX_STORE=stalwart` + Redis. E2E autenticado permanece não aceito.
 - ✅ Cliente JMAP: runtime Stalwart v1.2.4 efêmero passou provisionamento, criação, busca, keywords e destroy; o aceite é do cliente/fixture, não do webmail autenticado.
 - ✅ Build web: `pnpm turbo build --filter=web` passou 4/4 após a integração; `/mailbox` e `/login` foram compiladas.
 
@@ -49,6 +50,10 @@ EVIDENCE: vitest `stalwart-jmap.unit.test.ts` + `pnpm --filter web exec tsc --no
 EVIDENCE: `pnpm test:web:integration:full` → 59 migrations aplicadas, 9 arquivos, 29 testes aprovados e 1 skip; teardown limpo.
 
 EVIDENCE: vitest `email-service.unit.test.ts`, `mailbox-recipients.unit.test.ts`, `stalwart-jmap.unit.test.ts` → 29/29; o teste novo confirma que uma chave de caixa existente não cria nem enfileira outro Email.
+
+EVIDENCE: vitest `mailbox-send-reconciler.unit.test.ts` → 3/3; `pnpm --filter web exec tsc --noEmit` → exit 0; o reconciliador não antecipa SENT, usa lease e registra falhas.
+
+EVIDENCE: `pnpm test:web:integration:full` → 60 migrations aplicadas, 9 arquivos, 29 testes aprovados e 1 skip; teardown limpo.
 
 EVIDENCE: `pnpm --filter @dz23/inbound test` e `pnpm --filter @dz23/mcp-server test` → 4 e 5 testes aprovados.
 

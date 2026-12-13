@@ -115,6 +115,16 @@ EVIDENCE: `pnpm --filter web exec vitest run -c vitest.config.ts src/server/serv
 
 EVIDENCE: `pnpm --filter web exec tsc --noEmit` -> exit 0.
 
+## Reconciliação automática de pendências da caixa — 2026-12-13
+
+- `apps/web/src/server/mail/mailbox-send-reconciler.ts`: busca pendências com `Email` já `SENT`, reclama lease condicional, limita a 8 tentativas, reimporta a cópia SENT de modo idempotente e libera/registre erro em falha.
+- `apps/web/src/server/jobs/mailbox-send-reconciliation-job.ts`: scheduler BullMQ a cada 15 s, habilitado apenas quando `DZ23_MAILBOX_STORE=stalwart` e Redis está configurado.
+- `apps/web/prisma/migrations/20261213153000_dz23_mailbox_send_reconciliation`: adiciona lease, contador e erro sanitizado à mensagem local.
+
+EVIDENCE: `vitest mailbox-send-reconciler.unit.test.ts` -> 3/3: não publica antes de `Email.latestStatus=SENT`, reconcilia anexos e libera lease em falha.
+
+EVIDENCE: `pnpm --filter web exec tsc --noEmit; pnpm test:web:integration:full` -> typecheck exit 0; 60 migrations, 9 arquivos, 29 testes aprovados e 1 skip; teardown limpo.
+
 ## Fixture local: provider de login — 2026-12-13
 
 - `docker/mail-own/compose.collector.yml`: define `FROM_EMAIL=no-reply@fixture.invalid` somente no overlay de laboratório, permitindo que NextAuth renderize a entrada EmailProvider sem OAuth real.

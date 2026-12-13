@@ -42,6 +42,12 @@ Limite mantido: SMTP e publicação SENT JMAP continuam sequenciais; a fatia red
 
 O vínculo agora persiste `sendKey`/`outboundEmailId` na mensagem de caixa e `mailboxSendKey` no Email. Drafts em estado de outbox não podem ser editados ou removidos; replies e forwards retomam a mensagem pendente em caso de retry. A reconciliação automática de pendências já persistidas e o fluxo autenticado completo ainda não são aceitos.
 
+`EVIDENCE: vitest mailbox-send-reconciler.unit.test.ts -> 3/3; a lease condicional, o limite de 8 tentativas e a regra Email=SENT antes de publicar a cópia foram exercitados.`
+
+`EVIDENCE: migration 20261213153000_dz23_mailbox_send_reconciliation + pnpm test:web:integration:full -> 60 migrations aplicadas; 9 arquivos, 29 testes passed e 1 skipped.`
+
+O job `mailbox-send-reconciliation` roda a cada 15s somente no store Stalwart com Redis; falhas ficam em `sendReconcileLastError` e não viram SENT localmente. O E2E autenticado da rota webmail ainda não foi aceito.
+
 `EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> c81a09e5e432ab758a9efdae46acaf5afcd34467; worktree limpo.`
 
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.

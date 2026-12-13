@@ -41,6 +41,10 @@ export async function register() {
       if (process.env.DZ23_POSTFIX_LOG_PATH) {
         await import("~/server/jobs/postfix-log-reconciliation-job");
       }
+
+      if (process.env.DZ23_MAILBOX_STORE === "stalwart") {
+        await import("~/server/jobs/mailbox-send-reconciliation-job");
+      }
     }
 
     if (isEmailCleanupEnabled()) {

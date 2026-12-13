@@ -8,4 +8,6 @@ O probe [probe-resource-budget.ps1](../../docker/mail-own/probe-resource-budget.
 
 `EVIDENCE: .\docker\mail-own\probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -> samples=3 max_total_rss=0.319GiB budget=12GiB within_budget=True; per_service=mail-cache=0.004GiB,postfix=0.01GiB,rspamd=0.29GiB,stalwart=0.015GiB; volumes=stalwart-data=4096B,stalwart-config=4096B,rspamd-data=50337769B,postfix-logs=5123B.`
 
+`EVIDENCE: powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -BudgetGiB 12 -> samples=3 max_total_rss=0.296GiB budget=12GiB within_budget=True; per_service=mail-cache=0.004GiB,postfix=0.004GiB,rspamd=0.277GiB,stalwart=0.011GiB; volumes=stalwart-data=4096B,stalwart-config=4096B,rspamd-data=50053748B,postfix-logs=4773B; exit 0.`
+
 O resultado é uma medição de fixture amd64 em repouso, não um SLO ou capacidade de produção. Faltam inventário da VM/tenancy Oracle, carga piloto, picos sob mensagens, política de swap/zram, alertas de disco 70/85/95%, custo e modelo de caixas × quota × índice × spool × backup.

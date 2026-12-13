@@ -216,3 +216,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: docker compose -p mail-own -f docker/mail-own/compose.yml up -d --wait; ... ps; ... down -v --remove-orphans -> cinco serviços mail-own saudáveis; rede mail internal=true e mta-egress roteada exclusiva do Postfix; teardown da fixture concluído. Egress nftables/OCI ainda permanece PARTIAL.`
 
 `EVIDENCE: docker run --rm -v "<repo>:/repo:ro" zricethezav/gitleaks:v8.24.2 detect --source /repo --config /repo/.gitleaks.toml --redact --no-banner -> 699 commits scanned, 8.22 MB, no leaks found, exit 0.`
+
+`EVIDENCE: powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -BudgetGiB 12 -> max_total_rss=0.296GiB, within_budget=True, volumes medidos e exit 0; medição amd64 em repouso, não capacidade Oracle nem carga piloto.`

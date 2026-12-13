@@ -30,7 +30,15 @@ function Format-GiB {
 }
 
 function Remove-Resources {
-  docker compose -p $project -f $composeFile down -v 2>$null | Out-Null
+  $previousPreference = $ErrorActionPreference
+  try {
+    # Docker emits normal stop/remove progress on stderr in some Compose versions.
+    # Cleanup must not turn that diagnostic stream into a false probe failure.
+    $ErrorActionPreference = "Continue"
+    docker compose -p $project -f $composeFile down -v --remove-orphans 2>&1 | Out-Null
+  } finally {
+    $ErrorActionPreference = $previousPreference
+  }
 }
 
 try {

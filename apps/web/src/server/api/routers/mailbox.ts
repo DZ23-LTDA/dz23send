@@ -665,7 +665,11 @@ export const mailboxRouter = createTRPCRouter({
       });
       const mailbox = await ctx.db.mailbox.findFirst({
         where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
-        select: { address: true },
+        select: {
+          address: true,
+          storeAccountId: true,
+          storeCredentialCiphertext: true,
+        },
       });
       if (!original || !mailbox) {
         throw new TRPCError({
@@ -685,6 +689,13 @@ export const mailboxRouter = createTRPCRouter({
         text: input.text,
         storeBody: true,
         inReplyToMessageId: original.messageId,
+      });
+      await appendStalwartSentMessage({
+        mailbox,
+        to: [original.from],
+        subject,
+        text: input.text,
+        attachments: [],
       });
 
       const sent = await ctx.db.mailboxMessage.create({
@@ -733,7 +744,11 @@ export const mailboxRouter = createTRPCRouter({
       });
       const mailbox = await ctx.db.mailbox.findFirst({
         where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
-        select: { address: true },
+        select: {
+          address: true,
+          storeAccountId: true,
+          storeCredentialCiphertext: true,
+        },
       });
       if (!original || !mailbox)
         throw new TRPCError({
@@ -760,6 +775,13 @@ export const mailboxRouter = createTRPCRouter({
         text: input.text,
         storeBody: true,
         inReplyToMessageId: original.messageId,
+      });
+      await appendStalwartSentMessage({
+        mailbox,
+        to: recipients,
+        subject,
+        text: input.text,
+        attachments: [],
       });
       const sent = await ctx.db.mailboxMessage.create({
         data: {
@@ -808,7 +830,11 @@ export const mailboxRouter = createTRPCRouter({
       });
       const mailbox = await ctx.db.mailbox.findFirst({
         where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
-        select: { address: true },
+        select: {
+          address: true,
+          storeAccountId: true,
+          storeCredentialCiphertext: true,
+        },
       });
       if (!original || !mailbox)
         throw new TRPCError({
@@ -839,6 +865,7 @@ export const mailboxRouter = createTRPCRouter({
             filename: attachment.filename,
             content: bytes.toString("base64"),
             mimeType: attachment.mimeType,
+            bytes,
             source: attachment,
           };
         }),
@@ -854,6 +881,17 @@ export const mailboxRouter = createTRPCRouter({
           content,
         })),
         storeBody: true,
+      });
+      await appendStalwartSentMessage({
+        mailbox,
+        to: input.to,
+        subject,
+        text,
+        attachments: attachments.map(({ filename, mimeType, bytes }) => ({
+          filename,
+          mimeType,
+          bytes,
+        })),
       });
       const sent = await ctx.db.mailboxMessage.create({
         data: {

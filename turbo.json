@@ -94,7 +94,9 @@
         "STRIPE_MAILBOX_PRICE_ID",
         "STRIPE_WEBHOOK_SECRET",
         "DZ23_INBOUND_SYNC_TOKEN",
-        "WEBHOOK_ALLOW_PRIVATE_URLS"
+        "WEBHOOK_ALLOW_PRIVATE_URLS",
+        "USESEND_API_KEY",
+        "UNSEND_API_KEY"
       ]
     },
     "dev": {

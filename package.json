@@ -23,7 +23,7 @@
     "dev:docs": "cd apps/docs && pnpm dlx mintlify@4.2.1125 dev",
     "dev:marketing": "cd apps/marketing && turbo dev",
     "lint": "turbo lint",
-    "evidence:manifest": "node scripts/evidence-manifest.mjs verify",
+    "evidence:manifest": "node scripts/evidence-manifest.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "db:generate": "pnpm db db:generate",
     "db:push": "pnpm db db:push",

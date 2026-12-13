@@ -1,5 +1,6 @@
 import { MailboxFolder } from "@prisma/client";
 import { randomUUID } from "node:crypto";
+import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { createTRPCRouter, teamAdminProcedure, teamProcedure } from "~/server/api/trpc";
 
@@ -29,6 +30,70 @@ export const mailboxRouter = createTRPCRouter({
         ctx.db.mailboxMessage.count({ where }),
       ]);
       return { data, count };
+    }),
+  message: teamProcedure
+    .input(z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }))
+    .query(async ({ ctx, input }) => {
+      const message = await ctx.db.mailboxMessage.findFirst({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: {
+          id: true,
+          messageId: true,
+          threadId: true,
+          folder: true,
+          from: true,
+          to: true,
+          cc: true,
+          bcc: true,
+          subject: true,
+          text: true,
+          html: true,
+          isRead: true,
+          isStarred: true,
+          createdAt: true,
+          attachments: {
+            select: { id: true, filename: true, mimeType: true, sizeBytes: true },
+          },
+        },
+      });
+      return message;
+    }),
+  updateMessage: teamProcedure
+    .input(z.object({
+      mailboxId: z.string().cuid(),
+      messageId: z.string().cuid(),
+      isRead: z.boolean().optional(),
+      isStarred: z.boolean().optional(),
+      folder: z.nativeEnum(MailboxFolder).optional(),
+    }).refine(
+      (input) => input.isRead !== undefined || input.isStarred !== undefined || input.folder !== undefined,
+      "At least one message change is required",
+    ))
+    .mutation(async ({ ctx, input }) => {
+      const mailboxMessage = await ctx.db.mailboxMessage.findFirst({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: { id: true },
+      });
+      if (!mailboxMessage) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Message not found" });
+      }
+      return ctx.db.mailboxMessage.update({
+        where: { id: mailboxMessage.id },
+        data: {
+          ...(input.isRead === undefined ? {} : { isRead: input.isRead }),
+          ...(input.isStarred === undefined ? {} : { isStarred: input.isStarred }),
+          ...(input.folder === undefined ? {} : { folder: input.folder }),
+        },
+        select: { id: true, folder: true, isRead: true, isStarred: true },
+      });
     }),
   createDraft: teamProcedure
     .input(z.object({ mailboxId: z.string().cuid(), to: z.array(z.string().email()).max(100), subject: z.string().max(998).default(""), text: z.string().max(2_000_000).default("") }))

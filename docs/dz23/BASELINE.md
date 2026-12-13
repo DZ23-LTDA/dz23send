@@ -37,7 +37,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Gate | Estado | Limite comprovado |
 |---|---|---|
 | F0 | 🌗 parcial / NOT_TESTED nos itens da matriz | Há lab amd64 com milter Rspamd, correlação durável e outbox Postgres recuperável; ensaio completo worker→MTA, `queueId`/MTA reconciler, ARM64, comparação T-A/T-B/T-C, JMAP/IMAP real, Sieve, restore, licenças e egress ainda não foram aceitos |
-| F1 | 🌗 parcial | Existem entidades/routers/UI iniciais de aliases, caixas, drafts e uso; não há fluxo completo de MX→caixa→webmail, conversa, anexos, filtros, etiquetas e sincronização IMAP/JMAP |
+| F1 | 🌗 parcial | Existem entidades/routers/UI de aliases, caixas, drafts e uso; o webmail agora cobre leitura detalhada, marcar como lida, favorito, arquivar e lixeira com escopo por tenant; ainda não há fluxo completo de MX→caixa→webmail, conversa, anexos, filtros, etiquetas e sincronização IMAP/JMAP |
 | F2 | ⚠️ BLOCKED_BY_EXTERNAL_DEPENDENCY | Oracle, domínio, IP/PTR, TCP25, DNS, reputação e provedores externos não estão autorizados nem homologados |
 | F3 | ⚠️ NOT_TESTED | Catálogo, custo medido, preços, billing manual, fiscal/LGPD e aceite do dono pendentes |
 | F4 | ❌ não elegível | Depende de F0–F3 PASS, revisão independente e autorizações de produção |
@@ -81,6 +81,8 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/delivery-recipients.unit.test.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 15/15 testes, typecheck exit 0; queueId não é preenchido pelo código desta fatia.`
 
 `EVIDENCE: DATABASE_URL=postgresql://...:54329/usesend_test REDIS_URL=redis://...:6380/15 RUN_INTEGRATION=true pnpm exec prisma migrate deploy; vitest ... mail-outbox.integration.test.ts -> 54 migrações aplicadas, 2/2 testes; após flushdb do Redis, MailOutbox continuou em Postgres, lease PROCESSING antiga foi recuperada e dois recuperadores concorrentes produziram 1 claim efetivo com 1 linha durável.`
+
+`EVIDENCE: pnpm --filter web typecheck; SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> typecheck sem erros; build 4/4 tarefas concluídas e rota /mailbox compilada. A alteração adiciona consulta detalhada e mutação tenant-scoped para lida/favorito/pasta; avisos upstream permanecem.`
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector config --quiet -> configuração válida com variáveis efêmeras não versionadas.`
 

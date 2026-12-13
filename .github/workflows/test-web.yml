@@ -90,6 +90,18 @@ jobs:
       - name: Type check
         run: pnpm --filter=web typecheck
 
+      - name: Lint workspace
+        run: pnpm lint
+
+      - name: Verify evidence manifest
+        run: pnpm evidence:manifest verify
+
+      - name: Scan repository for secrets
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo" \
+            zricethezav/gitleaks:latest detect --source=/repo --no-banner --redact
+
       - name: MCP tests, build, and type check
         run: |
           pnpm --filter=@dz23/mcp-server test

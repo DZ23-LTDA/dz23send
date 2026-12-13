@@ -20,6 +20,7 @@
 - ✅ Lint global: `6 tarefas` aprovadas; manifesto de evidências gerado/verificado com `5 entradas`.
 - ✅ MCP: `4 arquivos/10 testes`, build e typecheck aprovados.
 - ✅ Mailbox runtime: viewport mobile `390x844` e desktop `1440x900`, sem overflow horizontal, único `<main>` e controles nomeados.
+- ✅ Workflow ampliado com lint global, manifesto de evidências e Gitleaks antes do build/testes.
 
 ## Verificado
 

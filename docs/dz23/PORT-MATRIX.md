@@ -9,6 +9,6 @@
 | 80 | condicional | ACME/redirect | abrir somente durante procedimento autorizado | NOT_TESTED |
 | 24/4190 | privada | LMTP/ManageSieve | rede interna; sem bind público | NOT_TESTED |
 | JMAP/admin store | privada | Stalwart | somente backend de provisioning | NOT_TESTED |
-| Postgres/Redis | privada | dados/cache | nenhuma porta pública | PARCIAL |
+| Postgres/Valkey | privada | dados/cache | nenhuma porta pública | PARCIAL |
 
 EVIDENCE: `docker/mail-own/compose.yml` → portas de laboratório 25/587, 8080, 993 e 465 estão mapeadas para teste local; não são exposição Oracle.

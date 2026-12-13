@@ -12,7 +12,7 @@ Before you begin, ensure that you have the following installed:
 
 ## Option 1: Production Docker Compose Setup
 
-This setup includes PostgreSQL, Redis and the useSend application.
+This setup includes PostgreSQL, Valkey (Redis-protocol compatible) and the useSend application.
 
 1. Download the Docker Compose file from the useSend repository: [compose.yml](https://github.com/usesend/usesend/blob/main/docker/prod/compose.yml)
 2. Navigate to the directory containing the `compose.yml` file.
@@ -23,7 +23,7 @@ This setup includes PostgreSQL, Redis and the useSend application.
 docker-compose --env-file ./.env up -d
 ```
 
-This will start the PostgreSQL database, Redis and the useSend application containers.
+This will start the PostgreSQL database, Valkey and the useSend application containers.
 
 5. Access the useSend application by visiting `http://localhost:3000` in your web browser.
 

@@ -33,30 +33,24 @@
       "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:docker/stalwartlabs/stalwart@v1.2.4"}]
     },
     {
-      "SPDXID": "SPDXRef-Package-Redis",
-      "name": "redis",
-      "versionInfo": "7.4-alpine",
-      "downloadLocation": "https://hub.docker.com/_/redis",
+      "SPDXID": "SPDXRef-Package-Valkey",
+      "name": "valkey/valkey",
+      "versionInfo": "8.1-alpine",
+      "downloadLocation": "https://hub.docker.com/r/valkey/valkey",
       "licenseConcluded": "NOASSERTION",
-      "licenseDeclared": "LicenseRef-Redis-Source-Available",
+      "licenseDeclared": "BSD-3-Clause",
       "copyrightText": "NOASSERTION",
-      "checksums": [{"algorithm": "SHA256", "checksumValue": "7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe"}],
-      "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:docker/library/redis@7.4-alpine"}]
+      "checksums": [{"algorithm": "SHA256", "checksumValue": "bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f"}],
+      "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:docker/valkey/valkey@8.1-alpine"}]
     }
   ],
-  "hasExtractedLicensingInfos": [
-    {
-      "licenseId": "LicenseRef-Redis-Source-Available",
-      "extractedText": "Redis 7.4 licensing requires owner/legal review; the runtime inventory does not conclude a commercial license.",
-      "name": "Redis source-available license pending review"
-    }
-  ],
+  "hasExtractedLicensingInfos": [],
   "annotations": [
     {
       "annotationDate": "2026-12-13T00:00:00Z",
       "annotationType": "OTHER",
       "annotator": "Tool: docker image inspect",
-      "comment": "Digests were observed locally. This is a runtime component inventory, not a complete dependency SBOM or legal approval. Redis remains a release risk until owner/legal decision and notices/corresponding source are complete."
+      "comment": "Digests were observed locally. This is a runtime component inventory, not a complete dependency SBOM or legal approval. Valkey replaces the prior Redis image in the compose files while preserving the Redis protocol/API."
     }
   ]
 }

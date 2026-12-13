@@ -62,7 +62,7 @@ services:
       retries: 12
 
   mail-cache:
-    image: redis:7.4-alpine
+    image: valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
     platform: ${MAIL_PLATFORM:-linux/amd64}
     networks: [mail]
 

@@ -6,7 +6,7 @@ Postfix é o MTA inicial de borda, Rspamd é a filtragem e Stalwart é o armazen
 
 ## Laboratório
 
-`docker/mail-own/compose.yml` fixa Rspamd `3.11`, Stalwart `v1.2.4`, Redis `7.4-alpine` e constrói Postfix sobre Debian Bookworm. O parâmetro `MAIL_PLATFORM` permite repetir o boot em `linux/arm64`; por padrão, no Windows local, usa `linux/amd64` para não mascarar a ausência de uma VM ARM.
+`docker/mail-own/compose.yml` fixa Rspamd `3.11`, Stalwart `v1.2.4`, Valkey `8.1-alpine` (Redis-protocol compatível) e constrói Postfix sobre Debian Bookworm. O parâmetro `MAIL_PLATFORM` permite repetir o boot em `linux/arm64`; por padrão, no Windows local, usa `linux/amd64` para não mascarar a ausência de uma VM ARM.
 
 Comandos de F0:
 
@@ -32,7 +32,7 @@ Referências consultadas: https://docs.rspamd.com/downloads/, https://www.stalwa
 
 EVIDENCE: `docker compose -f docker/mail-own/compose.yml build` → imagem Postfix construída com sucesso.
 
-EVIDENCE: `docker compose -f docker/mail-own/compose.yml up -d --wait` → Postfix, Rspamd, Redis e Stalwart saudáveis em `linux/amd64`; `down -v` executado ao final.
+EVIDENCE: `docker compose -f docker/mail-own/compose.yml up -d --wait` → Postfix, Rspamd, Valkey e Stalwart saudáveis em `linux/amd64`; `down -v` executado ao final.
 
 EVIDENCE: com a fixture ativa, `pnpm --dir apps/web probe:own-smtp` usando `SMTP_HOST=127.0.0.1`, `SMTP_PORT=11025` e `SMTP_IGNORE_TLS=true` → Postfix aceitou `root@localhost`, gerou queue-ID `A69692E487A`, entregou localmente com `dsn=2.0.0` e removeu a fila; fixture desmontada depois. Ensaio local, não prova de entrega externa.
 

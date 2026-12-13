@@ -8,15 +8,15 @@ Status: inventário inicial; confirmação por SHA, revisão jurídica e oferta 
 | Postfix | Debian Bookworm package | confirmar upstream/package | SBOM + notice | NOT_TESTED |
 | Rspamd | `3.11`, image `sha256:116c2e05bb03073f5ff3b41f407fb5f9ac13ae726e8f8d0cd56231e97d49d7b7` | Apache-2.0 | SBOM + notice do image/SHA ainda pendentes | PARTIAL |
 | Stalwart | `v1.2.4`, image `sha256:df7bab393cf4cf35c66358cec777d8329049b523ec0a3846f79741f9136b4518` | Community AGPL-3.0; Enterprise License também existe | decidir Community/Enterprise por recurso e obter notices/corresponding source | PARTIAL |
-| Redis | `7.4-alpine`, image `sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe` | RSALv2 ou SSPLv1; não BSD-3 | decisão de uso comercial/alternativa e notice/SBOM pendentes | PARTIAL / RISK |
+| Valkey | `8.1-alpine`, image `sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f` | BSD-3-Clause | notice/SBOM completo e revisão jurídica pendentes | PARTIAL |
 | Postal | candidata T-C | MIT (confirmar no SHA) | spike comparativo | NOT_TESTED |
 
 Antes de F4: decidir reuso/separação/substituição; publicar `/legal/source` com tag/commit, scripts, notices e download verificável quando a licença exigir oferta de Corresponding Source.
 
-EVIDENCE: `docker image inspect rspamd/rspamd:3.11 stalwartlabs/stalwart:v1.2.4 redis:7.4-alpine --format ...` em 2026-12-13 -> digests locais confirmados e registrados também em `runtime-components.spdx.json`; labels OCI de licença do Stalwart estavam vazios, portanto o SPDX foi confirmado por documentação oficial, não inferido do label.
+EVIDENCE: `docker image inspect rspamd/rspamd:3.11 stalwartlabs/stalwart:v1.2.4 valkey/valkey:8.1-alpine --format ...` em 2026-12-13 -> digests locais confirmados e registrados também em `runtime-components.spdx.json`; labels OCI de licença do Stalwart estavam vazios, portanto o SPDX foi confirmado por documentação oficial, não inferido do label.
 
 EVIDENCE: `docs/dz23/runtime-components.spdx.json` -> SBOM SPDX-2.3 mínimo dos três componentes de imagem observados; `licenseConcluded=NOASSERTION` mantém revisão jurídica/notices/corresponding source como pendência. Não é aprovação comercial nem inventário completo de dependências.
 
 EVIDENCE: `pnpm licenses list --json` em 2026-12-12 -> 18 buckets e 1.120 entradas de dependências; a máquina executou pnpm 11.25.0, enquanto `package.json` fixa pnpm 11.11.0, e `corepack` não está disponível. Inventário preliminar apenas; não substitui SBOM CycloneDX, verificação por lockfile no toolchain pinado, notices ou revisão de licença.
 
-Referências: [Rspamd license](https://docs.rspamd.com/), [Stalwart Community](https://www.stalwart.email/open-source/), [Redis licenses](https://redis.io/legal/licenses/).
+Referências: [Rspamd license](https://docs.rspamd.com/), [Stalwart Community](https://www.stalwart.email/open-source/), [Valkey license](https://github.com/valkey-io/valkey/blob/unstable/LICENSE).

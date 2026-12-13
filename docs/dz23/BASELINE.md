@@ -19,7 +19,7 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 | Migrações | `pnpm --filter web test:integration:prepare:local` | ✅ 54 migrações aplicadas em PostgreSQL descartável; inclui `DeliveryRecipient`, `MailOutbox` e `MailLogCursor` |
 | Mail stack local | `docker compose -f docker/mail-own/compose.yml config` | ✅ configuração válida |
 | Mail stack local | `docker compose -f docker/mail-own/compose.yml build` | ✅ imagem Postfix construída |
-| Mail stack local | `docker compose -f docker/mail-own/compose.yml up -d --wait` | ✅ Postfix, Rspamd, Redis e Stalwart saudáveis em `linux/amd64` |
+| Mail stack local | `docker compose -f docker/mail-own/compose.yml up -d --wait` | ✅ Postfix, Rspamd, Valkey e Stalwart saudáveis em `linux/amd64` |
 | Web build | `SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web` | ✅ 4 tarefas concluídas; avisos upstream registrados |
 | SMTP próprio | `pnpm exec node -e "...nodemailer..."` em `127.0.0.1:11025` | ✅ Postfix aceitou e entregou fixture local; queue-ID observado; sem prova externa |
 | Rspamd milter | `docker compose ... up -d --build --wait` + `pnpm --dir apps/web probe:own-smtp` | 🌗 Postfix chamou `rspamd:11332`, Rspamd finalizou a sessão e Postfix entregou `A8BF92E4CF0`; amd64 local |

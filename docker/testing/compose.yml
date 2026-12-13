@@ -17,13 +17,13 @@ services:
       retries: 20
 
   redis:
-    image: redis:7
+    image: valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
     restart: unless-stopped
-    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    command: ["valkey-server", "--maxmemory-policy", "noeviction"]
     ports:
       - "6380:6379"
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "valkey-cli", "ping"]
       interval: 5s
       timeout: 5s
       retries: 20

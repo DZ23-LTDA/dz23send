@@ -5,7 +5,7 @@
 - `apps/mcp-server`: servidor MCP histórico; não é carregado pelo runtime do V5 e permanece no backlog de expansão.
 - `apps/inbound`: base de roteamento/spool para a futura borda própria; ainda não conectado ao Postfix/Stalwart.
 - `docs/dz23`: origem, baseline, modo SaaS, relatórios e critérios auditáveis.
-- `docker/mail-own`: laboratório próprio Postfix/Rspamd/Stalwart/Redis.
+- `docker/mail-own`: laboratório próprio Postfix/Rspamd/Stalwart/Valkey (protocolo Redis compatível).
 - `apps/web/prisma`: aliases, outbox, ledger de consumo, caixas, mensagens e anexos.
 - `scripts/run-integration.mjs` e `apps/web/scripts/run-test-command.mjs`: runners portáveis para Windows e POSIX.
 

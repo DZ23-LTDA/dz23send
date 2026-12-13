@@ -15,14 +15,14 @@ services:
       - "54320:5432"
 
   redis:
-    image: redis:7
+    image: valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
     container_name: unsend-redis-dev
     restart: always
     ports:
       - "6379:6379"
     volumes:
       - redis:/data
-    command: ["redis-server", "--maxmemory-policy", "noeviction"]
+    command: ["valkey-server", "--maxmemory-policy", "noeviction"]
 
   local-sen-sns:
     image: usesend/local-ses-sns:latest

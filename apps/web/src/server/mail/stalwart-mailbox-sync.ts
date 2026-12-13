@@ -14,6 +14,7 @@ type StoreMailbox = { id: string; role?: string; name: string };
 type StoreAddress = { email?: string; name?: string };
 type StoreEmail = {
   id: string;
+  messageId?: string[];
   threadId?: string;
   mailboxIds?: Record<string, boolean>;
   keywords?: Record<string, boolean>;
@@ -132,6 +133,7 @@ export async function syncStalwartMailbox(
         ids,
         properties: [
           "id",
+          "messageId",
           "threadId",
           "mailboxIds",
           "keywords",
@@ -160,6 +162,7 @@ export async function syncStalwartMailbox(
         mailboxId: mailbox.id,
         messageId: localId(`message:${email.id}`),
         storeEmailId: email.id,
+        storeMessageId: email.messageId?.[0],
         storeThreadId: email.threadId,
         threadId: localId(`thread:${threadSeed}`),
         folder: folderFor(email, mailboxes),
@@ -175,6 +178,7 @@ export async function syncStalwartMailbox(
       },
       update: {
         mailboxId: mailbox.id,
+        storeMessageId: email.messageId?.[0],
         storeThreadId: email.threadId,
         threadId: localId(`thread:${threadSeed}`),
         folder: folderFor(email, mailboxes),

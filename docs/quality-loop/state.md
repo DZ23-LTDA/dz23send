@@ -15,7 +15,7 @@
 - ✅ M0 parcial: instalação, migration vazia, infraestrutura, unit, API, integração, typecheck e build com ambiente sintético verificados; avisos/lint upstream permanecem.
 - 🌗 M1 parcial: tenants, API/SMTP, outbox, aliases, destinos, entidades de caixas, drafts, UI webmail, resposta/encaminhamento e adaptador SMTP próprio têm base local; store canônico Stalwart mediado, MX integrado e sincronização JMAP/IMAP ainda não implementados.
 - 🌗 Store parcial: provisionamento JMAP server-side, identidade de conta, credencial cifrada, projeção `Mailbox/get`/`Email/query`/`Email/get` e mutação de flags/pastas via `Email/set` foram implementados atrás de `DZ23_MAILBOX_STORE=stalwart`; labels/anexos, envio e E2E real ainda faltam.
-- 🌗 Store parcial: anexos recebidos passam por download JMAP, validação e storage privado; `sendDraft` publica corpo/anexos e cópia SENT no JMAP via upload/blob; labels, respostas/encaminhamentos e E2E real desse fluxo ainda faltam.
+- 🌗 Store parcial: anexos recebidos passam por download JMAP, validação e storage privado; draft, respostas e encaminhamento publicam corpo/anexos e cópia SENT no JMAP via upload/blob, preservando Message-ID para threading; fluxo tRPC/webmail autenticado, labels, storage real e E2E completo ainda faltam.
 - ✅ Cliente JMAP: runtime Stalwart v1.2.4 efêmero passou provisionamento, criação, busca, keywords e destroy; o aceite é do cliente/fixture, não do webmail autenticado.
 - ✅ Build web: `pnpm turbo build --filter=web` passou 4/4 após a integração; `/mailbox` e `/login` foram compiladas.
 

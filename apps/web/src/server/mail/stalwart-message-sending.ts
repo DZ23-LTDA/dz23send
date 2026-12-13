@@ -29,6 +29,7 @@ export async function appendStalwartSentMessage(input: {
   subject: string;
   text?: string;
   html?: string;
+  inReplyTo?: string[] | null;
   attachments: SentAttachment[];
 }) {
   if (env.DZ23_MAILBOX_STORE !== "stalwart") return null;
@@ -88,7 +89,7 @@ export async function appendStalwartSentMessage(input: {
   const bodyStructure = uploaded.length
     ? { type: "multipart/mixed", subParts: [textPart, ...uploaded] }
     : textPart;
-  return client.createEmail(input.mailbox.storeAccountId, {
+  const created = await client.createEmail(input.mailbox.storeAccountId, {
     mailboxIds: { [sentMailbox.id]: true },
     keywords: { "$seen": true },
     from: [address(input.mailbox.address)],
@@ -96,7 +97,10 @@ export async function appendStalwartSentMessage(input: {
     cc: (input.cc ?? []).map(address),
     bcc: (input.bcc ?? []).map(address),
     subject: input.subject,
+    ...(input.inReplyTo ? { inReplyTo: input.inReplyTo } : {}),
     bodyStructure,
     bodyValues,
   });
+  const emailId = (created.created as Record<string, { id?: string }> | undefined)?.newEmail?.id;
+  return emailId ? { emailId } : null;
 }

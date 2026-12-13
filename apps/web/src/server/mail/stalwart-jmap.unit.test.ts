@@ -166,6 +166,7 @@ describe("StalwartJmapClient", () => {
                   list: [
                     {
                       id: "email-1",
+                      messageId: ["<message-1@example.test>"],
                       threadId: "thread-1",
                       mailboxIds: { "inbox-1": true },
                       keywords: { "$seen": true },
@@ -229,6 +230,7 @@ describe("StalwartJmapClient", () => {
         where: { storeEmailId: "email-1" },
         create: expect.objectContaining({
           mailboxId: "c-mailbox",
+          storeMessageId: "<message-1@example.test>",
           folder: "INBOX",
           from: "sender@example.test",
           text: "corpo",
@@ -312,6 +314,6 @@ describe("StalwartJmapClient", () => {
 
     expect(received.bytes).toEqual(Buffer.from("file"));
     expect(received.email).toMatchObject({ attachments: [{ blobId: "blob-uploaded" }] });
-    expect((result.created as Record<string, { id: string }>).newEmail.id).toBe("email-created");
+    expect((result.created as Record<string, { id: string }>).newEmail?.id).toBe("email-created");
   });
 });

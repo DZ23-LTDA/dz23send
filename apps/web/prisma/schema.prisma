@@ -409,6 +409,7 @@ model MailboxMessage {
   updatedAt   DateTime                   @updatedAt
   mailbox     Mailbox                    @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
   storeEmailId String?                    @unique
+  storeMessageId String?
   storeThreadId String?
   attachments MailboxMessageAttachment[]
   labels      MailboxMessageLabel[]

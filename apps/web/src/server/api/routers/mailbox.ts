@@ -620,7 +620,7 @@ export const mailboxRouter = createTRPCRouter({
         attachments,
         storeBody: true,
       });
-      await appendStalwartSentMessage({
+      const stalwartSent = await appendStalwartSentMessage({
         mailbox: draft.mailbox,
         to: draft.to,
         cc: draft.cc,
@@ -634,6 +634,7 @@ export const mailboxRouter = createTRPCRouter({
         where: { id: draft.id },
         data: {
           messageId: `sent-${email.id}`,
+          ...(stalwartSent ? { storeEmailId: stalwartSent.emailId } : {}),
           folder: MailboxFolder.SENT,
           isRead: true,
         },
@@ -658,6 +659,8 @@ export const mailboxRouter = createTRPCRouter({
         select: {
           id: true,
           messageId: true,
+          storeMessageId: true,
+          storeEmailId: true,
           threadId: true,
           from: true,
           subject: true,
@@ -690,11 +693,12 @@ export const mailboxRouter = createTRPCRouter({
         storeBody: true,
         inReplyToMessageId: original.messageId,
       });
-      await appendStalwartSentMessage({
+      const stalwartSent = await appendStalwartSentMessage({
         mailbox,
         to: [original.from],
         subject,
         text: input.text,
+        inReplyTo: original.storeMessageId ? [original.storeMessageId] : null,
         attachments: [],
       });
 
@@ -702,6 +706,7 @@ export const mailboxRouter = createTRPCRouter({
         data: {
           mailboxId: input.mailboxId,
           messageId: `sent-${email.id}`,
+          ...(stalwartSent ? { storeEmailId: stalwartSent.emailId } : {}),
           threadId: original.threadId,
           folder: MailboxFolder.SENT,
           from: mailbox.address,
@@ -740,6 +745,8 @@ export const mailboxRouter = createTRPCRouter({
           to: true,
           cc: true,
           subject: true,
+          storeMessageId: true,
+          storeEmailId: true,
         },
       });
       const mailbox = await ctx.db.mailbox.findFirst({
@@ -776,17 +783,19 @@ export const mailboxRouter = createTRPCRouter({
         storeBody: true,
         inReplyToMessageId: original.messageId,
       });
-      await appendStalwartSentMessage({
+      const stalwartSent = await appendStalwartSentMessage({
         mailbox,
         to: recipients,
         subject,
         text: input.text,
+        inReplyTo: original.storeMessageId ? [original.storeMessageId] : null,
         attachments: [],
       });
       const sent = await ctx.db.mailboxMessage.create({
         data: {
           mailboxId: input.mailboxId,
           messageId: `sent-${email.id}`,
+          ...(stalwartSent ? { storeEmailId: stalwartSent.emailId } : {}),
           threadId: original.threadId,
           folder: MailboxFolder.SENT,
           from: mailbox.address,
@@ -882,7 +891,7 @@ export const mailboxRouter = createTRPCRouter({
         })),
         storeBody: true,
       });
-      await appendStalwartSentMessage({
+      const stalwartSent = await appendStalwartSentMessage({
         mailbox,
         to: input.to,
         subject,
@@ -897,6 +906,7 @@ export const mailboxRouter = createTRPCRouter({
         data: {
           mailboxId: input.mailboxId,
           messageId: `sent-${email.id}`,
+          ...(stalwartSent ? { storeEmailId: stalwartSent.emailId } : {}),
           threadId: randomUUID(),
           folder: MailboxFolder.SENT,
           from: mailbox.address,

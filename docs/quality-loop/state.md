@@ -12,6 +12,7 @@
 - ✅ Removido o `<main>` interno redundante de `apps/web/src/app/(dashboard)/dasboard-layout.tsx`; `SidebarInset` permanece como único `<main>`.
 - ✅ Typecheck, ESLint direcionado e `git diff --check` passaram.
 - ⚠️ Build completo não foi certificado neste shell: após Prisma gerar o client, o Next.js exigiu variáveis de ambiente obrigatórias ausentes.
+- ✅ Build web repetido com variáveis sintéticas de validação: `pnpm turbo build --filter=web` terminou com `3 successful, 3 total`, incluindo a rota `/mailbox`.
 
 ## Verificado
 

@@ -1,10 +1,12 @@
 import { mkdtemp, rm } from "node:fs/promises";
+import { connect, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   DurableSpool,
   InboundWorker,
+  createInboundSmtpServer,
   routeRecipient,
   type AliasTable,
   type InboundMessage,
@@ -29,6 +31,75 @@ async function fixture() {
   const root = await mkdtemp(join(tmpdir(), "dz23-inbound-"));
   roots.push(root);
   return { root, spool: new DurableSpool(join(root, "spool.json")) };
+}
+
+async function readLine(socket: Socket): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const onData = (chunk: Buffer) => {
+      socket.off("error", onError);
+      resolve(chunk.toString("utf8"));
+    };
+    const onError = (error: Error) => {
+      socket.off("data", onData);
+      reject(error);
+    };
+    socket.once("data", onData);
+    socket.once("error", onError);
+  });
+}
+
+async function sendSmtpMessage(port: number, recipient: string, raw: string): Promise<string[]> {
+  const socket = connect(port, "127.0.0.1");
+  socket.on("error", () => undefined);
+  const replies: string[] = [];
+  try {
+    replies.push(await readLine(socket));
+    socket.write("HELO client.example.test\r\n");
+    replies.push(await readLine(socket));
+    socket.write("MAIL FROM:<sender@example.test>\r\n");
+    replies.push(await readLine(socket));
+    socket.write(`RCPT TO:<${recipient}>\r\n`);
+    replies.push(await readLine(socket));
+    socket.write("DATA\r\n");
+    replies.push(await readLine(socket));
+    socket.write(`${raw.replace(/\n/g, "\r\n")}\r\n.\r\n`);
+    replies.push(await readLine(socket));
+    socket.write("QUIT\r\n");
+    replies.push(await readLine(socket));
+    return replies;
+  } finally {
+    socket.destroy();
+  }
+}
+
+async function rejectSmtpRecipient(port: number, recipient: string): Promise<string> {
+  const socket = connect(port, "127.0.0.1");
+  socket.on("error", () => undefined);
+  try {
+    await readLine(socket);
+    socket.write("HELO client.example.test\r\n");
+    await readLine(socket);
+    socket.write("MAIL FROM:<sender@example.test>\r\n");
+    await readLine(socket);
+    socket.write(`RCPT TO:<${recipient}>\r\n`);
+    const reply = await readLine(socket);
+    socket.write("QUIT\r\n");
+    await readLine(socket);
+    return reply;
+  } finally {
+    socket.destroy();
+  }
+}
+
+async function listen(server: ReturnType<typeof createInboundSmtpServer>): Promise<number> {
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const address = server.server.address();
+  if (!address || typeof address === "string") throw new Error("SMTP server did not bind");
+  return address.port;
+}
+
+async function closeServer(server: ReturnType<typeof createInboundSmtpServer>) {
+  await new Promise<void>((resolve) => server.close(resolve));
 }
 
 function message(overrides: Partial<InboundMessage> = {}): InboundMessage {
@@ -76,5 +147,71 @@ describe("inbound routing and durable spool", () => {
     const rejectedWorker = new InboundWorker(rejectedSpool.spool, table, new Map());
     await expect(rejectedWorker.runOnce()).resolves.toEqual({ delivered: 0, rejected: 1 });
     expect(await rejectedSpool.spool.records()).toEqual([]);
+  });
+
+  it("accepts SMTP DATA into the tenant-scoped durable spool and routes it", async () => {
+    const { root, spool } = await fixture();
+    const smtpTable: AliasTable = { tenants: { "7": { aliases: { "inbox@example.test": ["dest-a"] } } } };
+    const server = createInboundSmtpServer({
+      table: smtpTable,
+      spool,
+      resolveTenant: (recipient) => (recipient === "inbox@example.test" ? 7 : undefined),
+    });
+    const delivered: string[] = [];
+    try {
+      const port = await listen(server);
+      const replies = await sendSmtpMessage(
+        port,
+        "INBOX@EXAMPLE.TEST",
+        "From: sender@example.test\nTo: inbox@example.test\nSubject: local inbound\n\nhello",
+      );
+      expect(replies[3]).toMatch(/^250/);
+      expect(replies[5]).toMatch(/^250/);
+
+      const records = await spool.records();
+      expect(records).toHaveLength(1);
+      expect(records[0]).toMatchObject({ tenantId: 7, recipient: "inbox@example.test" });
+
+      const worker = new InboundWorker(
+        spool,
+        smtpTable,
+        new Map([[
+          "dest-a",
+          { id: "dest-a", tenantId: 7, deliver: async (inbound) => { delivered.push(inbound.raw); } },
+        ]]),
+      );
+      await expect(worker.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+      expect(delivered).toHaveLength(1);
+      await expect(spool.records()).resolves.toEqual([]);
+    } finally {
+      await closeServer(server);
+    }
+  });
+
+  it("rejects unknown RCPT before DATA and oversized DATA without persistence", async () => {
+    const { spool } = await fixture();
+    const smtpTable: AliasTable = { tenants: { "7": { aliases: { "inbox@example.test": ["dest-a"] } } } };
+    const server = createInboundSmtpServer({
+      table: smtpTable,
+      spool,
+      maxMessageBytes: 32,
+      resolveTenant: (recipient) => (recipient === "inbox@example.test" ? 7 : undefined),
+    });
+    try {
+      const port = await listen(server);
+      const rejected = await rejectSmtpRecipient(port, "unknown@example.test");
+      expect(rejected).toMatch(/^550/);
+      expect(await spool.records()).toEqual([]);
+
+      const oversized = await sendSmtpMessage(
+        port,
+        "inbox@example.test",
+        "Subject: this message is larger than the configured limit\n\nbody",
+      );
+      expect(oversized[5]).toMatch(/^552/);
+      expect(await spool.records()).toEqual([]);
+    } finally {
+      await closeServer(server);
+    }
   });
 });

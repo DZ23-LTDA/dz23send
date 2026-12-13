@@ -1,5 +1,7 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
+import { SMTPServer, type SMTPServerDataStream, type SMTPServerSession } from "smtp-server";
 
 export const MAX_INBOUND_MESSAGE_BYTES = 25 * 1024 * 1024;
 export const MAX_FORWARDING_DESTINATIONS = 10;
@@ -27,6 +29,13 @@ export type TenantAliasRoutes = {
 
 export type AliasTable = {
   tenants: Record<string, TenantAliasRoutes>;
+};
+
+export type InboundSmtpOptions = {
+  table: AliasTable;
+  spool: DurableSpool;
+  resolveTenant: (recipient: string) => number | undefined;
+  maxMessageBytes?: number;
 };
 
 type SpoolRecord = InboundMessage & {
@@ -175,4 +184,87 @@ export class InboundWorker {
 
 export function createLocalSpool(root: string): DurableSpool {
   return new DurableSpool(join(root, "inbound-spool.json"));
+}
+
+function smtpError(code: number, message: string): Error {
+  return new Error(`${code} ${message}`);
+}
+
+async function readData(stream: SMTPServerDataStream, maxBytes: number): Promise<string> {
+  const chunks: Buffer[] = [];
+  let total = 0;
+  for await (const chunk of stream) {
+    const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+    total += buffer.byteLength;
+    if (total > maxBytes) throw smtpError(552, "message exceeds fixed maximum message size");
+    chunks.push(buffer);
+  }
+  if (stream.sizeExceeded) throw smtpError(552, "message exceeds fixed maximum message size");
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+function inboundMessageId(raw: string, tenantId: number, recipient: string): string {
+  return createHash("sha256")
+    .update(String(tenantId))
+    .update("\0")
+    .update(normalizeAddress(recipient))
+    .update("\0")
+    .update(raw)
+    .digest("hex");
+}
+
+/**
+ * Creates the local SMTP boundary for inbound mail. RCPT validation happens
+ * before DATA, and DATA is persisted once per accepted envelope recipient.
+ * Postfix/MX wiring is intentionally outside this pure adapter.
+ */
+export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer {
+  const tenantBySession = new WeakMap<SMTPServerSession, Map<string, number>>();
+  const maxMessageBytes = options.maxMessageBytes ?? MAX_INBOUND_MESSAGE_BYTES;
+
+  return new SMTPServer({
+    name: "dz23-inbound",
+    size: maxMessageBytes,
+    rejectOversized: true,
+    disabledCommands: ["AUTH", "STARTTLS"],
+    onRcptTo(address, session, callback) {
+      const recipient = normalizeAddress(address.address);
+      const tenantId = options.resolveTenant(recipient);
+      if (tenantId === undefined) {
+        callback(smtpError(550, "recipient rejected"));
+        return;
+      }
+      const routes = routeRecipient(tenantId, recipient, options.table);
+      if (routes.length === 0 || routes.length > MAX_FORWARDING_DESTINATIONS) {
+        callback(smtpError(550, "recipient rejected"));
+        return;
+      }
+      const recipients = tenantBySession.get(session) ?? new Map<string, number>();
+      recipients.set(recipient, tenantId);
+      tenantBySession.set(session, recipients);
+      callback();
+    },
+    async onData(stream, session, callback) {
+      try {
+        const raw = await readData(stream, maxMessageBytes);
+        const tenants = tenantBySession.get(session) ?? new Map<string, number>();
+        for (const address of session.envelope.rcptTo) {
+          const recipient = normalizeAddress(address.address);
+          const tenantId = tenants.get(recipient);
+          if (tenantId === undefined) throw smtpError(451, "recipient state unavailable");
+          await options.spool.enqueue({
+            id: inboundMessageId(raw, tenantId, recipient),
+            tenantId,
+            recipient,
+            raw,
+          });
+        }
+        callback();
+      } catch (error) {
+        callback(error instanceof Error ? error : new Error("inbound persistence failed"));
+      } finally {
+        tenantBySession.delete(session);
+      }
+    },
+  });
 }

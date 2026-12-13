@@ -133,13 +133,15 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: apps/web/src/server/service/alias-service.ts` + migration `20261213170000_dz23_forwarding_token_expiry` -> FWD-005 parcial endurecido: token de destino expira em 24h, rotação exige destino ainda não verificado, verificação rejeita token ausente/expirado, revogação é tenant-scoped e o alias continua limitado a 10 destinos; unit test de fronteira 1/1 e typecheck exit 0.
 
-`EVIDENCE: Get-ChildItem apps/inbound -Recurse -File; rg -n -i "alias|forward|SRS|loop|Auto-Submitted|Precedence|List-Id|backscatter" apps/inbound apps/smtp-server apps/web/src/server -> apps/inbound não possui fonte rastreável além de artefatos; não há implementação verificável de pipeline MX/FWD, SRS, ARC, loop token, catch-all ou import/cutover.`
+`EVIDENCE HISTÓRICA, supersedida pela implementação SMTP local abaixo: Get-ChildItem apps/inbound -Recurse -File; rg -n -i "alias|forward|SRS|loop|Auto-Submitted|Precedence|List-Id|backscatter" apps/inbound apps/smtp-server apps/web/src/server -> naquela auditoria apps/inbound ainda não possuía fonte rastreável; MX/FWD completo, SRS, ARC, loop token público, catch-all e import/cutover continuam não aceitos.`
 
 `EVIDENCE: apps/web/src/server/service/forwarding-router.unit.test.ts -> 3 testes; núcleo de roteamento valida token HMAC tenant/message-scoped, histórico de aliases, limite de 5 hops, destinos verificados, deduplicação e fan-out máximo de 10; typecheck exit 0.`
 
 `EVIDENCE: pnpm --filter web run test:unit -> 63 arquivos / 583 testes aprovados; pnpm build:web com DATABASE_URL, NEXTAUTH_URL, REDIS_URL e NEXTAUTH_SECRET descartáveis em NODE_ENV=production -> 4/4 tarefas e 11 páginas estáticas; variáveis removidas ao fim do processo.`
 
 `EVIDENCE: apps/inbound/src/index.ts + apps/inbound/src/index.unit.test.ts -> build TypeScript exit 0; 2 arquivos / 6 testes aprovados; spool atômico, enqueue idempotente, retry após falha parcial, limite de 10 destinos e rejeição cross-tenant cobertos. FWD-001/002/003/006/008 e integração SMTP/MX permanecem não testados.`
+
+`EVIDENCE: apps/inbound/src/index.ts + apps/inbound/src/index.unit.test.ts -> SMTPServer em 127.0.0.1 com sessão HELO/MAIL/RCPT/DATA real; DATA aceito foi persistido no spool e entregue pelo worker, RCPT desconhecido retornou 550 e DATA acima do limite retornou 552; tsc exit 0 e Vitest 5/5. Postfix/MX/Rspamd/SRS/ARC ainda não estão conectados.`
 
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 14/14 testes e typecheck exit 0; teste prova que o ramo SMTP próprio envia sem configuração SES, enquanto o ramo SES preserva a consulta de configuração.`
 

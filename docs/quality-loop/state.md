@@ -69,6 +69,8 @@ EVIDENCE: `pnpm exec node -e "...nodemailer..."` em `127.0.0.1:11025` → Postfi
 
 EVIDENCE: `pnpm --filter @dz23/inbound run build` + `pnpm --filter @dz23/inbound exec vitest run` → build exit 0 e 2 arquivos/6 testes aprovados; boundary local de inbound/spool durável recuperado para fonte rastreável. Integração SMTP/MX não foi inferida.
 
+EVIDENCE: `apps/inbound/src/index.unit.test.ts` executado com `tsc` e Vitest direto após `pnpm install --frozen-lockfile --offline --ignore-scripts` → sessão SMTP local real aceitou DATA, persistiu por destinatário e o worker entregou; RCPT desconhecido foi 550 e DATA excedente 552; 5/5 testes, sem erro não tratado.
+
 ## Atualização 2026-12-13
 
 - ✅ Probe Stalwart v1.2.4 repetido com fixture descartável: JMAP HTTPS, TLS 1.2/1.3, provisionamento, quota, FTS pt-BR, isolamento, restore, IMAP TLS e ManageSieve passaram.
@@ -110,7 +112,7 @@ EVIDENCE: `mailbox-attachments.archive.unit.test.ts` + `stalwart-mailbox-sync.un
 
 EVIDENCE: alias-service + migration `20261213170000_dz23_forwarding_token_expiry` -> FWD-005 parcial: verificação de destino com TTL de 24h, rotação de token não verificado, revogação administrativa tenant-scoped e limite de 10 destinos; unit 1/1, typecheck exit 0, diff-check limpo.
 
-EVIDENCE: auditoria de `apps/inbound`, `apps/smtp-server` e serviços web -> não existe pipeline inbound rastreável para SRS/ARC/loop token/catch-all/MX cutover; FWD-001/002/003/004/006/007/008 e C12 permanecem NOT_TESTED, sem promoção por inferência.
+EVIDENCE HISTÓRICA, supersedida pelo listener local: a auditoria anterior não encontrou pipeline inbound rastreável para SRS/ARC/loop token/catch-all/MX cutover; a implementação atual cobre somente SMTP local → spool → routing. FWD-002/003/006/008 e C12 continuam NOT_TESTED, e FWD-001/004/005/007 continuam PARTIAL.
 
 EVIDENCE: `apps/web/src/server/service/forwarding-router.unit.test.ts` -> 3 testes; núcleo puro de roteamento implementa token HMAC vinculado a tenant/mensagem, histórico, limite de hops, deduplicação e apenas destinos verificados; a integração MX/Postfix continua ausente.
 

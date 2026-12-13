@@ -7,10 +7,14 @@
   "types": "dist/index.d.ts",
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run src"
+  },
+  "dependencies": {
+    "smtp-server": "^3.21.4"
   },
   "devDependencies": {
     "@types/node": "^22.15.2",
+    "@types/smtp-server": "^3.5.10",
     "typescript": "^5.8.3",
     "vitest": "^4.1.11"
   }

@@ -85,7 +85,7 @@ describe("replyToFeedback", () => {
 
     expect(ctx.send).toHaveBeenCalledWith({
       to: "a@acme.com",
-      subject: "Re: your feedback to useSend",
+      subject: "Re: your feedback to DZ23",
       text: "Thanks!\n\nYou wrote:\n> Love it\n> Thanks",
       idempotencyKey: "feedback-reply:rep_1",
     });

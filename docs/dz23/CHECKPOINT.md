@@ -26,6 +26,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: apps/web/src/app/(dashboard)/settings/billing/page.tsx + pnpm --filter web typecheck + pnpm --filter web lint + pnpm --filter web build -> billing exibe DZ23 Send/Forward/Mailbox com estado de entitlement e checkout individual; typecheck/lint passaram e build Next.js saiu 0 com 11 páginas estáticas. Commit e push eeba166 em refs/heads/codex/dz23send-v5-f0.`
 
+`EVIDENCE: payments.unit.test.ts + pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/billing/payments.unit.test.ts -> 3/3; Forward gera checkout sem usage, Send adiciona usage e módulos duplicados são deduplicados, preço ausente falha fechado. pnpm --filter web test:unit -> 74 arquivos, 620 testes passed; typecheck/lint exit 0. Commit e push c0974b3 em refs/heads/codex/dz23send-v5-f0.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

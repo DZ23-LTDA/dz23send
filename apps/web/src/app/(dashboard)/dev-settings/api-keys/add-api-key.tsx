@@ -39,6 +39,7 @@ const apiKeySchema = z.object({
   name: z.string({ required_error: "Name is required" }).min(1, {
     message: "Name is required",
   }),
+  permission: z.enum(["FULL", "SENDING", "MCP_READ"]),
   domainId: z.string().optional(),
 });
 
@@ -57,6 +58,7 @@ export default function AddApiKey() {
     resolver: zodResolver(apiKeySchema),
     defaultValues: {
       name: "",
+      permission: "FULL",
       domainId: "all",
     },
   });
@@ -65,7 +67,7 @@ export default function AddApiKey() {
     createApiKeyMutation.mutate(
       {
         name: values.name,
-        permission: "FULL",
+        permission: values.permission,
         domainId:
           values.domainId === "all" ? undefined : Number(values.domainId),
       },
@@ -190,6 +192,30 @@ export default function AddApiKey() {
                           Use a name to easily identify this API key.
                         </FormDescription>
                       )}
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={apiKeyForm.control}
+                  name="permission"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel>Permission</FormLabel>
+                      <Select onValueChange={field.onChange} value={field.value}>
+                        <FormControl>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select permission" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          <SelectItem value="FULL">Full access</SelectItem>
+                          <SelectItem value="SENDING">Sending only</SelectItem>
+                          <SelectItem value="MCP_READ">MCP — read-only</SelectItem>
+                        </SelectContent>
+                      </Select>
+                      <FormDescription>
+                        MCP keys can only read data and cannot send or mutate resources.
+                      </FormDescription>
                     </FormItem>
                   )}
                 />

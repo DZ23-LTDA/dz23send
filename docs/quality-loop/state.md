@@ -182,6 +182,8 @@ EVIDENCE: `docker compose -f docker/testing/compose.yml up -d --wait` + `pnpm --
 
 EVIDENCE: `migration 20261213210000_add_mcp_read_permission` + integração MCP real -> 66 migrations; `MCP_READ` conseguiu leitura pelo MCP e foi bloqueada em POST/mutação com HTTP 403.
 
+EVIDENCE: API keys UI + `pnpm --filter web typecheck` + ESLint direcionado + `pnpm turbo build --filter=web` -> criação/listagem de `MCP_READ` compilada; segredo continua exibido somente na criação e o rótulo informa read-only.
+
 ## Mailbox Gmail-like — 2026-12-13
 
 - ✅ Compositor de novo rascunho agora coleta destinatários e preserva validação server-side.

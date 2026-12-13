@@ -21,6 +21,12 @@ export default function ApiList() {
   const apiKeysQuery = api.apiKey.getApiKeys.useQuery();
   const [editingId, setEditingId] = useState<number | null>(null);
 
+  function permissionLabel(permission: string) {
+    if (permission === "MCP_READ") return "MCP — read-only";
+    if (permission === "SENDING") return "Sending only";
+    return "Full access";
+  }
+
   return (
     <div className="mt-10">
       <div className="border rounded-xl shadow">
@@ -57,7 +63,7 @@ export default function ApiList() {
                 <TableRow key={apiKey.id}>
                   <TableCell>{apiKey.name}</TableCell>
                   <TableCell>{apiKey.partialToken}</TableCell>
-                  <TableCell>{apiKey.permission}</TableCell>
+                  <TableCell>{permissionLabel(apiKey.permission)}</TableCell>
                   <TableCell>
                     {apiKey.domainId
                       ? apiKey.domain?.name ?? "Domain removed"

@@ -401,4 +401,6 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: migration 20261213210000_add_mcp_read_permission + docker compose -f docker/testing/compose.yml up -d --wait + RUN_INTEGRATION=true vitest mcp.integration.test.ts -> 66 migrations, chave ApiPermission.MCP_READ consultou via MCP e tentativa POST /api/v1/emails com a mesma chave retornou 403; teardown down -v executado.`
 
+`EVIDENCE: apps/web/src/app/(dashboard)/dev-settings/api-keys/add-api-key.tsx + api-list.tsx + pnpm --filter web typecheck + eslint direcionado + SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> painel permite criar MCP_READ com rótulo somente leitura, lista a permissão sem expor o segredo; typecheck/lint e build 3/3 concluídos, avisos upstream permanecem.`
+
 `EVIDENCE: apps/web/src/app/(dashboard)/mailbox/page.tsx + pnpm --filter web typecheck + SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web -> compositor passou a aceitar destinatários, ações de leitura/arquivo/spam/restauração, status de erro e foco por teclado; typecheck exit 0 e build 3/3 tarefas concluídas. Auditoria axe/leitor de tela e E2E completo de cada ação ainda não foram aceitos.`

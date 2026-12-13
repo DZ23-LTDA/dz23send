@@ -19,7 +19,7 @@ export type MailOutboxStatus =
   | "COMPLETED"
   | "FAILED";
 
-type MailOutboxDb = Pick<PrismaClient, "mailOutbox">;
+type MailOutboxDb = Pick<PrismaClient, "mailOutbox" | "$transaction">;
 
 function toJsonPayload(input: MailOutboxPayload): Prisma.InputJsonValue {
   return {
@@ -45,28 +45,57 @@ export async function stageMailOutbox(
   input: MailOutboxPayload,
 ) {
   const availableAt = new Date(Date.now() + (input.delay ?? 0));
-  return db.mailOutbox.upsert({
-    where: { emailId: input.emailId },
-    create: {
-      emailId: input.emailId,
-      teamId: input.teamId,
-      region: input.region,
-      transactional: input.transactional,
-      payload: toJsonPayload(input),
-      status: "PENDING",
-      availableAt,
-    },
-    update: {
-      teamId: input.teamId,
-      region: input.region,
-      transactional: input.transactional,
-      payload: toJsonPayload(input),
-      status: "PENDING",
-      availableAt,
-      lockedAt: null,
-      processedAt: null,
-      lastError: null,
-    },
+  const data = {
+    teamId: input.teamId,
+    region: input.region,
+    transactional: input.transactional,
+    payload: toJsonPayload(input),
+    status: "PENDING",
+    availableAt,
+    lockedAt: null,
+    processedAt: null,
+    lastError: null,
+  };
+
+  return db.$transaction(async (tx) => {
+    const existing = await tx.mailOutbox.findUnique({
+      where: { emailId: input.emailId },
+    });
+
+    // A terminal intent is immutable. Re-enqueue callers must use a new
+    // emailId instead of turning a completed delivery back into a replayable
+    // job.
+    if (existing?.status === "COMPLETED") return existing;
+
+    if (existing) {
+      const updated = await tx.mailOutbox.updateMany({
+        where: {
+          emailId: input.emailId,
+          status: { not: "COMPLETED" },
+        },
+        data,
+      });
+
+      // If a worker completed the row after the read above, the conditional
+      // update affects zero rows. Return the terminal record and never reopen
+      // it for dispatch.
+      if (updated.count === 0) {
+        return tx.mailOutbox.findUnique({
+          where: { emailId: input.emailId },
+        });
+      }
+
+      return tx.mailOutbox.findUnique({
+        where: { emailId: input.emailId },
+      });
+    }
+
+    return tx.mailOutbox.create({
+      data: {
+        emailId: input.emailId,
+        ...data,
+      },
+    });
   });
 }
 

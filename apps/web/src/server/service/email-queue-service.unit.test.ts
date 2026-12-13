@@ -22,10 +22,15 @@ const {
       updateMany: vi.fn().mockResolvedValue({ count: 0 }),
     },
     mailOutbox: {
-      upsert: vi.fn().mockResolvedValue({}),
+      create: vi.fn().mockResolvedValue({}),
+      findUnique: vi.fn().mockResolvedValue(undefined),
+      update: vi.fn().mockResolvedValue({}),
       updateMany: vi.fn().mockResolvedValue({ count: 0 }),
       findMany: vi.fn().mockResolvedValue([]),
     },
+    $transaction: vi.fn(async (callback: (tx: typeof mockDb) => unknown) =>
+      callback(mockDb),
+    ),
   },
   mockLogger: {
     debug: vi.fn(),
@@ -182,10 +187,12 @@ describe("EmailQueueService job options", () => {
     await expect(
       EmailQueueService.queueEmail("email-lost-redis", 7, "us-east-1", true),
     ).rejects.toThrow("redis unavailable");
-    expect(mockDb.mailOutbox.upsert).toHaveBeenCalledWith(
+    expect(mockDb.mailOutbox.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: { emailId: "email-lost-redis" },
-        create: expect.objectContaining({ status: "PENDING" }),
+        data: expect.objectContaining({
+          emailId: "email-lost-redis",
+          status: "PENDING",
+        }),
       }),
     );
     expect(mockDb.mailOutbox.updateMany).not.toHaveBeenCalledWith(

@@ -10,12 +10,16 @@ import {
 } from "./mail-outbox";
 
 function makeDb(rows: any[] = []) {
+  const mailOutbox = {
+    create: vi.fn().mockResolvedValue({ id: "outbox-1" }),
+    findMany: vi.fn().mockResolvedValue(rows),
+    findUnique: vi.fn().mockResolvedValue(undefined),
+    update: vi.fn().mockResolvedValue({ id: "outbox-1" }),
+    updateMany: vi.fn().mockResolvedValue({ count: 1 }),
+  };
   return {
-    mailOutbox: {
-      upsert: vi.fn().mockResolvedValue({ id: "outbox-1" }),
-      updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-      findMany: vi.fn().mockResolvedValue(rows),
-    },
+    mailOutbox,
+    $transaction: vi.fn(async (callback: (tx: { mailOutbox: typeof mailOutbox }) => unknown) => callback({ mailOutbox })),
   } as any;
 }
 
@@ -32,12 +36,9 @@ describe("mail outbox", () => {
       content: { text: "hello" },
     });
 
-    expect(db.mailOutbox.upsert).toHaveBeenCalledWith(
+    expect(db.mailOutbox.create).toHaveBeenCalledWith(
       expect.objectContaining({
-        where: {
-          emailId: "email-1",
-        },
-        create: expect.objectContaining({
+        data: expect.objectContaining({
           emailId: "email-1",
           status: "PENDING",
           payload: expect.objectContaining({
@@ -45,6 +46,36 @@ describe("mail outbox", () => {
             content: { text: "hello" },
           }),
         }),
+      }),
+    );
+  });
+
+  it("does not reopen a completed intent during a replay", async () => {
+    const db = makeDb();
+    db.mailOutbox.findUnique
+      .mockResolvedValueOnce({
+        id: "outbox-1",
+        emailId: "email-1",
+        status: "PENDING",
+      })
+      .mockResolvedValueOnce({
+        id: "outbox-1",
+        emailId: "email-1",
+        status: "COMPLETED",
+      });
+    db.mailOutbox.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await stageMailOutbox(db, {
+      emailId: "email-1",
+      teamId: 7,
+      region: "us-east-1",
+      transactional: true,
+    });
+
+    expect(db.mailOutbox.create).not.toHaveBeenCalled();
+    expect(db.mailOutbox.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { emailId: "email-1", status: { not: "COMPLETED" } },
       }),
     );
   });

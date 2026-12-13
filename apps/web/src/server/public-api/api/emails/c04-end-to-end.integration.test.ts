@@ -1,0 +1,280 @@
+import { createServer, type Server, type Socket } from "node:net";
+import { createServer as createHttpServer, type Server as HttpServer } from "node:http";
+import nodemailer from "nodemailer";
+import { DomainStatus } from "@prisma/client";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { app } from "~/server/public-api";
+import { db } from "~/server/db";
+import { env } from "~/env";
+import { addApiKey } from "~/server/service/api-service";
+import { EmailQueueService } from "~/server/service/email-queue-service";
+import { reconcilePostfixChunk } from "~/server/mail/postfix-reconciler";
+import { createTeam } from "~/test/factories/core";
+import {
+  closeIntegrationConnections,
+  integrationEnabled,
+  resetDatabase,
+  resetRedis,
+} from "~/test/integration/helpers";
+
+const describeIntegration = integrationEnabled ? describe : describe.skip;
+
+type SmtpEvent =
+  | { kind: "COMMAND"; command: string }
+  | { kind: "DATA"; messageId: string | null; recipients: string[] };
+
+function listen(server: Server | HttpServer) {
+  return new Promise<number>((resolve) => {
+    server.listen(0, "127.0.0.1", () => {
+      const address = server.address();
+      if (!address || typeof address === "string") throw new Error("fixture did not bind");
+      resolve(address.port);
+    });
+  });
+}
+
+function reply(socket: Socket, value: string) {
+  socket.write(`${value}\r\n`);
+}
+
+function makeMtaFixture(events: SmtpEvent[]) {
+  let connectionNumber = 0;
+  const server = createServer((socket) => {
+    const queueId = `C04Q${++connectionNumber}`;
+    let buffer = "";
+    let inData = false;
+    let message = "";
+    let recipients: string[] = [];
+
+    reply(socket, "220 c04-mta ESMTP");
+    socket.on("data", (chunk) => {
+      buffer += chunk.toString("utf8");
+      if (inData) {
+        const end = buffer.match(/(?:\r\n|\n)\.(?:\r\n|\n)/);
+        if (!end || end.index === undefined) {
+          message += buffer;
+          buffer = "";
+          return;
+        }
+        message += buffer.slice(0, end.index);
+        buffer = buffer.slice(end.index + end[0].length);
+        inData = false;
+        events.push({
+          kind: "DATA",
+          messageId: message.match(/^Message-ID:\s*(\S+)/im)?.[1] ?? null,
+          recipients,
+        });
+        reply(socket, "250 2.0.0 queued");
+      }
+
+      const lines = buffer.split("\r\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const command = line.toUpperCase();
+        events.push({ kind: "COMMAND", command: line });
+        if (command.startsWith("EHLO") || command.startsWith("HELO")) {
+          socket.write("250-c04-mta\r\n250 8BITMIME\r\n");
+        } else if (command.startsWith("MAIL FROM")) {
+          reply(socket, "250 2.1.0 accepted");
+        } else if (command.startsWith("RCPT TO")) {
+          const address = line.match(/<([^>]+)>/)?.[1];
+          if (address) recipients.push(address.toLowerCase());
+          reply(socket, "250 2.1.5 accepted");
+        } else if (command === "DATA") {
+          inData = true;
+          message = `X-DZ23-Queue-ID: ${queueId}\r\n`;
+          reply(socket, "354 3.0.0 send message");
+        } else if (command === "QUIT") {
+          reply(socket, "221 2.0.0 closing");
+          socket.end();
+        } else if (command === "RSET" || command === "NOOP") {
+          reply(socket, "250 2.0.0 ok");
+        }
+      }
+    });
+  });
+  return server;
+}
+
+function makeSubmissionFixture(apiKey: () => string, baseUrl: () => string, events: SmtpEvent[]) {
+  const server = createServer((socket) => {
+    let buffer = "";
+    let inData = false;
+    let message = "";
+    let recipients: string[] = [];
+    let authenticated = false;
+
+    reply(socket, "220 c04-submission ESMTP");
+    socket.on("data", (chunk) => {
+      buffer += chunk.toString("utf8");
+      if (inData) {
+        const end = buffer.match(/(?:\r\n|\n)\.(?:\r\n|\n)/);
+        if (!end || end.index === undefined) return;
+        message += buffer.slice(0, end.index);
+        buffer = buffer.slice(end.index + end[0].length);
+        inData = false;
+        if (!authenticated) return reply(socket, "530 5.7.0 authentication required");
+        events.push({
+          kind: "DATA",
+          messageId: message.match(/^Message-ID:\s*(\S+)/im)?.[1] ?? null,
+          recipients,
+        });
+        void fetch(`${baseUrl()}/api/v1/emails`, {
+          method: "POST",
+          headers: { Authorization: `Bearer ${apiKey()}`, "Content-Type": "application/json" },
+          body: JSON.stringify({
+            to: recipients,
+            from: message.match(/^From:\s*(.+)$/im)?.[1]?.trim(),
+            subject: message.match(/^Subject:\s*(.+)$/im)?.[1]?.trim(),
+            text: message.split(/\r?\n\r?\n/)[1]?.replace(/^X-DZ23-Queue-ID:.*\r?\n/, "").trim(),
+          }),
+        }).then(async (response) => {
+          if (!response.ok) {
+            reply(socket, `550 5.3.0 API rejected ${response.status}`);
+            return;
+          }
+          await response.arrayBuffer();
+          reply(socket, "250 2.0.0 accepted");
+        }).catch(() => reply(socket, "451 4.3.0 API unavailable"));
+        return;
+      }
+
+      const lines = buffer.split("\r\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const command = line.toUpperCase();
+        events.push({ kind: "COMMAND", command: line });
+        if (command.startsWith("EHLO") || command.startsWith("HELO")) {
+          socket.write("250-c04-submission\r\n250-AUTH PLAIN\r\n250 8BITMIME\r\n");
+        } else if (command.startsWith("AUTH PLAIN")) {
+          const encoded = line.slice("AUTH PLAIN".length).trim();
+          const decoded = Buffer.from(encoded, "base64").toString("utf8");
+          authenticated = decoded.split("\0")[2] === apiKey();
+          reply(socket, authenticated ? "235 2.7.0 authenticated" : "535 5.7.8 invalid credentials");
+        } else if (command.startsWith("MAIL FROM")) {
+          reply(socket, authenticated ? "250 2.1.0 accepted" : "530 5.7.0 authentication required");
+        } else if (command.startsWith("RCPT TO")) {
+          const address = line.match(/<([^>]+)>/)?.[1];
+          if (address) recipients.push(address);
+          reply(socket, "250 2.1.5 accepted");
+        } else if (command === "DATA") {
+          inData = true;
+          reply(socket, "354 3.0.0 send message");
+        } else if (command === "QUIT") {
+          reply(socket, "221 2.0.0 closing");
+          socket.end();
+        }
+      }
+    });
+  });
+  return server;
+}
+
+describeIntegration("C04 SMTP/API/MTA convergence", () => {
+  const events: SmtpEvent[] = [];
+  let mta: Server;
+  let submission: Server;
+  let http: HttpServer;
+  let teamId: number;
+  let apiKey: string;
+  let mtaPort: number;
+  let submissionPort: number;
+  let httpPort = 0;
+
+  beforeEach(async () => {
+    await resetDatabase();
+    await resetRedis();
+    events.length = 0;
+
+    const team = await createTeam({
+      name: "C04 SMTP fixture",
+      freePlanAllowed: true,
+    });
+    teamId = team.id;
+    const domain = await db.domain.create({
+      data: {
+        name: "example.test",
+        teamId,
+        status: DomainStatus.SUCCESS,
+        publicKey: "c04-e2e-public-key",
+        region: "us-east-1",
+      },
+    });
+    apiKey = await addApiKey({
+      name: "C04 SMTP key",
+      permission: "SENDING",
+      teamId,
+      domainId: domain.id,
+    });
+
+    mta = makeMtaFixture(events);
+    mtaPort = await listen(mta);
+    submission = makeSubmissionFixture(() => apiKey, () => `http://127.0.0.1:${httpPort}`, events);
+    submissionPort = await listen(submission);
+    http = createHttpServer(async (request, response) => {
+      const chunks: Buffer[] = [];
+      for await (const chunk of request) chunks.push(Buffer.from(chunk));
+      const result = await app.fetch(new Request(`http://localhost${request.url}`, {
+        method: request.method,
+        headers: request.headers as HeadersInit,
+        body: chunks.length > 0 ? Buffer.concat(chunks) : undefined,
+      }));
+      response.writeHead(result.status, Object.fromEntries(result.headers.entries()));
+      response.end(Buffer.from(await result.arrayBuffer()));
+    });
+    httpPort = await listen(http);
+
+    const mutableEnv = env as unknown as Record<string, unknown>;
+    mutableEnv.DZ23_MAIL_TRANSPORT = "smtp";
+    mutableEnv.SMTP_HOST = "127.0.0.1";
+    mutableEnv.SMTP_PORT = mtaPort;
+    mutableEnv.SMTP_SECURE = false;
+    mutableEnv.SMTP_IGNORE_TLS = true;
+  });
+
+  afterAll(async () => {
+    const workers = (EmailQueueService as unknown as { transactionalWorker: Map<string, { close: () => Promise<void> }> }).transactionalWorker;
+    await Promise.all([...workers.values()].map((worker) => worker.close()));
+    await Promise.all([mta, submission, http].map((server) => new Promise<void>((resolve) => server?.close(() => resolve()))));
+    await closeIntegrationConnections();
+  });
+
+  it("records submission, API acceptance, durable outbox and MTA queue-id", async () => {
+    const transport = nodemailer.createTransport({
+      host: "127.0.0.1",
+      port: submissionPort,
+      secure: false,
+      auth: { user: "dz23", pass: apiKey },
+      ignoreTLS: true,
+    });
+    await transport.sendMail({
+      from: "sender@example.test",
+      to: "recipient@example.test",
+      subject: "C04 integrated transcript",
+      text: "C04 end to end",
+    });
+
+    let email = null;
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      email = await db.email.findFirst({ where: { teamId }, include: { mailOutbox: true } });
+      if (email?.mailOutbox?.status === "COMPLETED") break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    expect(email?.mailOutbox?.status).toBe("COMPLETED");
+    expect(events.some((event) => event.kind === "DATA" && event.recipients.includes("recipient@example.test"))).toBe(true);
+
+    const delivery = await db.deliveryRecipient.findFirstOrThrow({ where: { emailId: email!.id } });
+    const mtaEvent = events.find((event): event is Extract<SmtpEvent, { kind: "DATA" }> => event.kind === "DATA");
+    expect(mtaEvent?.messageId).toEqual(expect.any(String));
+    const queueId = "C04Q1";
+    const reconciliation = await reconcilePostfixChunk(db, [
+      `postfix/qmgr[1]: ${queueId}: message-id=${delivery.transportMessageId}`,
+      `postfix/smtp[1]: ${queueId}: to=<recipient@example.test>, status=sent (250 2.0.0 queued)`,
+    ], { attempt: 1 });
+    expect(reconciliation.deliveryRows).toBe(1);
+    expect(await db.deliveryRecipient.findUniqueOrThrow({ where: { id: delivery.id } })).toMatchObject({
+      queueId,
+      status: "ACCEPTED",
+    });
+  });
+});

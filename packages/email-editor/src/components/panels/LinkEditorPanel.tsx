@@ -1,6 +1,6 @@
 import { Button } from "@usesend/ui/src/button";
 import { CheckIcon } from "lucide-react";
-import { useState, useCallback, useMemo } from "react";
+import { useState, useCallback } from "react";
 
 export type LinkEditorPanelProps = {
   initialUrl?: string;

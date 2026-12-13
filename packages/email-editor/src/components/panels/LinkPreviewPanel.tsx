@@ -1,5 +1,5 @@
 import { Button } from "@usesend/ui/src/button";
-import { Edit2Icon, EditIcon, Trash2Icon } from "lucide-react";
+import { Edit2Icon, Trash2Icon } from "lucide-react";
 
 export type LinkPreviewPanelProps = {
   url: string;

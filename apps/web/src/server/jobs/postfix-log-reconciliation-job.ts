@@ -8,6 +8,7 @@ import {
   POSTFIX_LOG_RECONCILIATION_QUEUE,
 } from "~/server/queue/queue-constants";
 import { consumePostfixLogFile } from "~/server/mail/postfix-log-file-consumer";
+import { buildPostfixReconciliationTelemetry } from "~/server/mail/postfix-reconciliation-telemetry";
 
 const logPath = env.DZ23_POSTFIX_LOG_PATH;
 
@@ -27,12 +28,19 @@ const queue = new Queue(POSTFIX_LOG_RECONCILIATION_QUEUE, {
 const worker = new Worker(
   POSTFIX_LOG_RECONCILIATION_QUEUE,
   async () => {
+    const startedAt = performance.now();
     const result = await consumePostfixLogFile(db, {
       source,
       path: logPath,
     });
-    logger.info(
-      { source, ...result },
+    const telemetry = buildPostfixReconciliationTelemetry(
+      source,
+      result,
+      performance.now() - startedAt,
+    );
+    const log = telemetry.outcome === "ambiguous" ? logger.warn : logger.info;
+    log(
+      telemetry,
       "[PostfixLogReconciliationJob]: processed MTA log chunk",
     );
   },
@@ -51,7 +59,13 @@ await queue.upsertJobScheduler(
 
 worker.on("failed", (job, error) => {
   logger.error(
-    { jobId: job?.id, err: error, source },
+    {
+      event: "dz23.postfix.reconciliation",
+      outcome: "error",
+      jobId: job?.id,
+      err: error,
+      source,
+    },
     "[PostfixLogReconciliationJob]: reconciliation failed",
   );
 });

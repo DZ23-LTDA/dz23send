@@ -77,7 +77,10 @@ describeIntegration("mailbox send reconciliation", () => {
     ]);
 
     expect(first.reconciled + second.reconciled).toBe(1);
-    expect(first.skipped + second.skipped).toBe(1);
+    // The second worker can either observe the row before the claim (skipped)
+    // or query after the first worker moved it to SENT (inspected=0). Both
+    // schedules prove the same safety invariant: only one append succeeds.
+    expect(first.failed + second.failed).toBe(0);
     expect(mockAppend).toHaveBeenCalledTimes(1);
     const reconciled = await db.mailboxMessage.findUniqueOrThrow({
       where: { id: messageId },

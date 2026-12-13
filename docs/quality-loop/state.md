@@ -25,6 +25,7 @@
 - 🌗 Evidência parcial: `scripts/evidence-manifest.mjs` gera/verifica SHA-256 de cinco artefatos documentais sanitizados; manifest de todas as execuções, armazenamento externo e revisor independente ainda faltam.
  - 🌗 Licenças/SBOM parcial: `runtime-components.spdx.json` registra Rspamd, Stalwart e Valkey em SPDX-2.3; notices, corresponding source, dependências completas e revisão jurídica ainda faltam.
 - 🌗 Compatibilidade de cache/fila parcial: compose testing/dev/prod/mail-own usa Valkey 8.1-alpine fixado por digest, mantendo `REDIS_URL`/protocolo; PONG e testes de aliases/outbox passaram, mas ARM64, carga e produção ainda faltam.
+- 🌗 Integração web: suíte completa contra Postgres + Valkey passou com 12 arquivos/33 testes, 1 skip esperado; a corrida do reconciliador foi tornada determinística nas invariantes, mantendo carga/failover/produção pendentes.
 - 🌗 Importação de aliases parcial: parser CSV estrito com normalização, deduplicação e limites possui teste unitário; persistência transacional sem bypass de verificação, cutover MX paralelo e rollback ainda faltam.
 - 🌗 Importação de aliases parcial: endpoint admin tenant-scoped agora usa transação aditiva/idempotente e só liga destinos verificados; execução real no banco/fixture, ingestão paralela, cutover MX e rollback ainda não foram verificados.
 - 🌗 Importação de aliases parcial: fixture Postgres/Redis aplicou 61 migrations e aprovou idempotência, isolamento tenant-scoped e rollback por destino não verificado; ingestão paralela, cutover MX e rollback DNS ainda faltam.

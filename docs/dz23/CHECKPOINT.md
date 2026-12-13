@@ -90,6 +90,18 @@ O aceite de labels via UI passou no runtime Stalwart local/efêmero. BOX-002 e B
 
 `EVIDENCE: pnpm --filter web exec tsc --noEmit --pretty false -> exit 0; pnpm --filter web exec vitest run src/server/mail/stalwart-jmap.unit.test.ts -> 6/6; git diff --check -> exit 0.`
 
+## Atualização de qualidade — 2026-12-13
+
+✅ O preset Next passou a usar a regra TypeScript-aware, scripts `.mjs` de tooling fora do `tsconfig` foram excluídos do lint, e declarações/imports mortos do web foram removidos.
+
+`EVIDENCE: pnpm lint -> turbo executou 6/6 tarefas, exit 0; pnpm --filter web lint -> exit 0, zero warnings; pnpm --filter web typecheck -> exit 0.`
+
+`EVIDENCE: DATABASE_URL='<sintética>'; NEXTAUTH_SECRET='<efêmero>'; NEXTAUTH_URL=http://localhost:3000; REDIS_URL=redis://127.0.0.1:6379; pnpm --filter web build -> exit 0, 11 páginas geradas; valores ficaram somente no processo.`
+
+`EVIDENCE: git push dz23 HEAD:codex/dz23send-v5-f0; git ls-remote --heads dz23 codex/dz23send-v5-f0 -> b00f9848addb64bede3131767df35fd3d9e215ad.`
+
+Limite: o build mantém warning upstream de dependência dinâmica do `jsx-email` e depreciação `url.parse()`; F0/F1 continuam `PARTIAL`, F2–F4 continuam não aceitos. A próxima fatia é a prova de perda do Redis + morte durante DATA/replay ambíguo + reconciliação idempotente do caminho SMTP.
+
 `EVIDENCE: Get-Command gitleaks -ErrorAction SilentlyContinue -> gitleaks-not-installed; nenhum scan de segredo foi declarado como aprovado.`
 
 `EVIDENCE: mailbox-attachments.unit.test.ts -> 3/3 contratos de nome, MIME e escopo de storage; runtime Stalwart + RustFS + Playwright -> objeto foi conferido durante addDraftAttachment, PUT/add tRPC retornaram 200, metadata/Postgres e RustFS confirmaram 39 bytes, download abriu URL assinada e console terminou com 0 erros.`

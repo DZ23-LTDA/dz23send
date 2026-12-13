@@ -47,3 +47,5 @@ EVIDENCE: `docker compose -f docker/mail-own/compose.yml -f docker/mail-own/comp
 EVIDENCE: `vitest own-smtp + delivery-recipients; pnpm --filter web typecheck; docker compose ... build/up; POST /api/v1/emails; Prisma` -> 5/5 testes focados, typecheck 0, build/health OK, HTTP 200, outbox COMPLETED, recipient ACCEPTED, queue-ID D17C79D92E e email SENT; credenciais e fixture efêmeras descartadas.
 
 EVIDENCE: `Prisma fixture MailOutbox=PENDING; docker compose ... restart mail-web; docker logs; Prisma` -> recovery nominal após restart: `messageRows=1`, `deliveryRows=1`, Email `SENT`, outbox `COMPLETED`, recipient `ACCEPTED`, attempts=1 e queue-ID D6B3A939A0; fixture removida.
+
+EVIDENCE: `POST /api/v1/emails` com um destinatário permitido e outro em `SuppressionList` -> apenas o permitido foi persistido/submetido; outbox `COMPLETED`, recipient `ACCEPTED`, queue-ID `581079D988`; endereço suprimido não recebeu DeliveryRecipient/queue-ID; fixture removida.

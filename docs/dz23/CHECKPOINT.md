@@ -320,3 +320,11 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: Test-Path dos módulos documentados + rg -n "smtp-options|mail-outbox|postfix-reconciler|stalwart-jmap|forwarding-delivery|suppression-service|module-entitlements" apps/web apps/smtp-server apps/inbound; git diff --check -> todos os caminhos da matriz de autoridade existem, referências de importação foram localizadas e diff sem erro; isso reconcilia documentação, não aceita ensaio externo.`
 
 `EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> aa71feadb0e30ea6b66612cd2513396977b6aa53 publicado; working tree limpo.`
+
+`EVIDENCE: apps/web/src/server/mail/mail-outbox.ts + mail-outbox.unit.test.ts + email-queue-service.unit.test.ts -> stageMailOutbox passou a usar transação Postgres, preserva COMPLETED e usa update condicional status != COMPLETED para corrida de replay; regressão unitária cobre replay terminal.`
+
+`EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/mail/mail-outbox.unit.test.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck; pnpm --filter web lint; git diff --check -> 2 arquivos / 20 testes aprovados, typecheck/lint exit 0 e diff sem erro.`
+
+`EVIDENCE: docker compose -f docker/testing/compose.yml up -d --wait + 63 migrations + RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox.integration.test.ts src/server/mail/mail-outbox-chaos.integration.test.ts + teardown -v -> 2 arquivos / 3 testes aprovados; perda do Valkey, lease stale, concorrência de recovery e unicidade da linha durável passaram.`
+
+`EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> commit de código b06991f publicado na branch autorizada antes deste checkpoint.`

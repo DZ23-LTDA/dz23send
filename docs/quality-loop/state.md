@@ -3,7 +3,7 @@
 - Data: 2026-12-13
 - Fase: F0/F1 — transporte próprio e webmail em execução
 - Branch: `dz23/main` / publicação `codex/dz23send-v5-f0`
-- HEAD: `cae137ebb5f42939e590d2bcdca5db29adef26b8` (último commit publicado; próximo commit registrará a correção do fixture de login)
+- HEAD: `576aef66c0e8125472f2f0fd3fff865a9be6eeeb` (fixture de login local publicado)
 - Status: `🌗 IN_PROGRESS`
 - Próxima fatia: conectar o webmail ao store canônico Stalwart por backend mediado, depois executar E2E autenticado e sincronização IMAP/JMAP; F0 externo/ARM64 segue separado.
 

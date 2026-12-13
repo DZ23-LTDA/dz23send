@@ -347,4 +347,6 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: templates Otp/Invite/DomainVerification/Header/Footer e serviços domain/team/guard/sending-rules/new-sender-ramp/campaign -> textos de e-mail e suporte operacional herdados foram alinhados para DZ23; dkimSelector/headers e compatibilidade técnica não foram alterados nesta limpeza.`
 
+`EVIDENCE: apps/web/src/app/(dashboard)/campaigns/[campaignId]/page.tsx -> última mensagem visível de suporte não usa mais endereço upstream; permanece somente o contrato técnico legado dos headers X-UseSend-* no webhook.`
+
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/email-templates src/server/service/sending-rules-service.unit.test.ts src/server/service/new-sender-ramp.unit.test.ts src/server/service/domain-service.unit.test.ts; pnpm --filter web typecheck; pnpm --filter web lint -> 3 arquivos / 52 testes aprovados, typecheck/lint exit 0.`

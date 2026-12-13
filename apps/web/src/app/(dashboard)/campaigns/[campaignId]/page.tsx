@@ -142,7 +142,7 @@ export default function CampaignDetailsPage({
               ? `We held it because ${campaign.guardHold.reason.replace(/[.\s]+$/, "")}. `
               : ""}
             If we got this wrong, reply to our email or write to
-            hey@usesend.com and we&apos;ll take a look.
+            reply to this email and we&apos;ll take a look.
           </p>
         </div>
       ) : null}

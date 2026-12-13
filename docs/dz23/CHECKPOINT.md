@@ -312,3 +312,7 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: pnpm --filter marketing lint; SKIP_ENV_VALIDATION=true NEXT_PUBLIC_APP_URL=http://localhost:3000 NEXT_PUBLIC_SITE_URL=http://localhost:3001 pnpm --filter marketing build -> lint exit 0, build exportou 8 rotas estáticas incluindo /legal/source.`
 
 `EVIDENCE: inspeção CUA em http://localhost:3001/legal/source com viewports 1440x900 e 375x812; Playwright evaluate -> clientWidth=360, scrollWidth=360, console sem error/warn; hierarquia, card de referência e reflow mobile observados.`
+
+`EVIDENCE: docker run --rm -v "<repo>:/repo:ro" zricethezav/gitleaks:v8.24.2 detect --source /repo --config /repo/.gitleaks.toml --redact --no-banner -> 760 commits, ~8.42 MB, no leaks found; exit 0.`
+
+`EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> commit ba8ef0c85cc3a460129b32c24d9515449f1cc4e3 publicado na branch autorizada; working tree limpo.`

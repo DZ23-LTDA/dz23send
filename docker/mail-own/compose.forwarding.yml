@@ -52,10 +52,19 @@ services:
       SMTP_PORT: 25
       SMTP_SECURE: "false"
       SMTP_IGNORE_TLS: "true"
+      DZ23_MAILBOX_STORE: stalwart
+      STALWART_URL: ${FORWARDING_STALWART_URL:?set FORWARDING_STALWART_URL}
+      STALWART_ADMIN_USER: ${FORWARDING_STALWART_ADMIN_USER:?set FORWARDING_STALWART_ADMIN_USER}
+      STALWART_ADMIN_PASSWORD: ${FORWARDING_STALWART_ADMIN_PASSWORD:?set FORWARDING_STALWART_ADMIN_PASSWORD}
+      STALWART_DEFAULT_DOMAIN: example.test
+      STALWART_INSECURE_TLS: "true"
       DZ23_INBOUND_SYNC_TOKEN: ${FORWARDING_SYNC_TOKEN:?set FORWARDING_SYNC_TOKEN}
+    extra_hosts:
+      - host.docker.internal:host-gateway
     volumes:
-      - ../../apps/web/scripts/seed-forwarding-fixture.mjs:/opt/seed-forwarding-fixture.mjs:ro
-    networks: [mail]
+      - ../../apps/web/scripts/seed-forwarding-fixture.mjs:/app/apps/web/scripts/seed-forwarding-fixture.mjs:ro
+      - ../../apps/web/scripts/verify-forwarding-mailbox-e2e.mjs:/app/apps/web/scripts/verify-forwarding-mailbox-e2e.mjs:ro
+    networks: [mail, mta-egress]
     depends_on:
       collector-db:
         condition: service_healthy

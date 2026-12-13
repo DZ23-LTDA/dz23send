@@ -395,13 +395,19 @@ async function readData(stream: SMTPServerDataStream, maxBytes: number): Promise
   return Buffer.concat(chunks).toString("utf8");
 }
 
+function stableHeaderMessageId(raw: string) {
+  const match = raw.match(/^message-id\s*:\s*(<[^>\r\n]+>|[^\r\n]+)/im);
+  return match?.[1]?.trim().toLowerCase();
+}
+
 function inboundMessageId(raw: string, tenantId: number, recipient: string): string {
+  const stableId = stableHeaderMessageId(raw);
   return createHash("sha256")
     .update(String(tenantId))
     .update("\0")
     .update(normalizeAddress(recipient))
     .update("\0")
-    .update(raw)
+    .update(stableId ?? raw)
     .digest("hex");
 }
 

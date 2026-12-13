@@ -1,0 +1,82 @@
+[CmdletBinding()]
+param(
+  [string]$BootstrapPassword = $env:DZ23_STALWART_BOOTSTRAP_PASSWORD,
+  [string]$UserPassword = $env:DZ23_STALWART_USER_PASSWORD,
+  [string]$ProjectName = "dz23-dual-route-e2e",
+  [switch]$NoBuild,
+  [switch]$KeepResources
+)
+
+$ErrorActionPreference = "Stop"
+$repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
+$composeBase = Join-Path $PSScriptRoot "compose.yml"
+$composeForwarding = Join-Path $PSScriptRoot "compose.forwarding.yml"
+$composeArgs = @("-p", $ProjectName, "-f", $composeBase, "-f", $composeForwarding)
+
+if ([string]::IsNullOrWhiteSpace($BootstrapPassword) -or [string]::IsNullOrWhiteSpace($UserPassword)) {
+  throw "Set DZ23_STALWART_BOOTSTRAP_PASSWORD and DZ23_STALWART_USER_PASSWORD in the process environment."
+}
+
+function Invoke-Compose {
+  param([string[]]$Arguments)
+  & docker compose @composeArgs @Arguments
+  if ($LASTEXITCODE -ne 0) { throw "docker compose failed: $($Arguments -join ' ')" }
+}
+
+function Remove-Resources {
+  & docker compose @composeArgs down -v --remove-orphans 2>$null | Out-Null
+  & docker rm -f dz23-stalwart-probe-bootstrap dz23-stalwart-probe-runtime dz23-stalwart-probe-restore 2>$null | Out-Null
+  & docker volume rm -f dz23-stalwart-probe-data dz23-stalwart-probe-config dz23-stalwart-probe-restore-data dz23-stalwart-probe-restore-config 2>$null | Out-Null
+}
+
+try {
+  $env:DZ23_STALWART_BOOTSTRAP_PASSWORD = $BootstrapPassword
+  $env:DZ23_STALWART_USER_PASSWORD = $UserPassword
+  . (Join-Path $PSScriptRoot "probe-stalwart-provision.ps1") -SearchCount 1 -KeepResources | Out-Null
+  if (-not $adminCredential) { throw "Stalwart admin credential was not retained in dot-sourced scope" }
+  $adminParts = $adminCredential.Split(":", 2)
+
+  $env:FORWARDING_DB_USER = "usesend"
+  $env:FORWARDING_DB_PASSWORD = "e2e-forwarding-password"
+  $env:FORWARDING_DB_NAME = "usesend"
+  $env:FORWARDING_NEXTAUTH_SECRET = "dual-route-e2e-secret"
+  $env:FORWARDING_SYNC_TOKEN = "dual-route-e2e-sync-token-20261213-0123456789"
+  $env:FORWARDING_STALWART_URL = "https://host.docker.internal:18445"
+  $env:FORWARDING_STALWART_ADMIN_USER = $adminParts[0]
+  $env:FORWARDING_STALWART_ADMIN_PASSWORD = $adminParts[1]
+
+  $upArguments = @("up", "-d", "--wait")
+  if (-not $NoBuild) { $upArguments = @("up", "-d", "--build", "--wait") }
+  Invoke-Compose $upArguments | Out-Null
+  Invoke-Compose @("run", "--rm", "mail-web", "node", "/app/apps/web/scripts/seed-forwarding-fixture.mjs") | Out-Null
+  Start-Sleep -Seconds 8
+
+  $first = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" | ConvertTo-Json -Compress
+  if ($LASTEXITCODE -ne 0) { throw "first forwarding SMTP probe failed" }
+  $second = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" | ConvertTo-Json -Compress
+  if ($LASTEXITCODE -ne 0) { throw "retry forwarding SMTP probe failed" }
+
+  $sink = $null
+  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    $sinkJson = Invoke-Compose @("exec", "-T", "forwarding-sink", "node", "-e", "const fs=require('fs'); const p='/var/lib/dz23-sink/messages.jsonl'; const text=fs.existsSync(p)?fs.readFileSync(p,'utf8'):''; const m=text.match(/message-id:\s*<dz23-forwarding-e2e@fixture.test>/ig)||[]; console.log(JSON.stringify({capturedBytes:Buffer.byteLength(text),matchingRows:m.length,exactlyOneMatchingRow:m.length===1}));") | Select-Object -Last 1
+    $sink = $sinkJson | ConvertFrom-Json
+    if ($sink.matchingRows -ge 1) { break }
+    Start-Sleep -Seconds 1
+  }
+  if (-not $sink.exactlyOneMatchingRow) { throw "forwarding sink did not contain exactly one matching message: $($sink | ConvertTo-Json -Compress)" }
+
+  $mailboxOutput = Invoke-Compose @("run", "--rm", "mail-web", "node", "/app/apps/web/scripts/verify-forwarding-mailbox-e2e.mjs") | Select-Object -Last 1
+  $mailbox = $mailboxOutput | ConvertFrom-Json
+  if (-not $mailbox.exactlyOneMatchingMessage) { throw "Stalwart INBOX did not contain exactly one matching message" }
+
+  [pscustomobject]@{
+    status = "PASS"
+    smtpFirstProbe = $first
+    smtpRetryProbe = $second
+    forwarding = $sink
+    mailbox = $mailbox
+  } | ConvertTo-Json -Depth 8 -Compress
+} finally {
+  if (-not $KeepResources) { Remove-Resources }
+  Remove-Item Env:DZ23_STALWART_BOOTSTRAP_PASSWORD,Env:DZ23_STALWART_USER_PASSWORD,Env:FORWARDING_STALWART_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+}

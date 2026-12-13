@@ -266,6 +266,32 @@ describe("inbound routing and durable spool", () => {
     }
   });
 
+  it("deduplicates SMTP retries by Message-ID despite transport-added headers", async () => {
+    const { spool } = await fixture();
+    const smtpTable: AliasTable = { tenants: { "7": { aliases: { "inbox@example.test": ["dest-a"] } } } };
+    const server = createInboundSmtpServer({
+      table: smtpTable,
+      spool,
+      resolveTenant: (recipient) => (recipient === "inbox@example.test" ? 7 : undefined),
+    });
+    try {
+      const port = await listen(server);
+      const first = [
+        "Received: from first-hop",
+        "Message-ID: <retry@example.test>",
+        "Subject: retry",
+        "",
+        "body",
+      ].join("\r\n");
+      const second = first.replace("first-hop", "second-hop");
+      await sendSmtpMessage(port, "inbox@example.test", first);
+      await sendSmtpMessage(port, "inbox@example.test", second);
+      expect(await spool.records()).toHaveLength(1);
+    } finally {
+      await closeServer(server);
+    }
+  });
+
   it("rewrites the forwarded MAIL FROM with tenant-bound SRS when configured", async () => {
     const { spool } = await fixture();
     const secret = { id: "current", value: "local-test-secret-0123456789" };

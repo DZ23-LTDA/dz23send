@@ -1,13 +1,14 @@
 [CmdletBinding()]
 param(
   [string]$Image = "stalwartlabs/stalwart:v1.2.4",
-  [string]$BootstrapPassword = $env:DZ23_STALWART_BOOTSTRAP_PASSWORD
+  [string]$BootstrapPassword = $env:DZ23_STALWART_BOOTSTRAP_PASSWORD,
+  [string]$UserPassword = $env:DZ23_STALWART_USER_PASSWORD
 )
 
 $ErrorActionPreference = "Stop"
 
-if ([string]::IsNullOrWhiteSpace($BootstrapPassword)) {
-  throw "Set DZ23_STALWART_BOOTSTRAP_PASSWORD in the process environment."
+if ([string]::IsNullOrWhiteSpace($BootstrapPassword) -or [string]::IsNullOrWhiteSpace($UserPassword)) {
+  throw "Set DZ23_STALWART_BOOTSTRAP_PASSWORD and DZ23_STALWART_USER_PASSWORD in the process environment."
 }
 
 $bootstrapContainer = "dz23-stalwart-probe-bootstrap"
@@ -45,6 +46,92 @@ function Wait-TcpPort {
     Start-Sleep -Seconds 1
   }
   throw "Timed out waiting for TCP port $Port"
+}
+
+function Invoke-ImapProbe {
+  param([string]$Username, [string]$Password, [int]$Port)
+
+  $tcp = New-Object System.Net.Sockets.TcpClient
+  $tcp.ReceiveTimeout = 5000
+  $tcp.SendTimeout = 5000
+  $network = $null
+  $ssl = $null
+  $reader = $null
+  $writer = $null
+  try {
+    $tcp.Connect("127.0.0.1", $Port)
+    $ssl = New-Object System.Net.Security.SslStream($tcp.GetStream(), $false, ({ param($sender, $certificate, $chain, $errors); return $true }))
+    $ssl.AuthenticateAsClient("localhost")
+    $reader = New-Object System.IO.StreamReader($ssl, [System.Text.Encoding]::ASCII, $false, 1024, $true)
+    $writer = New-Object System.IO.StreamWriter($ssl, [System.Text.Encoding]::ASCII, 1024, $true)
+    $writer.AutoFlush = $true
+    $greeting = $reader.ReadLine()
+    if ([string]::IsNullOrWhiteSpace($greeting)) { throw "IMAP greeting missing" }
+    $writer.WriteLine("a1 LOGIN $Username $Password")
+    $loginLine = ""
+    do { $loginLine = $reader.ReadLine() } while ($loginLine -and $loginLine -notmatch '^a1\s')
+    if ($loginLine -notmatch '^a1\s+OK') { throw "IMAP LOGIN rejected" }
+    $writer.WriteLine("a2 SELECT INBOX")
+    $selectLine = ""
+    do { $selectLine = $reader.ReadLine() } while ($selectLine -and $selectLine -notmatch '^a2\s')
+    if ($selectLine -notmatch '^a2\s+OK') { throw "IMAP SELECT INBOX rejected" }
+    $writer.WriteLine("a3 LOGOUT")
+    return $true
+  } finally {
+    if ($reader) { $reader.Dispose() }
+    if ($writer) { $writer.Dispose() }
+    if ($ssl) { $ssl.Dispose() }
+    if ($tcp) { $tcp.Dispose() }
+  }
+}
+
+function Invoke-SieveProbe {
+  param([string]$Username, [string]$Password, [int]$Port)
+
+  $tcp = New-Object System.Net.Sockets.TcpClient
+  $tcp.ReceiveTimeout = 5000
+  $tcp.SendTimeout = 5000
+  $ssl = $null
+  $reader = $null
+  $writer = $null
+  try {
+    $tcp.Connect("127.0.0.1", $Port)
+    $network = $tcp.GetStream()
+    $reader = New-Object System.IO.StreamReader($network, [System.Text.Encoding]::ASCII, $false, 1024, $true)
+    $writer = New-Object System.IO.StreamWriter($network, [System.Text.Encoding]::ASCII, 1024, $true)
+    $writer.AutoFlush = $true
+    $greeting = ""
+    do { $greeting = $reader.ReadLine() } while ($greeting -and $greeting -notmatch '^OK')
+    if ($greeting -notmatch '^OK') { throw "ManageSieve greeting missing" }
+    $writer.WriteLine("STARTTLS")
+    $startTlsLine = $reader.ReadLine()
+    if ($startTlsLine -notmatch '^OK') { throw "ManageSieve STARTTLS rejected: $startTlsLine" }
+    $reader.Dispose()
+    $writer.Dispose()
+    $ssl = New-Object System.Net.Security.SslStream($network, $false, ({ param($sender, $certificate, $chain, $errors); return $true }))
+    $ssl.AuthenticateAsClient("localhost")
+    $reader = New-Object System.IO.StreamReader($ssl, [System.Text.Encoding]::ASCII, $false, 1024, $true)
+    $writer = New-Object System.IO.StreamWriter($ssl, [System.Text.Encoding]::ASCII, 1024, $true)
+    $writer.AutoFlush = $true
+    $postTlsGreeting = ""
+    do { $postTlsGreeting = $reader.ReadLine() } while ($postTlsGreeting -and $postTlsGreeting -notmatch '^OK')
+    if ($postTlsGreeting -notmatch '^OK') { throw "ManageSieve post-TLS greeting missing" }
+    $plain = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes("`0$Username`0$Password"))
+    $writer.WriteLine("AUTHENTICATE `"PLAIN`" `"$plain`"")
+    $authLine = $reader.ReadLine()
+    if ($authLine -notmatch '^OK') { throw "ManageSieve authentication rejected: $authLine" }
+    $writer.WriteLine("LISTSCRIPTS")
+    $listLine = ""
+    do { $listLine = $reader.ReadLine() } while ($listLine -and $listLine -notmatch '^OK')
+    if ($listLine -notmatch '^OK') { throw "ManageSieve LISTSCRIPTS rejected" }
+    $writer.WriteLine("LOGOUT")
+    return $true
+  } finally {
+    if ($reader) { $reader.Dispose() }
+    if ($writer) { $writer.Dispose() }
+    if ($ssl) { $ssl.Dispose() }
+    if ($tcp) { $tcp.Dispose() }
+  }
 }
 
 function Remove-ProbeResources {
@@ -132,7 +219,7 @@ try {
   $accountTemplate = @{
     "@type" = "User"
     aliases = @{}
-    credentials = @{}
+    credentials = @{ "0" = @{ "@type" = "Password"; secret = $UserPassword } }
     domainId = $domainId
     encryptionAtRest = @{ "@type" = "Disabled" }
     memberGroupIds = @{}
@@ -156,10 +243,76 @@ try {
   } | ConvertTo-Json -Depth 16 -Compress
   $accountResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" $adminCredential $accountSet -Tls
   $created = $accountResponse.methodResponses[0][1].created
+  $userSession = $null
+  for ($attempt = 0; $attempt -lt 10; $attempt++) {
+    try {
+      $userSession = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/session" "alice@probe.example.test:$UserPassword" "" -Tls -Get
+      break
+    } catch {
+      Start-Sleep -Milliseconds 500
+    }
+  }
+  $mailAccountId = $userSession.primaryAccounts.'urn:ietf:params:jmap:mail'
+  $mailboxGet = @{
+    methodCalls = @(, @(
+        "Mailbox/get",
+        @{ accountId = $mailAccountId; ids = $null; properties = @("id", "name", "role", "totalEmails") },
+        "m1"
+      ))
+    using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
+  } | ConvertTo-Json -Depth 12 -Compress
+  $mailboxResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "alice@probe.example.test:$UserPassword" $mailboxGet -Tls
+  $mailboxes = $mailboxResponse.methodResponses[0][1].list
+  $inbox = @($mailboxes | Where-Object { $_.role -eq "inbox" })[0]
+  $mailboxOk = $null -ne $inbox.id
+  $mailboxIds = @{}
+  $mailboxIds[$inbox.id] = $true
+  $emailCreate = @{
+    mailboxIds = $mailboxIds
+    keywords = @{}
+    from = @(, @{ email = "alice@probe.example.test" })
+    to = @(, @{ email = "bob@probe.example.test" })
+    subject = "Busca ação pt-BR"
+    bodyStructure = @{ type = "text/plain"; partId = "1" }
+    bodyValues = @{ "1" = @{ value = "Mensagem sintética para busca ação" } }
+  }
+  $emailSet = @{
+    methodCalls = @(, @(
+        "Email/set",
+        @{ accountId = $mailAccountId; create = @{ probe1 = $emailCreate } },
+        "m2"
+      ))
+    using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
+  } | ConvertTo-Json -Depth 16 -Compress
+  $emailResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "alice@probe.example.test:$UserPassword" $emailSet -Tls
+  $emailCreated = $emailResponse.methodResponses[0][1].created.probe1
+  $emailOk = $null -ne $emailCreated.id
+  $emailError = if ($emailResponse.methodResponses[0][1].notCreated) { ($emailResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
+  $ftsQuery = @{
+    methodCalls = @(, @(
+        "Email/query",
+        @{ accountId = $mailAccountId; filter = @{ text = "ação" }; limit = 10 },
+        "m3"
+      ))
+    using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
+  } | ConvertTo-Json -Depth 12 -Compress
+  $ftsOk = $false
+  $ftsError = ""
+  for ($attempt = 0; $attempt -lt 20; $attempt++) {
+    $ftsResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "alice@probe.example.test:$UserPassword" $ftsQuery -Tls
+    $ftsResult = $ftsResponse.methodResponses[0][1]
+    if ($ftsResult.ids -and @($ftsResult.ids).Count -gt 0) { $ftsOk = $true; break }
+    if ($ftsResult.type) { $ftsError = $ftsResult.type; break }
+    Start-Sleep -Milliseconds 500
+  }
+  $imapOk = Invoke-ImapProbe "alice@probe.example.test" $UserPassword 19994
+  $sieveOk = Invoke-SieveProbe "alice@probe.example.test" $UserPassword 14191
 
   $sessionOk = $null -ne $session.state
   $domainOk = $null -ne $domainId
   $accountsOk = $null -ne $created.alice.id -and $null -ne $created.bob.id
+  $userSessionOk = $null -ne $userSession.state
+  $mailboxError = if ($mailboxResponse.methodResponses[0][1].type) { $mailboxResponse.methodResponses[0][1].type } else { "" }
   $sessionKeys = ($session.psobject.Properties.Name -join ",")
   $domainMethod = $domainResponse.methodResponses[0][0]
   $accountMethod = $accountResponse.methodResponses[0][0]
@@ -167,8 +320,8 @@ try {
   $accountKeys = ($accountResponse.methodResponses[0][1].psobject.Properties.Name -join ",")
   $domainError = if ($domainResponse.methodResponses[0][1].notCreated) { ($domainResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $accountError = if ($accountResponse.methodResponses[0][1].notCreated) { ($accountResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
-  Write-Output "session_https=$sessionOk domain_created=$domainOk accounts_created=$accountsOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError"
-  if (-not ($sessionOk -and $domainOk -and $accountsOk)) {
+  Write-Output "session_https=$sessionOk user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk fts_ptbr=$ftsOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError fts_error=$ftsError"
+  if (-not ($sessionOk -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $ftsOk -and $imapOk -and $sieveOk)) {
     throw "Stalwart provisioning acceptance failed"
   }
 } finally {

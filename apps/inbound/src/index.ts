@@ -86,6 +86,11 @@ export type InboundSmtpOptions = {
   policy?: InboundPolicy;
 };
 
+export type InboundDestinationDelivery = (
+  destinationId: string,
+  message: InboundMessage,
+) => Promise<void>;
+
 type SpoolRecord = InboundMessage & {
   deliveredDestinationIds: string[];
 };
@@ -222,13 +227,18 @@ export class InboundWorker {
     private readonly spool: DurableSpool,
     private readonly table: AliasTable,
     private readonly destinations: Map<string, Destination>,
+    private readonly options: {
+      getTable?: () => AliasTable;
+      deliverDestination?: InboundDestinationDelivery;
+    } = {},
   ) {}
 
   async runOnce(): Promise<{ delivered: number; rejected: number }> {
     let delivered = 0;
     let rejected = 0;
     for (const record of await this.spool.records()) {
-      const destinationIds = routeRecipient(record.tenantId, record.recipient, this.table);
+      const table = this.options.getTable?.() ?? this.table;
+      const destinationIds = routeRecipient(record.tenantId, record.recipient, table);
       if (destinationIds.length === 0 || destinationIds.length > MAX_FORWARDING_DESTINATIONS) {
         rejected += 1;
         await this.spool.remove(record.id);
@@ -237,7 +247,13 @@ export class InboundWorker {
 
       for (const destinationId of destinationIds) {
         if (record.deliveredDestinationIds.includes(destinationId)) continue;
-        const destination = this.destinations.get(destinationId);
+        const destination = this.destinations.get(destinationId) ?? (this.options.deliverDestination
+          ? {
+              id: destinationId,
+              tenantId: record.tenantId,
+              deliver: (message: InboundMessage) => this.options.deliverDestination!(destinationId, message),
+            }
+          : undefined);
         if (!destination || destination.tenantId !== record.tenantId) {
           throw new Error("INBOUND_DESTINATION_TENANT_MISMATCH");
         }
@@ -384,12 +400,12 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
         callback(smtpError(550, "recipient rejected"));
         return;
       }
-      const routes = routeRecipient(tenantId, recipient, options.table);
+      const routes = routeRecipient(tenantId, recipient, table);
       if (routes.length === 0 || routes.length > MAX_FORWARDING_DESTINATIONS) {
         callback(smtpError(550, "recipient rejected"));
         return;
       }
-      if (recipientUsesCatchAll(tenantId, recipient, options.table)) {
+      if (recipientUsesCatchAll(tenantId, recipient, table)) {
         const key = `${tenantId}:${session.remoteAddress ?? "unknown"}`;
         const decision = catchAllLimiter.consume(key);
         await delay(decision.delayMs);

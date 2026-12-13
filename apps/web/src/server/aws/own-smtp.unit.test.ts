@@ -96,4 +96,21 @@ describe("sendRawEmail own SMTP transport", () => {
       References: "<incoming-42@example.test>",
     });
   });
+
+  it("submits an inbound raw message with a null envelope sender", async () => {
+    const sendMail = vi.fn().mockResolvedValue({ messageId: "<raw-forward@example.test>" });
+    createTransport.mockReset().mockReturnValueOnce({ sendMail });
+
+    const { sendOwnedSmtpRawEmail } = await import("~/server/mail/owned-smtp");
+    await expect(sendOwnedSmtpRawEmail({
+      raw: "From: original@example.test\r\nSubject: forwarded\r\n\r\nbody",
+      envelopeFrom: "",
+      to: ["destination@example.test"],
+      emailId: "forward-message-1",
+    })).resolves.toBe("<forward-message-1@dz23.local>");
+    expect(sendMail).toHaveBeenCalledWith(expect.objectContaining({
+      raw: Buffer.from("From: original@example.test\r\nSubject: forwarded\r\n\r\nbody", "utf8"),
+      envelope: { from: "", to: ["destination@example.test"] },
+    }));
+  });
 });

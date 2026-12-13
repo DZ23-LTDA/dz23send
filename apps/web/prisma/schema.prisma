@@ -168,6 +168,7 @@ model Team {
   forwardingDestinations ForwardingDestination[]
   outboxEvents           OutboxEvent[]
   mailOutboxes           MailOutbox[]
+  forwardingDeliveries   ForwardingDelivery[]
   usageEvents            UsageEvent[]
   mailboxes              Mailbox[]
 }
@@ -293,16 +294,17 @@ model ApiKey {
 }
 
 model ForwardingDestination {
-  id                    String             @id @default(cuid())
-  teamId                Int
-  email                 String
-  verificationTokenHash String?
+  id                         String               @id @default(cuid())
+  teamId                     Int
+  email                      String
+  verificationTokenHash      String?
   verificationTokenExpiresAt DateTime?
-  verifiedAt            DateTime?
-  createdAt             DateTime           @default(now())
-  updatedAt             DateTime           @updatedAt
-  team                  Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  aliases               AliasDestination[]
+  verifiedAt                 DateTime?
+  createdAt                  DateTime             @default(now())
+  updatedAt                  DateTime             @updatedAt
+  team                       Team                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  aliases                    AliasDestination[]
+  forwardingDeliveries       ForwardingDelivery[]
 
   @@unique([teamId, email])
   @@index([teamId, verifiedAt])
@@ -330,6 +332,30 @@ model AliasDestination {
   destination   ForwardingDestination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
 
   @@id([aliasId, destinationId])
+}
+
+/// One durable forwarding effect per inbound message and verified destination.
+/// The raw message remains in the inbound spool; this row is the audit and
+/// idempotency boundary for the SMTP side effect.
+model ForwardingDelivery {
+  id            String                 @id @default(cuid())
+  messageId     String
+  teamId        Int
+  destinationId String?
+  status        String                 @default("PENDING")
+  attempts      Int                    @default(0)
+  lockedAt      DateTime?
+  processedAt   DateTime?
+  transportId   String?
+  lastError     String?
+  createdAt     DateTime               @default(now())
+  updatedAt     DateTime               @updatedAt
+  team          Team                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  destination   ForwardingDestination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+
+  @@unique([messageId, destinationId])
+  @@index([teamId, status, createdAt])
+  @@index([destinationId, status, createdAt])
 }
 
 model OutboxEvent {
@@ -371,70 +397,70 @@ enum MailboxFolder {
 }
 
 model Mailbox {
-  id          String           @id @default(cuid())
-  teamId      Int
-  address     String
-  displayName String?
-  quotaBytes  BigInt           @default(1073741824)
-  enabled     Boolean          @default(true)
-  storeAccountId String?
+  id                        String           @id @default(cuid())
+  teamId                    Int
+  address                   String
+  displayName               String?
+  quotaBytes                BigInt           @default(1073741824)
+  enabled                   Boolean          @default(true)
+  storeAccountId            String?
   storeCredentialCiphertext String?
-  storeProvisionedAt DateTime?
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
-  team        Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  messages    MailboxMessage[]
-  labels      MailboxLabel[]
+  storeProvisionedAt        DateTime?
+  createdAt                 DateTime         @default(now())
+  updatedAt                 DateTime         @updatedAt
+  team                      Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  messages                  MailboxMessage[]
+  labels                    MailboxLabel[]
 
   @@unique([teamId, address])
   @@index([teamId, enabled])
 }
 
 model MailboxMessage {
-  id          String                     @id @default(cuid())
-  mailboxId   String
-  messageId   String                     @unique
-  sendKey     String?
-  outboundEmailId String?                @unique
+  id                     String                     @id @default(cuid())
+  mailboxId              String
+  messageId              String                     @unique
+  sendKey                String?
+  outboundEmailId        String?                    @unique
   sendReconcileClaimedAt DateTime?
-  sendReconcileAttempts Int               @default(0)
+  sendReconcileAttempts  Int                        @default(0)
   sendReconcileLastError String?
-  threadId    String
-  folder      MailboxFolder              @default(INBOX)
-  from        String
-  to          String[]
-  cc          String[]
-  bcc         String[]
-  subject     String
-  text        String?
-  html        String?
-  isRead      Boolean                    @default(false)
-  isStarred   Boolean                    @default(false)
-  sizeBytes   Int                        @default(0)
-  createdAt   DateTime                   @default(now())
-  updatedAt   DateTime                   @updatedAt
-  mailbox     Mailbox                    @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
-  storeEmailId String?                    @unique
-  storeMessageId String?
-  storeThreadId String?
-  attachments MailboxMessageAttachment[]
-  labels      MailboxMessageLabel[]
+  threadId               String
+  folder                 MailboxFolder              @default(INBOX)
+  from                   String
+  to                     String[]
+  cc                     String[]
+  bcc                    String[]
+  subject                String
+  text                   String?
+  html                   String?
+  isRead                 Boolean                    @default(false)
+  isStarred              Boolean                    @default(false)
+  sizeBytes              Int                        @default(0)
+  createdAt              DateTime                   @default(now())
+  updatedAt              DateTime                   @updatedAt
+  mailbox                Mailbox                    @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  storeEmailId           String?                    @unique
+  storeMessageId         String?
+  storeThreadId          String?
+  attachments            MailboxMessageAttachment[]
+  labels                 MailboxMessageLabel[]
 
-  @@index([mailboxId, folder, createdAt])
   @@unique([mailboxId, sendKey])
+  @@index([mailboxId, folder, createdAt])
   @@index([mailboxId, threadId, createdAt])
   @@index([mailboxId, storeEmailId])
 }
 
 model MailboxLabel {
-  id         String               @id @default(cuid())
-  mailboxId  String
-  name       String
-  color      String?
-  createdAt  DateTime             @default(now())
-  updatedAt  DateTime             @updatedAt
-  mailbox    Mailbox              @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
-  messages   MailboxMessageLabel[]
+  id        String                @id @default(cuid())
+  mailboxId String
+  name      String
+  color     String?
+  createdAt DateTime              @default(now())
+  updatedAt DateTime              @updatedAt
+  mailbox   Mailbox               @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  messages  MailboxMessageLabel[]
 
   @@unique([mailboxId, name])
   @@index([mailboxId, name])
@@ -509,6 +535,7 @@ model Email {
   deliveryRecipients DeliveryRecipient[]
   mailOutbox         MailOutbox?
 
+  @@unique([teamId, mailboxSendKey])
   @@index([campaignId, contactId])
   @@index([createdAt(sort: Desc)])
   // A team's emails, newest first: the dashboard email list and search, the
@@ -516,7 +543,6 @@ model Email {
   @@index([teamId, createdAt(sort: Desc)])
   // The same, filtered by domain (domain-restricted API keys, domain filter).
   @@index([teamId, domainId, createdAt(sort: Desc)])
-  @@unique([teamId, mailboxSendKey])
 }
 
 /// One durable correlation row per logical recipient and submission attempt.

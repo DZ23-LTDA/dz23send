@@ -81,6 +81,30 @@ export async function sendOwnedSmtpEmail({
     chunks.push(chunk);
   }
 
+  return sendOwnedSmtpRawEmail({
+    raw: Buffer.concat(chunks).toString("utf8"),
+    envelopeFrom: parsedFrom.address,
+    to: [...(to ?? []), ...(cc ?? []), ...(bcc ?? [])],
+    emailId,
+  });
+}
+
+/** Submits an already-rendered RFC message through the DZ23-operated MTA. */
+export async function sendOwnedSmtpRawEmail({
+  raw,
+  envelopeFrom,
+  to,
+  emailId,
+}: {
+  raw: string;
+  envelopeFrom?: string;
+  to: string[];
+  emailId?: string;
+}) {
+  if (!raw || to.length === 0) throw new Error("SMTP message requires raw content and recipients");
+  if (to.some((recipient) => /[\r\n]/.test(recipient))) throw new Error("SMTP recipient is invalid");
+  if (envelopeFrom && /[\r\n]/.test(envelopeFrom)) throw new Error("SMTP envelope sender is invalid");
+
   const smtpTransport = nodemailer.createTransport({
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
@@ -93,10 +117,10 @@ export async function sendOwnedSmtpEmail({
   });
 
   const response = await smtpTransport.sendMail({
-    raw: Buffer.concat(chunks),
+    raw: Buffer.from(raw, "utf8"),
     envelope: {
-      from: parsedFrom.address,
-      to: [...(to ?? []), ...(cc ?? []), ...(bcc ?? [])],
+      from: envelopeFrom ?? "",
+      to,
     },
   });
   const transportMessageId = emailId

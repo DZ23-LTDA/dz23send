@@ -8,9 +8,10 @@ Estado: `PARTIAL` — o boundary local de SMTP, Postfix, roteamento e persistên
 - Catch-all é opt-in por tenant e não é ativado por ausência de uma rota explícita.
 - Quando habilitado, o catch-all passa por rate limit em janela deslizante por tenant e IP de origem e por atraso de tarpit antes da aceitação; exceder a cota retorna `451` antes de DATA. O limitador é local ao processo e precisa de autoridade compartilhada antes de múltiplas réplicas.
 - `DurableSpool` grava JSON por arquivo com escrita temporária seguida de rename, serializa mutações concorrentes, rejeita payload acima de 25 MiB e trata o mesmo `id` como enqueue idempotente.
-- `InboundWorker` limita o fan-out a dez destinos, exige `destination.tenantId === message.tenantId`, marca cada destino entregue e remove o item somente quando todos os destinos terminam.
+- `InboundWorker` limita o fan-out a dez destinos, exige `destination.tenantId === message.tenantId`, marca cada destino entregue e remove o item somente quando todos os destinos terminam. Em modo control-plane, `DZ23_INBOUND_CONTROL_URL` atualiza a tabela autenticada e `DZ23_INBOUND_DELIVERY_URL` entrega cada efeito ao endpoint privado do web control plane.
 - Falha em um destino preserva o registro e os destinos já concluídos; um retry não reentrega os destinos marcados.
 - O contrato é **at-least-once**: uma falha entre a entrega externa e `markDelivered` ainda pode produzir duplicação; deduplicação final exige idempotency key no consumidor/MTA.
+- O endpoint privado revalida `teamId`, destino e `verifiedAt` no Postgres; `ForwardingDelivery` registra `PENDING/PROCESSING/FAILED/COMPLETED` por `messageId + destinationId`, e a auditoria sobrevive à revogação do destino por `SET NULL`. O raw permanece no spool, não no banco.
 - O boundary aceita hooks de política em ordem fixa: conexão, recipient, SPF, DKIM, DMARC, Rspamd, AV e então quarantine/reject antes do spool. Um hook de quarentena precisa persistir a decisão; sem ele, a mensagem é rejeitada com `451` para não ser descartada silenciosamente.
 - `DurableQuarantine` fornece armazenamento JSON atômico, idempotência por tenant/destinatário/razão/conteúdo, `take()` explícito e `release()` at-least-once: entrega primeiro e remove somente após sucesso; o conteúdo não é escrito em logs.
 - `MxCutoverCoordinator` modela o cutover local como `PLANNED → PARALLEL → ACTIVE`, exige ingestão paralela antes da ativação e mantém `previousMx` para rollback explícito; `DurableMxCutoverCoordinator` persiste as transições com rename atômico e sobrevive a restart; nenhum deles executa DNS.
@@ -25,7 +26,9 @@ Estado: `PARTIAL` — o boundary local de SMTP, Postfix, roteamento e persistên
 
 ## Limite de aceite
 
-Este boundary não implementa nem prova aceitação SMTP, RCPT/DATA, DNSBL, Rspamd/AV, quarentena, SRS, ARC, DSN sem backscatter, MX cutover ou entrega real no Postfix. `routeToken` e `routingHistory` são transportados no envelope, mas a autenticação do token continua sendo responsabilidade do núcleo de forwarding e não é revalidada por este slice.
+Este boundary não implementa nem prova DNSBL, Rspamd/AV, quarentena completa, SRS/ARC no caminho dinâmico, DSN sem backscatter, MX cutover, MX público, PTR/TCP25 ou entregabilidade. `routeToken` e `routingHistory` são transportados no envelope, mas a autenticação do token continua sendo responsabilidade do núcleo de forwarding e não é revalidada por este slice.
+
+`EVIDENCE: apps/web/prisma/migrations/20261213180000_dz23_forwarding_deliveries + apps/web/src/server/service/forwarding-delivery.integration.test.ts + apps/inbound/src/index.unit.test.ts -> 62 migrations aplicadas; 2/2 testes Prisma reais de entrega, retry, isolamento e retenção, e 24/24 testes inbound aprovados. A ponte privada usa o MTA local; não é aceite de MX público.`
 
 `EVIDENCE: apps/inbound/src/index.ts + apps/inbound/src/index.unit.test.ts -> tsc exit 0; Vitest 1 arquivo / 6 testes aprovados, incluindo conexão SMTP real em 127.0.0.1:porta efêmera, DATA persistido, worker entregue, RCPT desconhecido 550, DATA excedente 552 e dois enqueues concorrentes preservados.`
 

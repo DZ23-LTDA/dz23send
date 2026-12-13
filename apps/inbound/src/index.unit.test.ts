@@ -135,6 +135,24 @@ describe("inbound routing and durable spool", () => {
     expect((await spool.records())[0]?.deliveredDestinationIds).toEqual(["a"]);
   });
 
+  it("uses the current route snapshot for dynamic destination delivery", async () => {
+    const { spool } = await fixture();
+    await spool.enqueue(message());
+    let current: AliasTable = { tenants: { "7": { aliases: { "alias@example.test": ["dynamic"] } } } };
+    const delivered: string[] = [];
+    const worker = new InboundWorker(spool, table, new Map(), {
+      getTable: () => current,
+      deliverDestination: async (destinationId, inbound) => {
+        delivered.push(`${destinationId}:${inbound.id}`);
+      },
+    });
+
+    await expect(worker.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+    expect(delivered).toEqual(["dynamic:m1"]);
+    current = { tenants: { "7": { aliases: { "alias@example.test": ["new-destination"] } } } };
+    expect(await spool.records()).toEqual([]);
+  });
+
   it("serializes concurrent enqueues without losing a record", async () => {
     const { spool } = await fixture();
     await Promise.all([

@@ -1,4 +1,11 @@
-import { createInboundSmtpServer, createLocalSpool, routeRecipient, type AliasTable } from "./index.js";
+import {
+  createInboundSmtpServer,
+  createLocalSpool,
+  InboundWorker,
+  routeRecipient,
+  type AliasTable,
+  type InboundMessage,
+} from "./index.js";
 import { verifyRouteSnapshotEnvelope } from "./route-snapshot.js";
 
 const port = Number(process.env.DZ23_INBOUND_PORT ?? 10025);
@@ -8,8 +15,10 @@ const routesJson = process.env.DZ23_INBOUND_ROUTES_JSON;
 const controlUrl = process.env.DZ23_INBOUND_CONTROL_URL;
 const syncToken = process.env.DZ23_INBOUND_SYNC_TOKEN;
 const syncIntervalMs = Number(process.env.DZ23_INBOUND_SYNC_INTERVAL_MS ?? 30_000);
+const deliveryUrl = process.env.DZ23_INBOUND_DELIVERY_URL;
 
 if (controlUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with control URL");
+if (deliveryUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with delivery URL");
 if (!routesJson && !controlUrl) {
   throw new Error("DZ23_INBOUND_ROUTES_JSON or DZ23_INBOUND_CONTROL_URL is required");
 }
@@ -33,6 +42,34 @@ async function refreshRoutes() {
   table = next;
 }
 
+async function deliverDestination(destinationId: string, message: InboundMessage) {
+  if (!deliveryUrl || !syncToken) throw new Error("INBOUND_DELIVERY_NOT_CONFIGURED");
+  const response = await fetch(deliveryUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${syncToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messageId: message.id,
+      teamId: message.tenantId,
+      destinationId,
+      raw: message.raw,
+      mailFrom: message.mailFrom,
+    }),
+    signal: AbortSignal.timeout(Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000)),
+  });
+  if (!response.ok) throw new Error(`INBOUND_DELIVERY_HTTP_${response.status}`);
+}
+
+const spool = createLocalSpool(spoolRoot);
+const worker = deliveryUrl
+  ? new InboundWorker(spool, table, new Map(), {
+      getTable: () => table,
+      deliverDestination,
+    })
+  : undefined;
+
 if (controlUrl) {
   try {
     await refreshRoutes();
@@ -52,7 +89,7 @@ function resolveTenant(recipient: string): number | undefined {
 const server = createInboundSmtpServer({
   table,
   getTable: () => table,
-  spool: createLocalSpool(spoolRoot),
+  spool,
   resolveTenant,
 });
 
@@ -70,6 +107,24 @@ if (controlUrl) {
       console.error("DZ23 inbound route sync failed; retaining last valid snapshot");
     });
   }, Math.max(syncIntervalMs, 5_000));
+  timer.unref();
+}
+
+if (worker) {
+  let running = false;
+  const runWorker = async () => {
+    if (running) return;
+    running = true;
+    try {
+      await worker.runOnce();
+    } catch {
+      console.error("DZ23 inbound delivery worker failed; retaining spool record");
+    } finally {
+      running = false;
+    }
+  };
+  void runWorker();
+  const timer = setInterval(() => void runWorker(), Math.max(syncIntervalMs, 1_000));
   timer.unref();
 }
 

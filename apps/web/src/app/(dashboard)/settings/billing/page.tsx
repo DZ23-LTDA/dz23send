@@ -13,10 +13,13 @@ import { UpgradeButton } from "~/components/payments/UpgradeButton";
 export default function SettingsPage() {
   const { currentTeam, currentIsAdmin } = useTeam();
   const manageSessionUrl = api.billing.getManageSessionUrl.useMutation();
+  const checkoutMutation = api.billing.createCheckoutSession.useMutation();
   const updateBillingEmailMutation =
     api.billing.updateBillingEmail.useMutation();
 
   const { data: subscription } = api.billing.getSubscriptionDetails.useQuery();
+  const { data: moduleEntitlements } =
+    api.billing.getModuleEntitlements.useQuery();
   const [isEditingEmail, setIsEditingEmail] = useState(false);
   const [billingEmail, setBillingEmail] = useState(
     currentTeam?.billingEmail || "",
@@ -44,6 +47,11 @@ export default function SettingsPage() {
     } catch (error) {
       console.error("Failed to update billing email:", error);
     }
+  };
+
+  const purchaseModule = async (module: "SEND" | "FORWARD" | "MAILBOX") => {
+    const url = await checkoutMutation.mutateAsync({ modules: [module] });
+    if (url) window.location.href = url;
   };
 
   const paymentMethod =
@@ -83,6 +91,49 @@ export default function SettingsPage() {
           ) : (
             <UpgradeButton />
           )}
+        </div>
+      </Card>
+      <Card className="rounded-xl p-8">
+        <div>
+          <h2 className="text-lg font-semibold">Módulos DZ23SEND</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Contrate envio, encaminhamento ou caixas separadamente. Cada módulo
+            tem entitlement e cobrança próprios.
+          </p>
+        </div>
+        <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
+          {([
+            ["SEND", "DZ23 Send", "API e SMTP para envio transacional"],
+            ["FORWARD", "DZ23 Forward", "MX, aliases e encaminhamento"],
+            ["MAILBOX", "DZ23 Mailbox", "Webmail, IMAP e JMAP"],
+          ] as const).map(([module, title, description]) => {
+            const entitlement = moduleEntitlements?.[module];
+            return (
+              <div key={module} className="rounded-lg border p-4">
+                <div className="font-semibold">{title}</div>
+                <div className="mt-1 min-h-10 text-sm text-muted-foreground">
+                  {description}
+                </div>
+                <div className="mt-4 text-xs uppercase tracking-wide text-muted-foreground">
+                  {entitlement?.enabled ? "Ativo" : "Não contratado"}
+                </div>
+                {!entitlement?.enabled && (
+                  <Button
+                    className="mt-3 w-full"
+                    size="sm"
+                    disabled={checkoutMutation.isPending}
+                    onClick={() => void purchaseModule(module)}
+                  >
+                    {checkoutMutation.isPending ? (
+                      <Spinner className="h-4 w-4" />
+                    ) : (
+                      "Contratar módulo"
+                    )}
+                  </Button>
+                )}
+              </div>
+            );
+          })}
         </div>
       </Card>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-8">

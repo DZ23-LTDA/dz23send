@@ -141,11 +141,12 @@ export async function updateApiKey({
   }
 }
 
-export async function deleteApiKey(id: number) {
+export async function deleteApiKey(id: number, teamId: number) {
   try {
     await db.apiKey.delete({
       where: {
         id,
+        teamId,
       },
     });
   } catch (error) {

@@ -225,6 +225,16 @@ export const apiKeyProcedure = teamProcedure
     return next({ ctx: { ...ctx, apiKey } });
   });
 
+export const apiKeyAdminProcedure = apiKeyProcedure.use(async ({ ctx, next }) => {
+  if (ctx.teamUser.role !== "ADMIN") {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You are not authorized to manage API keys",
+    });
+  }
+  return next();
+});
+
 export const contactBookProcedure = teamProcedure
   .input(
     z.object({

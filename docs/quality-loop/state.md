@@ -184,6 +184,8 @@ EVIDENCE: `migration 20261213210000_add_mcp_read_permission` + integração MCP 
 
 EVIDENCE: API keys UI + `pnpm --filter web typecheck` + ESLint direcionado + `pnpm turbo build --filter=web` -> criação/listagem de `MCP_READ` compilada; segredo continua exibido somente na criação e o rótulo informa read-only.
 
+EVIDENCE: `api-key-security.trpc.test.ts` -> 3/3; membro é bloqueado antes de criar chave, admin cria `MCP_READ` e exclusão passa `teamId` ao service.
+
 ## Mailbox Gmail-like — 2026-12-13
 
 - ✅ Compositor de novo rascunho agora coleta destinatários e preserva validação server-side.

@@ -7,13 +7,24 @@ postconf -M smtp/inet="smtp inet n - n - - smtpd"
 postconf -e "mynetworks=127.0.0.0/8"
 postconf -e "smtpd_relay_restrictions=reject_unauth_destination"
 postconf -e "smtpd_recipient_restrictions=reject_unauth_destination"
-if [ -n "${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_INBOUND_HOST:-}" ]; then
-  printf '%s smtp:[%s]:%s\n' \
-    "$POSTFIX_INBOUND_TRANSPORT_DOMAIN" \
-    "$POSTFIX_INBOUND_HOST" \
-    "${POSTFIX_INBOUND_PORT:-10025}" > /etc/postfix/transport
+if { [ -n "${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_INBOUND_HOST:-}" ]; } || \
+   { [ -n "${POSTFIX_FORWARD_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_FORWARD_HOST:-}" ]; }; then
+  : > /etc/postfix/transport
+  if [ -n "${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_INBOUND_HOST:-}" ]; then
+    printf '%s smtp:[%s]:%s\n' \
+      "$POSTFIX_INBOUND_TRANSPORT_DOMAIN" \
+      "$POSTFIX_INBOUND_HOST" \
+      "${POSTFIX_INBOUND_PORT:-10025}" >> /etc/postfix/transport
+  fi
+  if [ -n "${POSTFIX_FORWARD_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_FORWARD_HOST:-}" ]; then
+    printf '%s smtp:[%s]:%s\n' \
+      "$POSTFIX_FORWARD_TRANSPORT_DOMAIN" \
+      "$POSTFIX_FORWARD_HOST" \
+      "${POSTFIX_FORWARD_PORT:-10026}" >> /etc/postfix/transport
+  fi
   postmap /etc/postfix/transport
-  postconf -e "relay_domains=${POSTFIX_INBOUND_TRANSPORT_DOMAIN}"
+  relay_domains="${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-} ${POSTFIX_FORWARD_TRANSPORT_DOMAIN:-}"
+  postconf -e "relay_domains=${relay_domains}"
   postconf -e "transport_maps=hash:/etc/postfix/transport"
   if [ -n "${POSTFIX_INBOUND_RECIPIENTS:-}" ]; then
     : > /etc/postfix/recipient_access

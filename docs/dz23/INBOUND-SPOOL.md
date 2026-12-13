@@ -2,6 +2,8 @@
 
 Estado: `PARTIAL` — o boundary local de SMTP, Postfix, roteamento e persistência está implementado e coberto por teste de rede; MX público, filtros antispam completos, SRS/ARC e cutover ainda não são aceitos.
 
+`EVIDENCE: compose.forwarding.yml + forwarding-sink.mjs + seed-forwarding-fixture.mjs + SMTP real em 127.0.0.1:11025 -> fixture saudável com Postgres/web/inbound/Postfix/sink; alias snapshot HMAC foi consumido, uma mensagem chegou ao sink final, e o registro correspondente terminou COMPLETED com attempts=1. O fixture é descartável e mantém a aceitação limitada ao boundary local.`
+
 ## Contrato implementado
 
 - `routeRecipient` normaliza o destinatário e resolve somente a tabela do `tenantId` informado.

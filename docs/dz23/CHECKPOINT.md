@@ -2,6 +2,8 @@
 
 Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
+`EVIDENCE: docker compose -p dz23-forwarding -f docker/mail-own/compose.yml -f docker/mail-own/compose.forwarding.yml up -d --wait; fixture seed via Prisma no container; SMTP real → 127.0.0.1:11025 -> Postfix aceitou queue-id E784F307500, inbound sincronizou snapshot HMAC do alias inbox@example.test, ForwardingDelivery ficou COMPLETED com attempts=1 e transportId, e forwarding-sink capturou 1 mensagem com Subject= DZ23 forwarding E2E e corpo preservado. A primeira tentativa ficou FAILED por allowlist deliberadamente incompleta e foi corrigida no overlay. Isto aceita o caminho local Postfix→inbound→endpoint privado→SMTP próprio→MTA sink; não aceita MX público, PTR/TCP25, SRS/ARC/DSN nem entregabilidade.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

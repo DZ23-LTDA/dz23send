@@ -1,0 +1,95 @@
+services:
+  forwarding-sink:
+    image: node:24.22.3-alpine3.24
+    command: ["node", "/opt/forwarding-sink.mjs"]
+    environment:
+      FORWARDING_SINK_PORT: 10026
+      FORWARDING_SINK_OUTPUT: /var/lib/dz23-sink/messages.jsonl
+    volumes:
+      - ./forwarding-sink.mjs:/opt/forwarding-sink.mjs:ro
+      - forwarding-sink-data:/var/lib/dz23-sink
+    networks: [mail]
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s=require('net').connect(10026,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  collector-db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${FORWARDING_DB_USER:?set FORWARDING_DB_USER}
+      POSTGRES_PASSWORD: ${FORWARDING_DB_PASSWORD:?set FORWARDING_DB_PASSWORD}
+      POSTGRES_DB: ${FORWARDING_DB_NAME:?set FORWARDING_DB_NAME}
+    ports:
+      - "15432:5432"
+    networks: [mail]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    volumes:
+      - forwarding-db:/var/lib/postgresql/data
+
+  mail-web:
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+    environment:
+      NODE_ENV: test
+      HOSTNAME: 0.0.0.0
+      PORT: 3000
+      DATABASE_URL: postgresql://${FORWARDING_DB_USER:?set FORWARDING_DB_USER}:${FORWARDING_DB_PASSWORD:?set FORWARDING_DB_PASSWORD}@collector-db:5432/${FORWARDING_DB_NAME:?set FORWARDING_DB_NAME}
+      REDIS_URL: redis://mail-cache:6379
+      NEXTAUTH_URL: http://mail-web:3000
+      NEXTAUTH_SECRET: ${FORWARDING_NEXTAUTH_SECRET:?set FORWARDING_NEXTAUTH_SECRET}
+      NEXT_PUBLIC_IS_CLOUD: "false"
+      FROM_EMAIL: no-reply@example.test
+      AWS_DEFAULT_REGION: us-east-1
+      DZ23_MAIL_TRANSPORT: smtp
+      SMTP_HOST: postfix
+      SMTP_PORT: 25
+      SMTP_SECURE: "false"
+      SMTP_IGNORE_TLS: "true"
+      DZ23_INBOUND_SYNC_TOKEN: ${FORWARDING_SYNC_TOKEN:?set FORWARDING_SYNC_TOKEN}
+    volumes:
+      - ../../apps/web/scripts/seed-forwarding-fixture.mjs:/opt/seed-forwarding-fixture.mjs:ro
+    networks: [mail]
+    depends_on:
+      collector-db:
+        condition: service_healthy
+      mail-cache:
+        condition: service_started
+      forwarding-sink:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/internal/inbound/routes',{headers:{Authorization:'Bearer '+process.env.DZ23_INBOUND_SYNC_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      interval: 3s
+      timeout: 5s
+      retries: 30
+
+  inbound:
+    environment:
+      DZ23_INBOUND_CONTROL_URL: http://mail-web:3000/api/internal/inbound/routes
+      DZ23_INBOUND_DELIVERY_URL: http://mail-web:3000/api/internal/inbound/deliver
+      DZ23_INBOUND_RECONCILE_URL: http://mail-web:3000/api/internal/inbound/reconcile
+      DZ23_INBOUND_SYNC_TOKEN: ${FORWARDING_SYNC_TOKEN:?set FORWARDING_SYNC_TOKEN}
+      DZ23_INBOUND_SYNC_INTERVAL_MS: 1000
+    depends_on:
+      mail-web:
+        condition: service_healthy
+
+  postfix:
+    environment:
+      POSTFIX_FORWARD_TRANSPORT_DOMAIN: forward.test
+      POSTFIX_FORWARD_HOST: forwarding-sink
+      POSTFIX_FORWARD_PORT: 10026
+      POSTFIX_INBOUND_RECIPIENTS: inbox@example.test,sink@forward.test
+
+volumes:
+  forwarding-sink-data:
+  forwarding-db:
+
+networks:
+  mail:

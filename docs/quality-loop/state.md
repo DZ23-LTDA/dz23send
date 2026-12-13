@@ -75,6 +75,8 @@ EVIDENCE: `docker compose -f docker/mail-own/compose.yml build inbound postfix` 
 
 EVIDENCE: `POSTFIX_INBOUND_RECIPIENTS=inbox@example.test` com regexp access map + Nodemailer para `unknown@example.test` → Postfix `NOQUEUE: reject` no RCPT, cliente `EENVELOPE`/`554 5.7.1` com causa `550 5.1.1`, sem queue-ID e sem entrega ao inbound.
 
+EVIDENCE: `tsc -p apps/inbound/tsconfig.json` + `vitest run apps/inbound/src` → 6/6; write lock do spool preservou dois enqueues concorrentes e manteve o contrato at-least-once.
+
 ## Atualização 2026-12-13
 
 - ✅ Probe Stalwart v1.2.4 repetido com fixture descartável: JMAP HTTPS, TLS 1.2/1.3, provisionamento, quota, FTS pt-BR, isolamento, restore, IMAP TLS e ManageSieve passaram.

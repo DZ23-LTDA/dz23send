@@ -147,6 +147,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: compose com POSTFIX_INBOUND_RECIPIENTS=inbox@example.test + regexp recipient_access -> Postfix registrou NOQUEUE reject no RCPT para unknown@example.test (cliente Nodemailer EENVELOPE/554 5.7.1, causa 550 5.1.1), sem queue-ID e sem entrega ao inbound; destinatário configurado continua no caminho relay→inbound→spool.`
 
+`EVIDENCE: apps/inbound/src/index.ts + index.unit.test.ts -> write lock serializa enqueue/remove/markDelivered; tsc exit 0 e Vitest 6/6, incluindo dois enqueues concorrentes sem perda de registro.`
+
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 14/14 testes e typecheck exit 0; teste prova que o ramo SMTP próprio envia sem configuração SES, enquanto o ramo SES preserva a consulta de configuração.`
 
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/service/email-queue-service.unit.test.ts; pnpm --filter web typecheck -> 15/15 testes e typecheck exit 0; com zero registros SesSetting e DZ23_MAIL_TRANSPORT=smtp, init() cria filas transactional/marketing no AWS_DEFAULT_REGION.`

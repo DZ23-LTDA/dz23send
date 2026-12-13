@@ -6,7 +6,7 @@ Estado: `PARTIAL` — o boundary local de SMTP, Postfix, roteamento e persistên
 
 - `routeRecipient` normaliza o destinatário e resolve somente a tabela do `tenantId` informado.
 - Catch-all é opt-in por tenant e não é ativado por ausência de uma rota explícita.
-- `DurableSpool` grava JSON por arquivo com escrita temporária seguida de rename, rejeita payload acima de 25 MiB e trata o mesmo `id` como enqueue idempotente.
+- `DurableSpool` grava JSON por arquivo com escrita temporária seguida de rename, serializa mutações concorrentes, rejeita payload acima de 25 MiB e trata o mesmo `id` como enqueue idempotente.
 - `InboundWorker` limita o fan-out a dez destinos, exige `destination.tenantId === message.tenantId`, marca cada destino entregue e remove o item somente quando todos os destinos terminam.
 - Falha em um destino preserva o registro e os destinos já concluídos; um retry não reentrega os destinos marcados.
 - O contrato é **at-least-once**: uma falha entre a entrega externa e `markDelivered` ainda pode produzir duplicação; deduplicação final exige idempotency key no consumidor/MTA.
@@ -23,6 +23,6 @@ Estado: `PARTIAL` — o boundary local de SMTP, Postfix, roteamento e persistên
 
 Este boundary não implementa nem prova aceitação SMTP, RCPT/DATA, DNSBL, Rspamd/AV, quarentena, SRS, ARC, DSN sem backscatter, MX cutover ou entrega real no Postfix. `routeToken` e `routingHistory` são transportados no envelope, mas a autenticação do token continua sendo responsabilidade do núcleo de forwarding e não é revalidada por este slice.
 
-`EVIDENCE: apps/inbound/src/index.ts + apps/inbound/src/index.unit.test.ts -> tsc exit 0; Vitest 1 arquivo / 5 testes aprovados, incluindo conexão SMTP real em 127.0.0.1:porta efêmera, DATA persistido, worker entregue, RCPT desconhecido 550 e DATA excedente 552.`
+`EVIDENCE: apps/inbound/src/index.ts + apps/inbound/src/index.unit.test.ts -> tsc exit 0; Vitest 1 arquivo / 6 testes aprovados, incluindo conexão SMTP real em 127.0.0.1:porta efêmera, DATA persistido, worker entregue, RCPT desconhecido 550, DATA excedente 552 e dois enqueues concorrentes preservados.`
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml build inbound postfix; up -d --force-recreate --wait inbound rspamd postfix; Nodemailer→127.0.0.1:11025 -> Postfix queue-ID D03A61DF17F, relay inbound[172.25.0.5]:10025, status=sent/250, fila vazia; docker exec inbound -> spool contém tenantId=7 e inbox@example.test. Ensaio negativo posterior -> NOQUEUE reject no RCPT para unknown@example.test, cliente EENVELOPE/554 5.7.1 com causa 550 5.1.1.`

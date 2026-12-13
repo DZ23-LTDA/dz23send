@@ -68,21 +68,25 @@ export function routeRecipient(
 }
 
 export class DurableSpool {
+  private writeLock: Promise<void> = Promise.resolve();
+
   constructor(private readonly filePath: string) {}
 
   async enqueue(message: InboundMessage): Promise<void> {
-    if (!message.id || !message.tenantId || !message.recipient) {
-      throw new Error("INVALID_INBOUND_MESSAGE");
-    }
-    if (Buffer.byteLength(message.raw, "utf8") > MAX_INBOUND_MESSAGE_BYTES) {
-      throw new Error("INBOUND_MESSAGE_TOO_LARGE");
-    }
+    await this.withWriteLock(async () => {
+      if (!message.id || !message.tenantId || !message.recipient) {
+        throw new Error("INVALID_INBOUND_MESSAGE");
+      }
+      if (Buffer.byteLength(message.raw, "utf8") > MAX_INBOUND_MESSAGE_BYTES) {
+        throw new Error("INBOUND_MESSAGE_TOO_LARGE");
+      }
 
-    const records = await this.read();
-    if (!records.some((item) => item.id === message.id)) {
-      records.push({ ...message, deliveredDestinationIds: [] });
-    }
-    await this.write(records);
+      const records = await this.read();
+      if (!records.some((item) => item.id === message.id)) {
+        records.push({ ...message, deliveredDestinationIds: [] });
+      }
+      await this.write(records);
+    });
   }
 
   async pending(): Promise<InboundMessage[]> {
@@ -90,21 +94,39 @@ export class DurableSpool {
   }
 
   async remove(id: string): Promise<void> {
-    await this.write((await this.read()).filter((item) => item.id !== id));
+    await this.withWriteLock(async () => {
+      await this.write((await this.read()).filter((item) => item.id !== id));
+    });
   }
 
   async markDelivered(id: string, destinationId: string): Promise<void> {
-    const records = await this.read();
-    const record = records.find((item) => item.id === id);
-    if (!record) throw new Error("INBOUND_MESSAGE_NOT_FOUND");
-    if (!record.deliveredDestinationIds.includes(destinationId)) {
-      record.deliveredDestinationIds.push(destinationId);
-    }
-    await this.write(records);
+    await this.withWriteLock(async () => {
+      const records = await this.read();
+      const record = records.find((item) => item.id === id);
+      if (!record) throw new Error("INBOUND_MESSAGE_NOT_FOUND");
+      if (!record.deliveredDestinationIds.includes(destinationId)) {
+        record.deliveredDestinationIds.push(destinationId);
+      }
+      await this.write(records);
+    });
   }
 
   async records(): Promise<ReadonlyArray<Readonly<SpoolRecord>>> {
     return this.read();
+  }
+
+  private async withWriteLock<T>(operation: () => Promise<T>): Promise<T> {
+    const previous = this.writeLock;
+    let release!: () => void;
+    this.writeLock = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    await previous;
+    try {
+      return await operation();
+    } finally {
+      release();
+    }
   }
 
   private async write(records: SpoolRecord[]) {
@@ -216,7 +238,7 @@ function inboundMessageId(raw: string, tenantId: number, recipient: string): str
 /**
  * Creates the local SMTP boundary for inbound mail. RCPT validation happens
  * before DATA, and DATA is persisted once per accepted envelope recipient.
- * Postfix/MX wiring is intentionally outside this pure adapter.
+ * Postfix/MX wiring is kept outside this library adapter.
  */
 export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer {
   const tenantBySession = new WeakMap<SMTPServerSession, Map<string, number>>();

@@ -131,6 +131,18 @@ describe("inbound routing and durable spool", () => {
     expect((await spool.records())[0]?.deliveredDestinationIds).toEqual(["a"]);
   });
 
+  it("serializes concurrent enqueues without losing a record", async () => {
+    const { spool } = await fixture();
+    await Promise.all([
+      spool.enqueue(message({ id: "concurrent-a" })),
+      spool.enqueue(message({ id: "concurrent-b", raw: "Subject: other\r\n\r\nbody" })),
+    ]);
+    expect((await spool.records()).map((record) => record.id).sort()).toEqual([
+      "concurrent-a",
+      "concurrent-b",
+    ]);
+  });
+
   it("rejects cross-tenant destinations and removes unknown recipients", async () => {
     const { spool } = await fixture();
     await spool.enqueue(message());

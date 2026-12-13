@@ -113,7 +113,7 @@ export const env = createEnv({
       .string()
       .default("false")
       .transform((str) => str === "true"),
-    SMTP_USER: z.string().default("usesend"),
+    SMTP_USER: z.string().default("dz23"),
     SMTP_PASSWORD: z.string().optional(),
     DZ23_POSTFIX_LOG_PATH: z.string().optional(),
     DZ23_POSTFIX_LOG_SOURCE: z.string().optional(),

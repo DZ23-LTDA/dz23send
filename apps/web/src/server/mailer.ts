@@ -1,8 +1,4 @@
-import { authenticateApiKey } from "~/server/public-api/auth";
-import { enforceApiRateLimit } from "~/server/public-api/rate-limit";
-import { UnsendApiError } from "~/server/public-api/api-error";
 import { env } from "~/env";
-import { UseSend } from "usesend-js";
 import { isSelfHosted } from "~/utils/common";
 import { db } from "./db";
 import { getDomains } from "./service/domain-service";
@@ -10,15 +6,7 @@ import { sendEmail } from "./service/email-service";
 import { logger } from "./logger/log";
 import { renderOtpEmail, renderTeamInviteEmail } from "./email-templates";
 import { toPlainHtml } from "~/server/utils/email-content";
-
-let usesend: UseSend | undefined;
-
-const getClient = () => {
-  if (!usesend) {
-    usesend = new UseSend(env.USESEND_API_KEY ?? env.UNSEND_API_KEY);
-  }
-  return usesend;
-};
+import { sendOwnedSmtpEmail } from "~/server/mail/owned-smtp";
 
 export async function sendSignUpEmail(
   email: string,
@@ -32,7 +20,7 @@ export async function sendSignUpEmail(
     return;
   }
 
-  const subject = "Sign in to useSend";
+  const subject = "Sign in to DZ23";
 
   // Use jsx-email template for beautiful HTML
   const html = await renderOtpEmail({
@@ -42,7 +30,7 @@ export async function sendSignUpEmail(
   });
 
   // Fallback text version
-  const text = `Hey,\n\nYou can sign in to useSend by clicking the below URL:\n${url}\n\nYou can also use this OTP: ${token}\n\nThanks,\nuseSend Team`;
+  const text = `Hey,\n\nYou can sign in to DZ23 by clicking the below URL:\n${url}\n\nYou can also use this OTP: ${token}\n\nThanks,\nDZ23 Team`;
 
   await sendPrivateMail(email, subject, text, html);
 }
@@ -57,7 +45,7 @@ export async function sendTeamInviteEmail(
     return;
   }
 
-  const subject = "You have been invited to join useSend";
+  const subject = "You have been invited to join DZ23";
 
   // Use jsx-email template for beautiful HTML
   const html = await renderTeamInviteEmail({
@@ -66,7 +54,7 @@ export async function sendTeamInviteEmail(
   });
 
   // Fallback text version
-  const text = `Hey,\n\nYou have been invited to join the team ${teamName} on useSend.\n\nYou can accept the invitation by clicking the below URL:\n${url}\n\nThanks,\nuseSend Team`;
+  const text = `Hey,\n\nYou have been invited to join the team ${teamName} on DZ23.\n\nYou can accept the invitation by clicking the below URL:\n${url}\n\nThanks,\nDZ23 Team`;
 
   await sendPrivateMail(email, subject, text, html);
 }
@@ -80,32 +68,21 @@ async function sendPrivateMail(
 ) {
   if (isSelfHosted()) return sendMail(email, subject, text, html);
 
-  const key = env.USESEND_API_KEY ?? env.UNSEND_API_KEY;
-  if (!key || !env.FROM_EMAIL) {
-    throw new Error("USESEND_API_KEY/UNSEND_API_KEY not found");
+  if (!env.FROM_EMAIL) {
+    throw new Error("FROM_EMAIL is required for DZ23 SMTP system mail");
   }
 
   try {
-    const team = await authenticateApiKey(key);
-    await enforceApiRateLimit(team);
-    await sendEmail({
-      teamId: team.id,
-      apiKeyId: team.apiKeyId,
-      to: email,
+    await sendOwnedSmtpEmail({
+      to: [email],
       from: env.FROM_EMAIL,
       subject,
       text,
       html,
-      storeBody: false,
     });
-    logger.info("Email sent using usesend");
+    logger.info("Email sent using DZ23 SMTP");
   } catch (error) {
-    logger.error(
-      error instanceof UnsendApiError
-        ? { code: error.code, message: error.message }
-        : { code: "INTERNAL_SERVER_ERROR" },
-      "Error sending email using usesend",
-    );
+    logger.error({ err: error }, "Error sending email using DZ23 SMTP");
   }
 }
 
@@ -115,8 +92,8 @@ export async function sendSubscriptionConfirmationEmail(email: string) {
     return;
   }
 
-  const subject = "Thanks for subscribing to useSend";
-  const text = `Hey,\n\nThanks for subscribing to useSend, just wanted to let you know you can join the discord server to have a dedicated support channel for your team. So that we can address your queries / bugs asap.\n\nYou can join over using the link: https://discord.com/invite/BU8n8pJv8S\n\nIf you prefer slack, please let me know\n\ncheers,\nkoushik - useSend`;
+  const subject = "Thanks for subscribing to DZ23";
+  const text = `Hey,\n\nThanks for subscribing to DZ23. Our team is here to help with your email infrastructure, delivery, and API setup.\n\nReply to this email if you need help.\n\nCheers,\nDZ23 Team`;
   const html = text.replace(/\n/g, "<br />");
 
   await sendMail(email, subject, text, html, undefined, env.FOUNDER_EMAIL);
@@ -177,28 +154,19 @@ export async function sendMail(
       // keep their contents out of the team's email log.
       storeBody: false,
     });
-  } else if (env.UNSEND_API_KEY && (env.FROM_EMAIL || fromOverride)) {
+  } else if (env.FROM_EMAIL || fromOverride) {
     const fromAddress = fromOverride ?? env.FROM_EMAIL!;
-    const resp = await getClient().emails.send({
-      to: email,
+    await sendOwnedSmtpEmail({
+      to: [email],
       from: fromAddress,
       subject,
       text,
       html,
-      replyTo,
+      replyTo: replyTo ? [replyTo] : undefined,
     });
-
-    if (resp.data) {
-      logger.info("Email sent using usesend");
-      return;
-    } else {
-      logger.error(
-        { code: resp.error?.code, message: resp.error?.message },
-        "Error sending email using usesend",
-      );
-    }
+    logger.info("Email sent using DZ23 SMTP");
   } else {
-    throw new Error("USESEND_API_KEY/UNSEND_API_KEY not found");
+    throw new Error("FROM_EMAIL is required for DZ23 SMTP system mail");
   }
 }
 
@@ -237,31 +205,10 @@ export class MailNotSentError extends Error {}
 /** It's unknown whether the reply email went out, e.g. the connection dropped. */
 export class MailUncertainError extends Error {}
 
-/** API errors returned before anything is sent. */
-const NOT_SENT_CODES = new Set([
-  "BAD_REQUEST",
-  "UNAUTHORIZED",
-  "FORBIDDEN",
-  "NOT_FOUND",
-  "METHOD_NOT_ALLOWED",
-  "RATE_LIMITED",
-]);
-
 /**
- * The API's error code. The SDK returns API errors either as `{ code }` or
- * still wrapped as `{ error: { code } }`, so read both.
- */
-function errorCode(error: unknown): string | undefined {
-  const outer = error as { code?: unknown; error?: { code?: unknown } } | null;
-  const code = outer?.code ?? outer?.error?.code;
-  return typeof code === "string" ? code : undefined;
-}
-
-/**
- * Emails a reply to someone's feedback through useSend's own API, with an
- * idempotency key as extra protection against a second send. Throws
- * `MailNotSentError` when it certainly wasn't sent and `MailUncertainError`
- * when it may have been.
+ * Emails a reply to feedback through the DZ23-operated SMTP boundary. The
+ * deterministic message ID gives retries a stable identity; an SMTP failure
+ * after connection remains conservatively classified as uncertain.
  */
 export async function sendFeedbackReply(params: {
   to: string;
@@ -270,33 +217,25 @@ export async function sendFeedbackReply(params: {
   idempotencyKey: string;
 }) {
   const from = env.FOUNDER_EMAIL ?? env.FROM_EMAIL;
-  if (!(env.USESEND_API_KEY ?? env.UNSEND_API_KEY) || !from) {
-    throw new MailNotSentError("Replies need UNSEND_API_KEY and FOUNDER_EMAIL");
+  if (!from) {
+    throw new MailNotSentError("Replies need FOUNDER_EMAIL or FROM_EMAIL");
   }
 
-  let response: Awaited<ReturnType<UseSend["emails"]["send"]>>;
   try {
-    response = await getClient().emails.send(
-      {
-        to: params.to,
-        from,
-        replyTo: from,
-        subject: params.subject,
-        text: params.text,
-        html: toPlainHtml(params.text),
-      },
-      { idempotencyKey: params.idempotencyKey },
-    );
+    const messageId = await sendOwnedSmtpEmail({
+      to: [params.to],
+      from,
+      replyTo: [from],
+      subject: params.subject,
+      text: params.text,
+      html: toPlainHtml(params.text),
+      emailId: `feedback-${params.idempotencyKey.replace(/[^a-zA-Z0-9_-]/g, "-")}`,
+    });
+    return { emailId: messageId };
   } catch (error) {
     // The request may have reached the API before the connection failed.
     throw new MailUncertainError(
       error instanceof Error ? error.name : "Unknown",
     );
   }
-
-  if (response.data) return { emailId: response.data.emailId };
-  const code = errorCode(response.error) ?? "UNKNOWN";
-  throw NOT_SENT_CODES.has(code)
-    ? new MailNotSentError(code)
-    : new MailUncertainError(code);
 }

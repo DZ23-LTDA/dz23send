@@ -1,17 +1,20 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-// Goes through the real usesend-js SDK with HTTP mocked, so the SDK's error
-// shape is what's tested.
+const { sendOwnedSmtpEmail } = vi.hoisted(() => ({
+  sendOwnedSmtpEmail: vi.fn(),
+}));
+
 vi.mock("~/env", () => ({
   env: {
-    UNSEND_API_KEY: "us_test",
-    FOUNDER_EMAIL: "founder@usesend.com",
+    FOUNDER_EMAIL: "founder@dz23.example",
+    FROM_EMAIL: "noreply@dz23.example",
     NODE_ENV: "test",
   },
 }));
 vi.mock("~/server/db", () => ({ db: {} }));
 vi.mock("~/server/service/domain-service", () => ({ getDomains: vi.fn() }));
 vi.mock("~/server/service/email-service", () => ({ sendEmail: vi.fn() }));
+vi.mock("~/server/mail/owned-smtp", () => ({ sendOwnedSmtpEmail }));
 vi.mock("~/server/logger/log", () => ({
   logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }));
@@ -20,86 +23,53 @@ vi.mock("~/server/email-templates", () => ({
   renderTeamInviteEmail: vi.fn(),
 }));
 
-import {
-  MailNotSentError,
-  MailUncertainError,
-  sendFeedbackReply,
-} from "~/server/mailer";
+import { MailUncertainError, sendFeedbackReply } from "~/server/mailer";
 
 const params = {
   to: "a@acme.com",
-  subject: "Re: your feedback to useSend",
+  subject: "Re: your feedback to DZ23",
   text: "Thanks!",
   idempotencyKey: "feedback-reply:rep_1",
 };
 
-function respond(status: number, body: unknown) {
-  return vi.fn(
-    async () =>
-      new Response(JSON.stringify(body), {
-        status,
-        headers: { "content-type": "application/json" },
-      }),
-  );
-}
-
-describe("sendFeedbackReply through the SDK", () => {
-  const realFetch = globalThis.fetch;
+describe("sendFeedbackReply through DZ23 SMTP", () => {
   beforeEach(() => {
-    vi.restoreAllMocks();
-  });
-  afterEach(() => {
-    globalThis.fetch = realFetch;
+    vi.clearAllMocks();
+    sendOwnedSmtpEmail.mockImplementation(async (message) =>
+      `<${message.emailId}@dz23.local>`,
+    );
   });
 
-  it("sends with the idempotency key", async () => {
-    const fetch = respond(200, { emailId: "em_1" });
-    globalThis.fetch = fetch as any;
-
+  it("uses the configured founder address and deterministic message identity", async () => {
     await expect(sendFeedbackReply(params)).resolves.toEqual({
-      emailId: "em_1",
+      emailId: "<feedback-feedback-reply-rep_1@dz23.local>",
     });
-    const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit];
-    expect(new Headers(init.headers).get("Idempotency-Key")).toBe(
-      "feedback-reply:rep_1",
+    expect(sendOwnedSmtpEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: ["a@acme.com"],
+        from: "founder@dz23.example",
+        replyTo: ["founder@dz23.example"],
+        emailId: "feedback-feedback-reply-rep_1",
+      }),
     );
   });
 
-  it("knows a rate-limited send wasn't sent", async () => {
-    globalThis.fetch = respond(429, {
-      error: { code: "RATE_LIMITED", message: "Too many requests" },
-    }) as any;
-
-    await expect(sendFeedbackReply(params)).rejects.toBeInstanceOf(
-      MailNotSentError,
+  it("rejects before SMTP when no sender is configured", async () => {
+    vi.resetModules();
+    vi.doMock("~/env", () => ({
+      env: { NODE_ENV: "test", FOUNDER_EMAIL: undefined, FROM_EMAIL: undefined },
+    }));
+    const {
+      sendFeedbackReply: sendWithoutFrom,
+      MailNotSentError: DynamicMailNotSentError,
+    } = await import("~/server/mailer");
+    await expect(sendWithoutFrom(params)).rejects.toBeInstanceOf(
+      DynamicMailNotSentError,
     );
   });
 
-  it("treats a server error as maybe sent", async () => {
-    globalThis.fetch = respond(500, {
-      error: { code: "INTERNAL_SERVER_ERROR", message: "boom" },
-    }) as any;
-
-    await expect(sendFeedbackReply(params)).rejects.toBeInstanceOf(
-      MailUncertainError,
-    );
-  });
-
-  it("treats an in-progress duplicate as maybe sent", async () => {
-    globalThis.fetch = respond(409, {
-      error: { code: "NOT_UNIQUE", message: "in progress" },
-    }) as any;
-
-    await expect(sendFeedbackReply(params)).rejects.toBeInstanceOf(
-      MailUncertainError,
-    );
-  });
-
-  it("treats a dropped connection as maybe sent", async () => {
-    globalThis.fetch = vi.fn(async () => {
-      throw new TypeError("fetch failed");
-    }) as any;
-
+  it("treats an SMTP failure as uncertain", async () => {
+    sendOwnedSmtpEmail.mockRejectedValueOnce(new Error("connection dropped"));
     await expect(sendFeedbackReply(params)).rejects.toBeInstanceOf(
       MailUncertainError,
     );

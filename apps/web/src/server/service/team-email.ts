@@ -2,10 +2,11 @@ import { logger } from "~/server/logger/log";
 import { sendMail } from "~/server/mailer";
 import { toPlainHtml } from "~/server/utils/email-content";
 import { TeamService } from "~/server/service/team-service";
+import { env } from "~/env";
 
 /**
- * Emails every member of a team from useSend, with replies going to
- * hey@usesend.com. Failures are logged, never thrown.
+ * Emails every member of a team through DZ23 SMTP. Failures are logged, never
+ * thrown.
  */
 export async function emailTeam(teamId: number, subject: string, text: string) {
   let teamUsers: Awaited<ReturnType<typeof TeamService.getTeamUsers>>;
@@ -24,7 +25,7 @@ export async function emailTeam(teamId: number, subject: string, text: string) {
 
   const results = await Promise.allSettled(
     recipients.map((to) =>
-      sendMail(to, subject, text, toPlainHtml(text), "hey@usesend.com"),
+      sendMail(to, subject, text, toPlainHtml(text), env.FOUNDER_EMAIL),
     ),
   );
   results.forEach((result) => {

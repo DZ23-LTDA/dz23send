@@ -172,7 +172,7 @@ function replyEmail(feedbackMessage: string, reply: string) {
     .map((line) => `> ${line}`)
     .join("\n");
   return {
-    subject: "Re: your feedback to useSend",
+    subject: "Re: your feedback to DZ23",
     text: `${reply}\n\nYou wrote:\n${quoted}`,
   };
 }

@@ -330,3 +330,11 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> commit de código b06991f publicado na branch autorizada antes deste checkpoint.`
 
 `EVIDENCE: docker run --rm -v "<repo>:/repo:ro" zricethezav/gitleaks:v8.24.2 detect --source /repo --config /repo/.gitleaks.toml --redact --no-banner -> 765 commits, ~8.43 MB, no leaks found; exit 0.`
+
+`EVIDENCE: apps/web/src/server/mailer.ts + owned-smtp.ts + mailer cloud/feedback/self-hosted tests -> system mail cloud e feedback reply usam o SMTP operado pela DZ23, sem cliente usesend-js/API; 3 arquivos / 9 testes aprovados, typecheck e lint exit 0.`
+
+`EVIDENCE: docker/prod/compose.yml + docker compose -f docker/prod/compose.yml config --quiet com variáveis de fixture -> compose aceita configuração somente quando SMTP_HOST é informado explicitamente; não há fallback para smtp.usesend.com.`
+
+`EVIDENCE: docker/mail-own/probe-egress-policy.ps1 -> mta_to_mx_25_allowed=True, web_to_mx_25_blocked=True, web_to_external_blocked=True, mta_network_internal=True, mta_egress_internal=False, web_network_internal=True; prova local de redes Docker, nftables/OCI/pcap e SDK legado continuam pendentes.`
+
+`EVIDENCE: apps/web/src/app/login/login-page.tsx, unsubscribe/page.tsx, AppSideBar.tsx, SendingStatusBanner.tsx e team-email.ts -> branding operacional e suporte visível migrados para DZ23; referências técnicas @usesend/ui e compatibilidade SES/legacy continuam inventariadas, portanto C01/C10 não foram promovidos.`

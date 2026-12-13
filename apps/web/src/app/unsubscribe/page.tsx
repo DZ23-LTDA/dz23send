@@ -166,14 +166,14 @@ export default async function UnsubscribePage({
 
       <div className="fixed bottom-10 p-4 text-sm">
         <p>
-          Powered by{" "}
+          Operated by{" "}
           <a
-            href="https://usesend.com"
+            href={process.env.NEXT_PUBLIC_SITE_URL ?? "/"}
             className="font-bold"
             target="_blank"
             rel="noreferrer"
           >
-            useSend
+            DZ23
           </a>
         </p>
       </div>

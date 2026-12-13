@@ -8,6 +8,7 @@ import {
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
+  const appUrl = new URL(request.url).origin;
   const type = searchParams.get("type") || "otp";
 
   if (process.env.NODE_ENV !== "development") {
@@ -20,13 +21,13 @@ export async function GET(request: NextRequest) {
     if (type === "otp") {
       html = await renderOtpEmail({
         otpCode: "ABC123",
-        loginUrl: "https://app.usesend.com/login?token=abc123",
-        hostName: "useSend",
+        loginUrl: `${appUrl}/login?token=abc123`,
+        hostName: "DZ23",
       });
     } else if (type === "invite") {
       html = await renderTeamInviteEmail({
         teamName: "My Awesome Team",
-        inviteUrl: "https://app.usesend.com/join-team?inviteId=123",
+        inviteUrl: `${appUrl}/join-team?inviteId=123`,
         inviterName: "John Doe",
         role: "admin",
       });
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
         used: 8000,
         limit: 10000,
         period: period as "daily" | "monthly",
-        manageUrl: "https://app.usesend.com/settings/billing",
+        manageUrl: `${appUrl}/settings/billing`,
         isPaidPlan: isPaidPlan,
       });
     } else if (type === "usage-limit") {
@@ -49,7 +50,7 @@ export async function GET(request: NextRequest) {
         teamName: "Acme Inc",
         limit: 10000,
         period: period as "daily" | "monthly",
-        manageUrl: "https://app.usesend.com/settings/billing",
+        manageUrl: `${appUrl}/settings/billing`,
         isPaidPlan: isPaidPlan,
       });
     } else {

@@ -17,7 +17,7 @@ export function SendingStatusBanner() {
         <p className="font-medium">Sending is blocked for this team.</p>
         <p className="mt-1 text-muted-foreground">
           Emails won&apos;t go out until we&apos;ve reviewed the account with
-          you. Reach us at hey@usesend.com.
+          you. Reach us through the DZ23 support channel.
         </p>
       </div>
     );
@@ -30,7 +30,7 @@ export function SendingStatusBanner() {
         <p className="mt-1 text-muted-foreground">
           Too many emails bounced or were marked as spam. Remove old or
           unconfirmed addresses from your list, then reply to our email or write
-          to hey@usesend.com and we&apos;ll turn sending back on.
+          to the DZ23 support channel and we&apos;ll turn sending back on.
         </p>
       </div>
     );

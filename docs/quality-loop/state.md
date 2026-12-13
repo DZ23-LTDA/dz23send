@@ -66,3 +66,14 @@ EVIDENCE: `Get-Content GOAL-DZ23SEND-V5.txt`, `PLANO-MESTRE-DZ23SEND-V6.md` e `M
 EVIDENCE: `SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web` → 4 tarefas concluídas, exit 0, com avisos upstream.
 
 EVIDENCE: `pnpm exec node -e "...nodemailer..."` em `127.0.0.1:11025` → Postfix aceitou fixture e registrou queue-ID `A69692E487A`; teste externo e integração DZ23-ID ainda pendentes.
+
+## Atualização 2026-12-13
+
+- ✅ Probe Stalwart v1.2.4 repetido com fixture descartável: JMAP HTTPS, TLS 1.2/1.3, provisionamento, quota, FTS pt-BR, isolamento, restore, IMAP TLS e ManageSieve passaram.
+- ✅ Build web com ambiente local descartável concluiu 4/4 tarefas e compilou `/mailbox`.
+- ⚠️ O build coletou páginas sem Redis disponível e emitiu `ECONNREFUSED` repetido dos workers; a saída final foi 0, mas o ensaio não é runtime saudável.
+- ⚠️ Lint global segue bloqueado por dívida herdada: 2 erros de parser em scripts `.mjs` não incluídos no tsconfig e 223 avisos espalhados pelo upstream.
+
+EVIDENCE: `.\\docker\\mail-own\\probe-stalwart-provision.ps1 -SearchCount 1` → todos os booleanos de aceite `True`; fixture destruída no `finally`.
+
+EVIDENCE: `pnpm build:web` com `DATABASE_URL`, `NEXTAUTH_*` e `REDIS_URL` locais → 4/4 tarefas, compilação e rotas concluídas; `ECONNREFUSED` em Redis durante page data.

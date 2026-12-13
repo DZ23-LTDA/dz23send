@@ -56,6 +56,12 @@ O aceite é do backend tRPC autenticado em PostgreSQL descartável. A rota HTTP 
 
 `EVIDENCE: git push dz23 HEAD:refs/heads/codex/dz23send-v5-f0; git ls-remote dz23 refs/heads/codex/dz23send-v5-f0 -> c81a09e5e432ab758a9efdae46acaf5afcd34467; worktree limpo.`
 
+`EVIDENCE: $env:DZ23_STALWART_BOOTSTRAP_PASSWORD='<efêmero>'; $env:DZ23_STALWART_USER_PASSWORD='<efêmero>'; .\\docker\\mail-own\\probe-stalwart-provision.ps1 -SearchCount 1 -> session_https=True, tls12=True, tls13=True, user_session_https=True, domain_created=True, accounts_created=True, mailbox_read=True, email_created=True, quota_enforced=True, fts_ptbr=True, isolation_cross_account=True, restore_user_session_and_fts=True, imap_tls_login_select=True, managesieve_tls_auth_list=True; credenciais removidas e fixture destruída.`
+
+`EVIDENCE: pnpm --filter web lint -> falha herdada com 2 erros de parser em scripts .mjs fora do tsconfig e 223 avisos existentes; nenhum erro novo foi atribuído à fatia Stalwart/outbox.`
+
+`EVIDENCE: DATABASE_URL='<local>'; NEXTAUTH_SECRET='<efêmero>'; NEXTAUTH_URL=http://localhost:3000; REDIS_URL=redis://127.0.0.1:6380; pnpm build:web -> 4/4 tarefas concluídas, Next.js compilou e listou /mailbox; durante a coleta de páginas o Redis ausente gerou ECONNREFUSED repetido, portanto build verde não equivale a runtime saudável.`
+
 Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre os dois pode deixar o draft local aberto e permitir duplicação no retry. A solução exige reconciliação idempotente, ainda não implementada.
 - F2–F4: `NOT_TESTED`/`BLOCKED_BY_EXTERNAL_DEPENDENCY` conforme `BASELINE.md`.
 

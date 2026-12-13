@@ -18,6 +18,8 @@ Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: billing.createCheckoutSession + createCheckoutSessionForTeam -> checkout aceita módulos Send/Forward/Mailbox, exige o price ID de cada módulo, inclui usage somente para Send e grava modules no metadata; typecheck/lint exit 0. Nenhum preço live foi configurado ou chamado.`
 
+`EVIDENCE: SKIP_ENV_VALIDATION=true NODE_ENV=production NEXT_PUBLIC_IS_CLOUD=false NEXTAUTH_URL=http://localhost:3000 NEXTAUTH_SECRET=<efêmero> DATABASE_URL=<local> REDIS_URL=redis://127.0.0.1:6379 pnpm --filter web build -> após checkout modular, Next.js compilou, gerou 11 páginas estáticas, finalizou traces e saiu 0; warnings upstream de jsx-email/url.parse permaneceram não bloqueantes.`
+
 ## Gate atual
 
 - F0-S0: `PARTIAL`. #549/#550 já estavam na base; #551 foi integrado em `b96a668`; MCP e inbound foram estacionados em branches próprias.

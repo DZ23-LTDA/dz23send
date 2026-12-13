@@ -43,6 +43,15 @@ describe("durable inbound quarantine", () => {
     await expect(quarantine.take(record.id)).rejects.toThrow("QUARANTINE_RECORD_NOT_FOUND");
   });
 
+  it("keeps the record when release delivery fails and removes it after success", async () => {
+    const quarantine = await fixture();
+    const record = await quarantine.enqueue(input, "manual review");
+    await expect(quarantine.release(record.id, async () => { throw new Error("temporary delivery failure"); })).rejects.toThrow("temporary delivery failure");
+    await expect(quarantine.records()).resolves.toHaveLength(1);
+    await expect(quarantine.release(record.id, async () => undefined)).resolves.toMatchObject({ id: record.id });
+    await expect(quarantine.records()).resolves.toEqual([]);
+  });
+
   it("rejects invalid and oversized records", async () => {
     const quarantine = await fixture();
     await expect(quarantine.enqueue({ ...input, tenantId: 0 }, "bad")).rejects.toThrow("INVALID_QUARANTINE_RECORD");

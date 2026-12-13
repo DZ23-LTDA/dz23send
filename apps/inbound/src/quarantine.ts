@@ -73,6 +73,19 @@ export class DurableQuarantine {
     return result!;
   }
 
+  async release(id: string, deliver: (record: QuarantineRecord) => Promise<void>): Promise<QuarantineRecord> {
+    let result: QuarantineRecord | undefined;
+    await this.withWriteLock(async () => {
+      const records = await this.read();
+      const record = records.find((item) => item.id === id);
+      if (!record) throw new Error("QUARANTINE_RECORD_NOT_FOUND");
+      await deliver(record);
+      result = record;
+      await this.write(records.filter((item) => item.id !== id));
+    });
+    return result!;
+  }
+
   private async withWriteLock<T>(operation: () => Promise<T>): Promise<T> {
     const previous = this.writeLock;
     let release!: () => void;

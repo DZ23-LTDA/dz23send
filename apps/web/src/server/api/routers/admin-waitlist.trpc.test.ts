@@ -40,6 +40,9 @@ vi.mock("~/server/logger/log", () => {
 vi.mock("~/utils/common", () => ({ isCloud: () => false }));
 vi.mock("~/server/aws/ses", () => ({}));
 vi.mock("~/server/service/ses-settings-service", () => ({}));
+vi.mock("~/server/service/contact-service", () => ({
+  addOrUpdateContact: vi.fn(),
+}));
 vi.mock("~/server/service/team-service", () => ({ TeamService: {} }));
 vi.mock("~/server/service/sending-rules-service", () => ({}));
 vi.mock("~/server/service/campaign-service", () => ({}));
@@ -47,7 +50,6 @@ vi.mock("~/server/service/guard-service", () => ({
   GuardConflictError: class extends Error {},
   GuardNotFoundError: class extends Error {},
 }));
-vi.mock("usesend-js", () => ({ UseSend: class {} }));
 
 import { createCallerFactory } from "~/server/api/trpc";
 import { adminRouter } from "~/server/api/routers/admin";

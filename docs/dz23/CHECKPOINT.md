@@ -338,3 +338,9 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: docker/mail-own/probe-egress-policy.ps1 -> mta_to_mx_25_allowed=True, web_to_mx_25_blocked=True, web_to_external_blocked=True, mta_network_internal=True, mta_egress_internal=False, web_network_internal=True; prova local de redes Docker, nftables/OCI/pcap e SDK legado continuam pendentes.`
 
 `EVIDENCE: apps/web/src/app/login/login-page.tsx, unsubscribe/page.tsx, AppSideBar.tsx, SendingStatusBanner.tsx e team-email.ts -> branding operacional e suporte visível migrados para DZ23; referências técnicas @usesend/ui e compatibilidade SES/legacy continuam inventariadas, portanto C01/C10 não foram promovidos.`
+
+`EVIDENCE: apps/web/src/server/api/routers/admin.ts + contact-service.ts -> aprovação de waitlist deixou de instanciar UseSend/usesend-js para adicionar contatos e passou a usar ContactBook local; strings do fluxo foram alinhadas para DZ23.`
+
+`EVIDENCE: apps/web/package.json + apps/web/src/env.js + apps/web/vitest.config.ts + turbo.json + pnpm-lock.yaml -> dependência do SDK e variáveis USESEND_API_KEY/UNSEND_API_KEY removidas do app web; referências restantes ficam limitadas a compatibilidade de webhook/docs/SDK público.`
+
+`EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/api/routers/admin-waitlist.trpc.test.ts src/server/mailer-cloud.unit.test.ts src/server/mailer-feedback-reply.unit.test.ts; pnpm --filter web typecheck; pnpm --filter web lint -> 2 arquivos / 7 testes aprovados, typecheck/lint exit 0.`

@@ -349,9 +349,6 @@ importers:
       use-debounce:
         specifier: ^10.0.4
         version: 10.1.1(react@19.1.10)
-      usesend-js:
-        specifier: workspace:*
-        version: link:../../packages/sdk
       zod:
         specifier: ^3.24.3
         version: 3.25.76

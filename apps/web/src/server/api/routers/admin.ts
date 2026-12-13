@@ -8,10 +8,10 @@ import { getAccount } from "~/server/aws/ses";
 import { db } from "~/server/db";
 import { sendMail } from "~/server/mailer";
 import { logger } from "~/server/logger/log";
-import { UseSend } from "usesend-js";
 import { isCloud } from "~/utils/common";
 import { toPlainHtml } from "~/server/utils/email-content";
 import { sesRegionSchema } from "~/lib/zod/ses-setting-schema";
+import { addOrUpdateContact } from "~/server/service/contact-service";
 import { TeamService } from "~/server/service/team-service";
 import { WaitlistService } from "~/server/service/waitlist-service";
 import { unsentCampaignIds } from "~/server/service/sending-rules-service";
@@ -322,35 +322,20 @@ export const adminRouter = createTRPCRouter({
       // Add user to contact book when removed from waitlist (cloud only)
       if (letIn && isCloud() && env.CONTACT_BOOK_ID && updatedUser.email) {
         try {
-          const client = new UseSend(env.USESEND_API_KEY);
-
           // Split name into first and last name if available
           const firstName = updatedUser.name || "";
-
-          const result = await client.contacts.create(env.CONTACT_BOOK_ID, {
+          const contact = await addOrUpdateContact(env.CONTACT_BOOK_ID, {
             email: updatedUser.email,
             firstName: firstName,
           });
-
-          if (result.error) {
-            logger.error(
-              {
-                userId: updatedUser.id,
-                email: updatedUser.email,
-                error: result.error,
-              },
-              "Failed to add user to contact book",
-            );
-          } else {
-            logger.info(
-              {
-                userId: updatedUser.id,
-                email: updatedUser.email,
-                contactId: result.data?.contactId,
-              },
-              "Successfully added user to contact book",
-            );
-          }
+          logger.info(
+            {
+              userId: updatedUser.id,
+              email: updatedUser.email,
+              contactId: contact.id,
+            },
+            "Successfully added user to DZ23 contact book",
+          );
         } catch (error) {
           logger.error(
             {
@@ -373,12 +358,12 @@ export const adminRouter = createTRPCRouter({
         const userFirstName =
           updatedUser.name?.split(" ")[0] ?? updatedUser.name ?? recipient;
 
-        const text = `Hey ${userFirstName},\n\nThanks for hanging in while we reviewed your waitlist request. I've just moved your account off the waitlist, so you now have full access to useSend.\n\nGo ahead and log back in to start sending: ${env.NEXTAUTH_URL}\n\nIf anything feels unclear or you want help getting set up, reply to this email and it comes straight to me.\n\nCheers,\n${founderName}\n${replyTo}`;
+        const text = `Hey ${userFirstName},\n\nThanks for hanging in while we reviewed your waitlist request. I've just moved your account off the waitlist, so you now have full access to DZ23.\n\nGo ahead and log back in to start sending: ${env.NEXTAUTH_URL}\n\nIf anything feels unclear or you want help getting set up, reply to this email and it comes straight to me.\n\nCheers,\n${founderName}\n${replyTo}`;
 
         try {
           await sendMail(
             recipient,
-            "useSend: You're off the waitlist",
+            "DZ23: You're off the waitlist",
             text,
             toPlainHtml(text),
             replyTo,
@@ -459,17 +444,17 @@ export const adminRouter = createTRPCRouter({
       const text = [
         "Hello,",
         "",
-        "Sorry, We cannot proceed with this request at this time, this might affect useSend\u2019s sending reputation.",
+        "Sorry, we cannot proceed with this request at this time because it may affect the DZ23 sending reputation.",
         "",
         "",
         "cheers,",
-        "koushik - useSend.com",
+        "DZ23 Team",
       ].join("\n");
 
       try {
         await sendMail(
           user.email,
-          "useSend: Waitlist request update",
+          "DZ23: Waitlist request update",
           text,
           toPlainHtml(text),
           replyTo,

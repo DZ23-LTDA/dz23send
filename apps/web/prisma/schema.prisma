@@ -178,6 +178,7 @@ model Team {
   usageEvents            UsageEvent[]
   mailboxes              Mailbox[]
   moduleEntitlements     TeamModuleEntitlement[]
+  dkimKeys               DkimKey[]
 }
 
 /// Commercial access is independent per DZ23 product module.
@@ -293,6 +294,34 @@ model Domain {
   updatedAt     DateTime     @updatedAt
   team          Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
   apiKeys       ApiKey[]
+  dkimKeys      DkimKey[]
+}
+
+enum DkimKeyState {
+  PENDING
+  ACTIVE
+  RETIRED
+}
+
+/// Encrypted private material for the DZ23-owned DKIM signer.
+/// The web process must never hand the plaintext value to callers or logs.
+model DkimKey {
+  id                    String       @id @default(cuid())
+  teamId                Int
+  domainId              Int
+  selector              String
+  version               Int
+  state                 DkimKeyState @default(PENDING)
+  publicKey             String
+  privateKeyCiphertext  String
+  createdAt             DateTime     @default(now())
+  activatedAt           DateTime?
+  retiredAt             DateTime?
+  team                  Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  domain                Domain       @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@unique([domainId, selector, version])
+  @@index([teamId, domainId, state])
 }
 
 enum ApiPermission {

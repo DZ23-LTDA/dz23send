@@ -351,4 +351,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: apps/web/src/server/mail/owned-dkim-authority.ts + owned-dkim-authority.unit.test.ts -> fixture local gera RSA-2048, produz TXT DKIM público, cria caminho tenant-scoped para mapa Rspamd, impede seletor ativo duplicado, preserva isolamento entre tenants e rejeita domínio/selector/tenant/chave fracos; 1 arquivo / 5 testes, typecheck e lint exit 0. Não é integração de produção nem persistência/secret store.`
 
+`EVIDENCE: prisma/schema.prisma + migration 20261213193000_dz23_dkim_keys + DATABASE_URL=<fixture> pnpm --filter web exec prisma validate; docker compose -f docker/testing/compose.yml up -d --wait; pnpm --filter web test:integration:prepare:local; teardown -> schema válido e 64 migrations aplicadas, incluindo DkimKey, em Postgres descartável; nenhuma migration de produção foi executada.`
+
+`EVIDENCE: apps/web/src/server/mail/dkim-key-crypto.ts + dkim-key-crypto.unit.test.ts -> AES-256-GCM com IV/tag novos, round-trip, tamper rejection, material inválido e master key fraco rejeitados; 2 arquivos DKIM / 8 testes aprovados. Secret store real e integração Rspamd continuam pendentes.`
+
 `EVIDENCE: pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/email-templates src/server/service/sending-rules-service.unit.test.ts src/server/service/new-sender-ramp.unit.test.ts src/server/service/domain-service.unit.test.ts; pnpm --filter web typecheck; pnpm --filter web lint -> 3 arquivos / 52 testes aprovados, typecheck/lint exit 0.`

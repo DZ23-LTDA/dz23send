@@ -208,3 +208,7 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: $env:DZ23_STALWART_BOOTSTRAP_PASSWORD='<efêmero>'; $env:DZ23_STALWART_USER_PASSWORD='<efêmero>'; .\docker\mail-own\probe-stalwart-provision.ps1 -SearchCount 10000 -> session_https=True tls12=True tls13=True domain_created=True accounts_created=True mailbox_read=True email_created=True quota_enforced=True fts_ptbr=True isolation_cross_account=True restore_user_session_and_fts=True imap_tls_login_select=True managesieve_tls_auth_list=True; bulk_created=10000 bulk_elapsed_ms=57604 fts_elapsed_ms=49; credenciais removidas do ambiente e fixture descartada.`
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml -f docker/mail-own/compose.collector.yml --profile collector build mail-web; ... up -d --force-recreate --wait mail-web -> runtime standalone saudável, 55 migrações sem pendências, Prisma Client gerado na árvore final e EmailQueueService criou filas SMTP próprias sem SesSetting; worker→MTA completo ainda não foi aceito.`
+
+`EVIDENCE: pnpm --filter web exec vitest run src/server/mail/owned-smtp.data-failure.integration.test.ts -> 1/1; fixture TCP local aceitou EHLO/MAIL/RCPT, respondeu 354 e encerrou a conexão durante DATA; sendOwnedSmtpEmail rejeitou sem deixar sucesso falso.`
+
+`EVIDENCE: pnpm test:web:integration:full -> 14 arquivos passed / 1 skipped esperado, 35 testes passed / 1 skipped esperado; inclui a prova de falha durante DATA e concluiu teardown dos containers de teste.`

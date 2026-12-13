@@ -150,4 +150,12 @@ EVIDENCE: `docker compose ... up -d --force-recreate --no-build mail-web; Invoke
 - Nenhum arquivo dos módulos DZ23 de inbound, forwarding, mailbox, outbox, Stalwart, migrations ou docs foi removido pelo alinhamento.
 
 EVIDENCE: `git rev-list --left-right --count dz23/main...upstream/main` antes/depois -> divergência de `149/5` para `156/5`; `git log --oneline -8` mostra os cinco commits upstream integrados e os commits DZ23 preservados.
+
+## Revalidação contra upstream — 2026-12-13
+
+- A base local continua em `v1.11.0`/`ab76204` com os arquivos de segurança dos fixes #549 e #550 já presentes; o branch não precisa reaplicar esses commits.
+- As árvores atuais de `api-key-scope.ts`, `double-opt-in-service.ts`, `create-contact-book.ts`, `update-contact-book.ts`, `contact-book-service.ts`, `email-signin-attempts.ts` e a rota NextAuth são byte-a-byte iguais às correspondentes em `upstream/main`.
+- O #551 também permanece integrado no histórico DZ23 (`b96a668`), com as adaptações de transporte próprio preservadas nos commits DZ23 posteriores.
+
+EVIDENCE: `git rev-parse HEAD:<arquivo>` versus `git rev-parse upstream/main:<arquivo>` para os 7 arquivos de #549/#550 -> 7/7 hashes iguais; `git merge-base --is-ancestor 5c04786 HEAD` -> verdadeiro; nenhum cherry-pick adicional aplicado.
 EVIDENCE: `pnpm --filter smtp-server test` -> 4 arquivos / 23 testes aprovados; `pnpm --filter web exec vitest run -c vitest.config.ts src/server/service/email-queue-service.unit.test.ts src/server/logger/log.unit.test.ts src/server/service/ses-hook-parser.unit.test.ts` -> 3 arquivos / 31 testes aprovados.

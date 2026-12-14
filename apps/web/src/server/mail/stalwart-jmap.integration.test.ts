@@ -114,6 +114,28 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
       ).list as Array<{ threadId?: string; inReplyTo?: string[] }>;
       expect(replyFetched[0]?.threadId).toBe(originalEmail?.threadId);
       expect(replyFetched[0]?.inReplyTo).toContain(originalEmail?.messageId?.[0]);
+
+      const sameSubjectWithoutReference = await user.createEmail(accountId, {
+        mailboxIds: { [inbox!.id]: true },
+        keywords: { "$seen": true },
+        from: [{ email: "other-sender@example.test" }],
+        to: [{ email: address }],
+        subject: "DZ23 JMAP e2e",
+        bodyStructure: { type: "text/plain", partId: "1" },
+        bodyValues: { "1": { value: "same subject, independent message" } },
+      });
+      const sameSubjectId = (sameSubjectWithoutReference.created as Record<string, { id?: string }>).newEmail?.id;
+      if (!sameSubjectId) throw new Error("Stalwart did not return same-subject email id");
+      const sameSubjectFetched = jmapMethodResult(
+        await user.call(using, [
+          ["Email/get", { accountId, ids: [sameSubjectId], properties: ["threadId", "inReplyTo"] }, "same-subject"],
+        ]),
+        "same-subject",
+      ).list as Array<{ threadId?: string; inReplyTo?: string[] }>;
+      expect(sameSubjectFetched[0]?.threadId).toBeTruthy();
+      expect(sameSubjectFetched[0]?.threadId).not.toBe(originalEmail?.threadId);
+      expect(sameSubjectFetched[0]?.inReplyTo ?? []).toHaveLength(0);
+
       const idempotentRaw = Buffer.from(
         [
           `From: ${address}`,

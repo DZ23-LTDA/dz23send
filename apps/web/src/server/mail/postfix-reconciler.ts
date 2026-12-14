@@ -32,10 +32,7 @@ type PostfixCollectorDb = QuotaAwarePostfixDb;
 
 async function settleReconciledQuota(db: QuotaAwarePostfixDb, emailId: string) {
   if (!db.emailQuotaReservation) return;
-  await settleEmailQuota(emailId, {
-    $transaction: db.$transaction,
-    emailQuotaReservation: db.emailQuotaReservation,
-  });
+  await settleEmailQuota(emailId, db as Parameters<typeof settleEmailQuota>[1]);
 }
 
 function canonicalMessageId(value: string) {

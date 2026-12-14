@@ -2,7 +2,7 @@ import { createServer, type Server, type Socket } from "node:net";
 import { createServer as createHttpServer, type Server as HttpServer } from "node:http";
 import nodemailer from "nodemailer";
 import { DomainStatus } from "@prisma/client";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { app } from "~/server/public-api";
 import { db } from "~/server/db";
 import { env } from "~/env";
@@ -235,8 +235,11 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
   afterAll(async () => {
     const workers = (EmailQueueService as unknown as { transactionalWorker: Map<string, { close: () => Promise<void> }> }).transactionalWorker;
     await Promise.all([...workers.values()].map((worker) => worker.close()));
-    await Promise.all([mta, submission, http].map((server) => new Promise<void>((resolve) => server?.close(() => resolve()))));
     await closeIntegrationConnections();
+  });
+
+  afterEach(async () => {
+    await Promise.all([mta, submission, http].map((server) => new Promise<void>((resolve) => server?.close(() => resolve()))));
   });
 
   it("records submission, API acceptance, durable outbox and MTA queue-id", async () => {
@@ -276,5 +279,36 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       queueId,
       status: "ACCEPTED",
     });
+  });
+
+  it("returns the same unverified-sender decision through API and SMTP", async () => {
+    const payload = {
+      to: ["recipient@example.test"],
+      from: "spoof@unverified.test",
+      subject: "C04 sender policy parity",
+      text: "sender policy parity",
+    };
+    const apiResponse = await fetch(`http://127.0.0.1:${httpPort}/api/v1/emails`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    expect(apiResponse.ok).toBe(false);
+    expect(apiResponse.status).toBeGreaterThanOrEqual(400);
+    await apiResponse.arrayBuffer();
+
+    const transport = nodemailer.createTransport({
+      host: "127.0.0.1",
+      port: submissionPort,
+      secure: false,
+      auth: { user: "dz23", pass: apiKey },
+      ignoreTLS: true,
+    });
+    await expect(
+      transport.sendMail(payload),
+    ).rejects.toThrow(/550|API rejected/);
   });
 });

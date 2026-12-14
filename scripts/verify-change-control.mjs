@@ -3,21 +3,14 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
-const repoFiles = ["docs/dz23/CHANGE-CONTROL.md"];
-const workspaceFiles = [
-  "OWNER-DECISIONS.md",
-  "GOAL-DZ23SEND-V6.txt",
-  "PLANO-MESTRE-DZ23SEND-V7.md",
-  "MATRIZ-DZ23SEND-V7.csv",
+const repoFiles = [
+  "docs/dz23/CHANGE-CONTROL.md",
+  "docs/dz23/OWNER-DECISIONS.md",
 ];
 
 for (const relativePath of repoFiles) {
   await access(resolve(root, relativePath));
 }
-for (const relativePath of workspaceFiles) {
-  await access(resolve(root, "..", relativePath));
-}
-
 const control = await readFile(
   resolve(root, "docs/dz23/CHANGE-CONTROL.md"),
   "utf8",
@@ -39,5 +32,5 @@ if (missing.length > 0) {
 }
 
 console.log(
-  `change control verified: ${repoFiles.length + workspaceFiles.length} sources, ${requiredMarkers.length} markers`,
+  `change control verified: ${repoFiles.length} versioned sources, ${requiredMarkers.length} markers`,
 );

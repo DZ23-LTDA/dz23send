@@ -1,0 +1,25 @@
+import { describe, expect, it } from "vitest";
+import {
+  mailboxSearchText,
+  normalizeMailboxSearchText,
+} from "./mailbox-search";
+
+describe("mailbox search normalization", () => {
+  it("matches Portuguese text without accents", () => {
+    expect(normalizeMailboxSearchText("Ação rápida")).toContain("acao");
+  });
+
+  it("reduces simple Portuguese plurals for bounded fallback search", () => {
+    expect(normalizeMailboxSearchText("mensagens novas")).toContain("mensagem");
+  });
+
+  it("builds a searchable projection from envelope and body fields", () => {
+    expect(
+      mailboxSearchText({
+        from: "avisos@example.test",
+        subject: "Ação confirmada",
+        text: "Mensagem recebida",
+      }),
+    ).toBe("aviso example test acao confirmada mensagem recebida");
+  });
+});

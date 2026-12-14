@@ -6,6 +6,7 @@ import { getDocumentUploadUrl } from "~/server/service/storage-service";
 import { decryptMailboxCredential } from "./mailbox-store-crypto";
 import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
 import { mailboxLabelIdFromStalwartKeyword } from "./stalwart-labels";
+import { mailboxSearchText } from "./mailbox-search";
 import { validateAttachmentPayload } from "./mailbox-attachments";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
@@ -53,7 +54,11 @@ function addressList(addresses: StoreAddress[] | undefined) {
 
 function bodyText(email: StoreEmail) {
   const values = Object.values(email.bodyValues ?? {});
-  return values.find((value) => value.type === "text/plain")?.value ?? values[0]?.value ?? null;
+  return (
+    values.find((value) => value.type === "text/plain")?.value ??
+    values[0]?.value ??
+    null
+  );
 }
 
 export function attachmentParts(
@@ -74,12 +79,19 @@ export function attachmentParts(
       ? [part]
       : [];
   return current.concat(
-    (part.subParts ?? []).flatMap((child) => attachmentParts(child, depth + 1, state)),
+    (part.subParts ?? []).flatMap((child) =>
+      attachmentParts(child, depth + 1, state),
+    ),
   );
 }
 
 function safeAttachmentName(value: string) {
-  return value.trim().replace(/[^a-zA-Z0-9._-]/g, "_").slice(0, 120) || "attachment";
+  return (
+    value
+      .trim()
+      .replace(/[^a-zA-Z0-9._-]/g, "_")
+      .slice(0, 120) || "attachment"
+  );
 }
 
 function folderFor(email: StoreEmail, mailboxes: StoreMailbox[]) {
@@ -116,11 +128,13 @@ export async function syncStalwartMailbox(
     baseUrl,
   );
   const session = await client.session();
-  const accountId = session.primaryAccounts?.[MAIL_ACCOUNT] as string | undefined;
+  const accountId = session.primaryAccounts?.[MAIL_ACCOUNT] as
+    string | undefined;
   if (!accountId || accountId !== mailbox.storeAccountId) {
     throw new TRPCError({
       code: "SERVICE_UNAVAILABLE",
-      message: "Stalwart mailbox identity does not match the provisioned account",
+      message:
+        "Stalwart mailbox identity does not match the provisioned account",
     });
   }
   const mailboxesResponse = await client.call(USING, [
@@ -130,11 +144,16 @@ export async function syncStalwartMailbox(
       "mailboxes",
     ],
   ]);
-  const mailboxes = (jmapMethodResult(mailboxesResponse, "mailboxes").list ?? []) as StoreMailbox[];
+  const mailboxes = (jmapMethodResult(mailboxesResponse, "mailboxes").list ??
+    []) as StoreMailbox[];
   const queryResponse = await client.call(USING, [
     [
       "Email/query",
-      { accountId, limit: 200, sort: [{ property: "receivedAt", isAscending: false }] },
+      {
+        accountId,
+        limit: 200,
+        sort: [{ property: "receivedAt", isAscending: false }],
+      },
       "query",
     ],
   ]);
@@ -168,7 +187,8 @@ export async function syncStalwartMailbox(
       "emails",
     ],
   ]);
-  const emails = (jmapMethodResult(emailResponse, "emails").list ?? []) as StoreEmail[];
+  const emails = (jmapMethodResult(emailResponse, "emails").list ??
+    []) as StoreEmail[];
   const labels = await db.mailboxLabel.findMany({
     where: { mailboxId: mailbox.id },
     select: { id: true },
@@ -192,6 +212,11 @@ export async function syncStalwartMailbox(
         bcc: addressList(email.bcc),
         subject: email.subject ?? "(sem assunto)",
         text: bodyText(email),
+        searchText: mailboxSearchText({
+          from: addressList(email.from)[0] ?? "unknown@invalid",
+          subject: email.subject ?? "(sem assunto)",
+          text: bodyText(email),
+        }),
         isRead: Boolean(email.keywords?.$seen),
         isStarred: Boolean(email.keywords?.$flagged),
         sizeBytes: email.size ?? 0,
@@ -208,6 +233,11 @@ export async function syncStalwartMailbox(
         bcc: addressList(email.bcc),
         subject: email.subject ?? "(sem assunto)",
         text: bodyText(email),
+        searchText: mailboxSearchText({
+          from: addressList(email.from)[0] ?? "unknown@invalid",
+          subject: email.subject ?? "(sem assunto)",
+          text: bodyText(email),
+        }),
         isRead: Boolean(email.keywords?.$seen),
         isStarred: Boolean(email.keywords?.$flagged),
         sizeBytes: email.size ?? 0,
@@ -223,13 +253,22 @@ export async function syncStalwartMailbox(
       storageKey: string;
     }> = [];
     for (const part of parts) {
-      if (!part.blobId || !part.name || (part.size ?? 0) > MAX_MAILBOX_ATTACHMENT_BYTES) {
+      if (
+        !part.blobId ||
+        !part.name ||
+        (part.size ?? 0) > MAX_MAILBOX_ATTACHMENT_BYTES
+      ) {
         throw new TRPCError({
           code: "BAD_REQUEST",
-          message: "Stalwart attachment exceeds the mailbox limit or has no name",
+          message:
+            "Stalwart attachment exceeds the mailbox limit or has no name",
         });
       }
-      const bytes = await client.downloadBlob(accountId, part.blobId, part.name);
+      const bytes = await client.downloadBlob(
+        accountId,
+        part.blobId,
+        part.name,
+      );
       if (bytes.length !== part.size) {
         throw new TRPCError({
           code: "BAD_REQUEST",
@@ -243,7 +282,10 @@ export async function syncStalwartMailbox(
         part.type ?? "application/octet-stream",
       );
       const storageKey = `mailbox-attachments/${mailbox.id}/store-${email.id}-${localId(part.blobId)}-${filename}`;
-      const uploadUrl = await getDocumentUploadUrl(storageKey, part.type ?? "application/octet-stream");
+      const uploadUrl = await getDocumentUploadUrl(
+        storageKey,
+        part.type ?? "application/octet-stream",
+      );
       const upload = await fetch(uploadUrl, {
         method: "PUT",
         headers: { "content-type": part.type ?? "application/octet-stream" },
@@ -268,17 +310,23 @@ export async function syncStalwartMailbox(
         where: { messageId: projected.id },
       }),
       ...(importedAttachments.length
-        ? [db.mailboxMessageAttachment.createMany({ data: importedAttachments })]
+        ? [
+            db.mailboxMessageAttachment.createMany({
+              data: importedAttachments,
+            }),
+          ]
         : []),
       db.mailboxMessageLabel.deleteMany({ where: { messageId: projected.id } }),
-      ...(Object.keys(email.keywords ?? {})
+      ...Object.keys(email.keywords ?? {})
         .map(mailboxLabelIdFromStalwartKeyword)
-        .filter((labelId): labelId is string => Boolean(labelId && knownLabelIds.has(labelId)))
+        .filter((labelId): labelId is string =>
+          Boolean(labelId && knownLabelIds.has(labelId)),
+        )
         .map((labelId) =>
           db.mailboxMessageLabel.create({
             data: { messageId: projected.id, labelId },
           }),
-        )),
+        ),
     ]);
   }
   return emails.length;

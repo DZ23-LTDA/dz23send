@@ -1,4 +1,9 @@
-import { MailboxFolder, Prisma, PrismaClient, ProductModule } from "@prisma/client";
+import {
+  MailboxFolder,
+  Prisma,
+  PrismaClient,
+  ProductModule,
+} from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
@@ -23,6 +28,10 @@ import {
 } from "~/server/mail/stalwart-sieve";
 import { updateStalwartMessage } from "~/server/mail/stalwart-message-mutations";
 import { appendStalwartSentMessage } from "~/server/mail/stalwart-message-sending";
+import {
+  mailboxSearchText,
+  normalizeMailboxSearchText,
+} from "~/server/mail/mailbox-search";
 import {
   isSafeAttachmentMimeType,
   isSafeAttachmentStorageKey,
@@ -62,6 +71,7 @@ async function ensurePendingMailboxMessage(
     return await db.mailboxMessage.create({
       data: {
         ...data,
+        searchText: mailboxSearchText(data),
         messageId: `pending-${randomUUID()}`,
         folder: MailboxFolder.DRAFTS,
         sizeBytes: Buffer.byteLength(data.text),
@@ -84,16 +94,23 @@ async function ensurePendingMailboxMessage(
 
 export const mailboxRouter = createTRPCRouter({
   list: mailboxProcedure.query(({ ctx }) =>
-    ctx.db.mailbox.findMany({
-      where: { teamId: ctx.team.id, enabled: true },
-      select: { id: true, address: true, displayName: true, quotaBytes: true },
-      orderBy: { address: "asc" },
-    }).then((mailboxes) =>
-      mailboxes.map((mailbox) => ({
-        ...mailbox,
-        store: env.DZ23_MAILBOX_STORE,
-      })),
-    ),
+    ctx.db.mailbox
+      .findMany({
+        where: { teamId: ctx.team.id, enabled: true },
+        select: {
+          id: true,
+          address: true,
+          displayName: true,
+          quotaBytes: true,
+        },
+        orderBy: { address: "asc" },
+      })
+      .then((mailboxes) =>
+        mailboxes.map((mailbox) => ({
+          ...mailbox,
+          store: env.DZ23_MAILBOX_STORE,
+        })),
+      ),
   ),
   sieveScripts: mailboxProcedure
     .input(z.object({ mailboxId: z.string().cuid() }))
@@ -102,7 +119,11 @@ export const mailboxRouter = createTRPCRouter({
         where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
         select: { storeAccountId: true, storeCredentialCiphertext: true },
       });
-      if (!mailbox) throw new TRPCError({ code: "NOT_FOUND", message: "Mailbox not found" });
+      if (!mailbox)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Mailbox not found",
+        });
       try {
         return await listMailboxSieveScripts(mailbox);
       } catch (error) {
@@ -129,7 +150,11 @@ export const mailboxRouter = createTRPCRouter({
         where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
         select: { storeAccountId: true, storeCredentialCiphertext: true },
       });
-      if (!mailbox) throw new TRPCError({ code: "NOT_FOUND", message: "Mailbox not found" });
+      if (!mailbox)
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Mailbox not found",
+        });
       try {
         return await saveMailboxSieveFilter(mailbox, {
           name: input.name,
@@ -280,6 +305,12 @@ export const mailboxRouter = createTRPCRouter({
       const search = input.search
         ? {
             OR: [
+              {
+                searchText: {
+                  contains: normalizeMailboxSearchText(input.search),
+                  mode: "insensitive" as const,
+                },
+              },
               {
                 subject: {
                   contains: input.search,
@@ -552,6 +583,11 @@ export const mailboxRouter = createTRPCRouter({
           to: input.to,
           subject: input.subject,
           text: input.text,
+          searchText: mailboxSearchText({
+            from: mailbox.address,
+            subject: input.subject,
+            text: input.text,
+          }),
           sizeBytes: Buffer.byteLength(input.text),
         },
         select: { id: true, subject: true, folder: true, updatedAt: true },
@@ -750,8 +786,16 @@ export const mailboxRouter = createTRPCRouter({
               message: "Attachment size does not match metadata",
             });
           }
-          validateAttachmentPayload(bytes, attachment.filename, attachment.mimeType);
-          return { bytes, filename: attachment.filename, mimeType: attachment.mimeType };
+          validateAttachmentPayload(
+            bytes,
+            attachment.filename,
+            attachment.mimeType,
+          );
+          return {
+            bytes,
+            filename: attachment.filename,
+            mimeType: attachment.mimeType,
+          };
         }),
       );
       const attachments = storedAttachments.map((attachment) => ({
@@ -1050,7 +1094,11 @@ export const mailboxRouter = createTRPCRouter({
               message: "Attachment size does not match metadata",
             });
           }
-          validateAttachmentPayload(bytes, attachment.filename, attachment.mimeType);
+          validateAttachmentPayload(
+            bytes,
+            attachment.filename,
+            attachment.mimeType,
+          );
           return {
             filename: attachment.filename,
             content: bytes.toString("base64"),
@@ -1112,9 +1160,10 @@ export const mailboxRouter = createTRPCRouter({
           select: { id: true, messageId: true, threadId: true, folder: true },
         });
         if (attachments.length > 0) {
-          const existingAttachmentCount = await tx.mailboxMessageAttachment.count({
-            where: { messageId: pending.id },
-          });
+          const existingAttachmentCount =
+            await tx.mailboxMessageAttachment.count({
+              where: { messageId: pending.id },
+            });
           if (existingAttachmentCount === 0) {
             await tx.mailboxMessageAttachment.createMany({
               data: attachments.map(({ source }) => ({

@@ -489,6 +489,7 @@ model MailboxMessage {
   bcc                    String[]
   subject                String
   text                   String?
+  searchText             String?
   html                   String?
   isRead                 Boolean                    @default(false)
   isStarred              Boolean                    @default(false)

@@ -406,6 +406,27 @@ try {
     $p95Index = [math]::Max(0, [math]::Ceiling($sortedFtsLatencies.Count * 0.95) - 1)
     $ftsP95Ms = [math]::Round([double]$sortedFtsLatencies[$p95Index], 2)
   }
+  $ftsUnaccentOk = $false
+  $ftsStemmingOk = $false
+  $ftsVariantQueries = @(
+    @{ term = "acao"; result = "unaccent" },
+    @{ term = "mensagens"; result = "stemming" }
+  )
+  foreach ($variant in $ftsVariantQueries) {
+    $variantQuery = @{
+      methodCalls = @(, @(
+          "Email/query",
+          @{ accountId = $mailAccountId; filter = @{ text = $variant.term }; limit = 10 },
+          "variant-$($variant.result)"
+        ))
+      using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
+    } | ConvertTo-Json -Depth 12 -Compress
+    $variantResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "alice@probe.example.test:$UserPassword" $variantQuery -Tls
+    $variantResult = $variantResponse.methodResponses[0][1]
+    $variantFound = $variantResult.ids -and @($variantResult.ids).Count -gt 0
+    if ($variant.result -eq "unaccent") { $ftsUnaccentOk = $variantFound }
+    if ($variant.result -eq "stemming") { $ftsStemmingOk = $variantFound }
+  }
   $bobSession = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/session" "bob@probe.example.test:$UserPassword" "" -Tls -Get
   $bobAccountId = $bobSession.primaryAccounts.'urn:ietf:params:jmap:mail'
   $crossTenantGet = @{
@@ -491,7 +512,7 @@ try {
   $domainError = if ($domainResponse.methodResponses[0][1].notCreated) { ($domainResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $accountError = if ($accountResponse.methodResponses[0][1].notCreated) { ($accountResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $crossTenantError = if ($crossTenantResult.type) { $crossTenantResult.type } else { "" }
-  Write-Output "search_count=$SearchCount bulk_created=$bulkCreatedCount bulk_elapsed_ms=$bulkElapsedMs fts_elapsed_ms=$ftsElapsedMs fts_p95_ms=$ftsP95Ms fts_samples=$($ftsLatenciesMs.Count) session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
+  Write-Output "search_count=$SearchCount bulk_created=$bulkCreatedCount bulk_elapsed_ms=$bulkElapsedMs fts_elapsed_ms=$ftsElapsedMs fts_p95_ms=$ftsP95Ms fts_samples=$($ftsLatenciesMs.Count) fts_unaccent=$ftsUnaccentOk fts_stemming=$ftsStemmingOk session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
   if (-not ($sessionOk -and $tls12Ok -and $tls13Ok -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $quotaOk -and $ftsOk -and $isolationOk -and $restoreOk -and $imapOk -and $sieveOk)) {
     throw "Stalwart provisioning acceptance failed"
   }

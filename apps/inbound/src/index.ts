@@ -338,7 +338,7 @@ function smtpError(code: number, message: string): Error {
   return error;
 }
 
-class CatchAllRateLimiter {
+export class CatchAllRateLimiter {
   private readonly attempts = new Map<string, number[]>();
 
   constructor(private readonly policy: CatchAllPolicy, private readonly now: () => number) {

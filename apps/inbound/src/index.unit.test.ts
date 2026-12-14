@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
+  CatchAllRateLimiter,
   DurableSpool,
   InboundWorker,
   createInboundSmtpServer,
@@ -374,6 +375,22 @@ describe("inbound routing and durable spool", () => {
     } finally {
       await closeServer(server);
     }
+  });
+
+  it("keeps catch-all budgets independent for each tenant and source address", () => {
+    let now = 1_000;
+    const limiter = new CatchAllRateLimiter(
+      { windowMs: 60_000, maxRecipients: 1, tarpitMs: 0 },
+      () => now,
+    );
+
+    expect(limiter.consume("7:192.0.2.10").allowed).toBe(true);
+    expect(limiter.consume("7:192.0.2.10").allowed).toBe(false);
+    expect(limiter.consume("8:192.0.2.10").allowed).toBe(true);
+    expect(limiter.consume("7:192.0.2.11").allowed).toBe(true);
+
+    now += 60_001;
+    expect(limiter.consume("7:192.0.2.10").allowed).toBe(true);
   });
 
   it("runs policy stages in order and quarantines before spool", async () => {

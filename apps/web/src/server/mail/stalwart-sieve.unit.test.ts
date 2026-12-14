@@ -25,6 +25,7 @@ vi.mock("./stalwart-jmap", () => ({
 import {
   compileMailboxSieveFilter,
   listMailboxSieveScripts,
+  saveMailboxSieveFilter,
   saveMailboxSieveScript,
 } from "./stalwart-sieve";
 
@@ -98,6 +99,45 @@ describe("Stalwart Sieve mediation", () => {
     expect(mockCall.mock.calls[0]?.[1]?.[0]?.[0]).toBe("SieveScript/validate");
     expect(mockCall.mock.calls[1]?.[1]?.[0]?.[0]).toBe("SieveScript/get");
     expect(mockCall.mock.calls[2]?.[1]?.[0]?.[0]).toBe("SieveScript/set");
+  });
+
+  it("resolves the real store destination role before saving a visual filter", async () => {
+    mockCall
+      .mockResolvedValueOnce({
+        methodResponses: [[
+          "Mailbox/get",
+          { list: [{ id: "archive-1", name: "Arquivo", role: "archive" }] },
+          "sieve-destination-get",
+        ]],
+      })
+      .mockResolvedValueOnce({ methodResponses: [["SieveScript/validate", {}, "sieve-validate"]] })
+      .mockResolvedValueOnce({ methodResponses: [["SieveScript/get", { list: [] }, "sieve-existing"]] })
+      .mockResolvedValueOnce({
+        methodResponses: [[
+          "SieveScript/set",
+          { created: { newScript: { id: "script-archive-1", isActive: true } } },
+          "sieve-save",
+        ]],
+      });
+    mockUploadBlob.mockResolvedValueOnce("blob-archive-1");
+
+    await expect(
+      saveMailboxSieveFilter(mailbox, {
+        name: "arquivo",
+        filter: {
+          field: "subject",
+          operator: "contains",
+          value: "invoice",
+          action: "archive",
+        },
+      }),
+    ).resolves.toMatchObject({ id: "script-archive-1", isActive: true });
+    expect(mockUploadBlob).toHaveBeenCalledWith(
+      "account-1",
+      expect.any(Buffer),
+      "application/sieve",
+    );
+    expect(String(mockUploadBlob.mock.calls[0]?.[1])).toContain('fileinto "Arquivo";');
   });
 
   it("rejects redirect-capable scripts before upload", async () => {

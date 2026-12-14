@@ -2,6 +2,7 @@ import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
 import { decryptMailboxCredential } from "./mailbox-store-crypto";
 
 const SIEVE_USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:sieve"];
+const MAIL_USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
 const UNSAFE_SIEVE_COMMAND = /\b(?:redirect|include|vacation|notify)\b/i;
 
 type MailboxStoreIdentity = {
@@ -17,6 +18,44 @@ function mailboxClient(mailbox: MailboxStoreIdentity) {
     accountId: mailbox.storeAccountId,
     client: new StalwartJmapClient(decryptMailboxCredential(mailbox.storeCredentialCiphertext)),
   };
+}
+
+type SieveDestination = { id: string; name: string; role: "archive" | "trash" };
+
+async function resolveSieveDestination(
+  client: StalwartJmapClient,
+  accountId: string,
+  action: MailboxSieveFilter["action"],
+): Promise<SieveDestination | undefined> {
+  if (action === "keep") return undefined;
+  const role = action === "archive" ? "archive" : "trash";
+  const fallbackName = action === "archive" ? "Archive" : "Trash";
+  const mailboxes = jmapMethodResult(
+    await client.call(MAIL_USING, [
+      [
+        "Mailbox/get",
+        { accountId, ids: null, properties: ["id", "name", "role"] },
+        "sieve-destination-get",
+      ],
+    ]),
+    "sieve-destination-get",
+  ).list as Array<{ id: string; name?: string; role?: string }>;
+  const existing = mailboxes.find((mailbox) => mailbox.role === role);
+  if (existing) return { id: existing.id, name: existing.name ?? fallbackName, role };
+
+  const created = jmapMethodResult(
+    await client.call(MAIL_USING, [
+      [
+        "Mailbox/set",
+        { accountId, create: { destination: { name: fallbackName, role } } },
+        "sieve-destination-create",
+      ],
+    ]),
+    "sieve-destination-create",
+  ).created as Record<string, { id?: string; name?: string; role?: string }> | undefined;
+  const mailbox = created?.destination;
+  if (!mailbox?.id) throw new Error(`Stalwart did not create the ${role} mailbox`);
+  return { id: mailbox.id, name: mailbox.name ?? fallbackName, role };
 }
 
 export type MailboxSieveScript = {
@@ -36,12 +75,15 @@ function quoteSieveString(value: string) {
   return `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replace(/[\r\n]/g, " ")}"`;
 }
 
-export function compileMailboxSieveFilter(filter: MailboxSieveFilter) {
+export function compileMailboxSieveFilter(
+  filter: MailboxSieveFilter,
+  destinations: Partial<Record<"archive" | "trash", string>> = {},
+) {
   const test = filter.operator === "is" ? ":is" : ":contains";
   const action =
     filter.action === "keep"
       ? "keep;"
-      : `fileinto ${filter.action === "archive" ? '"Archive"' : '"Trash"'};`;
+      : `fileinto ${JSON.stringify(destinations[filter.action] ?? (filter.action === "archive" ? "Archive" : "Trash"))};`;
   return [
     'require ["fileinto"];',
     `if header ${test} ${quoteSieveString(filter.field)} ${quoteSieveString(filter.value)} {`,
@@ -55,9 +97,11 @@ export async function saveMailboxSieveFilter(
   mailbox: MailboxStoreIdentity,
   input: { name: string; filter: MailboxSieveFilter },
 ) {
-  return saveMailboxSieveScript(mailbox, {
+  const { accountId, client } = mailboxClient(mailbox);
+  const destination = await resolveSieveDestination(client, accountId, input.filter.action);
+  return saveMailboxSieveScriptWithClient(client, accountId, {
     name: input.name,
-    script: compileMailboxSieveFilter(input.filter),
+    script: compileMailboxSieveFilter(input.filter, destination ? { [destination.role]: destination.name } : {}),
   });
 }
 
@@ -76,14 +120,14 @@ export async function listMailboxSieveScripts(mailbox: MailboxStoreIdentity) {
   return (result.list ?? []) as MailboxSieveScript[];
 }
 
-export async function saveMailboxSieveScript(
-  mailbox: MailboxStoreIdentity,
+async function saveMailboxSieveScriptWithClient(
+  client: StalwartJmapClient,
+  accountId: string,
   input: { name: string; script: string },
 ) {
   if (UNSAFE_SIEVE_COMMAND.test(input.script)) {
     throw new Error("Sieve command is not allowed for mailbox filters");
   }
-  const { accountId, client } = mailboxClient(mailbox);
   const blobId = await client.uploadBlob(
     accountId,
     Buffer.from(input.script, "utf8"),
@@ -127,4 +171,12 @@ export async function saveMailboxSieveScript(
   return current
     ? (result.updated as Record<string, MailboxSieveScript>)[current.id] ?? current
     : (result.created as Record<string, MailboxSieveScript>).newScript;
+}
+
+export async function saveMailboxSieveScript(
+  mailbox: MailboxStoreIdentity,
+  input: { name: string; script: string },
+) {
+  const { accountId, client } = mailboxClient(mailbox);
+  return saveMailboxSieveScriptWithClient(client, accountId, input);
 }

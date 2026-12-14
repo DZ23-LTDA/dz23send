@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { env } from "~/env";
 import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
+import { encryptMailboxCredential } from "./mailbox-store-crypto";
+import { saveMailboxSieveFilter } from "./stalwart-sieve";
 
 const enabled = process.env.DZ23_STALWART_E2E === "true";
 
@@ -304,6 +306,179 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
         "$seen": true,
         "$flagged": true,
       });
+    } finally {
+      await admin.deleteAccount(account.accountId);
+    }
+  });
+
+  it("compiles a DZ23 filter and moves a submitted message to Archive", async () => {
+    const admin = new StalwartJmapClient(
+      `${env.STALWART_ADMIN_USER}:${env.STALWART_ADMIN_PASSWORD}`,
+    );
+    const address = `sieve-${Date.now()}@probe.example.test`;
+    const account = await admin.provisionAccount(address, BigInt(1024 * 1024));
+
+    try {
+      const user = new StalwartJmapClient(account.credential);
+      const session = await user.session();
+      const accountId = session.primaryAccounts?.["urn:ietf:params:jmap:mail"] as
+        | string
+        | undefined;
+      if (!accountId) throw new Error("Stalwart did not return a mail account id");
+      const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
+      const sieveUsing = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:sieve"];
+      const submissionUsing = [
+        ...using,
+        "urn:ietf:params:jmap:submission",
+      ];
+
+      const initialMailboxes = jmapMethodResult(
+        await user.call(using, [
+          [
+            "Mailbox/get",
+            { accountId, ids: null, properties: ["id", "role", "name"] },
+            "mailboxes",
+          ],
+        ]),
+        "mailboxes",
+      ).list as Array<{ id: string; role?: string; name?: string }>;
+      if (!initialMailboxes.some((mailbox) => mailbox.role === "archive")) {
+        await user.call(using, [
+          [
+            "Mailbox/set",
+            { accountId, create: { archive: { name: "Archive", role: "archive" } } },
+            "archive-create",
+          ],
+        ]);
+      }
+      const mailboxes = jmapMethodResult(
+        await user.call(using, [
+          [
+            "Mailbox/get",
+            { accountId, ids: null, properties: ["id", "role", "name"] },
+            "mailboxes-after-create",
+          ],
+        ]),
+        "mailboxes-after-create",
+      ).list as Array<{ id: string; role?: string; name?: string }>;
+      const drafts = mailboxes.find((mailbox) => mailbox.role === "drafts");
+      const archive = mailboxes.find((mailbox) => mailbox.role === "archive");
+      expect(drafts).toBeDefined();
+      expect(archive).toBeDefined();
+
+      const saved = await saveMailboxSieveFilter(
+        {
+          storeAccountId: accountId,
+          storeCredentialCiphertext: encryptMailboxCredential(account.credential),
+        },
+        {
+          name: "dz23-e2e-archive-filter",
+          filter: {
+            field: "subject",
+            operator: "contains",
+            value: "DZ23 SIEVE EFFECT",
+            action: "archive",
+          },
+        },
+      );
+      expect(saved).toMatchObject({ id: expect.any(String), isActive: true });
+
+      const subject = `DZ23 SIEVE EFFECT ${Date.now()}`;
+      const created = jmapMethodResult(
+        await user.call(using, [
+          [
+            "Email/set",
+            {
+              accountId,
+              create: {
+                draft: {
+                  mailboxIds: { [drafts!.id]: true },
+                  keywords: { "$draft": true },
+                  from: [{ email: address }],
+                  to: [{ email: address }],
+                  subject,
+                  bodyStructure: { type: "text/plain", partId: "1" },
+                  bodyValues: { "1": { value: "Sieve effect test" } },
+                },
+              },
+            },
+            "draft-create",
+          ],
+        ]),
+        "draft-create",
+      );
+      const emailId = (created.created as Record<string, { id?: string }>).draft?.id;
+      if (!emailId) throw new Error("Stalwart did not return the Sieve draft id");
+      const identities = jmapMethodResult(
+        await user.call(submissionUsing, [
+          ["Identity/get", { accountId, ids: null }, "identities"],
+        ]),
+        "identities",
+      ).list as Array<{ id: string }>;
+      const identity = identities[0];
+      if (!identity) throw new Error("Stalwart did not return a submission identity");
+      jmapMethodResult(
+        await user.call(submissionUsing, [
+          [
+            "EmailSubmission/set",
+            {
+              accountId,
+              create: {
+                submission: {
+                  emailId,
+                  identityId: identity.id,
+                  envelope: {
+                    mailFrom: { email: address },
+                    rcptTo: [{ email: address }],
+                  },
+                },
+              },
+            },
+            "submit",
+          ],
+        ]),
+        "submit",
+      );
+      await new Promise((resolve) => setTimeout(resolve, 500));
+
+      const matchingIds = jmapMethodResult(
+        await user.call(using, [
+          ["Email/query", { accountId, filter: { text: subject }, limit: 20 }, "query"],
+        ]),
+        "query",
+      ).ids as string[];
+      const matching = jmapMethodResult(
+        await user.call(using, [
+          [
+            "Email/get",
+            { accountId, ids: matchingIds, properties: ["mailboxIds", "subject"] },
+            "matching",
+          ],
+        ]),
+        "matching",
+      ).list as Array<{ mailboxIds?: Record<string, boolean>; subject?: string }>;
+      expect(matching.some((email) => email.mailboxIds?.[archive!.id])).toBe(true);
+
+      const scripts = jmapMethodResult(
+        await user.call(sieveUsing, [
+          [
+            "SieveScript/get",
+            { accountId, ids: null, properties: ["id", "name", "isActive"] },
+            "scripts",
+          ],
+        ]),
+        "scripts",
+      ).list as Array<{ id: string; name?: string }>;
+      const script = scripts.find((candidate) => candidate.name === "dz23-e2e-archive-filter");
+      if (script) {
+        await user.call(sieveUsing, [
+          [
+            "SieveScript/set",
+            { accountId, onSuccessDeactivateScript: true, destroy: [script.id] },
+            "sieve-cleanup",
+          ],
+        ]);
+      }
     } finally {
       await admin.deleteAccount(account.accountId);
     }

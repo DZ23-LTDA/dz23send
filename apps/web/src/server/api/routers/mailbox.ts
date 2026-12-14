@@ -17,6 +17,10 @@ import { forwardedText, uniqueMailboxRecipients } from "./mailbox-recipients";
 import { encryptMailboxCredential } from "~/server/mail/mailbox-store-crypto";
 import { stalwartAdminClient } from "~/server/mail/stalwart-jmap";
 import { syncConfiguredMailbox } from "~/server/mail/stalwart-mailbox-sync";
+import {
+  listMailboxSieveScripts,
+  saveMailboxSieveScript,
+} from "~/server/mail/stalwart-sieve";
 import { updateStalwartMessage } from "~/server/mail/stalwart-message-mutations";
 import { appendStalwartSentMessage } from "~/server/mail/stalwart-message-sending";
 import {
@@ -86,6 +90,51 @@ export const mailboxRouter = createTRPCRouter({
       orderBy: { address: "asc" },
     }),
   ),
+  sieveScripts: mailboxProcedure
+    .input(z.object({ mailboxId: z.string().cuid() }))
+    .query(async ({ ctx, input }) => {
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
+        select: { storeAccountId: true, storeCredentialCiphertext: true },
+      });
+      if (!mailbox) throw new TRPCError({ code: "NOT_FOUND", message: "Mailbox not found" });
+      try {
+        return await listMailboxSieveScripts(mailbox);
+      } catch (error) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Mailbox Sieve is not available",
+          cause: error,
+        });
+      }
+    }),
+  saveSieveScript: mailboxProcedure
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        name: z.string().trim().min(1).max(128),
+        script: z.string().trim().min(1).max(64_000),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
+        select: { storeAccountId: true, storeCredentialCiphertext: true },
+      });
+      if (!mailbox) throw new TRPCError({ code: "NOT_FOUND", message: "Mailbox not found" });
+      try {
+        return await saveMailboxSieveScript(mailbox, {
+          name: input.name,
+          script: input.script,
+        });
+      } catch (error) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Sieve script was rejected by the mailbox store",
+          cause: error,
+        });
+      }
+    }),
   create: mailboxAdminProcedure
     .input(
       z.object({

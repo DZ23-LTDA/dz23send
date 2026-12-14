@@ -5,6 +5,7 @@ import { api } from "~/trpc/react";
 import { Button } from "@usesend/ui/src/button";
 import { Card } from "@usesend/ui/src/card";
 import { Input } from "@usesend/ui/src/input";
+import { Textarea } from "@usesend/ui/src/textarea";
 import { H1 } from "@usesend/ui";
 
 export default function MailboxPage() {
@@ -20,6 +21,16 @@ export default function MailboxPage() {
   const { data: mailboxes } = api.mailbox.list.useQuery();
   const [selectedMailbox, setSelectedMailbox] = useState<string>();
   const mailboxId = selectedMailbox ?? mailboxes?.[0]?.id;
+  const { data: sieveScripts } = api.mailbox.sieveScripts.useQuery(
+    { mailboxId: mailboxId! },
+    { enabled: Boolean(mailboxId) },
+  );
+  const saveSieveScript = api.mailbox.saveSieveScript.useMutation({
+    onSuccess: () => {
+      void utils.mailbox.sieveScripts.invalidate();
+      setNotice("Filtro Sieve salvo e ativado.");
+    },
+  });
   const [folder, setFolder] = useState<(typeof folders)[number][0]>("INBOX");
   const [search, setSearch] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
@@ -130,6 +141,10 @@ export default function MailboxPage() {
   const [labelName, setLabelName] = useState("");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [notice, setNotice] = useState<string>();
+  const [sieveName, setSieveName] = useState("meu-filtro");
+  const [sieveScript, setSieveScript] = useState(
+    'require ["fileinto"];\nif header :contains "subject" "Newsletter" {\n  fileinto "Archive";\n}',
+  );
 
   function parseRecipients(value: string) {
     return value
@@ -198,6 +213,47 @@ export default function MailboxPage() {
       <div aria-live="polite" role="status" className="min-h-5 text-sm text-muted-foreground">
         {notice ?? ""}
       </div>
+      <Card className="space-y-3 p-5">
+        <div>
+          <h2 className="text-lg font-semibold">Filtros da caixa</h2>
+          <p className="text-sm text-muted-foreground">
+            As regras são ativadas pelo store Sieve da DZ23; a credencial nunca chega ao navegador.
+          </p>
+        </div>
+        <div className="grid gap-3 md:grid-cols-[minmax(0,220px)_1fr]">
+          <Input
+            value={sieveName}
+            onChange={(event) => setSieveName(event.target.value)}
+            aria-label="Nome do filtro"
+          />
+          <Textarea
+            value={sieveScript}
+            onChange={(event) => setSieveScript(event.target.value)}
+            rows={5}
+            aria-label="Script Sieve"
+            spellCheck={false}
+          />
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            disabled={!mailboxId || saveSieveScript.isPending}
+            onClick={() => {
+              if (mailboxId) {
+                void saveSieveScript.mutateAsync({
+                  mailboxId,
+                  name: sieveName,
+                  script: sieveScript,
+                });
+              }
+            }}
+          >
+            {saveSieveScript.isPending ? "Salvando…" : "Salvar e ativar filtro"}
+          </Button>
+          <span className="text-sm text-muted-foreground">
+            {sieveScripts?.length ?? 0} filtro(s) no store
+          </span>
+        </div>
+      </Card>
       {mailboxId ? (
         <Card className="flex flex-wrap items-center gap-2 p-3">
           <span className="text-sm font-medium">Filtros:</span>

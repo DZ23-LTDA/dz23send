@@ -30,19 +30,33 @@ async function generate() {
     generatedBy: "scripts/evidence-manifest.mjs",
     files: await Promise.all(trackedFiles.map(digest)),
   };
-  await writeFile(manifestPath, `${JSON.stringify(manifest, null, 2)}\n`, "utf8");
+  await writeFile(
+    manifestPath,
+    `${JSON.stringify(manifest, null, 2)}\n`,
+    "utf8",
+  );
   console.log(`generated ${manifest.files.length} evidence entries`);
 }
 
 async function verify() {
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
-  if (manifest.schemaVersion !== 1 || manifest.hashAlgorithm !== "sha256" || !Array.isArray(manifest.files)) {
+  if (
+    manifest.schemaVersion !== 1 ||
+    manifest.hashAlgorithm !== "sha256" ||
+    !Array.isArray(manifest.files)
+  ) {
     throw new Error("INVALID_EVIDENCE_MANIFEST");
   }
   const expected = new Map(trackedFiles.map((path) => [path, path]));
-  if (manifest.files.length !== trackedFiles.length) throw new Error("EVIDENCE_MANIFEST_FILE_SET_MISMATCH");
+  if (manifest.files.length !== trackedFiles.length)
+    throw new Error("EVIDENCE_MANIFEST_FILE_SET_MISMATCH");
   for (const entry of manifest.files) {
-    if (!entry || typeof entry.path !== "string" || !expected.delete(entry.path)) throw new Error("EVIDENCE_MANIFEST_FILE_SET_MISMATCH");
+    if (
+      !entry ||
+      typeof entry.path !== "string" ||
+      !expected.delete(entry.path)
+    )
+      throw new Error("EVIDENCE_MANIFEST_FILE_SET_MISMATCH");
     const actual = await digest(entry.path);
     if (actual.bytes !== entry.bytes || actual.sha256 !== entry.sha256) {
       throw new Error(`EVIDENCE_MANIFEST_MISMATCH:${entry.path}`);

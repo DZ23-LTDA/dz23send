@@ -17,11 +17,11 @@ removing rows. It must not be implemented as a generic tenant cascade.
 ## Export boundary
 
 `auditLog.export` is tenant-scoped and admin-only. It verifies the hash chain,
-returns sanitized actor/target/action and `before`/`after` metadata, serializes
-database-only values, and refuses exports over 10,000 rows. The size refusal is
-intentional while a cursor/paged export is designed; therefore SEC-008 remains
-`PARTIAL` until larger tenants can export the complete chain with equivalent
-continuity evidence.
+returns sanitized actor/target/action and `before`/`after` metadata, and
+serializes database-only values. The bounded export refuses more than 10,000
+rows; `auditLog.exportPage` provides a cursor-based export for larger tenants.
+Each page validates its sequence and hash boundary against the preceding row so
+the consumer can verify the complete chain while streaming pages.
 
 No raw SMTP secret, password, credential hash, message body, or attachment is
 written by the current audit writers or returned by the export contract.

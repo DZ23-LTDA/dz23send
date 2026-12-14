@@ -5,13 +5,13 @@
   "files": [
     {
       "path": "docs/dz23/AUDIT-RETENTION.md",
-      "bytes": 1346,
-      "sha256": "03f46e51931aa24fe5c5d25cb8d3cb26b6891fbf716096236be6d89b4fd665dc"
+      "bytes": 1384,
+      "sha256": "2ee6f287f42afef7d8304e817ef06fbb221a1177cc0c2dca7006e0f01429debe"
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 119413,
-      "sha256": "df94d91cf6c4353a9bf381e02d4b3c84a544446c26be4c605d267dc54cf24b90"
+      "bytes": 119966,
+      "sha256": "31ee4beff17c0d2985ba545e59e2665d85ea7735fb498c7c2a01e7c31fe94c7e"
     },
     {
       "path": "docs/dz23/FWD-ROUTING.md",

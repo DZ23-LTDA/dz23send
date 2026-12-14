@@ -71,7 +71,27 @@ export type AuditLogVerificationRow = {
 
 export type AuditLogVerification =
   | { valid: true }
-  | { valid: false; index: number; reason: "TEAM_MISMATCH" | "SEQUENCE_GAP" | "PREVIOUS_HASH_MISMATCH" | "HASH_MISMATCH" };
+  | {
+      valid: false;
+      index: number;
+      reason:
+        | "TEAM_MISMATCH"
+        | "SEQUENCE_GAP"
+        | "PREVIOUS_HASH_MISMATCH"
+        | "HASH_MISMATCH";
+    };
+
+type AuditLogSegmentVerification =
+  | { valid: true }
+  | {
+      valid: false;
+      index: number;
+      reason:
+        | "TEAM_MISMATCH"
+        | "SEQUENCE_GAP"
+        | "PREVIOUS_HASH_MISMATCH"
+        | "HASH_MISMATCH";
+    };
 
 /**
  * Verifies a tenant's append-only audit rows in sequence order. This is kept
@@ -117,6 +137,43 @@ export function verifyAuditLogChain(
   return { valid: true };
 }
 
+function verifyAuditLogSegment(
+  rows: ReadonlyArray<AuditLogVerificationRow>,
+  firstSequence: bigint,
+  previousHash: string | null,
+): AuditLogSegmentVerification {
+  let previous = previousHash;
+  for (const [index, row] of rows.entries()) {
+    const expectedSequence = firstSequence + BigInt(index);
+    if (row.sequence !== expectedSequence) {
+      return { valid: false, index, reason: "SEQUENCE_GAP" };
+    }
+    if (row.previousHash !== previous) {
+      return { valid: false, index, reason: "PREVIOUS_HASH_MISMATCH" };
+    }
+    const expectedHash = computeAuditLogHash(
+      auditLogCanonicalPayload({
+        teamId: row.teamId,
+        actorUserId: row.actorUserId,
+        sequence: row.sequence,
+        action: row.action,
+        resourceType: row.resourceType,
+        resourceId: row.resourceId,
+        details: row.details,
+        before: row.before,
+        after: row.after,
+        previousHash: row.previousHash,
+        createdAt: row.createdAt,
+      }),
+    );
+    if (row.hash !== expectedHash) {
+      return { valid: false, index, reason: "HASH_MISMATCH" };
+    }
+    previous = row.hash;
+  }
+  return { valid: true };
+}
+
 export type AuditLogExportEntry = {
   id: string;
   teamId: number;
@@ -137,7 +194,8 @@ export function buildAuditLogExport(
   rows: ReadonlyArray<AuditLogVerificationRow & { id: string }>,
 ) {
   const integrity = verifyAuditLogChain(rows);
-  if (!integrity.valid) throw new Error(`AUDIT_LOG_INTEGRITY_FAILURE:${integrity.reason}`);
+  if (!integrity.valid)
+    throw new Error(`AUDIT_LOG_INTEGRITY_FAILURE:${integrity.reason}`);
   return {
     format: "dz23-audit-v1" as const,
     teamId: rows[0]?.teamId ?? null,
@@ -164,10 +222,15 @@ type AuditExportStore = {
   auditLog: {
     count(args: { where: { teamId: number } }): Promise<number>;
     findMany(args: {
-      where: { teamId: number };
+      where: { teamId: number; sequence?: { gte: bigint } };
       orderBy: { sequence: "asc" };
+      take?: number;
       select: Record<string, boolean>;
     }): Promise<ReadonlyArray<AuditLogVerificationRow & { id: string }>>;
+    findFirst?(args: {
+      where: { teamId: number; sequence: bigint };
+      select: Record<string, boolean>;
+    }): Promise<(AuditLogVerificationRow & { id: string }) | null>;
   };
 };
 
@@ -176,7 +239,8 @@ export async function exportAuditLog(
   store: AuditExportStore = db as unknown as AuditExportStore,
 ) {
   const count = await store.auditLog.count({ where: { teamId } });
-  if (count > MAX_AUDIT_EXPORT_ROWS) throw new Error("AUDIT_LOG_EXPORT_TOO_LARGE");
+  if (count > MAX_AUDIT_EXPORT_ROWS)
+    throw new Error("AUDIT_LOG_EXPORT_TOO_LARGE");
   const rows = await store.auditLog.findMany({
     where: { teamId },
     orderBy: { sequence: "asc" },
@@ -197,6 +261,120 @@ export async function exportAuditLog(
     },
   });
   return buildAuditLogExport(rows);
+}
+
+export const DEFAULT_AUDIT_EXPORT_PAGE_SIZE = 1_000;
+
+export type AuditLogExportPage = {
+  format: "dz23-audit-v1";
+  teamId: number | null;
+  startSequence: string;
+  endSequence: string | null;
+  nextCursor: string | null;
+  previousHash: string | null;
+  integrity: { valid: true };
+  entries: AuditLogExportEntry[];
+};
+
+export async function exportAuditLogPage(
+  teamId: number,
+  options: { cursor?: string | null; limit?: number } = {},
+  store: AuditExportStore = db as unknown as AuditExportStore,
+): Promise<AuditLogExportPage> {
+  const limit = options.limit ?? DEFAULT_AUDIT_EXPORT_PAGE_SIZE;
+  if (
+    !Number.isInteger(limit) ||
+    limit < 1 ||
+    limit > DEFAULT_AUDIT_EXPORT_PAGE_SIZE
+  ) {
+    throw new Error("AUDIT_LOG_EXPORT_PAGE_SIZE_INVALID");
+  }
+  const firstSequence = options.cursor ? BigInt(options.cursor) : 1n;
+  if (firstSequence < 1n) throw new Error("AUDIT_LOG_EXPORT_CURSOR_INVALID");
+
+  const previous =
+    firstSequence > 1n
+      ? await store.auditLog.findFirst?.({
+          where: { teamId, sequence: firstSequence - 1n },
+          select: {
+            id: true,
+            teamId: true,
+            actorUserId: true,
+            sequence: true,
+            action: true,
+            resourceType: true,
+            resourceId: true,
+            details: true,
+            before: true,
+            after: true,
+            previousHash: true,
+            hash: true,
+            createdAt: true,
+          },
+        })
+      : null;
+  if (firstSequence > 1n && !store.auditLog.findFirst) {
+    throw new Error("AUDIT_LOG_EXPORT_CURSOR_INVALID");
+  }
+  if (firstSequence > 1n && !previous)
+    throw new Error("AUDIT_LOG_EXPORT_CURSOR_INVALID");
+
+  const rows = await store.auditLog.findMany({
+    where: { teamId, sequence: { gte: firstSequence } },
+    orderBy: { sequence: "asc" },
+    take: limit + 1,
+    select: {
+      id: true,
+      teamId: true,
+      actorUserId: true,
+      sequence: true,
+      action: true,
+      resourceType: true,
+      resourceId: true,
+      details: true,
+      before: true,
+      after: true,
+      previousHash: true,
+      hash: true,
+      createdAt: true,
+    },
+  });
+  const pageRows = rows.slice(0, limit);
+  const integrity = verifyAuditLogSegment(
+    pageRows,
+    firstSequence,
+    previous?.hash ?? null,
+  );
+  if (!integrity.valid)
+    throw new Error(`AUDIT_LOG_INTEGRITY_FAILURE:${integrity.reason}`);
+
+  const endSequence = pageRows.at(-1)?.sequence ?? null;
+  const nextCursor =
+    rows.length > limit && endSequence ? (endSequence + 1n).toString() : null;
+  return {
+    format: "dz23-audit-v1",
+    teamId: pageRows[0]?.teamId ?? previous?.teamId ?? rows[0]?.teamId ?? null,
+    startSequence: firstSequence.toString(),
+    endSequence: endSequence?.toString() ?? null,
+    nextCursor,
+    previousHash: previous?.hash ?? null,
+    integrity: { valid: true },
+    entries: pageRows.map((row) => ({
+      id: row.id,
+      teamId: row.teamId,
+      actorUserId: row.actorUserId,
+      sequence: row.sequence.toString(),
+      action: row.action,
+      resourceType: row.resourceType,
+      resourceId: row.resourceId,
+      details: row.details as Prisma.JsonValue | null,
+      before: (row.before ?? null) as Prisma.JsonValue | null,
+      after: (row.after ?? null) as Prisma.JsonValue | null,
+      previousHash: row.previousHash,
+      hash: row.hash,
+      createdAt: row.createdAt.toISOString(),
+    })),
+  };
 }
 
 export async function appendAuditLog(db: AuditDb, input: AuditLogInput) {

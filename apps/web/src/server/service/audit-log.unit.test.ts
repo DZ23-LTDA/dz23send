@@ -4,6 +4,7 @@ import {
   buildAuditLogExport,
   computeAuditLogHash,
   exportAuditLog,
+  exportAuditLogPage,
   verifyAuditLogChain,
 } from "./audit-log";
 
@@ -81,8 +82,12 @@ describe("audit log hash-chain primitives", () => {
     });
 
     expect(legacy).not.toContain('"before"');
-    expect(snapshot).toContain('"before":{"enabled":true,"hasStoreCredential":true}');
-    expect(snapshot).toContain('"after":{"enabled":false,"hasStoreCredential":false}');
+    expect(snapshot).toContain(
+      '"before":{"enabled":true,"hasStoreCredential":true}',
+    );
+    expect(snapshot).toContain(
+      '"after":{"enabled":false,"hasStoreCredential":false}',
+    );
     expect(computeAuditLogHash(legacy)).not.toBe(computeAuditLogHash(snapshot));
   });
 
@@ -107,17 +112,24 @@ describe("audit log hash-chain primitives", () => {
     };
     const rows = [
       { ...first, hash: computeAuditLogHash(auditLogCanonicalPayload(first)) },
-      { ...second, hash: computeAuditLogHash(auditLogCanonicalPayload(second)) },
+      {
+        ...second,
+        hash: computeAuditLogHash(auditLogCanonicalPayload(second)),
+      },
     ];
 
     expect(verifyAuditLogChain(rows)).toEqual({ valid: true });
-    expect(verifyAuditLogChain([
-      rows[0]!,
-      { ...rows[1]!, action: "SMTP_CREDENTIAL_CREATED" },
-    ])).toEqual({ valid: false, index: 1, reason: "HASH_MISMATCH" });
-    expect(verifyAuditLogChain([
-      { ...rows[0]!, sequence: 2n },
-    ])).toEqual({ valid: false, index: 0, reason: "SEQUENCE_GAP" });
+    expect(
+      verifyAuditLogChain([
+        rows[0]!,
+        { ...rows[1]!, action: "SMTP_CREDENTIAL_CREATED" },
+      ]),
+    ).toEqual({ valid: false, index: 1, reason: "HASH_MISMATCH" });
+    expect(verifyAuditLogChain([{ ...rows[0]!, sequence: 2n }])).toEqual({
+      valid: false,
+      index: 0,
+      reason: "SEQUENCE_GAP",
+    });
   });
 
   it("builds a tenant-scoped export with serialized audit values", () => {
@@ -168,7 +180,9 @@ describe("audit log hash-chain primitives", () => {
       hash: "tampered",
     };
 
-    expect(() => buildAuditLogExport([row])).toThrow("AUDIT_LOG_INTEGRITY_FAILURE:HASH_MISMATCH");
+    expect(() => buildAuditLogExport([row])).toThrow(
+      "AUDIT_LOG_INTEGRITY_FAILURE:HASH_MISMATCH",
+    );
   });
 
   it("loads only the authenticated tenant and refuses oversized exports", async () => {
@@ -185,10 +199,100 @@ describe("audit log hash-chain primitives", () => {
       teamId: null,
       entries: [],
     });
-    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { teamId: 42 } }));
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { teamId: 42 } }),
+    );
 
     store.auditLog.count.mockResolvedValue(10_001);
-    await expect(exportAuditLog(42, store)).rejects.toThrow("AUDIT_LOG_EXPORT_TOO_LARGE");
+    await expect(exportAuditLog(42, store)).rejects.toThrow(
+      "AUDIT_LOG_EXPORT_TOO_LARGE",
+    );
     expect(findMany).toHaveBeenCalledTimes(1);
+  });
+
+  it("exports large chains page by page with a verifiable boundary", async () => {
+    const first = {
+      id: "audit-page-1",
+      teamId: 7,
+      actorUserId: null,
+      sequence: 1n,
+      action: "MAILBOX_DISABLED",
+      resourceType: "Mailbox",
+      resourceId: "mailbox-1",
+      details: null,
+      before: null,
+      after: { enabled: false },
+      previousHash: null,
+      createdAt: new Date("2026-12-14T12:00:00.000Z"),
+    };
+    const firstHash = computeAuditLogHash(auditLogCanonicalPayload(first));
+    const second = {
+      ...first,
+      id: "audit-page-2",
+      sequence: 2n,
+      action: "SMTP_CREDENTIAL_REVOKED",
+      resourceType: "SmtpCredential",
+      resourceId: "credential-1",
+      after: { revoked: true },
+      previousHash: firstHash,
+      createdAt: new Date("2026-12-14T12:01:00.000Z"),
+    };
+    const rows = [
+      { ...first, hash: firstHash },
+      {
+        ...second,
+        hash: computeAuditLogHash(auditLogCanonicalPayload(second)),
+      },
+    ];
+    const findMany = vi.fn(
+      async (args: { where: { sequence?: { gte: bigint } }; take?: number }) =>
+        rows
+          .filter((row) => row.sequence >= (args.where.sequence?.gte ?? 1n))
+          .slice(0, args.take ?? 1),
+    );
+    const findFirst = vi.fn(
+      async (args: { where: { sequence: bigint } }) =>
+        rows.find((row) => row.sequence === args.where.sequence) ?? null,
+    );
+    const store = {
+      auditLog: {
+        count: vi.fn().mockResolvedValue(rows.length),
+        findMany,
+        findFirst,
+      },
+    };
+
+    const page1 = await exportAuditLogPage(7, { limit: 1 }, store);
+    const page2 = await exportAuditLogPage(
+      7,
+      { cursor: page1.nextCursor, limit: 1 },
+      store,
+    );
+
+    expect(page1).toMatchObject({
+      startSequence: "1",
+      endSequence: "1",
+      nextCursor: "2",
+      previousHash: null,
+      integrity: { valid: true },
+    });
+    expect(page2).toMatchObject({
+      startSequence: "2",
+      endSequence: "2",
+      nextCursor: null,
+      previousHash: firstHash,
+      entries: [{ sequence: "2", id: "audit-page-2" }],
+    });
+    expect(findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { teamId: 7, sequence: 1n },
+      }),
+    );
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        where: { teamId: 7, sequence: { gte: 2n } },
+        take: 2,
+      }),
+    );
   });
 });

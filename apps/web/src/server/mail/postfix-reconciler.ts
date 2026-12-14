@@ -1,4 +1,5 @@
 import type { PrismaClient } from "@prisma/client";
+import { settleEmailQuota } from "../service/email-quota-reservation";
 import { resolveAmbiguousMailOutbox } from "./mail-outbox";
 
 export type PostfixDeliveryStatus = "ACCEPTED" | "DEFERRED" | "BOUNCED";
@@ -19,7 +20,12 @@ export type PostfixLogEvent =
 type DeliveryDb = Pick<PrismaClient, "deliveryRecipient">;
 type PostfixAttemptDb = Pick<
   PrismaClient,
-  "deliveryRecipient" | "mailOutbox" | "email" | "$transaction"
+  | "deliveryRecipient"
+  | "mailOutbox"
+  | "email"
+  | "emailQuotaReservation"
+  | "dailyEmailUsage"
+  | "$transaction"
 >;
 type PostfixCollectorDb = PostfixAttemptDb;
 
@@ -152,6 +158,7 @@ export async function reconcilePostfixAttempt(
 ) {
   const logs = await reconcilePostfixLogs(db, lines, input);
   const resolution = await resolveAmbiguousMailOutbox(db, input);
+  if (resolution.resolved) await settleEmailQuota(input.emailId, db);
   return { ...logs, resolution };
 }
 
@@ -191,13 +198,15 @@ export async function reconcilePostfixChunk(
     ).values(),
   ];
   const resolutions = await Promise.all(
-    uniqueAttempts.map((row) =>
-      resolveAmbiguousMailOutbox(db, {
+    uniqueAttempts.map(async (row) => {
+      const resolution = await resolveAmbiguousMailOutbox(db, {
         emailId: row.emailId,
         attempt: row.attempt,
         now: input.now,
-      }),
-    ),
+      });
+      if (resolution.resolved) await settleEmailQuota(row.emailId, db);
+      return resolution;
+    }),
   );
   return {
     ...logs,

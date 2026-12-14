@@ -376,7 +376,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       to: ["recipient@example.test"],
       latestStatus: "SENT",
       mailOutbox: { status: "COMPLETED" },
-      quotaReservation: { status: "SETTLED", units: 1 },
+      quotaReservation: { status: "COMMITTED", units: 1 },
     });
     expect(events.some((event) => event.kind === "DATA" && event.recipients.includes("recipient@example.test"))).toBe(true);
 
@@ -391,8 +391,12 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       queueId,
       status: "ACCEPTED",
     });
+    await expect(db.emailQuotaReservation.findUniqueOrThrow({ where: { emailId: email!.id } })).resolves.toMatchObject({
+      status: "SETTLED",
+      units: 1,
+    });
 
-    console.log(`c04_webmail_mta email=${email!.id} outbox=${email!.mailOutbox?.status} quota=${email!.quotaReservation?.status} queue_id=${queueId} delivery=ACCEPTED`);
+    console.log(`c04_webmail_mta email=${email!.id} outbox=${email!.mailOutbox?.status} quota=SETTLED queue_id=${queueId} delivery=ACCEPTED`);
   });
 
   it("returns the same unverified-sender decision through API and SMTP", async () => {

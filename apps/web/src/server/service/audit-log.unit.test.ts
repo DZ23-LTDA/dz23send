@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   auditLogCanonicalPayload,
   computeAuditLogHash,
+  verifyAuditLogChain,
 } from "./audit-log";
 
 describe("audit log hash-chain primitives", () => {
@@ -49,5 +50,39 @@ describe("audit log hash-chain primitives", () => {
     });
 
     expect(computeAuditLogHash(base)).not.toBe(computeAuditLogHash(linked));
+  });
+
+  it("verifies a complete chain and reports tampering", () => {
+    const first = {
+      teamId: 7,
+      actorUserId: null,
+      sequence: 1n,
+      action: "SMTP_CREDENTIAL_CREATED",
+      resourceType: "SmtpCredential",
+      resourceId: "credential-1",
+      details: { name: "production", username: "dz23_7_user" },
+      previousHash: null,
+      createdAt: new Date("2026-12-14T12:00:00.000Z"),
+    };
+    const second = {
+      ...first,
+      sequence: 2n,
+      action: "SMTP_CREDENTIAL_REVOKED",
+      previousHash: computeAuditLogHash(auditLogCanonicalPayload(first)),
+      createdAt: new Date("2026-12-14T12:01:00.000Z"),
+    };
+    const rows = [
+      { ...first, hash: computeAuditLogHash(auditLogCanonicalPayload(first)) },
+      { ...second, hash: computeAuditLogHash(auditLogCanonicalPayload(second)) },
+    ];
+
+    expect(verifyAuditLogChain(rows)).toEqual({ valid: true });
+    expect(verifyAuditLogChain([
+      rows[0]!,
+      { ...rows[1]!, action: "SMTP_CREDENTIAL_CREATED" },
+    ])).toEqual({ valid: false, index: 1, reason: "HASH_MISMATCH" });
+    expect(verifyAuditLogChain([
+      { ...rows[0]!, sequence: 2n },
+    ])).toEqual({ valid: false, index: 0, reason: "SEQUENCE_GAP" });
   });
 });

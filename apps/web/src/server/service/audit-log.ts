@@ -40,6 +40,65 @@ export function computeAuditLogHash(payload: string) {
   return createHash("sha256").update(payload, "utf8").digest("hex");
 }
 
+export type AuditLogVerificationRow = {
+  teamId: number;
+  actorUserId: number | null;
+  sequence: bigint;
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  details: Prisma.InputJsonValue | null;
+  previousHash: string | null;
+  hash: string;
+  createdAt: Date;
+};
+
+export type AuditLogVerification =
+  | { valid: true }
+  | { valid: false; index: number; reason: "TEAM_MISMATCH" | "SEQUENCE_GAP" | "PREVIOUS_HASH_MISMATCH" | "HASH_MISMATCH" };
+
+/**
+ * Verifies a tenant's append-only audit rows in sequence order. This is kept
+ * pure so it can be used by an export verifier, a periodic integrity job, or
+ * an incident-response tool without opening a second database transaction.
+ */
+export function verifyAuditLogChain(
+  rows: ReadonlyArray<AuditLogVerificationRow>,
+): AuditLogVerification {
+  let previous: AuditLogVerificationRow | undefined;
+  for (const [index, row] of rows.entries()) {
+    if (previous && row.teamId !== previous.teamId) {
+      return { valid: false, index, reason: "TEAM_MISMATCH" };
+    }
+    const expectedSequence = BigInt(index + 1);
+    if (row.sequence !== expectedSequence) {
+      return { valid: false, index, reason: "SEQUENCE_GAP" };
+    }
+    const expectedPreviousHash = previous?.hash ?? null;
+    if (row.previousHash !== expectedPreviousHash) {
+      return { valid: false, index, reason: "PREVIOUS_HASH_MISMATCH" };
+    }
+    const expectedHash = computeAuditLogHash(
+      auditLogCanonicalPayload({
+        teamId: row.teamId,
+        actorUserId: row.actorUserId,
+        sequence: row.sequence,
+        action: row.action,
+        resourceType: row.resourceType,
+        resourceId: row.resourceId,
+        details: row.details,
+        previousHash: row.previousHash,
+        createdAt: row.createdAt,
+      }),
+    );
+    if (row.hash !== expectedHash) {
+      return { valid: false, index, reason: "HASH_MISMATCH" };
+    }
+    previous = row;
+  }
+  return { valid: true };
+}
+
 export async function appendAuditLog(db: AuditDb, input: AuditLogInput) {
   // Serialize the sequence and predecessor lookup per tenant. PostgreSQL
   // releases this advisory lock automatically at transaction end.

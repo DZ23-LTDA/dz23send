@@ -566,7 +566,7 @@ export const mailboxRouter = createTRPCRouter({
           folder: MailboxFolder.DRAFTS,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
-        select: { id: true, outboundEmailId: true },
+        select: { id: true, from: true, outboundEmailId: true },
       });
       if (!draft) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
@@ -584,7 +584,7 @@ export const mailboxRouter = createTRPCRouter({
           subject: input.subject,
           text: input.text,
           searchText: mailboxSearchText({
-            from: mailbox.address,
+            from: draft.from,
             subject: input.subject,
             text: input.text,
           }),

@@ -23,7 +23,7 @@ const {
     $transaction: vi.fn(),
     domain: { findMany: vi.fn() },
     webhook: { create: vi.fn(), findFirst: vi.fn(), update: vi.fn() },
-    webhookCall: { findUnique: vi.fn(), update: vi.fn() },
+    webhookCall: { findFirst: vi.fn(), findUnique: vi.fn(), update: vi.fn() },
   },
   mockDnsLookup: vi.fn(),
   mockEnv: { WEBHOOK_ALLOW_PRIVATE_URLS: false },
@@ -215,6 +215,7 @@ describe("webhook delivery guard", () => {
   beforeEach(() => {
     mockDb.$transaction.mockReset();
     mockDb.webhook.update.mockReset();
+    mockDb.webhookCall.findFirst.mockReset();
     mockDb.webhookCall.findUnique.mockReset();
     mockDb.webhookCall.update.mockReset();
     mockRedis.set.mockReset();

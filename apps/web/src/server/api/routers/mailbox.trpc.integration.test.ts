@@ -278,6 +278,9 @@ describeIntegration("mailbox authenticated send retry", () => {
     const sorted = [...latencies].sort((left, right) => left - right);
     const p95 = sorted[Math.ceil(sorted.length * 0.95) - 1] ?? 0;
 
+    console.log(
+      `search_budget_10k count=${result?.count ?? 0} samples=${latencies.length} p95_ms=${p95.toFixed(2)}`,
+    );
     expect(result?.count).toBe(10_000);
     expect(p95).toBeLessThan(800);
   }, 120_000);

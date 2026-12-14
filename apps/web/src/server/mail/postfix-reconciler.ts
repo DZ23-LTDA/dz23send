@@ -30,6 +30,14 @@ type QuotaAwarePostfixDb = PostfixAttemptDb & {
 };
 type PostfixCollectorDb = QuotaAwarePostfixDb;
 
+async function settleReconciledQuota(db: QuotaAwarePostfixDb, emailId: string) {
+  if (!db.emailQuotaReservation) return;
+  await settleEmailQuota(emailId, {
+    $transaction: db.$transaction,
+    emailQuotaReservation: db.emailQuotaReservation,
+  });
+}
+
 function canonicalMessageId(value: string) {
   return value.trim().replace(/^</, "").replace(/>$/, "");
 }
@@ -159,7 +167,7 @@ export async function reconcilePostfixAttempt(
 ) {
   const logs = await reconcilePostfixLogs(db, lines, input);
   const resolution = await resolveAmbiguousMailOutbox(db, input);
-  if (resolution.resolved && db.emailQuotaReservation) await settleEmailQuota(input.emailId, db);
+  if (resolution.resolved) await settleReconciledQuota(db, input.emailId);
   return { ...logs, resolution };
 }
 
@@ -205,7 +213,7 @@ export async function reconcilePostfixChunk(
         attempt: row.attempt,
         now: input.now,
       });
-      if (resolution.resolved && db.emailQuotaReservation) await settleEmailQuota(row.emailId, db);
+      if (resolution.resolved) await settleReconciledQuota(db, row.emailId);
       return resolution;
     }),
   );

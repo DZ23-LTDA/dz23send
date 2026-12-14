@@ -40,6 +40,7 @@ import {
   validateAttachmentPayload,
 } from "~/server/mail/mailbox-attachments";
 import { env } from "~/env";
+import { appendAuditLog } from "~/server/service/audit-log";
 
 function mailboxThreadId() {
   return `c${randomUUID().replaceAll("-", "")}`;
@@ -274,13 +275,23 @@ export const mailboxRouter = createTRPCRouter({
         }
       }
 
-      await ctx.db.mailbox.update({
-        where: { id: mailbox.id },
-        data: {
-          enabled: false,
-          storeAccountId: null,
-          storeCredentialCiphertext: null,
-        },
+      await ctx.db.$transaction(async (tx) => {
+        await tx.mailbox.update({
+          where: { id: mailbox.id },
+          data: {
+            enabled: false,
+            storeAccountId: null,
+            storeCredentialCiphertext: null,
+          },
+        });
+        await appendAuditLog(tx, {
+          teamId: ctx.team.id,
+          actorUserId: ctx.session.user.id,
+          action: "MAILBOX_DISABLED",
+          resourceType: "Mailbox",
+          resourceId: mailbox.id,
+          details: { reason: "admin_request" },
+        });
       });
       return { disabled: true, mailboxId: mailbox.id };
     }),

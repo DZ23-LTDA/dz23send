@@ -93,6 +93,7 @@ model User {
   webhookEndpoints    Webhook[]
   waitlistApplication WaitlistApplication?
   feedback            Feedback[]
+  auditLogs           AuditLog[]
 }
 
 enum WaitlistStatus {
@@ -180,6 +181,30 @@ model Team {
   moduleEntitlements     TeamModuleEntitlement[]
   dkimKeys               DkimKey[]
   quotaReservations      EmailQuotaReservation[]
+  auditLogs              AuditLog[]
+}
+
+/// Append-only tenant audit trail. `hash` commits the row payload and
+/// `previousHash` links it to the preceding sequence for the same team.
+model AuditLog {
+  id           String   @id @default(cuid())
+  teamId       Int
+  actorUserId  Int?
+  sequence     BigInt
+  action       String
+  resourceType String
+  resourceId   String?
+  details      Json?
+  previousHash String?
+  hash         String
+  createdAt    DateTime @default(now())
+
+  team  Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  actor User? @relation(fields: [actorUserId], references: [id], onDelete: SetNull)
+
+  @@unique([teamId, sequence])
+  @@index([teamId, createdAt])
+  @@index([teamId, resourceType, resourceId])
 }
 
 /// Commercial access is independent per DZ23 product module.

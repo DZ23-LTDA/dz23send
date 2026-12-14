@@ -48,7 +48,7 @@ services:
       retries: 10
 
   rspamd:
-    image: rspamd/rspamd:3.11
+    image: rspamd/rspamd:3.11@sha256:116c2e05bb03073f5ff3b41f407fb5f9ac13ae726e8f8d0cd56231e97d49d7b7
     platform: ${MAIL_PLATFORM:-linux/amd64}
     ports:
       - "11334:11334"
@@ -69,7 +69,7 @@ services:
     networks: [mail]
 
   stalwart:
-    image: stalwartlabs/stalwart:v1.2.4
+    image: stalwartlabs/stalwart:v1.2.4@sha256:df7bab393cf4cf35c66358cec777d8329049b523ec0a3846f79741f9136b4518
     platform: ${MAIL_PLATFORM:-linux/amd64}
     ports:
       - "18080:8080"

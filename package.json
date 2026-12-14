@@ -28,6 +28,7 @@
     "authority:verify": "node scripts/verify-authority-matrix.mjs",
     "topology:verify": "node scripts/verify-topology-spike.mjs",
     "security-txt:verify": "node scripts/verify-security-txt.mjs",
+    "supply-chain:verify": "node scripts/verify-supply-chain-policy.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "db:generate": "pnpm db db:generate",
     "db:push": "pnpm db db:push",

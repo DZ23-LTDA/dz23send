@@ -1,13 +1,32 @@
-import type { PrismaClient } from "@prisma/client";
-
 const SEARCH_INDEX_STATUS = {
   READY: "READY",
   REBUILDING: "REBUILDING",
   FAILED: "FAILED",
 } as const;
 
+export type SearchIndexStateDb = {
+  searchIndexState: {
+    upsert(args: {
+      where: { mailboxId: string };
+      create: {
+        mailboxId: string;
+        status: string;
+        indexedMessageCount?: number;
+        lastIndexedAt?: Date;
+        lastError?: string | null;
+      };
+      update: {
+        status: string;
+        indexedMessageCount?: number;
+        lastIndexedAt?: Date;
+        lastError?: string | null;
+      };
+    }): Promise<unknown>;
+  };
+};
+
 export async function markSearchIndexRebuilding(
-  db: PrismaClient,
+  db: SearchIndexStateDb,
   mailboxId: string,
 ) {
   return db.searchIndexState.upsert({
@@ -18,7 +37,7 @@ export async function markSearchIndexRebuilding(
 }
 
 export async function markSearchIndexReady(
-  db: PrismaClient,
+  db: SearchIndexStateDb,
   mailboxId: string,
   indexedMessageCount: number,
 ) {
@@ -40,7 +59,7 @@ export async function markSearchIndexReady(
 }
 
 export async function markSearchIndexFailed(
-  db: PrismaClient,
+  db: SearchIndexStateDb,
   mailboxId: string,
   error: unknown,
 ) {

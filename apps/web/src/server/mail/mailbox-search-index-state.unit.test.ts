@@ -4,13 +4,20 @@ import {
   markSearchIndexReady,
   markSearchIndexRebuilding,
 } from "./mailbox-search-index-state";
+import type { SearchIndexStateDb } from "./mailbox-search-index-state";
 
-function fakeDb() {
+type FakeDb = {
+  searchIndexState: {
+    upsert: SearchIndexStateDb["searchIndexState"]["upsert"];
+  };
+};
+
+function fakeDb(): FakeDb {
   return {
     searchIndexState: {
-      upsert: vi.fn().mockResolvedValue({}),
+      upsert: vi.fn().mockResolvedValue({}) as SearchIndexStateDb["searchIndexState"]["upsert"],
     },
-  } as never;
+  };
 }
 
 describe("mailbox search index state", () => {

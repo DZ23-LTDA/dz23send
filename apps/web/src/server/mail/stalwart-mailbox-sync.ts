@@ -12,6 +12,7 @@ import {
   markSearchIndexFailed,
   markSearchIndexReady,
   markSearchIndexRebuilding,
+  type SearchIndexStateDb,
 } from "./mailbox-search-index-state";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
@@ -348,13 +349,16 @@ export async function syncConfiguredMailbox(
     select: { id: true, storeAccountId: true, storeCredentialCiphertext: true },
   });
   if (!mailbox) return 0;
-  await markSearchIndexRebuilding(db, mailboxId);
+  // CI and deployment regenerate Prisma. Keep the compatibility assertion at
+  // this boundary for local Windows workspaces with a locked old client.
+  const searchIndexDb = db as PrismaClient & SearchIndexStateDb;
+  await markSearchIndexRebuilding(searchIndexDb, mailboxId);
   try {
     const indexedMessageCount = await syncStalwartMailbox(db, mailbox);
-    await markSearchIndexReady(db, mailboxId, indexedMessageCount);
+    await markSearchIndexReady(searchIndexDb, mailboxId, indexedMessageCount);
     return indexedMessageCount;
   } catch (error) {
-    await markSearchIndexFailed(db, mailboxId, error);
+    await markSearchIndexFailed(searchIndexDb, mailboxId, error);
     throw error;
   }
 }

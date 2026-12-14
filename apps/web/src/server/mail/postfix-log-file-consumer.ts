@@ -4,7 +4,12 @@ import { consumePostfixLogChunk } from "./postfix-log-cursor";
 
 type FileConsumerDb = Pick<
   PrismaClient,
-  "mailLogCursor" | "deliveryRecipient" | "mailOutbox" | "email" | "$transaction"
+  | "mailLogCursor"
+  | "deliveryRecipient"
+  | "mailOutbox"
+  | "email"
+  | "emailQuotaReservation"
+  | "$transaction"
 >;
 
 /**

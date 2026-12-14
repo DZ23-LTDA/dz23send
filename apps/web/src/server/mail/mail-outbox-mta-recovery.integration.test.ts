@@ -1,0 +1,221 @@
+import { createServer, type Server, type Socket } from "node:net";
+import { spawn } from "node:child_process";
+import { DomainStatus } from "@prisma/client";
+import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { env } from "~/env";
+import { db } from "~/server/db";
+import { EmailQueueService } from "~/server/service/email-queue-service";
+import { createTeam } from "~/test/factories/core";
+import {
+  closeIntegrationConnections,
+  integrationEnabled,
+  resetDatabase,
+  resetRedis,
+} from "~/test/integration/helpers";
+import { claimRecoverableMailOutbox, stageMailOutbox } from "./mail-outbox";
+import { reconcilePostfixChunk } from "./postfix-reconciler";
+
+const describeIntegration = integrationEnabled ? describe : describe.skip;
+const RECOVERY_REGION = "dz23-recovery-fixture";
+
+function reply(socket: Socket, message: string) {
+  socket.write(`${message}\r\n`);
+}
+
+async function listen(server: Server) {
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("SMTP fixture did not bind");
+  return address.port;
+}
+
+function makeMtaFixture(onAccepted: (messageId: string) => void) {
+  return createServer((socket) => {
+    let buffer = "";
+    let dataMode = false;
+    let message = "";
+    const recipients: string[] = [];
+
+    reply(socket, "220 dz23-recovery-mta ESMTP");
+    socket.on("data", (chunk) => {
+      buffer += chunk.toString("utf8");
+
+      if (dataMode) {
+        const end = buffer.match(/(?:\r\n|\n)\.(?:\r\n|\n)/);
+        if (!end || end.index === undefined) return;
+        message += buffer.slice(0, end.index);
+        buffer = buffer.slice(end.index + end[0].length);
+        dataMode = false;
+        const messageId = message.match(/^Message-ID:\s*(\S+)/im)?.[1];
+        if (!messageId || recipients.length === 0) {
+          reply(socket, "550 5.6.0 missing message metadata");
+          return;
+        }
+        onAccepted(messageId);
+        reply(socket, "250 2.0.0 queued");
+      }
+
+      const lines = buffer.split("\r\n");
+      buffer = lines.pop() ?? "";
+      for (const line of lines) {
+        const command = line.toUpperCase();
+        if (command.startsWith("EHLO") || command.startsWith("HELO")) {
+          socket.write("250-dz23-recovery-mta\r\n250 8BITMIME\r\n");
+        } else if (command.startsWith("MAIL FROM")) {
+          reply(socket, "250 2.1.0 accepted");
+        } else if (command.startsWith("RCPT TO")) {
+          const address = line.match(/<([^>]+)>/)?.[1];
+          if (address) recipients.push(address.toLowerCase());
+          reply(socket, "250 2.1.5 accepted");
+        } else if (command === "DATA") {
+          dataMode = true;
+          message = "";
+          reply(socket, "354 3.0.0 send message");
+        } else if (command === "QUIT") {
+          reply(socket, "221 2.0.0 closing");
+          socket.end();
+        }
+      }
+    });
+  });
+}
+
+async function waitFor<T>(read: () => Promise<T>, done: (value: T) => boolean) {
+  for (let attempt = 0; attempt < 100; attempt += 1) {
+    const value = await read();
+    if (done(value)) return value;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error("Timed out waiting for durable SMTP recovery");
+}
+
+describeIntegration("durable outbox recovery through the MTA", () => {
+  let mta: Server;
+  let mtaPort: number;
+  const previous = {
+    transport: env.DZ23_MAIL_TRANSPORT,
+    host: env.SMTP_HOST,
+    port: env.SMTP_PORT,
+    secure: env.SMTP_SECURE,
+    ignoreTls: env.SMTP_IGNORE_TLS,
+  };
+
+  beforeEach(async () => {
+    await resetDatabase();
+    await resetRedis();
+  });
+
+  afterAll(async () => {
+    await new Promise<void>((resolve) => mta?.close(() => resolve()));
+    const workers = (EmailQueueService as unknown as {
+      transactionalWorker: Map<string, { close: () => Promise<void> }>;
+    }).transactionalWorker;
+    await workers.get(RECOVERY_REGION)?.close();
+    (env as unknown as Record<string, unknown>).DZ23_MAIL_TRANSPORT = previous.transport;
+    (env as unknown as Record<string, unknown>).SMTP_HOST = previous.host;
+    (env as unknown as Record<string, unknown>).SMTP_PORT = previous.port;
+    (env as unknown as Record<string, unknown>).SMTP_SECURE = previous.secure;
+    (env as unknown as Record<string, unknown>).SMTP_IGNORE_TLS = previous.ignoreTls;
+    await closeIntegrationConnections();
+  });
+
+  it("recovers after Valkey loss, submits to SMTP, and reconciles the Postfix queue-id", async () => {
+    let acceptedMessageId: string | undefined;
+    mta = makeMtaFixture((messageId) => {
+      acceptedMessageId = messageId;
+    });
+    mtaPort = await listen(mta);
+
+    const mutableEnv = env as unknown as Record<string, unknown>;
+    mutableEnv.DZ23_MAIL_TRANSPORT = "smtp";
+    mutableEnv.SMTP_HOST = "127.0.0.1";
+    mutableEnv.SMTP_PORT = mtaPort;
+    mutableEnv.SMTP_SECURE = false;
+    mutableEnv.SMTP_IGNORE_TLS = true;
+
+    const team = await createTeam({
+      name: "Durable MTA recovery fixture",
+      plan: "BASIC",
+      freePlanAllowed: true,
+    });
+    const domain = await db.domain.create({
+      data: {
+        name: "recovery.example.test",
+        teamId: team.id,
+        status: DomainStatus.SUCCESS,
+        publicKey: "recovery-public-key",
+        region: RECOVERY_REGION,
+      },
+    });
+    const email = await db.email.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        from: "sender@recovery.example.test",
+        to: ["recipient@recovery.example.test"],
+        subject: "durable MTA recovery",
+        text: "durable recovery payload",
+      },
+    });
+    await stageMailOutbox(db, {
+      emailId: email.id,
+      teamId: team.id,
+      region: RECOVERY_REGION,
+      transactional: true,
+      content: { text: "durable recovery payload" },
+    });
+
+    // The database remains authoritative while the cache is unavailable.
+    const compose = (action: "stop" | "up") =>
+      new Promise<void>((resolve, reject) => {
+        const child = spawn(
+          "docker",
+          ["compose", "-f", "../../docker/testing/compose.yml", action, ...(action === "up" ? ["-d", "--wait", "redis"] : ["redis"])],
+          { cwd: process.cwd(), stdio: "ignore", windowsHide: true },
+        );
+        child.once("exit", (code: number | null) => (code === 0 ? resolve() : reject(new Error(`docker compose ${action} failed: ${code}`))));
+      });
+    await compose("stop");
+    try {
+      const recovered = await claimRecoverableMailOutbox(db);
+      expect(recovered.map((row) => row.emailId)).toEqual([email.id]);
+    } finally {
+      await compose("up");
+    }
+
+    EmailQueueService.initializeQueue(RECOVERY_REGION, 1, 100);
+    await EmailQueueService.queueEmail(
+      email.id,
+      team.id,
+      RECOVERY_REGION,
+      true,
+      undefined,
+      undefined,
+      { text: "durable recovery payload" },
+    );
+
+    const completed = await waitFor(
+      () => db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+      (row) => row.status === "COMPLETED",
+    );
+    expect(completed.attempts).toBe(1);
+    expect(acceptedMessageId).toEqual(expect.any(String));
+
+    const delivery = await db.deliveryRecipient.findFirstOrThrow({ where: { emailId: email.id } });
+    const queueId = "RECOVERYQ1";
+    const reconciliation = await reconcilePostfixChunk(
+      db,
+      [
+        `postfix/cleanup[1]: ${queueId}: message-id=${acceptedMessageId}`,
+        `postfix/smtp[1]: ${queueId}: to=<recipient@recovery.example.test>, status=sent (250 2.0.0 queued)`,
+      ],
+      { attempt: 1 },
+    );
+    expect(reconciliation.deliveryRows).toBe(1);
+    await expect(db.deliveryRecipient.findUniqueOrThrow({ where: { id: delivery.id } })).resolves.toMatchObject({
+      queueId,
+      status: "ACCEPTED",
+      transportMessageId: acceptedMessageId,
+    });
+  }, 60_000);
+});

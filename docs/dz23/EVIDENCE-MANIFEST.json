@@ -4,14 +4,19 @@
   "generatedBy": "scripts/evidence-manifest.mjs",
   "files": [
     {
+      "path": "apps/web/public/.well-known/security.txt",
+      "bytes": 244,
+      "sha256": "f33a01660de1e6924d8714c27ca0578eba4de59a81324387bd783fff18a09689"
+    },
+    {
       "path": "docs/dz23/AUDIT-RETENTION.md",
       "bytes": 1384,
       "sha256": "2ee6f287f42afef7d8304e817ef06fbb221a1177cc0c2dca7006e0f01429debe"
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 120389,
-      "sha256": "b4cdaedede65b5d82bf6be7472e84ec6c0c23597cd644dcd761e37664a6128ea"
+      "bytes": 120889,
+      "sha256": "b8b9b335e15baa0b74456476f31e55905f17dc064baaf38f50170ec1463c3c22"
     },
     {
       "path": "docs/dz23/FWD-ROUTING.md",
@@ -22,6 +27,11 @@
       "path": "docs/dz23/INBOUND-SPOOL.md",
       "bytes": 8298,
       "sha256": "b2e4772a0b4331740c2de91f2bdca7804187353e98a94589a479a7199a92b7ba"
+    },
+    {
+      "path": "docs/dz23/RESPONSIBLE-DISCLOSURE.md",
+      "bytes": 1427,
+      "sha256": "ab851240204ce343c80e5f2d380a4a5eaf3c6c8ceeca50d964e0c8f0269f826f"
     },
     {
       "path": "docs/dz23/SRS.md",

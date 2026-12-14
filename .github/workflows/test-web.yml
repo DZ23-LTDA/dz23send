@@ -118,6 +118,9 @@ jobs:
       - name: Verify topology ADR
         run: pnpm topology:verify
 
+      - name: Verify responsible disclosure policy
+        run: pnpm security-txt:verify
+
       - name: Scan repository for secrets
         run: |
           docker run --rm \

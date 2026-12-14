@@ -1,0 +1,4 @@
+Contact: https://github.com/DZ23-LTDA/dz23send/security/advisories/new
+Policy: https://github.com/DZ23-LTDA/dz23send/blob/codex/dz23send-v5-f0/docs/dz23/RESPONSIBLE-DISCLOSURE.md
+Preferred-Languages: pt-BR, en
+Expires: 2027-12-14T00:00:00.000Z

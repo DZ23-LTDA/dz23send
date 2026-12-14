@@ -577,6 +577,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `BLOCKED_BY_EXTERNAL_DEPENDENCY: o probe-dual-route-e2e.ps1 com rebuild não concluiu porque pnpm turbo prune web falhou durante resolução de 1.518 entradas no npm registry, com múltiplos timeouts de 10–57s e retries; o ensaio -NoBuild foi descartado por usar imagem anterior à integração SRS.`
 
+`BLOCKED_BY_EXTERNAL_DEPENDENCY: 2026-12-14, rebuild cacheado de mail-web via docker compose -p dz23-build-diagnose ... build mail-web chegou a concluir a verificação do lockfile (1518 entradas, 4m29s) e a instalar 1249/1250 pacotes, mas o npm registry abortou a última dependência de next@15.5.29 com TimeoutError/exit 1 após retries. Nenhum E2E foi promovido a PASS; a imagem antiga não foi usada como evidência.`
+
 `EVIDENCE: 2026-12-14, branch dz23/main, HEAD 506291e; pnpm authority:verify -> exit 0, functions=15, required=15, duplicates=0, missing=0, malformed=0. Verificação documental do C02 permanece PARTIAL porque não substitui o ensaio operacional completo.`
 
 `EVIDENCE: 2026-12-14, branch dz23/main, HEAD 506291e; pnpm topology:verify -> exit 0, candidates=3, requiredTerms=7, missing=0. C03 permanece PARTIAL porque ARM64, carga, licença final e ambiente Oracle ainda não foram provados.`

@@ -556,3 +556,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: node scripts/verify-egress-dependencies.mjs -> quatro componentes de runtime auditados (web, inbound, smtp-server, mcp-server), dependências e referências de relay Resend/ImprovMX proibidas ausentes (`violations=0`); gate `egress:verify` incluído no workflow. C01 permanece PARTIAL por ainda faltar nftables/OCI/pcap.`
 
 `EVIDENCE: docs/dz23/ADR-001-topologia-f0.md + node scripts/verify-topology-spike.mjs -> T-A/T-B/T-C documentadas com portas/auth, Autoridade de política/estado, evento por destinatário, ARM64, licença, orçamento e decisão provisória; verificador retornou candidates=3, missing=0. C03/F0-S3 permanece PARTIAL por ARM64, SPDX/SHA, LMTP, Oracle/egress e carga de produção ainda não provados.`
+
+`EVIDENCE: node scripts/verify-authority-matrix.mjs -> 15 funções obrigatórias, 15 encontradas, duplicates=0, missing=0, malformed=0; gate `authority:verify` foi adicionado ao workflow junto de `topology:verify`. Isto valida rastreabilidade documental, não substitui ensaio operacional de cada autoridade.`

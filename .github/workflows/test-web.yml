@@ -112,6 +112,12 @@ jobs:
       - name: Verify runtime egress dependencies
         run: pnpm egress:verify
 
+      - name: Verify authority matrix
+        run: pnpm authority:verify
+
+      - name: Verify topology ADR
+        run: pnpm topology:verify
+
       - name: Scan repository for secrets
         run: |
           docker run --rm \

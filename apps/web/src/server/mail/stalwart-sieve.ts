@@ -25,6 +25,42 @@ export type MailboxSieveScript = {
   isActive?: boolean;
 };
 
+export type MailboxSieveFilter = {
+  field: "subject" | "from";
+  operator: "contains" | "is";
+  value: string;
+  action: "archive" | "trash" | "keep";
+};
+
+function quoteSieveString(value: string) {
+  return `"${value.replaceAll("\\", "\\\\").replaceAll('"', '\\"').replace(/[\r\n]/g, " ")}"`;
+}
+
+export function compileMailboxSieveFilter(filter: MailboxSieveFilter) {
+  const test = filter.operator === "is" ? ":is" : ":contains";
+  const action =
+    filter.action === "keep"
+      ? "keep;"
+      : `fileinto ${filter.action === "archive" ? '"Archive"' : '"Trash"'};`;
+  return [
+    'require ["fileinto"];',
+    `if header ${test} ${quoteSieveString(filter.field)} ${quoteSieveString(filter.value)} {`,
+    `  ${action}`,
+    "}",
+    "",
+  ].join("\r\n");
+}
+
+export async function saveMailboxSieveFilter(
+  mailbox: MailboxStoreIdentity,
+  input: { name: string; filter: MailboxSieveFilter },
+) {
+  return saveMailboxSieveScript(mailbox, {
+    name: input.name,
+    script: compileMailboxSieveFilter(input.filter),
+  });
+}
+
 export async function listMailboxSieveScripts(mailbox: MailboxStoreIdentity) {
   const { accountId, client } = mailboxClient(mailbox);
   const result = jmapMethodResult(

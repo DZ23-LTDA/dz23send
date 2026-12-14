@@ -22,7 +22,11 @@ vi.mock("./stalwart-jmap", () => ({
   },
 }));
 
-import { listMailboxSieveScripts, saveMailboxSieveScript } from "./stalwart-sieve";
+import {
+  compileMailboxSieveFilter,
+  listMailboxSieveScripts,
+  saveMailboxSieveScript,
+} from "./stalwart-sieve";
 
 const mailbox = {
   storeAccountId: "account-1",
@@ -49,6 +53,25 @@ describe("Stalwart Sieve mediation", () => {
       ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:sieve"],
       expect.any(Array),
     );
+  });
+
+  it("compiles only the supported visual filter vocabulary", () => {
+    expect(
+      compileMailboxSieveFilter({
+        field: "subject",
+        operator: "contains",
+        value: 'Invoice "urgent"',
+        action: "archive",
+      }),
+    ).toContain('if header :contains "subject" "Invoice \\"urgent\\""');
+    expect(
+      compileMailboxSieveFilter({
+        field: "from",
+        operator: "is",
+        value: "billing@example.test",
+        action: "trash",
+      }),
+    ).toContain('fileinto "Trash";');
   });
 
   it("validates before creating and activating a script", async () => {

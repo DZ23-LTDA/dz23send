@@ -19,7 +19,7 @@ import { stalwartAdminClient } from "~/server/mail/stalwart-jmap";
 import { syncConfiguredMailbox } from "~/server/mail/stalwart-mailbox-sync";
 import {
   listMailboxSieveScripts,
-  saveMailboxSieveScript,
+  saveMailboxSieveFilter,
 } from "~/server/mail/stalwart-sieve";
 import { updateStalwartMessage } from "~/server/mail/stalwart-message-mutations";
 import { appendStalwartSentMessage } from "~/server/mail/stalwart-message-sending";
@@ -108,12 +108,15 @@ export const mailboxRouter = createTRPCRouter({
         });
       }
     }),
-  saveSieveScript: mailboxProcedure
+  saveSieveFilter: mailboxProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
         name: z.string().trim().min(1).max(128),
-        script: z.string().trim().min(1).max(64_000),
+        field: z.enum(["subject", "from"]),
+        operator: z.enum(["contains", "is"]),
+        value: z.string().trim().min(1).max(998),
+        action: z.enum(["archive", "trash", "keep"]),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -123,9 +126,14 @@ export const mailboxRouter = createTRPCRouter({
       });
       if (!mailbox) throw new TRPCError({ code: "NOT_FOUND", message: "Mailbox not found" });
       try {
-        return await saveMailboxSieveScript(mailbox, {
+        return await saveMailboxSieveFilter(mailbox, {
           name: input.name,
-          script: input.script,
+          filter: {
+            field: input.field,
+            operator: input.operator,
+            value: input.value,
+            action: input.action,
+          },
         });
       } catch (error) {
         throw new TRPCError({

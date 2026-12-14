@@ -5,7 +5,6 @@ import { api } from "~/trpc/react";
 import { Button } from "@usesend/ui/src/button";
 import { Card } from "@usesend/ui/src/card";
 import { Input } from "@usesend/ui/src/input";
-import { Textarea } from "@usesend/ui/src/textarea";
 import { H1 } from "@usesend/ui";
 
 export default function MailboxPage() {
@@ -25,7 +24,7 @@ export default function MailboxPage() {
     { mailboxId: mailboxId! },
     { enabled: Boolean(mailboxId) },
   );
-  const saveSieveScript = api.mailbox.saveSieveScript.useMutation({
+  const saveSieveFilter = api.mailbox.saveSieveFilter.useMutation({
     onSuccess: () => {
       void utils.mailbox.sieveScripts.invalidate();
       setNotice("Filtro Sieve salvo e ativado.");
@@ -142,9 +141,10 @@ export default function MailboxPage() {
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
   const [notice, setNotice] = useState<string>();
   const [sieveName, setSieveName] = useState("meu-filtro");
-  const [sieveScript, setSieveScript] = useState(
-    'require ["fileinto"];\nif header :contains "subject" "Newsletter" {\n  fileinto "Archive";\n}',
-  );
+  const [sieveField, setSieveField] = useState<"subject" | "from">("subject");
+  const [sieveOperator, setSieveOperator] = useState<"contains" | "is">("contains");
+  const [sieveValue, setSieveValue] = useState("");
+  const [sieveAction, setSieveAction] = useState<"archive" | "trash" | "keep">("archive");
 
   function parseRecipients(value: string) {
     return value
@@ -217,37 +217,69 @@ export default function MailboxPage() {
         <div>
           <h2 className="text-lg font-semibold">Filtros da caixa</h2>
           <p className="text-sm text-muted-foreground">
-            As regras são ativadas pelo store Sieve da DZ23; a credencial nunca chega ao navegador.
+            Escolha uma regra segura; o backend DZ23 compila e ativa o Sieve sem expor credenciais ao navegador.
           </p>
         </div>
-        <div className="grid gap-3 md:grid-cols-[minmax(0,220px)_1fr]">
+        <div className="grid gap-3 md:grid-cols-[minmax(0,180px)_minmax(0,150px)_1fr_minmax(0,150px)]">
           <Input
             value={sieveName}
             onChange={(event) => setSieveName(event.target.value)}
             aria-label="Nome do filtro"
           />
-          <Textarea
-            value={sieveScript}
-            onChange={(event) => setSieveScript(event.target.value)}
-            rows={5}
-            aria-label="Script Sieve"
-            spellCheck={false}
-          />
+          <select
+            className="h-10 rounded-md border bg-background px-3 text-sm"
+            value={sieveField}
+            onChange={(event) => setSieveField(event.target.value as "subject" | "from")}
+            aria-label="Campo do filtro"
+          >
+            <option value="subject">Assunto</option>
+            <option value="from">Remetente</option>
+          </select>
+          <div className="flex gap-2">
+            <select
+              className="h-10 rounded-md border bg-background px-3 text-sm"
+              value={sieveOperator}
+              onChange={(event) => setSieveOperator(event.target.value as "contains" | "is")}
+              aria-label="Operador do filtro"
+            >
+              <option value="contains">contém</option>
+              <option value="is">é igual a</option>
+            </select>
+            <Input
+              value={sieveValue}
+              onChange={(event) => setSieveValue(event.target.value)}
+              placeholder="valor"
+              aria-label="Valor do filtro"
+            />
+          </div>
+          <select
+            className="h-10 rounded-md border bg-background px-3 text-sm"
+            value={sieveAction}
+            onChange={(event) => setSieveAction(event.target.value as "archive" | "trash" | "keep")}
+            aria-label="Ação do filtro"
+          >
+            <option value="archive">mover para arquivo</option>
+            <option value="trash">mover para lixeira</option>
+            <option value="keep">manter na entrada</option>
+          </select>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
-            disabled={!mailboxId || saveSieveScript.isPending}
+            disabled={!mailboxId || !sieveValue.trim() || saveSieveFilter.isPending}
             onClick={() => {
               if (mailboxId) {
-                void saveSieveScript.mutateAsync({
+                void saveSieveFilter.mutateAsync({
                   mailboxId,
                   name: sieveName,
-                  script: sieveScript,
+                  field: sieveField,
+                  operator: sieveOperator,
+                  value: sieveValue,
+                  action: sieveAction,
                 });
               }
             }}
           >
-            {saveSieveScript.isPending ? "Salvando…" : "Salvar e ativar filtro"}
+            {saveSieveFilter.isPending ? "Salvando…" : "Salvar e ativar filtro"}
           </Button>
           <span className="text-sm text-muted-foreground">
             {sieveScripts?.length ?? 0} filtro(s) no store

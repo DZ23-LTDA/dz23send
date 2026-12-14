@@ -109,6 +109,9 @@ jobs:
       - name: Verify evidence manifest
         run: pnpm evidence:manifest verify
 
+      - name: Verify change control
+        run: pnpm change-control:verify
+
       - name: Verify runtime egress dependencies
         run: pnpm egress:verify
 

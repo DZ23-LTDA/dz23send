@@ -62,6 +62,13 @@ export default function MailboxPage() {
   const createMailbox = api.mailbox.create.useMutation({
     onSuccess: () => utils.mailbox.list.invalidate(),
   });
+  const disableMailbox = api.mailbox.disable.useMutation({
+    onSuccess: async () => {
+      await utils.mailbox.list.invalidate();
+      setSelectedMailbox(undefined);
+      setNotice("Caixa desativada e credencial revogada.");
+    },
+  });
   const createDraft = api.mailbox.createDraft.useMutation();
   const updateDraft = api.mailbox.updateDraft.useMutation({
     onSuccess: () => {
@@ -426,6 +433,19 @@ export default function MailboxPage() {
           >
             Criar
           </Button>
+          {mailboxId ? (
+            <Button
+              variant="destructive"
+              disabled={disableMailbox.isPending}
+              onClick={() => {
+                if (window.confirm("Desativar esta caixa e revogar seu acesso?")) {
+                  void disableMailbox.mutateAsync({ mailboxId });
+                }
+              }}
+            >
+              Desativar caixa
+            </Button>
+          ) : null}
         </div>
       </Card>
       {mailboxId ? (

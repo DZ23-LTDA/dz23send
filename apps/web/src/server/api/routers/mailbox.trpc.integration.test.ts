@@ -203,6 +203,29 @@ describeIntegration("mailbox authenticated send retry", () => {
     expect(mockListMailboxSieveScripts).not.toHaveBeenCalled();
   });
 
+  it("revokes the persisted mailbox credential when an admin disables a mailbox", async () => {
+    await expect(caller().disable({ mailboxId })).resolves.toEqual({
+      disabled: true,
+      mailboxId,
+    });
+
+    await expect(
+      db.mailbox.findUniqueOrThrow({ where: { id: mailboxId } }),
+    ).resolves.toMatchObject({
+      enabled: false,
+      storeAccountId: null,
+      storeCredentialCiphertext: null,
+    });
+
+    await expect(caller().list()).resolves.toEqual([]);
+    await expect(caller().messages({
+      mailboxId,
+      folder: "INBOX",
+      page: 1,
+      limit: 25,
+    })).rejects.toMatchObject({ code: "NOT_FOUND" });
+  });
+
   it("searches the mailbox projection without accents and across simple plurals", async () => {
     await db.mailboxMessage.update({
       where: { id: draftId },

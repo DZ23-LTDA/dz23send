@@ -240,6 +240,50 @@ export const mailboxRouter = createTRPCRouter({
         throw error;
       }
     }),
+  disable: mailboxAdminProcedure
+    .input(z.object({ mailboxId: z.string().cuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
+        select: {
+          id: true,
+          storeAccountId: true,
+          storeCredentialCiphertext: true,
+        },
+      });
+      if (!mailbox) {
+        throw new TRPCError({ code: "NOT_FOUND", message: "Mailbox not found" });
+      }
+
+      if (env.DZ23_MAILBOX_STORE === "stalwart") {
+        const store = stalwartAdminClient();
+        if (!store || !mailbox.storeAccountId) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Mailbox store identity is not configured",
+          });
+        }
+        try {
+          await store.deleteAccount(mailbox.storeAccountId);
+        } catch (error) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Mailbox credential revocation failed",
+            cause: error,
+          });
+        }
+      }
+
+      await ctx.db.mailbox.update({
+        where: { id: mailbox.id },
+        data: {
+          enabled: false,
+          storeAccountId: null,
+          storeCredentialCiphertext: null,
+        },
+      });
+      return { disabled: true, mailboxId: mailbox.id };
+    }),
   labels: mailboxProcedure
     .input(z.object({ mailboxId: z.string().cuid() }))
     .query(({ ctx, input }) =>

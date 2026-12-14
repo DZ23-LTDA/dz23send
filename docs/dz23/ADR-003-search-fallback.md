@@ -22,4 +22,4 @@ O probe do Stalwart v1.2.4 comprovou busca literal pt-BR e p95 de 364,34 ms em 1
 
 ## Limitações
 
-F0-S10 permanece `PARTIAL`: ainda falta medir p95 da consulta pela rota do webmail sobre uma projeção local de 10.000 mensagens, validar stemming além da regra simples e executar a prova em ARM64.
+O teste tRPC de 10.000 mensagens mediu `p95_ms=9.65` em 20 consultas após warm-up, abaixo do candidato de 800 ms; C09 foi promovido a `PARTIAL` por esse indicador. F0-S10 permanece `PARTIAL` por stemming além da regra simples e prova ARM64 ainda pendentes.

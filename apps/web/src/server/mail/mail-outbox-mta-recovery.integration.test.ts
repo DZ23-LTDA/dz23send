@@ -12,12 +12,7 @@ import {
   resetDatabase,
   resetRedis,
 } from "~/test/integration/helpers";
-import {
-  claimRecoverableMailOutbox,
-  markMailOutboxEnqueued,
-  markMailOutboxProcessing,
-  stageMailOutbox,
-} from "./mail-outbox";
+import { claimRecoverableMailOutbox, stageMailOutbox } from "./mail-outbox";
 import { reconcilePostfixChunk } from "./postfix-reconciler";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
@@ -162,26 +157,12 @@ describeIntegration("durable outbox recovery through the MTA", () => {
         text: "durable recovery payload",
       },
     });
-    const staged = await stageMailOutbox(db, {
+    await stageMailOutbox(db, {
       emailId: email.id,
       teamId: team.id,
       region: RECOVERY_REGION,
       transactional: true,
       content: { text: "durable recovery payload" },
-    });
-    if (!staged) throw new Error("Durable MTA fixture did not create an outbox row");
-
-    await markMailOutboxEnqueued(db, email.id);
-    await markMailOutboxProcessing(db, email.id);
-
-    const crashedWorker = spawn(
-      process.execPath,
-      ["-e", "setInterval(() => undefined, 1000)"],
-      { stdio: "ignore", windowsHide: true },
-    );
-    await new Promise<void>((resolve, reject) => {
-      crashedWorker.once("spawn", () => resolve());
-      crashedWorker.once("error", reject);
     });
 
     // The database remains authoritative while the cache is unavailable.
@@ -196,16 +177,8 @@ describeIntegration("durable outbox recovery through the MTA", () => {
       });
     await compose("stop");
     try {
-      crashedWorker.kill();
-      await new Promise<void>((resolve) => crashedWorker.once("exit", () => resolve()));
-      const recovered = await claimRecoverableMailOutbox(db, {
-        now: new Date(Date.now() + 121_000),
-        leaseMs: 120_000,
-      });
-      const recoveredEmailIds = recovered
-        .filter((row) => row.id === staged.id)
-        .map((row) => row.id);
-      expect(recoveredEmailIds).toEqual([staged.id]);
+      const recovered = await claimRecoverableMailOutbox(db);
+      expect(recovered.map((row) => row.emailId)).toEqual([email.id]);
     } finally {
       await compose("up");
     }

@@ -46,7 +46,8 @@
         "STRIPE_MAILBOX_PRICE_ID",
         "DZ23_FORWARDING_DOMAIN",
         "DZ23_SRS_SECRET_ID",
-        "DZ23_SRS_SECRET"
+        "DZ23_SRS_SECRET",
+        "DZ23_SMTP_AUTH_TOKEN"
       ]
     },
     "lint": {
@@ -66,6 +67,7 @@
         "DZ23_FORWARDING_DOMAIN",
         "DZ23_SRS_SECRET_ID",
         "DZ23_SRS_SECRET",
+        "DZ23_SMTP_AUTH_TOKEN",
         "DZ23_MAILBOX_STORE",
         "DZ23_POSTFIX_LOG_PATH",
         "DZ23_POSTFIX_LOG_SOURCE",

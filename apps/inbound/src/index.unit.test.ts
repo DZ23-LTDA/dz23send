@@ -53,7 +53,12 @@ async function readLine(socket: Socket): Promise<string> {
   });
 }
 
-async function sendSmtpMessage(port: number, recipient: string, raw: string, mailFrom = "sender@example.test"): Promise<string[]> {
+async function sendSmtpMessage(
+  port: number,
+  recipient: string | string[],
+  raw: string,
+  mailFrom = "sender@example.test",
+): Promise<string[]> {
   const socket = connect(port, "127.0.0.1");
   socket.on("error", () => undefined);
   const replies: string[] = [];
@@ -63,8 +68,10 @@ async function sendSmtpMessage(port: number, recipient: string, raw: string, mai
     replies.push(await readLine(socket));
     socket.write(`MAIL FROM:<${mailFrom}>\r\n`);
     replies.push(await readLine(socket));
-    socket.write(`RCPT TO:<${recipient}>\r\n`);
-    replies.push(await readLine(socket));
+    for (const address of Array.isArray(recipient) ? recipient : [recipient]) {
+      socket.write(`RCPT TO:<${address}>\r\n`);
+      replies.push(await readLine(socket));
+    }
     socket.write("DATA\r\n");
     replies.push(await readLine(socket));
     socket.write(`${raw.replace(/\n/g, "\r\n")}\r\n.\r\n`);
@@ -330,6 +337,46 @@ describe("inbound routing and durable spool", () => {
       expect(replies[3]).toMatch(/^250/);
       expect(replies[5]).toMatch(/^250/);
       await expect(spool.records()).resolves.toHaveLength(1);
+    } finally {
+      await closeServer(server);
+    }
+  });
+
+  it("spools each envelope recipient without exposing a BCC address", async () => {
+    const { spool } = await fixture();
+    const smtpTable: AliasTable = {
+      tenants: {
+        "7": {
+          aliases: {
+            "visible@example.test": ["dest-visible"],
+            "private@example.test": ["dest-private"],
+          },
+        },
+      },
+    };
+    const server = createInboundSmtpServer({
+      table: smtpTable,
+      spool,
+      resolveTenant: (recipient) =>
+        recipient === "visible@example.test" || recipient === "private@example.test" ? 7 : undefined,
+    });
+    try {
+      const port = await listen(server);
+      const replies = await sendSmtpMessage(
+        port,
+        ["visible@example.test", "private@example.test"],
+        "From: sender@example.test\nTo: visible@example.test\nSubject: bcc boundary\n\nhello",
+      );
+      expect(replies.filter((reply) => /^250/.test(reply))).toHaveLength(5);
+
+      const records = await spool.records();
+      expect(records).toHaveLength(2);
+      expect(records.map((record) => record.recipient).sort()).toEqual([
+        "private@example.test",
+        "visible@example.test",
+      ]);
+      expect(records.every((record) => !record.raw.includes("private@example.test"))).toBe(true);
+      expect(new Set(records.map((record) => record.id)).size).toBe(2);
     } finally {
       await closeServer(server);
     }

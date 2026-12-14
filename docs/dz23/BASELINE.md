@@ -72,6 +72,8 @@ Este documento registra somente verificações executadas nesta revisão. Os req
 
 `EVIDENCE: c06-recipient-reconciliation.integration.test.ts + fixture Postgres/Valkey -> `sendEmail`/SuppressionService reais mantiveram destinatário suprimido fora de DeliveryRecipient/queue-id; dois destinatários submetidos compartilharam C06Q1, passaram por ACCEPTED/DEFERRED, rejeição de replay stale após restart e resolução posterior para COMPLETED/SENT. CI PR 49236570241 passou. C06/F0-S3 ainda não é produção: spool externo, Postal nativo e Oracle permanecem pendentes.`
 
+`EVIDENCE: mail-outbox-mta-recovery.integration.test.ts -> mesma execução combinou MailOutbox em PROCESSING, término do worker antes do SMTP, Valkey parado, lease expirado recuperado pelo Postgres, reinício da fila, aceitação única pelo MTA fixture (`acceptedCount=1`) após duas aplicações (`attempts=2`) e reconciliação do queue-id RECOVERYQ1 para DeliveryRecipient ACCEPTED. Execução local: 1/1 aprovado. C05/F0-S5 continua PARTIAL por faltar homologação equivalente no Oracle/produção.`
+
 `EVIDENCE: RUN_INTEGRATION=true vitest run -c vitest.integration.config.ts src/server/mail/postfix-reconciler.integration.test.ts src/server/mail/mail-outbox.integration.test.ts -> 2 arquivos / 4 testes passed; queue-ID A8BF92E4CF0 foi persistido para dois destinatários com estados ACCEPTED e DEFERRED, e o outbox recuperou lease expirado.`
 
 `EVIDENCE: RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/postfix-reconciler.integration.test.ts -> 2/2; MailLogCursor avançou 0→512 e rejeitou reprocessamento iniciado no offset 0 após restart.`

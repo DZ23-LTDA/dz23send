@@ -12,7 +12,12 @@ import {
   resetDatabase,
   resetRedis,
 } from "~/test/integration/helpers";
-import { claimRecoverableMailOutbox, stageMailOutbox } from "./mail-outbox";
+import {
+  claimRecoverableMailOutbox,
+  markMailOutboxEnqueued,
+  markMailOutboxProcessing,
+  stageMailOutbox,
+} from "./mail-outbox";
 import { reconcilePostfixChunk } from "./postfix-reconciler";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
@@ -121,8 +126,10 @@ describeIntegration("durable outbox recovery through the MTA", () => {
 
   it("recovers after Valkey loss, submits to SMTP, and reconciles the Postfix queue-id", async () => {
     let acceptedMessageId: string | undefined;
+    let acceptedCount = 0;
     mta = makeMtaFixture((messageId) => {
       acceptedMessageId = messageId;
+      acceptedCount += 1;
     });
     mtaPort = await listen(mta);
 
@@ -165,6 +172,22 @@ describeIntegration("durable outbox recovery through the MTA", () => {
       content: { text: "durable recovery payload" },
     });
 
+    // Simulate the worker dying after it acquired the durable lease but before
+    // SMTP submission. The same execution also removes the cache below, so
+    // recovery must come from Postgres rather than from BullMQ/Valkey.
+    await markMailOutboxEnqueued(db, email.id);
+    await markMailOutboxProcessing(db, email.id);
+    const worker = spawn(process.execPath, ["-e", "setInterval(() => undefined, 1000)"], {
+      stdio: "ignore",
+      windowsHide: true,
+    });
+    await new Promise<void>((resolve, reject) => {
+      worker.once("spawn", () => resolve());
+      worker.once("error", reject);
+    });
+    worker.kill();
+    await new Promise<void>((resolve) => worker.once("exit", () => resolve()));
+
     // The database remains authoritative while the cache is unavailable.
     const compose = (action: "stop" | "up") =>
       new Promise<void>((resolve, reject) => {
@@ -177,8 +200,14 @@ describeIntegration("durable outbox recovery through the MTA", () => {
       });
     await compose("stop");
     try {
-      const recovered = await claimRecoverableMailOutbox(db);
-      expect(recovered.map((row) => row.emailId)).toEqual([email.id]);
+      const recovered = await claimRecoverableMailOutbox(db, {
+        now: new Date(Date.now() + 121_000),
+        leaseMs: 120_000,
+      });
+      expect(recovered.map((row) => row.emailId)).toContain(email.id);
+      await expect(db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } })).resolves.toMatchObject({
+        status: "DISPATCHING",
+      });
     } finally {
       await compose("up");
     }
@@ -198,7 +227,8 @@ describeIntegration("durable outbox recovery through the MTA", () => {
       () => db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
       (row) => row.status === "COMPLETED",
     );
-    expect(completed.attempts).toBe(1);
+    expect(completed.attempts).toBe(2);
+    expect(acceptedCount).toBe(1);
     expect(acceptedMessageId).toEqual(expect.any(String));
 
     const delivery = await db.deliveryRecipient.findFirstOrThrow({ where: { emailId: email.id } });

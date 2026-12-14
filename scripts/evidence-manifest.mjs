@@ -7,6 +7,7 @@ const root = fileURLToPath(new URL("..", import.meta.url));
 const manifestPath = resolve(root, "docs/dz23/EVIDENCE-MANIFEST.json");
 const trackedFiles = [
   "docs/dz23/CHECKPOINT.md",
+  "docs/dz23/AUDIT-RETENTION.md",
   "docs/dz23/INBOUND-SPOOL.md",
   "docs/dz23/SRS.md",
   "docs/dz23/FWD-ROUTING.md",

@@ -4,9 +4,14 @@
   "generatedBy": "scripts/evidence-manifest.mjs",
   "files": [
     {
+      "path": "docs/dz23/AUDIT-RETENTION.md",
+      "bytes": 1346,
+      "sha256": "03f46e51931aa24fe5c5d25cb8d3cb26b6891fbf716096236be6d89b4fd665dc"
+    },
+    {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 118787,
-      "sha256": "47d4419bc7eddafda4021542b37befdce02889a1d025f8d1ae1bdd1eee0a8991"
+      "bytes": 119413,
+      "sha256": "df94d91cf6c4353a9bf381e02d4b3c84a544446c26be4c605d267dc54cf24b90"
     },
     {
       "path": "docs/dz23/FWD-ROUTING.md",

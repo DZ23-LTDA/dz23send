@@ -32,6 +32,12 @@ if (!workflow.includes("zricethezav/gitleaks:v8.24.2")) {
 if (workflow.includes("zricethezav/gitleaks:latest")) {
   fail("unpinned gitleaks image");
 }
+if (!workflow.includes("anchore/syft:v1.18.1")) {
+  fail("CycloneDX SBOM generation is not pinned in CI");
+}
+if (!workflow.includes("aquasec/trivy:0.58.1")) {
+  fail("Trivy scan is not pinned in CI");
+}
 
 const packages = new Map((spdx.packages ?? []).map((pkg) => [pkg.name, pkg]));
 for (const [image, digest] of requiredImages) {
@@ -52,5 +58,5 @@ for (const [image, digest] of requiredImages) {
 }
 
 console.log(
-  `supply-chain policy verified: ${requiredImages.size} runtime images pinned, gitleaks pinned`,
+  `supply-chain policy verified: ${requiredImages.size} runtime images pinned, gitleaks/Syft/Trivy pinned`,
 );

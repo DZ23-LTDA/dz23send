@@ -130,6 +130,34 @@ jobs:
       - name: Verify supply-chain pinning policy
         run: pnpm supply-chain:verify
 
+      - name: Generate CycloneDX SBOM
+        run: |
+          mkdir -p .ci-artifacts
+          docker run --rm \
+            -v "$PWD:/src:ro" \
+            -v "$PWD/.ci-artifacts:/out" \
+            anchore/syft:v1.18.1 dir:/src -o cyclonedx-json=/out/dz23send.cdx.json
+          test -s .ci-artifacts/dz23send.cdx.json
+
+      - name: Scan filesystem with Trivy
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo" \
+            aquasec/trivy:0.58.1 fs /repo \
+            --scanners vuln,secret,misconfig \
+            --ignore-unfixed \
+            --format sarif \
+            --output /repo/.ci-artifacts/trivy.sarif \
+            --exit-code 0
+          test -s .ci-artifacts/trivy.sarif
+
+      - name: Upload supply-chain evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: dz23send-supply-chain-${{ github.sha }}
+          path: .ci-artifacts/
+          if-no-files-found: error
+
       - name: MCP tests, build, and type check
         run: |
           pnpm --filter=@dz23/mcp-server test

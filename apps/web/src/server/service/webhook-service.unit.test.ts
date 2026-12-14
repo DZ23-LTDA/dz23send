@@ -122,7 +122,10 @@ function buildCall(overrides?: {
   };
 }
 
-async function invokeProcessWebhookCall(attemptsMade = 0) {
+async function invokeProcessWebhookCall(
+  attemptsMade = 0,
+  overrides: Record<string, unknown> = {},
+) {
   if (!capturedProcessWebhookCall.handler) {
     throw new Error("processWebhookCall handler not captured");
   }
@@ -133,6 +136,7 @@ async function invokeProcessWebhookCall(attemptsMade = 0) {
       callId: "call_123",
       teamId: 77,
     },
+    ...overrides,
   });
 }
 
@@ -230,6 +234,29 @@ describe("WebhookService documented behavior", () => {
     const [, request] = fetchSpy.mock.calls[0]!;
     const headers = request!.headers as Record<string, string>;
     expect(headers["X-UseSend-Retry"]).toBe("true");
+  });
+
+  it("delays a later call until an earlier pending call is settled", async () => {
+    mockDb.webhookCall.findUnique.mockResolvedValue(buildCall());
+    mockDb.webhookCall.findFirst.mockResolvedValue({ id: "call_older" });
+    const moveToDelayed = vi.fn().mockResolvedValue(undefined);
+
+    await expect(
+      invokeProcessWebhookCall(0, {
+        token: "worker-token",
+        moveToDelayed,
+      }),
+    ).rejects.toThrow("Delayed");
+
+    expect(moveToDelayed).toHaveBeenCalledWith(
+      expect.any(Number),
+      "worker-token",
+    );
+    expect(mockFetchOutbound).not.toHaveBeenCalled();
+    expect(mockDb.webhookCall.update).toHaveBeenCalledWith({
+      where: { id: "call_123" },
+      data: expect.objectContaining({ status: WebhookCallStatus.PENDING }),
+    });
   });
 
   it("marks webhook call as FAILED after 6 attempts", async () => {
@@ -620,6 +647,36 @@ describe("WebhookService.emit domain filters", () => {
     });
     expect(mockDb.webhookCall.create).toHaveBeenCalledTimes(2);
     expect(mockQueueAdd).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not enqueue the same source event twice for one webhook", async () => {
+    mockDb.webhook.findMany.mockResolvedValue([
+      { id: "wh_global", teamId: 10, status: WebhookStatus.ACTIVE },
+    ]);
+    mockDb.webhookCall.create
+      .mockResolvedValueOnce({ id: "call_first" })
+      .mockRejectedValueOnce({ code: "P2002" });
+
+    const payload = {
+      id: "contact_duplicate_1",
+      email: "test@example.com",
+      contactBookId: "book_1",
+      subscribed: true,
+      properties: {},
+      firstName: null,
+      lastName: null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    };
+
+    await WebhookService.emit(10, "contact.created", payload);
+    await WebhookService.emit(10, "contact.created", payload);
+
+    expect(mockDb.webhookCall.create).toHaveBeenCalledTimes(2);
+    expect(mockDb.webhookCall.create).toHaveBeenLastCalledWith({
+      data: expect.objectContaining({ eventId: "contact_duplicate_1" }),
+    });
+    expect(mockQueueAdd).toHaveBeenCalledTimes(1);
   });
 
   it("filters webhooks by domain when the event has a domain context", async () => {

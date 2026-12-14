@@ -1009,6 +1009,8 @@ model WebhookCall {
   id             String            @id @default(cuid())
   webhookId      String
   teamId         Int
+  /// Stable source event identifier. Nullable for manual test calls.
+  eventId        String?
   type           String
   payload        String
   status         WebhookCallStatus @default(PENDING)
@@ -1025,6 +1027,7 @@ model WebhookCall {
 
   @@index([teamId, webhookId, status])
   @@index([createdAt(sort: Desc)])
+  @@unique([webhookId, eventId])
 }
 
 enum FeedbackStatus {

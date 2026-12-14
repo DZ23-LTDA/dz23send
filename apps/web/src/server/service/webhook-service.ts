@@ -1,5 +1,5 @@
 import { WebhookCallStatus, WebhookStatus } from "@prisma/client";
-import { Queue, Worker } from "bullmq";
+import { DelayedError, Queue, Worker } from "bullmq";
 import { createHmac, randomUUID, randomBytes } from "crypto";
 import {
   WebhookPayloadData,
@@ -161,18 +161,32 @@ export class WebhookService {
     }
 
     const payloadString = stringifyPayload(payload);
+    const eventId = extractEventId(payload);
 
     for (const webhook of activeWebhooks) {
-      const call = await db.webhookCall.create({
-        data: {
-          webhookId: webhook.id,
-          teamId: webhook.teamId,
-          type: type,
-          payload: payloadString,
-          status: WebhookCallStatus.PENDING,
-          attempt: 0,
-        },
-      });
+      let call;
+      try {
+        call = await db.webhookCall.create({
+          data: {
+            webhookId: webhook.id,
+            teamId: webhook.teamId,
+            eventId,
+            type: type,
+            payload: payloadString,
+            status: WebhookCallStatus.PENDING,
+            attempt: 0,
+          },
+        });
+      } catch (error) {
+        if (eventId && isUniqueViolation(error)) {
+          logger.info(
+            { webhookId: webhook.id, eventId, type },
+            "[WebhookService]: Duplicate source event ignored",
+          );
+          continue;
+        }
+        throw error;
+      }
 
       await WebhookQueueService.enqueueCall(call.id, webhook.teamId);
     }
@@ -563,6 +577,24 @@ function stringifyPayload(payload: unknown) {
   }
 }
 
+function extractEventId(payload: unknown): string | null {
+  if (!payload || typeof payload !== "object" || !("id" in payload)) {
+    return null;
+  }
+
+  const id = (payload as { id?: unknown }).id;
+  return typeof id === "string" || typeof id === "number" ? String(id) : null;
+}
+
+function isUniqueViolation(error: unknown) {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "P2002"
+  );
+}
+
 async function processWebhookCall(job: WebhookCallJob) {
   const attempt = job.attemptsMade + 1;
   const call = await db.webhookCall.findUnique({
@@ -593,6 +625,35 @@ async function processWebhookCall(job: WebhookCallJob) {
       "[WebhookQueueService]: Discarded call because webhook is not active",
     );
     return;
+  }
+
+  const earlierCall = await db.webhookCall.findFirst({
+    where: {
+      webhookId: call.webhookId,
+      status: {
+        in: [WebhookCallStatus.PENDING, WebhookCallStatus.IN_PROGRESS],
+      },
+      OR: [
+        { createdAt: { lt: call.createdAt } },
+        { createdAt: call.createdAt, id: { lt: call.id } },
+      ],
+    },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+  });
+
+  if (earlierCall) {
+    const retryAt = Date.now() + WEBHOOK_LOCK_RETRY_DELAY_MS;
+    await db.webhookCall.update({
+      where: { id: call.id },
+      data: {
+        status: WebhookCallStatus.PENDING,
+        nextAttemptAt: new Date(retryAt),
+      },
+    });
+    await job.moveToDelayed(retryAt, job.token);
+    // BullMQ must receive DelayedError after moveToDelayed, otherwise it may
+    // attempt to finalize the active job as completed.
+    throw new DelayedError();
   }
 
   await db.webhookCall.update({

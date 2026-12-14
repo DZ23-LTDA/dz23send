@@ -19,6 +19,10 @@ export type SmtpCredentialStore = {
       where: { id: string; teamId: number; revokedAt: null };
       data: { revokedAt: Date };
     }): Promise<{ count: number }>;
+    update(args: {
+      where: { id: string };
+      data: { lastUsedAt: Date };
+    }): Promise<unknown>;
     findMany(args: {
       where: { teamId: number };
       select: Record<string, boolean>;
@@ -39,6 +43,34 @@ export type SmtpCredentialRecord = {
   createdAt: Date;
   updatedAt: Date;
 };
+
+const SMTP_TOKEN_PREFIX = "dz23smtp.";
+
+function encodePart(value: string) {
+  return Buffer.from(value, "utf8").toString("base64url");
+}
+
+function decodePart(value: string) {
+  return Buffer.from(value, "base64url").toString("utf8");
+}
+
+/** Short-lived-in-memory bearer format used between SMTP and the web API. */
+export function encodeSmtpCredentialToken(username: string, secret: string) {
+  return `${SMTP_TOKEN_PREFIX}${encodePart(username)}.${encodePart(secret)}`;
+}
+
+export function decodeSmtpCredentialToken(token: string) {
+  if (!token.startsWith(SMTP_TOKEN_PREFIX)) return null;
+  const parts = token.slice(SMTP_TOKEN_PREFIX.length).split(".");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
+  try {
+    const username = decodePart(parts[0]);
+    const secret = decodePart(parts[1]);
+    return username && secret ? { username, secret } : null;
+  } catch {
+    return null;
+  }
+}
 
 function store(): SmtpCredentialStore {
   // Prisma generates this delegate from schema.prisma in CI/deploy. The
@@ -86,6 +118,12 @@ export async function authenticateSmtpCredential(
   if (!credential || credential.revokedAt || !(await verifySecureHash(secret, credential.secretHash))) {
     return null;
   }
+  void credentialStore.smtpCredential
+    .update({
+      where: { id: credential.id },
+      data: { lastUsedAt: new Date() },
+    })
+    .catch(() => undefined);
   // Authentication updates usage only after the hash has matched. The caller
   // can use the returned tenant identity to apply the normal send policy.
   return { id: credential.id, teamId: credential.teamId, username: credential.username };

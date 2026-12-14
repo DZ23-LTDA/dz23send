@@ -3,7 +3,7 @@ import { AddressInfo, Socket, connect as netConnect } from "net";
 import { join } from "path";
 import { TLSSocket, connect as tlsConnect } from "tls";
 import { SMTPServer } from "smtp-server";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { createSmtpServerOptions } from "./smtp-options";
 
 const fixtures = join(__dirname, "__fixtures__", "tls");
@@ -76,8 +76,8 @@ async function listen(server: SMTPServer, secure: boolean) {
   return socket;
 }
 
-function authLine() {
-  return `AUTH PLAIN ${Buffer.from("\0dz23\0api-key").toString("base64")}`;
+function authLine(username = "dz23", password = "api-key") {
+  return `AUTH PLAIN ${Buffer.from(`\0${username}\0${password}`).toString("base64")}`;
 }
 
 describe("SMTP submission boundary", () => {
@@ -129,6 +129,26 @@ describe("SMTP submission boundary", () => {
     await command(socket, "EHLO localhost");
     const authenticated = await command(socket, authLine());
     expect(authenticated).toMatch(/^235\s/m);
+  });
+
+  it("delegates tenant credential validation and keeps the returned token for relay", async () => {
+    const verifyCredentials = vi.fn().mockResolvedValue("dz23smtp.session-token");
+    const server = new SMTPServer({
+      ...createSmtpServerOptions({
+        authUsername: "unused-when-delegated",
+        baseUrl: "https://app.example.test",
+        allowAuth: true,
+        verifyCredentials,
+        ...tlsPair,
+      }),
+      secure: true,
+    });
+    const socket = await listen(server, true);
+
+    await command(socket, "EHLO localhost");
+    const authenticated = await command(socket, authLine("dz23_7_user", "smtp-secret"));
+    expect(authenticated).toMatch(/^235\s/m);
+    expect(verifyCredentials).toHaveBeenCalledWith("dz23_7_user", "smtp-secret");
   });
 
   it("does not advertise or accept AUTH on the MX listener", async () => {

@@ -10,6 +10,8 @@ export interface SmtpServerConfig {
   baseUrl: string;
   /** AUTH is permitted only on authenticated submission listeners (587/465). */
   allowAuth: boolean;
+  /** Validates tenant-scoped credentials at the control plane. */
+  verifyCredentials?: (username: string, password: string) => Promise<string | null>;
   key?: Buffer;
   cert?: Buffer;
 }
@@ -24,11 +26,24 @@ export function createSmtpServerOptions(
             callback(new Error("SMTP authentication requires TLS"));
             return;
           }
-          if (auth.username === config.authUsername && auth.password) {
-            callback(undefined, { user: auth.password });
-          } else {
+          if (!auth.password) {
             callback(new Error("Invalid username or password"));
+            return;
           }
+          if (config.verifyCredentials) {
+            config.verifyCredentials(auth.username, auth.password)
+              .then((token) => {
+                if (token) callback(undefined, { user: token });
+                else callback(new Error("Invalid username or password"));
+              })
+              .catch(() => callback(new Error("SMTP authentication unavailable")));
+            return;
+          }
+          if (auth.username === config.authUsername) {
+            callback(undefined, { user: auth.password });
+            return;
+          }
+          callback(new Error("Invalid username or password"));
         },
       }
     : {};

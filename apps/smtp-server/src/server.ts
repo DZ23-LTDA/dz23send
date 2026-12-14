@@ -12,6 +12,7 @@ const BASE_URL =
   process.env.USESEND_BASE_URL ??
   process.env.UNSEND_BASE_URL ??
   "http://localhost:3000";
+const SMTP_AUTH_TOKEN = process.env.DZ23_SMTP_AUTH_TOKEN;
 const SSL_KEY_PATH =
   process.env.DZ23_API_KEY_PATH ??
   process.env.USESEND_API_KEY_PATH ?? process.env.UNSEND_API_KEY_PATH;
@@ -28,10 +29,38 @@ function loadCertificates(): { key?: Buffer; cert?: Buffer } {
 
 const initialCerts = loadCertificates();
 
+async function verifyCredentials(username: string, password: string) {
+  if (!SMTP_AUTH_TOKEN) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 2_000);
+  try {
+    const response = await fetch(new URL("/api/internal/smtp/auth", BASE_URL), {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${SMTP_AUTH_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({ username, secret: password }),
+      signal: controller.signal,
+    });
+    if (!response.ok) {
+      await response.body?.cancel();
+      return null;
+    }
+    const body = (await response.json()) as { token?: unknown };
+    return typeof body.token === "string" ? body.token : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 const submissionOptions = createSmtpServerOptions({
   authUsername: AUTH_USERNAME,
   baseUrl: BASE_URL,
   allowAuth: true,
+  verifyCredentials,
   key: initialCerts.key,
   cert: initialCerts.cert,
 });

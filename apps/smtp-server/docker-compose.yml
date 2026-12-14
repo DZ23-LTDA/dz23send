@@ -8,6 +8,8 @@ services:
     environment:
       SMTP_AUTH_USERNAME: "dz23" # can be anything, just use the same while sending emails
       DZ23_BASE_URL: "http://web:3000" # URL of the DZ23 web/API service
+      # Required for tenant-scoped SMTP credentials; keep identical to web.
+      DZ23_SMTP_AUTH_TOKEN: ${DZ23_SMTP_AUTH_TOKEN:?set DZ23_SMTP_AUTH_TOKEN}
 
       # Uncomment this if you have SSL certificates. port 465 and 2465 will be using SSL
       # DZ23_API_KEY_PATH: "/certs/server.key"

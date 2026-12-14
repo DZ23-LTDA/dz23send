@@ -56,7 +56,8 @@ describe("SMTP credential service", () => {
     const secret = "dz23_smtp_test-secret";
     const active = record({ secretHash: await createSecureHash(secret) });
     const findUnique = vi.fn().mockResolvedValue(active);
-    const store = { smtpCredential: { findUnique } } as unknown as SmtpCredentialStore;
+    const update = vi.fn().mockResolvedValue({});
+    const store = { smtpCredential: { findUnique, update } } as unknown as SmtpCredentialStore;
 
     await expect(authenticateSmtpCredential(active.username, "wrong", store)).resolves.toBeNull();
     await expect(authenticateSmtpCredential(active.username, secret, store)).resolves.toEqual({

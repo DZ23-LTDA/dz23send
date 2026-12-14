@@ -3,6 +3,11 @@ import { db } from "../db";
 import { UnsendApiError } from "./api-error";
 import { getTeamAndApiKey } from "../service/api-service";
 import { logger } from "../logger/log";
+import { ApiPermission } from "@prisma/client";
+import {
+  authenticateSmtpCredential,
+  decodeSmtpCredentialToken,
+} from "~/server/service/smtp-credential-service";
 
 /**
  * Gets the team from the token. Also will check if the token is valid.
@@ -30,6 +35,28 @@ export const getTeamFromToken = async (c: Context) => {
 };
 
 export async function authenticateApiKey(token: string) {
+  const smtpToken = decodeSmtpCredentialToken(token);
+  if (smtpToken) {
+    const credential = await authenticateSmtpCredential(
+      smtpToken.username,
+      smtpToken.secret,
+    );
+    if (!credential) {
+      throw new UnsendApiError({ code: "FORBIDDEN", message: "Invalid API token" });
+    }
+    const team = await db.team.findUnique({ where: { id: credential.teamId } });
+    if (!team) {
+      throw new UnsendApiError({ code: "FORBIDDEN", message: "Invalid API token" });
+    }
+    return {
+      ...team,
+      // SMTP credentials are not API keys and therefore do not create an
+      // apiId row on Email; zero preserves the existing optional contract.
+      apiKeyId: 0,
+      apiKey: { domainId: null, permission: ApiPermission.SENDING },
+    };
+  }
+
   const teamAndApiKey = await getTeamAndApiKey(token);
 
   if (!teamAndApiKey) {

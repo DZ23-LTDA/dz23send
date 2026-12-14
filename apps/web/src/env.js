@@ -76,6 +76,8 @@ export const env = createEnv({
     ADMIN_API_TOKEN: z.string().min(32).optional(),
     /** Bearer/HMAC secret for the private inbound route synchronizer. */
     DZ23_INBOUND_SYNC_TOKEN: z.string().min(32).optional(),
+    /** Private bearer shared only by the SMTP edge and this web control plane. */
+    DZ23_SMTP_AUTH_TOKEN: z.string().min(32).optional(),
     /** Private SRS envelope configuration projected only into the signed inbound snapshot. */
     DZ23_FORWARDING_DOMAIN: z.string().optional(),
     DZ23_SRS_SECRET_ID: z.string().regex(/^[A-Za-z0-9_-]{1,32}$/).default("current"),
@@ -193,6 +195,7 @@ export const env = createEnv({
     DISCORD_WEBHOOK_URL: process.env.DISCORD_WEBHOOK_URL,
     ADMIN_API_TOKEN: process.env.ADMIN_API_TOKEN || undefined,
     DZ23_INBOUND_SYNC_TOKEN: process.env.DZ23_INBOUND_SYNC_TOKEN || undefined,
+    DZ23_SMTP_AUTH_TOKEN: process.env.DZ23_SMTP_AUTH_TOKEN || undefined,
     DZ23_FORWARDING_DOMAIN: process.env.DZ23_FORWARDING_DOMAIN || undefined,
     DZ23_SRS_SECRET_ID: process.env.DZ23_SRS_SECRET_ID,
     DZ23_SRS_SECRET: process.env.DZ23_SRS_SECRET || undefined,

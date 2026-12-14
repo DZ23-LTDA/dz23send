@@ -53,7 +53,7 @@ async function readLine(socket: Socket): Promise<string> {
   });
 }
 
-async function sendSmtpMessage(port: number, recipient: string, raw: string): Promise<string[]> {
+async function sendSmtpMessage(port: number, recipient: string, raw: string, mailFrom = "sender@example.test"): Promise<string[]> {
   const socket = connect(port, "127.0.0.1");
   socket.on("error", () => undefined);
   const replies: string[] = [];
@@ -61,7 +61,7 @@ async function sendSmtpMessage(port: number, recipient: string, raw: string): Pr
     replies.push(await readLine(socket));
     socket.write("HELO client.example.test\r\n");
     replies.push(await readLine(socket));
-    socket.write("MAIL FROM:<sender@example.test>\r\n");
+    socket.write(`MAIL FROM:<${mailFrom}>\r\n`);
     replies.push(await readLine(socket));
     socket.write(`RCPT TO:<${recipient}>\r\n`);
     replies.push(await readLine(socket));
@@ -306,6 +306,30 @@ describe("inbound routing and durable spool", () => {
       await expect(worker.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
       expect(delivered).toHaveLength(1);
       await expect(spool.records()).resolves.toEqual([]);
+    } finally {
+      await closeServer(server);
+    }
+  });
+
+  it("accepts an empty MAIL FROM envelope for DSN delivery", async () => {
+    const { spool } = await fixture();
+    const smtpTable: AliasTable = { tenants: { "7": { aliases: { "postmaster@example.test": ["dest-dsn"] } } } };
+    const server = createInboundSmtpServer({
+      table: smtpTable,
+      spool,
+      resolveTenant: (recipient) => (recipient === "postmaster@example.test" ? 7 : undefined),
+    });
+    try {
+      const port = await listen(server);
+      const replies = await sendSmtpMessage(
+        port,
+        "postmaster@example.test",
+        "From: <>\nTo: postmaster@example.test\nSubject: delivery status\n\nDSN body",
+        "",
+      );
+      expect(replies[3]).toMatch(/^250/);
+      expect(replies[5]).toMatch(/^250/);
+      await expect(spool.records()).resolves.toHaveLength(1);
     } finally {
       await closeServer(server);
     }

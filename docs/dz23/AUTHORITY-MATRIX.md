@@ -2,19 +2,23 @@
 
 Status do artefato: reconciliação documental com o código local. A coluna `Estado` não é aceite de produção: `PASS` exige o ensaio operacional descrito na Matriz V7, ambiente correspondente e manifest de evidência.
 
-| Função | Autoridade no desenho DZ23 | Implementação observável | Fronteira | Estado | Evidência local |
-|---|---|---|---|---|---|
-| TLS SMTP e AUTH | servidor SMTP DZ23 | `apps/smtp-server/src/smtp-options.ts`, `apps/smtp-server/src/server.ts` | submissão 587/465 com TLS; 25 sem AUTH | PARTIAL | `submission.integration.test.ts` prova AUTH em submissão e AUTH não anunciado/aceito no listener MX; certificado e porta pública não verificados |
-| SPF/DKIM/DMARC/ARC/spam | Rspamd na topologia T-A | `docker/mail-own/compose.yml` | único milter da rota escolhida | NOT_TESTED | compose/proposta; headers e eventos reais não executados |
-| SRS | serviço local de forwarding | `apps/web/src/server/service/forwarding-delivery.ts` e inbound | envelope de retorno, sem relay externo | NOT_TESTED | entrega local cobre destino; SRS/ARC público não executado |
-| AV e quarentena | scanner local, se habilitado | `apps/inbound/src/index.ts` aceita hooks de política | spool privado | PARTIAL | ordem de hooks unitária; scanner e liberação reais não executados |
-| RCPT, rota e quota | política DZ23 + Postgres | `docs/dz23/C04-POLICY-CONVERGENCE.md`, `apps/inbound/src/index.ts`, serviços de domínio/alias e entitlements | decisão deve ser única para API, SMTP e webmail | PARTIAL | os três canais convergem para `sendEmail`/API e o worker aplica `LimitService`; transcript integrado e quota/route em MTA ainda não verificados |
-| Outbox de coordenação | Postgres | `apps/web/src/server/mail/mail-outbox.ts`, `email-queue-service.ts` | coordena jobs; não é spool SMTP | PARTIAL | testes unitário/integrado e caos local; reconciliação com MTA compartilhado pendente |
-| Spool SMTP | um MTA por rota | Postfix em `docker/mail-own` | fila de transporte única por rota | PARTIAL | boundary SMTP e parser local; entrega MX e restart do MTA ainda pendentes |
-| Caixa, flags, busca e filtros | Stalwart mediado pelo backend DZ23 | `apps/web/src/server/mail/stalwart-jmap.ts` | tenant/caixa autenticados; admin não vai ao browser | PARTIAL | probe local de provisionamento/IMAP/FTS/Sieve; ARM64 e carga homologada pendentes |
-| Eventos por destinatário | worker DZ23 + Postgres | `apps/web/src/server/mail/postfix-reconciler.ts` e modelos de entrega | queue-ID + ID DZ23 + tentativa + estado | PARTIAL | parser/reconciliador unitário/integrado; log/spool público após restart pendente |
-| Supressões | serviço DZ23 + Postgres | `apps/web/src/server/service/suppression-service.ts` | antes da submissão, sem depender de queue-ID | PARTIAL | testes de supressão no envio; fluxo completo SMTP/MX pendente |
-| Billing e ledger | Postgres + billing DZ23 | `apps/web/src/server/billing/payments.ts`, entitlements e Stripe webhook | Stripe isolada no billing; e-mail não depende dela | PARTIAL | checkout/preço fail-closed e sync unitários; ciclo Stripe real/test-webhook completo pendente |
+| Função | Autoridade no desenho DZ23 | Dono responsável | Implementação observável | Fronteira | Estado | Evidência local |
+|---|---|---|---|---|---|---|
+| Terminação TLS SMTP | servidor SMTP DZ23 | Correio/DevOps | `apps/smtp-server/src/smtp-options.ts`, `apps/smtp-server/src/server.ts` | 587/465 com TLS; 25 sem AUTH | PARTIAL | `submission.integration.test.ts` prova AUTH em submissão e ausência no listener MX; certificado e portas públicas não verificados |
+| SPF check | Rspamd na topologia T-A | Correio/SRE | `docker/mail-own/compose.yml`, configuração Rspamd | uma avaliação inbound antes do spool | NOT_TESTED | compose/proposta; headers e eventos reais não executados |
+| DKIM sign/verify | Rspamd na topologia T-A | Correio/SRE | `docker/mail-own/rspamd/local.d/dkim_signing.conf`, `apps/web/src/server/aws/ses.ts` | assinatura e verificação não podem ser duplicadas por mensagem | NOT_TESTED | configuração e código observáveis; assinatura/verificação real não executadas |
+| DMARC eval | Rspamd na topologia T-A | Correio/SRE | `docker/mail-own/compose.yml` | resultado inbound antes do roteamento | NOT_TESTED | compose/proposta; headers e eventos reais não executados |
+| ARC seal | autoridade de correio da borda T-A | Correio/SRE | configuração ARC ainda não integrada | somente mensagens que passam pela política autorizada | NOT_TESTED | ausência de implementação operacional verificada por inspeção |
+| SRS rewrite | serviço local de forwarding | Forwarding/Backend | `apps/inbound/src/srs.ts`, `apps/inbound/src/index.ts`, `apps/web/src/server/service/forwarding-delivery.ts` | envelope de retorno; sem relay externo | PARTIAL | núcleo HMAC tenant-scoped e testes locais; Postfix, ARC e interoperabilidade pública não executados |
+| Spam score | Rspamd na topologia T-A | Correio/SRE | `docker/mail-own/compose.yml` | score antes do spool/quarentena | NOT_TESTED | compose/proposta; score real não executado |
+| AV scan | scanner local, se habilitado | Segurança/Inbound | `apps/inbound/src/index.ts` hooks de política | scanner antes do spool/quarentena | PARTIAL | ordem de hooks unitária; scanner e release reais não executados |
+| Quota reserve | política DZ23 + Postgres/worker | Backend/Billing | `apps/web/src/server/service/limit-service.ts`, `email-queue-service.ts` | decisão comum a API, SMTP e webmail; reserva atômica ainda pendente | PARTIAL | teste C04 prova mesmo resultado final API/SMTP; reserva na aceitação e webmail ainda não provadas |
+| RCPT validation | política DZ23 + Postgres | Correio/Inbound | `apps/inbound/src/index.ts`, serviços de domínio/alias | rejeitar antes de DATA quando não há destino autorizado | PARTIAL | testes inbound provam tenant, RCPT desconhecido e mailbox-only fail-closed; MX público pendente |
+| Routing decision | política DZ23 + Postgres | Backend/Forwarding | `apps/inbound/src/index.ts`, `apps/web/src/server/service/forwarding-delivery.ts` | fan-out autorizado e idempotente por destino | PARTIAL | snapshot e E2E local dual-route; DNS/MX público pendente |
+| Spool durability | Postgres outbox + MTA por rota | Backend/Correio/SRE | `apps/web/src/server/mail/mail-outbox.ts`, `email-queue-service.ts`, `docker/mail-own` | outbox coordena; spool transporta; não há autoridade concorrente | PARTIAL | testes de outbox/caos e MTA local; restart compartilhado com reconciliação ainda pendente |
+| Event emission | worker DZ23 + Postgres | Backend/Correio | `apps/web/src/server/mail/postfix-reconciler.ts`, modelos `DeliveryRecipient`/`EmailEvent` | queue-ID + ID DZ23 + tentativa + estado por destinatário | PARTIAL | parser/reconciliador unitário/integrado; restart público pendente |
+| Suppression | serviço DZ23 + Postgres | Backend/Abuse | `apps/web/src/server/service/suppression-service.ts` | antes da submissão, sem depender de queue-ID | PARTIAL | testes de supressão no envio; fluxo SMTP/MX completo pendente |
+| Billing | Postgres + billing DZ23 | Billing/Backend | `apps/web/src/server/billing/payments.ts`, entitlements e Stripe webhook | Stripe isolada no billing; envio não depende dela | PARTIAL | checkout/preço fail-closed e sync unitários; ciclo Stripe/test-webhook completo pendente |
 
 ## Regras invariantes
 

@@ -24,6 +24,7 @@
     "dev:marketing": "cd apps/marketing && turbo dev",
     "lint": "turbo lint",
     "evidence:manifest": "node scripts/evidence-manifest.mjs",
+    "egress:verify": "node scripts/verify-egress-dependencies.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "db:generate": "pnpm db db:generate",
     "db:push": "pnpm db db:push",

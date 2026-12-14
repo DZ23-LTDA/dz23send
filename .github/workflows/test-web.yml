@@ -109,6 +109,9 @@ jobs:
       - name: Verify evidence manifest
         run: pnpm evidence:manifest verify
 
+      - name: Verify runtime egress dependencies
+        run: pnpm egress:verify
+
       - name: Scan repository for secrets
         run: |
           docker run --rm \

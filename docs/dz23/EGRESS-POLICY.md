@@ -36,3 +36,5 @@ EVIDENCE: `powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/p
 EVIDENCE: `rg -n -i "smtp\.usesend\.com|app\.usesend\.com|docs\.usesend\.com" docker/prod --glob '!**/*.test.ts'` -> nenhum fallback de relay upstream no compose de produção após a correção; a aplicação ainda contém referências legadas de compatibilidade/branding que permanecem inventariadas e impedem declarar autonomia total.
 
 EVIDENCE: `docker compose -f docker/prod/compose.yml config --quiet` com variáveis descartáveis de fixture -> compose exige `FROM_EMAIL` e `SMTP_HOST`, fixa `DZ23_MAIL_TRANSPORT=smtp` e não permite selecionar SES no serviço de produção; o MTA/egress externo ainda precisa de homologação OCI/nftables.
+
+EVIDENCE: `node scripts/verify-egress-dependencies.mjs` -> `runtimeRoots=[apps/web,apps/inbound,apps/smtp-server,apps/mcp-server]`, pacotes/referências de runtime Resend/ImprovMX proibidos: `violations=0`. O gate foi adicionado ao `package.json` como `egress:verify` e ao workflow `Web Tests`; ele cobre dependências e referências de relay, mas não substitui nftables/OCI/pcap.

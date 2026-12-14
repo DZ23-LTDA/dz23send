@@ -584,3 +584,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: 2026-12-14, branch dz23/main, HEAD 506291e; pnpm egress:verify -> exit 0, runtimeRoots=4, forbiddenPackages=4, violations=0; pnpm evidence:manifest verify -> exit 0, verified 5 evidence entries. C01 permanece PARTIAL porque nftables/OCI/pcap ainda não foram executados.`
 
 `EVIDENCE: GitHub check-runs para 6dffca261ec911f30247b168ed05938861b7898b -> web-tests push run 49285073250 e web-tests pull-request run 49285081025 terminaram completed/success; CodeRabbit foi skipped. O resultado confirma os gates automatizados deste SHA, não a homologação funcional completa.`
+
+`EVIDENCE: GitHub check-runs para 590f1ad4d088febbb458913f1353e3a52f546fcb -> web-tests push run 49285922316 e pull-request run 49285930810 terminaram completed/success; typecheck, lint, manifesto, egress, autoridade, topologia, secrets, build, unit, tRPC, API e integração passaram nos dois workflows. CodeRabbit foi skipped.`

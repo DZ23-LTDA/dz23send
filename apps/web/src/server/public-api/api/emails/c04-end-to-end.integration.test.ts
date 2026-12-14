@@ -3,14 +3,25 @@ import { createServer as createHttpServer, type Server as HttpServer } from "nod
 import nodemailer from "nodemailer";
 import { DomainStatus } from "@prisma/client";
 import { format } from "date-fns";
-import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const { mockAppendStalwartSentMessage } = vi.hoisted(() => ({
+  mockAppendStalwartSentMessage: vi.fn(),
+}));
+
+vi.mock("~/server/mail/stalwart-message-sending", () => ({
+  appendStalwartSentMessage: mockAppendStalwartSentMessage,
+}));
+
 import { app } from "~/server/public-api";
+import { createCallerFactory } from "~/server/api/trpc";
+import { mailboxRouter } from "~/server/api/routers/mailbox";
 import { db } from "~/server/db";
 import { env } from "~/env";
 import { addApiKey } from "~/server/service/api-service";
 import { EmailQueueService } from "~/server/service/email-queue-service";
 import { reconcilePostfixChunk } from "~/server/mail/postfix-reconciler";
-import { createTeam } from "~/test/factories/core";
+import { attachUserToTeam, createTeam, createUser } from "~/test/factories/core";
 import {
   closeIntegrationConnections,
   integrationEnabled,
@@ -172,6 +183,7 @@ function makeSubmissionFixture(apiKey: () => string, baseUrl: () => string, even
 }
 
 describeIntegration("C04 SMTP/API/MTA convergence", () => {
+  const createMailboxCaller = createCallerFactory(mailboxRouter);
   const events: SmtpEvent[] = [];
   let mta: Server;
   let submission: Server;
@@ -182,6 +194,9 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
   let mtaPort: number;
   let submissionPort: number;
   let httpPort = 0;
+  let userId: number;
+  let mailboxId: string;
+  let draftId: string;
 
   beforeEach(async () => {
     await resetDatabase();
@@ -192,6 +207,9 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       name: "C04 SMTP fixture",
       freePlanAllowed: true,
     });
+    const user = await createUser({ email: "c04-webmail@example.test" });
+    await attachUserToTeam(user.id, team.id);
+    userId = user.id;
     teamId = team.id;
     const domain = await db.domain.create({
       data: {
@@ -203,6 +221,31 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       },
     });
     domainId = domain.id;
+
+    const mailbox = await db.mailbox.create({
+      data: {
+        teamId,
+        address: "sender@example.test",
+        storeAccountId: "c04-webmail-account",
+        storeCredentialCiphertext: "c04-webmail-credential",
+      },
+    });
+    mailboxId = mailbox.id;
+    const draft = await db.mailboxMessage.create({
+      data: {
+        mailboxId,
+        messageId: "c04-webmail-draft",
+        threadId: "c04-webmail-thread",
+        folder: "DRAFTS",
+        from: mailbox.address,
+        to: ["recipient@example.test"],
+        cc: [],
+        bcc: [],
+        subject: "C04 webmail to MTA",
+        text: "C04 webmail end to end",
+      },
+    });
+    draftId = draft.id;
     apiKey = await addApiKey({
       name: "C04 SMTP key",
       permission: "SENDING",
@@ -233,6 +276,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
     mutableEnv.SMTP_PORT = mtaPort;
     mutableEnv.SMTP_SECURE = false;
     mutableEnv.SMTP_IGNORE_TLS = true;
+    mockAppendStalwartSentMessage.mockResolvedValue({ emailId: "c04-store-email-1" });
   });
 
   afterAll(async () => {
@@ -291,6 +335,64 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       queueId,
       status: "ACCEPTED",
     });
+  });
+
+  it("carries an authenticated webmail draft through quota, outbox, MTA and reconciliation", async () => {
+    await db.team.update({ where: { id: teamId }, data: { plan: "BASIC" } });
+    const caller = createMailboxCaller({
+      db,
+      headers: new Headers(),
+      session: {
+        user: {
+          id: userId,
+          email: "c04-webmail@example.test",
+          isWaitlisted: false,
+          isAdmin: false,
+          isBetaUser: true,
+        },
+      },
+    } as any);
+
+    const sent = await caller.sendDraft({ mailboxId, messageId: draftId });
+    expect(sent.folder).toBe("SENT");
+    expect(mockAppendStalwartSentMessage).toHaveBeenCalledTimes(1);
+
+    let email = await db.email.findFirst({
+      where: { teamId, mailboxSendKey: `draft:${draftId}` },
+      include: { mailOutbox: true, quotaReservation: true },
+    });
+    for (let attempt = 0; attempt < 60; attempt += 1) {
+      if (email?.mailOutbox?.status === "COMPLETED") break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      email = await db.email.findFirst({
+        where: { teamId, mailboxSendKey: `draft:${draftId}` },
+        include: { mailOutbox: true, quotaReservation: true },
+      });
+    }
+
+    expect(email).toMatchObject({
+      domainId,
+      from: "sender@example.test",
+      to: ["recipient@example.test"],
+      latestStatus: "SENT",
+      mailOutbox: { status: "COMPLETED" },
+      quotaReservation: { status: "SETTLED", units: 1 },
+    });
+    expect(events.some((event) => event.kind === "DATA" && event.recipients.includes("recipient@example.test"))).toBe(true);
+
+    const delivery = await db.deliveryRecipient.findFirstOrThrow({ where: { emailId: email!.id } });
+    const queueId = "C04Q1";
+    const reconciliation = await reconcilePostfixChunk(db, [
+      `postfix/qmgr[1]: ${queueId}: message-id=${delivery.transportMessageId}`,
+      `postfix/smtp[1]: ${queueId}: to=<recipient@example.test>, status=sent (250 2.0.0 queued)`,
+    ], { attempt: 1 });
+    expect(reconciliation.deliveryRows).toBe(1);
+    expect(await db.deliveryRecipient.findUniqueOrThrow({ where: { id: delivery.id } })).toMatchObject({
+      queueId,
+      status: "ACCEPTED",
+    });
+
+    console.log(`c04_webmail_mta email=${email!.id} outbox=${email!.mailOutbox?.status} quota=${email!.quotaReservation?.status} queue_id=${queueId} delivery=ACCEPTED`);
   });
 
   it("returns the same unverified-sender decision through API and SMTP", async () => {

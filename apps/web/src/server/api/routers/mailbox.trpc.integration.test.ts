@@ -1,8 +1,15 @@
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockSendEmail, mockAppendStalwartSentMessage } = vi.hoisted(() => ({
+const {
+  mockSendEmail,
+  mockAppendStalwartSentMessage,
+  mockListMailboxSieveScripts,
+  mockSaveMailboxSieveFilter,
+} = vi.hoisted(() => ({
   mockSendEmail: vi.fn(),
   mockAppendStalwartSentMessage: vi.fn(),
+  mockListMailboxSieveScripts: vi.fn(),
+  mockSaveMailboxSieveFilter: vi.fn(),
 }));
 
 vi.mock("~/server/service/email-service", () => ({
@@ -11,6 +18,11 @@ vi.mock("~/server/service/email-service", () => ({
 
 vi.mock("~/server/mail/stalwart-message-sending", () => ({
   appendStalwartSentMessage: mockAppendStalwartSentMessage,
+}));
+
+vi.mock("~/server/mail/stalwart-sieve", () => ({
+  listMailboxSieveScripts: mockListMailboxSieveScripts,
+  saveMailboxSieveFilter: mockSaveMailboxSieveFilter,
 }));
 
 import { createCallerFactory } from "~/server/api/trpc";
@@ -64,6 +76,12 @@ describeIntegration("mailbox authenticated send retry", () => {
     });
     draftId = draft.id;
     mockSendEmail.mockResolvedValue({ id: "email-authenticated-1" });
+    mockListMailboxSieveScripts.mockResolvedValue([]);
+    mockSaveMailboxSieveFilter.mockResolvedValue({
+      id: "script-authenticated-1",
+      name: "Invoices",
+      isActive: true,
+    });
   });
 
   afterAll(async () => {
@@ -131,5 +149,52 @@ describeIntegration("mailbox authenticated send retry", () => {
       storeEmailId: "store-email-authenticated-1",
       outboundEmailId: "email-authenticated-1",
     });
+  });
+
+  it("scopes Sieve operations to the authenticated team mailbox", async () => {
+    const foreignTeam = await createTeam({ name: "Foreign Mailbox Team" });
+    const foreignMailbox = await db.mailbox.create({
+      data: {
+        teamId: foreignTeam.id,
+        address: "foreign@example.test",
+        storeAccountId: "stalwart-account-foreign",
+        storeCredentialCiphertext: "encrypted-foreign-credential",
+      },
+    });
+
+    await expect(
+      caller().saveSieveFilter({
+        mailboxId,
+        name: "Invoices",
+        field: "subject",
+        operator: "contains",
+        value: "invoice",
+        action: "archive",
+      }),
+    ).resolves.toMatchObject({
+      id: "script-authenticated-1",
+      isActive: true,
+    });
+
+    await expect(
+      caller().sieveScripts({ mailboxId: foreignMailbox.id }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    expect(mockSaveMailboxSieveFilter).toHaveBeenCalledWith(
+      {
+        storeAccountId: "stalwart-account-1",
+        storeCredentialCiphertext: "encrypted-credential",
+      },
+      {
+        name: "Invoices",
+        filter: {
+          field: "subject",
+          operator: "contains",
+          value: "invoice",
+          action: "archive",
+        },
+      },
+    );
+    expect(mockListMailboxSieveScripts).not.toHaveBeenCalled();
   });
 });

@@ -2,6 +2,7 @@ import { getRedis, redisKey } from "~/server/redis";
 import { canonicalizePayload } from "~/server/utils/idempotency";
 import { UnsendApiError } from "~/server/public-api/api-error";
 import { logger } from "~/server/logger/log";
+import { db } from "~/server/db";
 
 const IDEMPOTENCY_RESULT_TTL_SECONDS = 24 * 60 * 60; // 24h
 const IDEMPOTENCY_LOCK_TTL_SECONDS = 60; // 60s
@@ -21,10 +22,6 @@ export type IdempotencyHandlerOptions<TPayload, TResult> = {
   logContext: string;
 };
 
-function resultKey(teamId: number, key: string) {
-  return redisKey(`idem:${teamId}:${key}`);
-}
-
 function lockKey(teamId: number, key: string) {
   return redisKey(`idemlock:${teamId}:${key}`);
 }
@@ -34,23 +31,16 @@ export const IdempotencyService = {
     teamId: number,
     key: string,
   ): Promise<IdempotencyRecord | null> {
-    const redis = getRedis();
-    const raw = await redis.get(resultKey(teamId, key));
-    if (!raw) return null;
-    try {
-      const parsed = JSON.parse(raw);
-      if (
-        parsed &&
-        typeof parsed === "object" &&
-        typeof (parsed as any).bodyHash === "string" &&
-        Array.isArray((parsed as any).emailIds)
-      ) {
-        return parsed as IdempotencyRecord;
-      }
-      return null;
-    } catch {
-      return null;
-    }
+    const record = await db.apiIdempotencyRecord.findUnique({
+      where: { teamId_idempotencyKey: { teamId, idempotencyKey: key } },
+    });
+    if (!record || record.expiresAt <= new Date()) return null;
+    return {
+      bodyHash: record.bodyHash,
+      emailIds: Array.isArray(record.emailIds)
+        ? record.emailIds.map(String)
+        : [],
+    };
   },
 
   async setResult(
@@ -58,12 +48,14 @@ export const IdempotencyService = {
     key: string,
     record: IdempotencyRecord,
   ): Promise<void> {
-    const redis = getRedis();
-    await redis.setex(
-      resultKey(teamId, key),
-      IDEMPOTENCY_RESULT_TTL_SECONDS,
-      JSON.stringify(record),
+    const expiresAt = new Date(
+      Date.now() + IDEMPOTENCY_RESULT_TTL_SECONDS * 1000,
     );
+    await db.apiIdempotencyRecord.upsert({
+      where: { teamId_idempotencyKey: { teamId, idempotencyKey: key } },
+      create: { teamId, idempotencyKey: key, ...record, expiresAt },
+      update: { ...record, expiresAt },
+    });
   },
 
   async acquireLock(teamId: number, key: string): Promise<boolean> {

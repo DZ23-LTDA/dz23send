@@ -491,6 +491,22 @@ model UsageEvent {
   @@index([teamId, operation, createdAt])
 }
 
+/// Durable API idempotency result. Postgres is authoritative; Valkey may only
+/// coordinate in-flight work and accelerate reads.
+model ApiIdempotencyRecord {
+  id             String   @id @default(cuid())
+  teamId         Int
+  idempotencyKey String
+  bodyHash       String
+  emailIds       Json
+  expiresAt      DateTime
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([teamId, idempotencyKey])
+  @@index([expiresAt])
+}
+
 enum MailboxFolder {
   INBOX
   SENT

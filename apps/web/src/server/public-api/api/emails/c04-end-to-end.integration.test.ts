@@ -2,6 +2,7 @@ import { createServer, type Server, type Socket } from "node:net";
 import { createServer as createHttpServer, type Server as HttpServer } from "node:http";
 import nodemailer from "nodemailer";
 import { DomainStatus } from "@prisma/client";
+import { format } from "date-fns";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
 import { app } from "~/server/public-api";
 import { db } from "~/server/db";
@@ -176,6 +177,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
   let submission: Server;
   let http: HttpServer;
   let teamId: number;
+  let domainId: number;
   let apiKey: string;
   let mtaPort: number;
   let submissionPort: number;
@@ -200,6 +202,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
         region: "us-east-1",
       },
     });
+    domainId = domain.id;
     apiKey = await addApiKey({
       name: "C04 SMTP key",
       permission: "SENDING",
@@ -256,6 +259,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       subject: "C04 integrated transcript",
       text: "C04 end to end",
     });
+    transport.close();
 
     let email = null;
     for (let attempt = 0; attempt < 40; attempt += 1) {
@@ -310,5 +314,60 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
     await expect(
       transport.sendMail(payload),
     ).rejects.toThrow(/550|API rejected/);
+    transport.close();
+  });
+
+  it("applies the same daily quota outcome to API and SMTP", async () => {
+    const today = format(new Date(), "yyyy-MM-dd");
+    await db.dailyEmailUsage.create({
+      data: {
+        teamId,
+        domainId,
+        date: today,
+        type: "TRANSACTIONAL",
+        sent: 100,
+      },
+    });
+
+    const payload = {
+      to: ["recipient@example.test"],
+      from: "sender@example.test",
+      subject: "C04 quota policy parity",
+      text: "quota policy parity",
+    };
+    const apiResponse = await fetch(`http://127.0.0.1:${httpPort}/api/v1/emails`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${apiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(payload),
+    });
+    expect(apiResponse.ok).toBe(true);
+    await apiResponse.arrayBuffer();
+
+    const transport = nodemailer.createTransport({
+      host: "127.0.0.1",
+      port: submissionPort,
+      secure: false,
+      auth: { user: "dz23", pass: apiKey },
+      ignoreTLS: true,
+    });
+    await transport.sendMail(payload);
+    transport.close();
+
+    let emails = await db.email.findMany({ where: { teamId }, orderBy: { createdAt: "asc" } });
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (emails.length === 2 && emails.every((email) => email.latestStatus === "FAILED")) break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      emails = await db.email.findMany({ where: { teamId }, orderBy: { createdAt: "asc" } });
+    }
+    expect(emails).toHaveLength(2);
+    expect(emails.map((email) => email.latestStatus)).toEqual(["FAILED", "FAILED"]);
+    const eventsForQuota = await db.emailEvent.findMany({
+      where: { emailId: { in: emails.map((email) => email.id) }, status: "FAILED" },
+    });
+    expect(eventsForQuota).toHaveLength(2);
+    expect(eventsForQuota.every((event) => JSON.stringify(event.data).includes("EMAIL_DAILY_LIMIT_REACHED"))).toBe(true);
   });
 });

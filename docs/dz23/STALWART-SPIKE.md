@@ -31,6 +31,7 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 
 - O uso de T-A continua provisório; a escolha Community/Enterprise permanece pendente de Q07 e de prova das funções requeridas.
 - Não foi gravada credencial bootstrap, token ou senha no repositório, logs de evidência ou vault.
+- O FTS literal do Stalwart não demonstrou `acao` sem acento nem `mensagens` como stemming; o fallback local normalizado foi decidido em `docs/dz23/ADR-003-search-fallback.md` e validado pela rota tRPC.
 - A documentação oficial descreve bootstrap via `Bootstrap/set`, JMAP de gestão em `/jmap/`, diretório interno e stores separados; bootstrap, provisionamento, autenticação, operações básicas de caixa, quota, isolamento entre contas e restore de fixture foram exercitados, mas ainda faltam tenants Enterprise e LMTP.
 
 ## Próxima prova

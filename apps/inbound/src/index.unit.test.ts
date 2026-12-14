@@ -340,8 +340,16 @@ describe("inbound routing and durable spool", () => {
   it("rewrites the forwarded MAIL FROM with tenant-bound SRS when configured", async () => {
     const { spool } = await fixture();
     const secret = { id: "current", value: "local-test-secret-0123456789" };
+    const signedRaw = [
+      "From: author@example.test",
+      "Reply-To: replies@example.test",
+      "DKIM-Signature: v=1; d=example.test; s=mail; bh=fixture",
+      "Subject: preserve signed content",
+      "",
+      "body must remain unchanged",
+    ].join("\r\n");
     await spool.enqueue({
-      ...message({ recipient: "alias@example.test" }),
+      ...message({ recipient: "alias@example.test", raw: signedRaw }),
       mailFrom: "sender@example.test",
     });
     let outbound: InboundMessage | undefined;
@@ -367,6 +375,7 @@ describe("inbound routing and durable spool", () => {
       forwardingDomain: "forward.example.test",
       secrets: [secret],
     }).originalSender).toBe("sender@example.test");
+    expect(outbound?.raw).toBe(signedRaw);
   });
 
   it("rejects unknown RCPT before DATA and oversized DATA without persistence", async () => {

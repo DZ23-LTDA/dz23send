@@ -572,3 +572,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: apps/inbound/src/index.unit.test.ts + pnpm --filter @dz23/inbound test/build -> 5 arquivos / 28 testes passaram; SMTP real aplicou tarpit, aceitou a primeira tentativa e recusou a segunda com 451 antes de DATA, enquanto o teste direto do limitador comprovou janelas independentes por tenant e endereço de origem e expiração da janela. FWD-002 promovido a PASS.`
 
 `EVIDENCE: apps/inbound/src/index.unit.test.ts + pnpm --filter @dz23/inbound test/build -> 5 arquivos / 29 testes passaram; o ensaio dual mailbox+forwarding derrubou temporariamente a caixa depois da entrega forward, preservou o registro no spool e, no retry, entregou somente a caixa pendente sem duplicar o destino forward. FWD-007 permanece PARTIAL por faltar o mesmo drill com store/MTA externo.`
+
+`EVIDENCE: apps/inbound/src/index.unit.test.ts + pnpm --filter @dz23/inbound test/build -> 5 arquivos / 29 testes passaram; o worker reescreveu apenas o MAIL FROM para SRS e preservou byte-a-byte o MIME com DKIM-Signature, Reply-To, From e corpo. FWD-003 segue PARTIAL por faltar Postfix/ARC/retorno SMTP público.`

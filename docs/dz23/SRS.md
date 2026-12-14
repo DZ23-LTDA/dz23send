@@ -13,6 +13,8 @@ Estado: `PARTIAL` — existe um núcleo local determinístico para envelope send
 
 ## Limites explícitos
 
-Este é um núcleo local de envelope e não uma prova de interoperabilidade completa com SRS0/SRS1 de terceiros. A integração demonstrada ocorre no worker local; ainda não há mutação do `MAIL FROM` no Postfix, retorno real por SRS, ARC sealing/verification, preservação DKIM após reescrita, DSN/backscatter ou teste de cutover MX. O segredo só deve entrar por configuração segura em runtime; os testes usam valores fictícios.
+Este é um núcleo local de envelope e não uma prova de interoperabilidade completa com SRS0/SRS1 de terceiros. A integração demonstrada ocorre no worker local; ainda não há mutação do `MAIL FROM` no Postfix, retorno real por SRS, ARC sealing/verification, DSN/backscatter ou teste de cutover MX. O ensaio local comprova que o worker não altera o MIME bruto, incluindo `DKIM-Signature`, `Reply-To`, `From` e corpo, mas isso não prova a preservação após a cadeia Postfix/ARC externa. O segredo só deve entrar por configuração segura em runtime; os testes usam valores fictícios.
 
 `EVIDENCE: apps/inbound/src/srs.ts + apps/inbound/src/srs.unit.test.ts -> tsc exit 0 e Vitest 2 arquivos / 10 testes aprovados; mint/verify, adulteração, isolamento por tenant, rotação, expiração e validação de entrada cobertos.`
+
+`EVIDENCE: apps/inbound/src/index.unit.test.ts + pnpm --filter @dz23/inbound test/build -> 5 arquivos / 29 testes aprovados; o worker reescreveu somente o MAIL FROM para SRS e preservou byte-a-byte o raw MIME contendo DKIM-Signature, Reply-To, From e corpo. A prova é local e não substitui Postfix/ARC público.`

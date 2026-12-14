@@ -17,6 +17,7 @@ import { feedbackRouter } from "./routers/feedback";
 import { webhookRouter } from "./routers/webhook";
 import { aliasesRouter } from "./routers/aliases";
 import { mailboxRouter } from "./routers/mailbox";
+import { smtpCredentialRouter } from "./routers/smtp-credential";
 
 /**
  * This is the primary router for your server.
@@ -42,6 +43,7 @@ export const appRouter = createTRPCRouter({
   webhook: webhookRouter,
   aliases: aliasesRouter,
   mailbox: mailboxRouter,
+  smtpCredential: smtpCredentialRouter,
 });
 
 // export type definition of API

@@ -182,6 +182,25 @@ model Team {
   dkimKeys               DkimKey[]
   quotaReservations      EmailQuotaReservation[]
   auditLogs              AuditLog[]
+  smtpCredentials       SmtpCredential[]
+}
+
+/// SMTP submission credentials are separate from API keys. Only the scrypt
+/// hash is persisted; the generated secret is returned exactly once.
+model SmtpCredential {
+  id           String    @id @default(cuid())
+  teamId       Int
+  name         String
+  username     String    @unique
+  secretHash   String
+  partialSecret String
+  lastUsedAt   DateTime?
+  revokedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+  team         Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId, revokedAt, createdAt])
 }
 
 /// Append-only tenant audit trail. `hash` commits the row payload and

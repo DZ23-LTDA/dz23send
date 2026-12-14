@@ -631,3 +631,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: GitHub Actions para SHA dee9a4b2aed1fbcc97f8ce0e3e6b5a81ec2a4518 -> push run 49366275376 e pull-request run 49366292288 terminaram completed/success; o workflow executou o gate de pinagem, gerou o SBOM CycloneDX, produziu o relatório SARIF do Trivy e publicou o artefato de supply-chain. SEC-010 continua PARTIAL por cosign e ARM/QEMU ainda não verificados.`
 
 `EVIDENCE: GitHub Actions para SHA a085adbc6fc2302c8de6d53ec93cc617416a84e4 -> push run 49369189219 e pull-request run 49369201288 terminaram completed/success; além dos gates anteriores, o workflow configurou QEMU e construiu docker/mail-own/inbound.Dockerfile para linux/arm64 sem publicar imagem. SEC-010 continua PARTIAL somente por cosign ainda não verificado neste bloco.`
+
+`EVIDENCE: 2026-12-14, docs/dz23/ADR-006-f0-decision-register.md consolidou as decisões F0 de topologia, motor/store, busca, autenticação, fila/outbox, storage, licença e MCP, apontando ADRs e limitações verificáveis. GOV-003 promovido de NOT_TESTED para PARTIAL; a decisão aprovada do dono e a revisão independente ainda não estão completas.`

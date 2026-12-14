@@ -20,6 +20,66 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
       expect(accountId).toBe(account.accountId);
       if (!accountId) throw new Error("Stalwart did not return a mail account id");
       const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
+      const sieveUsing = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:sieve"];
+      const sieveScript = [
+        'require ["fileinto"];',
+        'if header :contains "subject" "Sieve" {',
+        '  fileinto "Archive";',
+        "}",
+        "",
+      ].join("\r\n");
+      const sieveBlobId = await user.uploadBlob(
+        accountId,
+        Buffer.from(sieveScript, "utf8"),
+        "application/sieve",
+      );
+      await expect(
+        user.call(sieveUsing, [
+          ["SieveScript/validate", { accountId, blobId: sieveBlobId }, "sieve-validate"],
+        ]),
+      ).resolves.toBeDefined();
+      const sieveSet = jmapMethodResult(
+        await user.call(sieveUsing, [
+          [
+            "SieveScript/set",
+            {
+              accountId,
+              create: {
+                dz23Filter: { name: "dz23-e2e-filter", blobId: sieveBlobId },
+              },
+              onSuccessActivateScript: "#dz23Filter",
+            },
+            "sieve-set",
+          ],
+        ]),
+        "sieve-set",
+      );
+      const sieveId = (sieveSet.created as Record<string, { id?: string }>).dz23Filter?.id;
+      expect(sieveId).toBeTruthy();
+      const sieveFetched = jmapMethodResult(
+        await user.call(sieveUsing, [
+          [
+            "SieveScript/get",
+            { accountId, ids: [sieveId], properties: ["id", "name", "isActive"] },
+            "sieve-get",
+          ],
+        ]),
+        "sieve-get",
+      ).list as Array<{ id: string; name?: string; isActive?: boolean }>;
+      expect(sieveFetched[0]).toMatchObject({
+        id: sieveId,
+        name: "dz23-e2e-filter",
+        isActive: true,
+      });
+      await expect(
+        user.call(sieveUsing, [
+          [
+            "SieveScript/set",
+            { accountId, onSuccessDeactivateScript: true, destroy: [sieveId] },
+            "sieve-cleanup",
+          ],
+        ]),
+      ).resolves.toBeDefined();
       const mailboxes = jmapMethodResult(
         await user.call(using, [
           ["Mailbox/get", { accountId, ids: null, properties: ["id", "role"] }, "mailboxes"],

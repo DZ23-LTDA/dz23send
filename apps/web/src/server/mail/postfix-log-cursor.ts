@@ -3,7 +3,12 @@ import { reconcilePostfixChunk } from "./postfix-reconciler";
 
 type CursorDb = Pick<
   PrismaClient,
-  "mailLogCursor" | "deliveryRecipient" | "mailOutbox" | "email" | "$transaction"
+  | "mailLogCursor"
+  | "deliveryRecipient"
+  | "mailOutbox"
+  | "email"
+  | "emailQuotaReservation"
+  | "$transaction"
 >;
 
 /**

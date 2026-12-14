@@ -35,6 +35,23 @@ async function settleReconciledQuota(db: QuotaAwarePostfixDb, emailId: string) {
   await settleEmailQuota(emailId, db as Parameters<typeof settleEmailQuota>[1]);
 }
 
+async function settleAlreadyCompletedDelivery(
+  db: QuotaAwarePostfixDb,
+  input: { emailId: string; attempt: number },
+) {
+  if (!db.emailQuotaReservation) return;
+  const [email, recipients] = await Promise.all([
+    db.email.findUnique({ where: { id: input.emailId }, select: { latestStatus: true } }),
+    db.deliveryRecipient.findMany({
+      where: { emailId: input.emailId, attempt: input.attempt },
+      select: { status: true },
+    }),
+  ]);
+  if (email?.latestStatus === "SENT" && recipients.length > 0 && recipients.every((row) => row.status === "ACCEPTED")) {
+    await settleReconciledQuota(db, input.emailId);
+  }
+}
+
 function canonicalMessageId(value: string) {
   return value.trim().replace(/^</, "").replace(/>$/, "");
 }
@@ -165,6 +182,7 @@ export async function reconcilePostfixAttempt(
   const logs = await reconcilePostfixLogs(db, lines, input);
   const resolution = await resolveAmbiguousMailOutbox(db, input);
   if (resolution.resolved) await settleReconciledQuota(db, input.emailId);
+  else if (resolution.reason === "OUTBOX_NOT_PROCESSING") await settleAlreadyCompletedDelivery(db, input);
   return { ...logs, resolution };
 }
 
@@ -211,6 +229,9 @@ export async function reconcilePostfixChunk(
         now: input.now,
       });
       if (resolution.resolved) await settleReconciledQuota(db, row.emailId);
+      else if (resolution.reason === "OUTBOX_NOT_PROCESSING") {
+        await settleAlreadyCompletedDelivery(db, row);
+      }
       return resolution;
     }),
   );

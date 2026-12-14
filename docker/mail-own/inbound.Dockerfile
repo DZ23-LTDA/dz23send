@@ -1,4 +1,7 @@
-FROM node:24.22.3-alpine3.24 AS build
+# The inbound service has no architecture-specific build dependencies. Keep
+# compilation on the native builder and reserve ARM64 emulation for the final
+# runtime image smoke test.
+FROM --platform=$BUILDPLATFORM node:24.22.3-alpine3.24 AS build
 ENV PNPM_HOME="/pnpm"
 ENV PATH="$PNPM_HOME/bin:$PNPM_HOME:$PATH"
 WORKDIR /app

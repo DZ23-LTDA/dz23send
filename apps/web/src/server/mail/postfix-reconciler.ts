@@ -23,10 +23,12 @@ type PostfixAttemptDb = Pick<
   | "deliveryRecipient"
   | "mailOutbox"
   | "email"
-  | "emailQuotaReservation"
   | "$transaction"
 >;
-type PostfixCollectorDb = PostfixAttemptDb;
+type QuotaAwarePostfixDb = PostfixAttemptDb & {
+  emailQuotaReservation?: PrismaClient["emailQuotaReservation"];
+};
+type PostfixCollectorDb = QuotaAwarePostfixDb;
 
 function canonicalMessageId(value: string) {
   return value.trim().replace(/^</, "").replace(/>$/, "");
@@ -151,13 +153,13 @@ export async function reconcilePostfixLogs(
  * terminal transition only when every recipient is observed as sent.
  */
 export async function reconcilePostfixAttempt(
-  db: PostfixAttemptDb,
+  db: QuotaAwarePostfixDb,
   lines: Iterable<string>,
   input: { emailId: string; attempt: number; now?: Date },
 ) {
   const logs = await reconcilePostfixLogs(db, lines, input);
   const resolution = await resolveAmbiguousMailOutbox(db, input);
-  if (resolution.resolved) await settleEmailQuota(input.emailId, db);
+  if (resolution.resolved && db.emailQuotaReservation) await settleEmailQuota(input.emailId, db);
   return { ...logs, resolution };
 }
 
@@ -203,7 +205,7 @@ export async function reconcilePostfixChunk(
         attempt: row.attempt,
         now: input.now,
       });
-      if (resolution.resolved) await settleEmailQuota(row.emailId, db);
+      if (resolution.resolved && db.emailQuotaReservation) await settleEmailQuota(row.emailId, db);
       return resolution;
     }),
   );

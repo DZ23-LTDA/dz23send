@@ -558,3 +558,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: docs/dz23/ADR-001-topologia-f0.md + node scripts/verify-topology-spike.mjs -> T-A/T-B/T-C documentadas com portas/auth, Autoridade de política/estado, evento por destinatário, ARM64, licença, orçamento e decisão provisória; verificador retornou candidates=3, missing=0. C03/F0-S3 permanece PARTIAL por ARM64, SPDX/SHA, LMTP, Oracle/egress e carga de produção ainda não provados.`
 
 `EVIDENCE: node scripts/verify-authority-matrix.mjs -> 15 funções obrigatórias, 15 encontradas, duplicates=0, missing=0, malformed=0; gate `authority:verify` foi adicionado ao workflow junto de `topology:verify`. Isto valida rastreabilidade documental, não substitui ensaio operacional de cada autoridade.`
+
+`EVIDENCE: checkpoint Stalwart/Playwright + apps/web/scripts/stalwart-e2e-imap.mjs -> UI autenticada criou mailbox com credencial cifrada no Postgres, JMAP mediado server-side, mensagem Stalwart reapareceu na INBOX e IMAP TLS encontrou a mensagem; BOX-001 promovido de NOT_TESTED para PARTIAL. Ainda faltam revogação comprovada, rate limits e IDLE limits.`

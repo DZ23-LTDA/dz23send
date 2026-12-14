@@ -223,7 +223,7 @@ describeIntegration("mailbox authenticated send retry", () => {
       folder: "INBOX",
       page: 1,
       limit: 25,
-    })).rejects.toMatchObject({ code: "NOT_FOUND" });
+    })).resolves.toMatchObject({ data: [], count: 0 });
   });
 
   it("searches the mailbox projection without accents and across simple plurals", async () => {

@@ -8,6 +8,7 @@ import {
   DurableSpool,
   InboundWorker,
   createInboundSmtpServer,
+  isStructurallyValidDsn,
   recipientUsesCatchAll,
   routeRecipient,
   routeTargets,
@@ -29,7 +30,9 @@ const table: AliasTable = {
 };
 
 afterEach(async () => {
-  await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
+  await Promise.all(
+    roots.splice(0).map((root) => rm(root, { recursive: true, force: true })),
+  );
 });
 
 async function fixture() {
@@ -84,7 +87,10 @@ async function sendSmtpMessage(
   }
 }
 
-async function rejectSmtpRecipient(port: number, recipient: string): Promise<string> {
+async function rejectSmtpRecipient(
+  port: number,
+  recipient: string,
+): Promise<string> {
   const socket = connect(port, "127.0.0.1");
   socket.on("error", () => undefined);
   try {
@@ -103,10 +109,13 @@ async function rejectSmtpRecipient(port: number, recipient: string): Promise<str
   }
 }
 
-async function listen(server: ReturnType<typeof createInboundSmtpServer>): Promise<number> {
+async function listen(
+  server: ReturnType<typeof createInboundSmtpServer>,
+): Promise<number> {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.server.address();
-  if (!address || typeof address === "string") throw new Error("SMTP server did not bind");
+  if (!address || typeof address === "string")
+    throw new Error("SMTP server did not bind");
   return address.port;
 }
 
@@ -115,7 +124,13 @@ async function closeServer(server: ReturnType<typeof createInboundSmtpServer>) {
 }
 
 function message(overrides: Partial<InboundMessage> = {}): InboundMessage {
-  return { id: "m1", tenantId: 7, recipient: "alias@example.test", raw: "Subject: test\r\n\r\nbody", ...overrides };
+  return {
+    id: "m1",
+    tenantId: 7,
+    recipient: "alias@example.test",
+    raw: "Subject: test\r\n\r\nbody",
+    ...overrides,
+  };
 }
 
 describe("inbound routing and durable spool", () => {
@@ -135,13 +150,32 @@ describe("inbound routing and durable spool", () => {
     ]);
 
     const delivered: string[] = [];
-    const worker = new InboundWorker(spool, dualTable, new Map([
-      ["dest-a", { id: "dest-a", tenantId: 7, deliver: async () => { delivered.push("forward"); } }],
-    ]), {
-      deliverMailbox: async (mailboxId) => { delivered.push(`mailbox:${mailboxId}`); },
-    });
+    const worker = new InboundWorker(
+      spool,
+      dualTable,
+      new Map([
+        [
+          "dest-a",
+          {
+            id: "dest-a",
+            tenantId: 7,
+            deliver: async () => {
+              delivered.push("forward");
+            },
+          },
+        ],
+      ]),
+      {
+        deliverMailbox: async (mailboxId) => {
+          delivered.push(`mailbox:${mailboxId}`);
+        },
+      },
+    );
     await spool.enqueue(message({ recipient: "dual@example.test" }));
-    await expect(worker.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+    await expect(worker.runOnce()).resolves.toEqual({
+      delivered: 1,
+      rejected: 0,
+    });
     expect(delivered).toEqual(["forward", "mailbox:mailbox-7"]);
     expect(await spool.records()).toEqual([]);
   });
@@ -161,31 +195,41 @@ describe("inbound routing and durable spool", () => {
     const worker = new InboundWorker(
       spool,
       dualTable,
-      new Map([[
-        "forward-destination",
-        {
-          id: "forward-destination",
-          tenantId: 7,
-          deliver: async () => { delivered.push("forward"); },
-        },
-      ]]),
+      new Map([
+        [
+          "forward-destination",
+          {
+            id: "forward-destination",
+            tenantId: 7,
+            deliver: async () => {
+              delivered.push("forward");
+            },
+          },
+        ],
+      ]),
       {
         deliverMailbox: async () => {
-          if (!mailboxAvailable) throw new Error("MAILBOX_TEMPORARILY_UNAVAILABLE");
+          if (!mailboxAvailable)
+            throw new Error("MAILBOX_TEMPORARILY_UNAVAILABLE");
           delivered.push("mailbox");
         },
       },
     );
 
     await spool.enqueue(message({ recipient: "dual@example.test" }));
-    await expect(worker.runOnce()).rejects.toThrow("MAILBOX_TEMPORARILY_UNAVAILABLE");
+    await expect(worker.runOnce()).rejects.toThrow(
+      "MAILBOX_TEMPORARILY_UNAVAILABLE",
+    );
     expect(delivered).toEqual(["forward"]);
     expect((await spool.records())[0]?.deliveredDestinationIds).toEqual([
       "forward-destination",
     ]);
 
     mailboxAvailable = true;
-    await expect(worker.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+    await expect(worker.runOnce()).resolves.toEqual({
+      delivered: 1,
+      rejected: 0,
+    });
     expect(delivered).toEqual(["forward", "mailbox"]);
     expect(await spool.records()).toEqual([]);
   });
@@ -193,13 +237,23 @@ describe("inbound routing and durable spool", () => {
   it("rejects mailbox-only RCPT when mailbox delivery is not configured", async () => {
     const { spool } = await fixture();
     const server = createInboundSmtpServer({
-      table: { tenants: { "7": { aliases: {}, mailboxes: { "mailbox@example.test": ["mailbox-7"] } } } },
+      table: {
+        tenants: {
+          "7": {
+            aliases: {},
+            mailboxes: { "mailbox@example.test": ["mailbox-7"] },
+          },
+        },
+      },
       spool,
-      resolveTenant: (recipient) => recipient === "mailbox@example.test" ? 7 : undefined,
+      resolveTenant: (recipient) =>
+        recipient === "mailbox@example.test" ? 7 : undefined,
     });
     try {
       const port = await listen(server);
-      await expect(rejectSmtpRecipient(port, "mailbox@example.test")).resolves.toMatch(/^550/);
+      await expect(
+        rejectSmtpRecipient(port, "mailbox@example.test"),
+      ).resolves.toMatch(/^550/);
       expect(await spool.records()).toEqual([]);
     } finally {
       await closeServer(server);
@@ -207,7 +261,9 @@ describe("inbound routing and durable spool", () => {
   });
 
   it("resolves exact aliases per tenant and keeps catch-all disabled by default", () => {
-    expect(routeRecipient(7, " Alias@Example.Test ", table)).toEqual(["dest-a"]);
+    expect(routeRecipient(7, " Alias@Example.Test ", table)).toEqual([
+      "dest-a",
+    ]);
     expect(routeRecipient(8, "alias@example.test", table)).toEqual([]);
     expect(routeRecipient(7, "unknown@example.test", table)).toEqual([]);
     expect(recipientUsesCatchAll(7, "unknown@example.test", table)).toBe(false);
@@ -221,8 +277,26 @@ describe("inbound routing and durable spool", () => {
       spool,
       { tenants: { "7": { aliases: { "alias@example.test": ["a", "b"] } } } },
       new Map([
-        ["a", { id: "a", tenantId: 7, deliver: async () => { delivered.push("a"); } }],
-        ["b", { id: "b", tenantId: 7, deliver: async () => { throw new Error("temporary"); } }],
+        [
+          "a",
+          {
+            id: "a",
+            tenantId: 7,
+            deliver: async () => {
+              delivered.push("a");
+            },
+          },
+        ],
+        [
+          "b",
+          {
+            id: "b",
+            tenantId: 7,
+            deliver: async () => {
+              throw new Error("temporary");
+            },
+          },
+        ],
       ]),
     );
 
@@ -234,7 +308,9 @@ describe("inbound routing and durable spool", () => {
   it("uses the current route snapshot for dynamic destination delivery", async () => {
     const { spool } = await fixture();
     await spool.enqueue(message());
-    let current: AliasTable = { tenants: { "7": { aliases: { "alias@example.test": ["dynamic"] } } } };
+    let current: AliasTable = {
+      tenants: { "7": { aliases: { "alias@example.test": ["dynamic"] } } },
+    };
     const delivered: string[] = [];
     const worker = new InboundWorker(spool, table, new Map(), {
       getTable: () => current,
@@ -243,9 +319,16 @@ describe("inbound routing and durable spool", () => {
       },
     });
 
-    await expect(worker.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+    await expect(worker.runOnce()).resolves.toEqual({
+      delivered: 1,
+      rejected: 0,
+    });
     expect(delivered).toEqual(["dynamic:m1"]);
-    current = { tenants: { "7": { aliases: { "alias@example.test": ["new-destination"] } } } };
+    current = {
+      tenants: {
+        "7": { aliases: { "alias@example.test": ["new-destination"] } },
+      },
+    };
     expect(await spool.records()).toEqual([]);
   });
 
@@ -253,7 +336,9 @@ describe("inbound routing and durable spool", () => {
     const { spool } = await fixture();
     await Promise.all([
       spool.enqueue(message({ id: "concurrent-a" })),
-      spool.enqueue(message({ id: "concurrent-b", raw: "Subject: other\r\n\r\nbody" })),
+      spool.enqueue(
+        message({ id: "concurrent-b", raw: "Subject: other\r\n\r\nbody" }),
+      ),
     ]);
     expect((await spool.records()).map((record) => record.id).sort()).toEqual([
       "concurrent-a",
@@ -267,25 +352,41 @@ describe("inbound routing and durable spool", () => {
     const worker = new InboundWorker(
       spool,
       { tenants: { "7": { aliases: { "alias@example.test": ["a"] } } } },
-      new Map([["a", { id: "a", tenantId: 8, deliver: async () => undefined }]]),
+      new Map([
+        ["a", { id: "a", tenantId: 8, deliver: async () => undefined }],
+      ]),
     );
-    await expect(worker.runOnce()).rejects.toThrow("INBOUND_DESTINATION_TENANT_MISMATCH");
+    await expect(worker.runOnce()).rejects.toThrow(
+      "INBOUND_DESTINATION_TENANT_MISMATCH",
+    );
     expect((await spool.records()).length).toBe(1);
 
     const rejectedSpool = await fixture();
-    await rejectedSpool.spool.enqueue(message({ id: "unknown", recipient: "missing@example.test" }));
-    const rejectedWorker = new InboundWorker(rejectedSpool.spool, table, new Map());
-    await expect(rejectedWorker.runOnce()).resolves.toEqual({ delivered: 0, rejected: 1 });
+    await rejectedSpool.spool.enqueue(
+      message({ id: "unknown", recipient: "missing@example.test" }),
+    );
+    const rejectedWorker = new InboundWorker(
+      rejectedSpool.spool,
+      table,
+      new Map(),
+    );
+    await expect(rejectedWorker.runOnce()).resolves.toEqual({
+      delivered: 0,
+      rejected: 1,
+    });
     expect(await rejectedSpool.spool.records()).toEqual([]);
   });
 
   it("accepts SMTP DATA into the tenant-scoped durable spool and routes it", async () => {
     const { root, spool } = await fixture();
-    const smtpTable: AliasTable = { tenants: { "7": { aliases: { "inbox@example.test": ["dest-a"] } } } };
+    const smtpTable: AliasTable = {
+      tenants: { "7": { aliases: { "inbox@example.test": ["dest-a"] } } },
+    };
     const server = createInboundSmtpServer({
       table: smtpTable,
       spool,
-      resolveTenant: (recipient) => (recipient === "inbox@example.test" ? 7 : undefined),
+      resolveTenant: (recipient) =>
+        recipient === "inbox@example.test" ? 7 : undefined,
     });
     const delivered: string[] = [];
     try {
@@ -300,17 +401,31 @@ describe("inbound routing and durable spool", () => {
 
       const records = await spool.records();
       expect(records).toHaveLength(1);
-      expect(records[0]).toMatchObject({ tenantId: 7, recipient: "inbox@example.test" });
+      expect(records[0]).toMatchObject({
+        tenantId: 7,
+        recipient: "inbox@example.test",
+      });
 
       const worker = new InboundWorker(
         spool,
         smtpTable,
-        new Map([[
-          "dest-a",
-          { id: "dest-a", tenantId: 7, deliver: async (inbound) => { delivered.push(inbound.raw); } },
-        ]]),
+        new Map([
+          [
+            "dest-a",
+            {
+              id: "dest-a",
+              tenantId: 7,
+              deliver: async (inbound) => {
+                delivered.push(inbound.raw);
+              },
+            },
+          ],
+        ]),
       );
-      await expect(worker.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+      await expect(worker.runOnce()).resolves.toEqual({
+        delivered: 1,
+        rejected: 0,
+      });
       expect(delivered).toHaveLength(1);
       await expect(spool.records()).resolves.toEqual([]);
     } finally {
@@ -320,18 +435,23 @@ describe("inbound routing and durable spool", () => {
 
   it("accepts an empty MAIL FROM envelope for DSN delivery", async () => {
     const { spool } = await fixture();
-    const smtpTable: AliasTable = { tenants: { "7": { aliases: { "postmaster@example.test": ["dest-dsn"] } } } };
+    const smtpTable: AliasTable = {
+      tenants: {
+        "7": { aliases: { "postmaster@example.test": ["dest-dsn"] } },
+      },
+    };
     const server = createInboundSmtpServer({
       table: smtpTable,
       spool,
-      resolveTenant: (recipient) => (recipient === "postmaster@example.test" ? 7 : undefined),
+      resolveTenant: (recipient) =>
+        recipient === "postmaster@example.test" ? 7 : undefined,
     });
     try {
       const port = await listen(server);
       const replies = await sendSmtpMessage(
         port,
         "postmaster@example.test",
-        "From: <>\nTo: postmaster@example.test\nSubject: delivery status\n\nDSN body",
+        "From: <>\nTo: postmaster@example.test\nAuto-Submitted: auto-generated\nContent-Type: message/delivery-status\n\nReporting-MTA: dns; mx.example.test\nFinal-Recipient: rfc822; sender@example.test\n",
         "",
       );
       expect(replies[3]).toMatch(/^250/);
@@ -340,6 +460,26 @@ describe("inbound routing and durable spool", () => {
     } finally {
       await closeServer(server);
     }
+  });
+
+  it("rejects structurally forged DSNs and accepts a valid null-sender DSN", () => {
+    const valid = [
+      "Auto-Submitted: auto-generated",
+      "Content-Type: message/delivery-status",
+      "",
+      "Reporting-MTA: dns; mx.example.test",
+    ].join("\n");
+    expect(isStructurallyValidDsn("", valid)).toBe(true);
+    expect(isStructurallyValidDsn("forged@example.test", valid)).toBe(false);
+    expect(
+      isStructurallyValidDsn(
+        "",
+        valid.replace(
+          "Auto-Submitted: auto-generated",
+          "From: forged@example.test",
+        ),
+      ),
+    ).toBe(false);
   });
 
   it("spools each envelope recipient without exposing a BCC address", async () => {
@@ -358,7 +498,10 @@ describe("inbound routing and durable spool", () => {
       table: smtpTable,
       spool,
       resolveTenant: (recipient) =>
-        recipient === "visible@example.test" || recipient === "private@example.test" ? 7 : undefined,
+        recipient === "visible@example.test" ||
+        recipient === "private@example.test"
+          ? 7
+          : undefined,
     });
     try {
       const port = await listen(server);
@@ -375,7 +518,9 @@ describe("inbound routing and durable spool", () => {
         "private@example.test",
         "visible@example.test",
       ]);
-      expect(records.every((record) => !record.raw.includes("private@example.test"))).toBe(true);
+      expect(
+        records.every((record) => !record.raw.includes("private@example.test")),
+      ).toBe(true);
       expect(new Set(records.map((record) => record.id)).size).toBe(2);
     } finally {
       await closeServer(server);
@@ -384,11 +529,14 @@ describe("inbound routing and durable spool", () => {
 
   it("deduplicates SMTP retries by Message-ID despite transport-added headers", async () => {
     const { spool } = await fixture();
-    const smtpTable: AliasTable = { tenants: { "7": { aliases: { "inbox@example.test": ["dest-a"] } } } };
+    const smtpTable: AliasTable = {
+      tenants: { "7": { aliases: { "inbox@example.test": ["dest-a"] } } },
+    };
     const server = createInboundSmtpServer({
       table: smtpTable,
       spool,
-      resolveTenant: (recipient) => (recipient === "inbox@example.test" ? 7 : undefined),
+      resolveTenant: (recipient) =>
+        recipient === "inbox@example.test" ? 7 : undefined,
     });
     try {
       const port = await listen(server);
@@ -431,33 +579,48 @@ describe("inbound routing and durable spool", () => {
           "7": {
             aliases: { "alias@example.test": ["forward"] },
             forwardingDestinations: {
-              forward: { forwardingDomain: "forward.example.test", srsSecrets: [secret] },
+              forward: {
+                forwardingDomain: "forward.example.test",
+                srsSecrets: [secret],
+              },
             },
           },
         },
       },
       new Map(),
-      { deliverDestination: async (_destinationId, inbound) => { outbound = inbound; } },
+      {
+        deliverDestination: async (_destinationId, inbound) => {
+          outbound = inbound;
+        },
+      },
     );
-    await expect(worker.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+    await expect(worker.runOnce()).resolves.toEqual({
+      delivered: 1,
+      rejected: 0,
+    });
     expect(outbound?.mailFrom).toBeTruthy();
-    expect(verifySrsAddress({
-      address: outbound?.mailFrom ?? "",
-      tenantId: 7,
-      forwardingDomain: "forward.example.test",
-      secrets: [secret],
-    }).originalSender).toBe("sender@example.test");
+    expect(
+      verifySrsAddress({
+        address: outbound?.mailFrom ?? "",
+        tenantId: 7,
+        forwardingDomain: "forward.example.test",
+        secrets: [secret],
+      }).originalSender,
+    ).toBe("sender@example.test");
     expect(outbound?.raw).toBe(signedRaw);
   });
 
   it("rejects unknown RCPT before DATA and oversized DATA without persistence", async () => {
     const { spool } = await fixture();
-    const smtpTable: AliasTable = { tenants: { "7": { aliases: { "inbox@example.test": ["dest-a"] } } } };
+    const smtpTable: AliasTable = {
+      tenants: { "7": { aliases: { "inbox@example.test": ["dest-a"] } } },
+    };
     const server = createInboundSmtpServer({
       table: smtpTable,
       spool,
       maxMessageBytes: 32,
-      resolveTenant: (recipient) => (recipient === "inbox@example.test" ? 7 : undefined),
+      resolveTenant: (recipient) =>
+        recipient === "inbox@example.test" ? 7 : undefined,
     });
     try {
       const port = await listen(server);
@@ -480,7 +643,13 @@ describe("inbound routing and durable spool", () => {
   it("rate-limits catch-all RCPT attempts after the configured window budget", async () => {
     const { spool } = await fixture();
     const catchAllTable: AliasTable = {
-      tenants: { "7": { aliases: {}, catchAll: ["dest-catchall"], catchAllEnabled: true } },
+      tenants: {
+        "7": {
+          aliases: {},
+          catchAll: ["dest-catchall"],
+          catchAllEnabled: true,
+        },
+      },
     };
     const server = createInboundSmtpServer({
       table: catchAllTable,
@@ -491,11 +660,17 @@ describe("inbound routing and durable spool", () => {
     try {
       const port = await listen(server);
       const startedAt = Date.now();
-      const accepted = await sendSmtpMessage(port, "first@example.test", "Subject: catch-all\n\nbody");
+      const accepted = await sendSmtpMessage(
+        port,
+        "first@example.test",
+        "Subject: catch-all\n\nbody",
+      );
       expect(Date.now() - startedAt).toBeGreaterThanOrEqual(4);
       expect(accepted[3]).toMatch(/^250/);
       expect(accepted[5]).toMatch(/^250/);
-      await expect(rejectSmtpRecipient(port, "second@example.test")).resolves.toMatch(/^451/);
+      await expect(
+        rejectSmtpRecipient(port, "second@example.test"),
+      ).resolves.toMatch(/^451/);
       expect(await spool.records()).toHaveLength(1);
     } finally {
       await closeServer(server);
@@ -522,26 +697,57 @@ describe("inbound routing and durable spool", () => {
     const { spool } = await fixture();
     const events: string[] = [];
     const policy: InboundPolicy = {
-      onConnection: () => { events.push("connection"); },
-      onRecipient: () => { events.push("recipient"); },
-      spf: () => { events.push("spf"); },
-      dkim: () => { events.push("dkim"); },
-      dmarc: () => { events.push("dmarc"); },
-      rspamd: () => { events.push("rspamd"); return { action: "quarantine", reason: "fixture score" }; },
-      av: () => { events.push("av"); },
-      quarantine: async () => { events.push("quarantine"); },
+      onConnection: () => {
+        events.push("connection");
+      },
+      onRecipient: () => {
+        events.push("recipient");
+      },
+      spf: () => {
+        events.push("spf");
+      },
+      dkim: () => {
+        events.push("dkim");
+      },
+      dmarc: () => {
+        events.push("dmarc");
+      },
+      rspamd: () => {
+        events.push("rspamd");
+        return { action: "quarantine", reason: "fixture score" };
+      },
+      av: () => {
+        events.push("av");
+      },
+      quarantine: async () => {
+        events.push("quarantine");
+      },
     };
     const server = createInboundSmtpServer({
       table,
       spool,
       policy,
-      resolveTenant: (recipient) => (recipient === "alias@example.test" ? 7 : undefined),
+      resolveTenant: (recipient) =>
+        recipient === "alias@example.test" ? 7 : undefined,
     });
     try {
       const port = await listen(server);
-      const replies = await sendSmtpMessage(port, "alias@example.test", "Subject: policy\n\nbody");
+      const replies = await sendSmtpMessage(
+        port,
+        "alias@example.test",
+        "Subject: policy\n\nbody",
+      );
       expect(replies[5]).toMatch(/^250/);
-      expect(events).toEqual(["connection", "recipient", "spf", "dkim", "dmarc", "rspamd", "av", "quarantine"]);
+      expect(events).toEqual([
+        "connection",
+        "recipient",
+        "spf",
+        "dkim",
+        "dmarc",
+        "rspamd",
+        "av",
+        "quarantine",
+      ]);
       expect(await spool.records()).toEqual([]);
     } finally {
       await closeServer(server);

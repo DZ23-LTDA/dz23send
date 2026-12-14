@@ -1,7 +1,11 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
 import { dirname, join } from "node:path";
-import { SMTPServer, type SMTPServerDataStream, type SMTPServerSession } from "smtp-server";
+import {
+  SMTPServer,
+  type SMTPServerDataStream,
+  type SMTPServerSession,
+} from "smtp-server";
 import { mintSrsAddress, type SrsSecret } from "./srs.js";
 
 export const MAX_INBOUND_MESSAGE_BYTES = 25 * 1024 * 1024;
@@ -35,10 +39,13 @@ export type TenantAliasRoutes = {
   /** Active mailbox store accounts keyed by envelope address. */
   mailboxes?: Record<string, string[]>;
   /** Private control-plane configuration for tenant-bound forwarding envelopes. */
-  forwardingDestinations?: Record<string, {
-    forwardingDomain: string;
-    srsSecrets: SrsSecret[];
-  }>;
+  forwardingDestinations?: Record<
+    string,
+    {
+      forwardingDomain: string;
+      srsSecrets: SrsSecret[];
+    }
+  >;
   catchAll?: string[];
   catchAllEnabled?: boolean;
 };
@@ -79,7 +86,10 @@ export type InboundPolicy = {
   dmarc?: InboundPolicyCheck;
   rspamd?: InboundPolicyCheck;
   av?: InboundPolicyCheck;
-  quarantine?: (context: InboundPolicyContext, decision: InboundPolicyDecision) => Promise<void>;
+  quarantine?: (
+    context: InboundPolicyContext,
+    decision: InboundPolicyDecision,
+  ) => Promise<void>;
 };
 
 export type InboundSmtpOptions = {
@@ -116,11 +126,18 @@ function tenantRoutes(tenantId: number, table: AliasTable) {
   return table.tenants[String(tenantId)];
 }
 
-export function recipientUsesCatchAll(tenantId: number, recipient: string, table: AliasTable): boolean {
+export function recipientUsesCatchAll(
+  tenantId: number,
+  recipient: string,
+  table: AliasTable,
+): boolean {
   const routes = tenantRoutes(tenantId, table);
   if (!routes) return false;
   const normalized = normalizeAddress(recipient);
-  return !routes.aliases[normalized]?.length && Boolean(routes.catchAllEnabled && routes.catchAll?.length);
+  return (
+    !routes.aliases[normalized]?.length &&
+    Boolean(routes.catchAllEnabled && routes.catchAll?.length)
+  );
 }
 
 export function routeRecipient(
@@ -141,8 +158,7 @@ export function routeRecipient(
 }
 
 export type InboundRouteTarget =
-  | { kind: "forward"; id: string }
-  | { kind: "mailbox"; id: string };
+  { kind: "forward"; id: string } | { kind: "mailbox"; id: string };
 
 /** Resolves exact mailbox and forwarding routes together for one envelope address. */
 export function routeTargets(
@@ -160,12 +176,17 @@ export function routeTargets(
       ...new Set(exactForwarding).values(),
     ].map((id) => ({ kind: "forward" as const, id }));
     targets.push(
-      ...[...new Set(exactMailboxes)].map((id) => ({ kind: "mailbox" as const, id })),
+      ...[...new Set(exactMailboxes)].map((id) => ({
+        kind: "mailbox" as const,
+        id,
+      })),
     );
     return targets;
   }
-  return (routes.catchAllEnabled ? routes.catchAll ?? [] : [])
-    .map((id) => ({ kind: "forward" as const, id }));
+  return (routes.catchAllEnabled ? (routes.catchAll ?? []) : []).map((id) => ({
+    kind: "forward" as const,
+    id,
+  }));
 }
 
 export class DurableSpool {
@@ -191,7 +212,9 @@ export class DurableSpool {
   }
 
   async pending(): Promise<InboundMessage[]> {
-    return (await this.read()).map(({ deliveredDestinationIds: _ignored, ...message }) => message);
+    return (await this.read()).map(
+      ({ deliveredDestinationIds: _ignored, ...message }) => message,
+    );
   }
 
   async remove(id: string): Promise<void> {
@@ -242,7 +265,8 @@ export class DurableSpool {
       const parsed: unknown = JSON.parse(await readFile(this.filePath, "utf8"));
       if (!Array.isArray(parsed)) throw new Error("INVALID_INBOUND_SPOOL");
       return parsed.map((item) => {
-        if (!item || typeof item !== "object") throw new Error("INVALID_INBOUND_SPOOL");
+        if (!item || typeof item !== "object")
+          throw new Error("INVALID_INBOUND_SPOOL");
         const record = item as Partial<SpoolRecord>;
         if (
           typeof record.id !== "string" ||
@@ -257,7 +281,8 @@ export class DurableSpool {
         return record as SpoolRecord;
       });
     } catch (error) {
-      if (error instanceof Error && "code" in error && error.code === "ENOENT") return [];
+      if (error instanceof Error && "code" in error && error.code === "ENOENT")
+        return [];
       throw error;
     }
   }
@@ -281,32 +306,43 @@ export class InboundWorker {
     for (const record of await this.spool.records()) {
       const table = this.options.getTable?.() ?? this.table;
       const targets = routeTargets(record.tenantId, record.recipient, table);
-      if (targets.length === 0 || targets.length > MAX_FORWARDING_DESTINATIONS) {
+      if (
+        targets.length === 0 ||
+        targets.length > MAX_FORWARDING_DESTINATIONS
+      ) {
         rejected += 1;
         await this.spool.remove(record.id);
         continue;
       }
 
       for (const target of targets) {
-        const targetKey = target.kind === "mailbox" ? `mailbox:${target.id}` : target.id;
+        const targetKey =
+          target.kind === "mailbox" ? `mailbox:${target.id}` : target.id;
         if (record.deliveredDestinationIds.includes(targetKey)) continue;
         if (target.kind === "mailbox") {
-          if (!this.options.deliverMailbox) throw new Error("INBOUND_MAILBOX_DELIVERY_NOT_CONFIGURED");
+          if (!this.options.deliverMailbox)
+            throw new Error("INBOUND_MAILBOX_DELIVERY_NOT_CONFIGURED");
           await this.options.deliverMailbox(target.id, record);
           await this.spool.markDelivered(record.id, targetKey);
           continue;
         }
         const destinationId = target.id;
-        const routeConfig = table.tenants[String(record.tenantId)]?.forwardingDestinations?.[destinationId];
-        const destination = this.destinations.get(destinationId) ?? (this.options.deliverDestination
-          ? {
-              id: destinationId,
-              tenantId: record.tenantId,
-              forwardingDomain: routeConfig?.forwardingDomain,
-              srsSecrets: routeConfig?.srsSecrets,
-              deliver: (message: InboundMessage) => this.options.deliverDestination!(destinationId, message),
-            }
-          : undefined);
+        const routeConfig =
+          table.tenants[String(record.tenantId)]?.forwardingDestinations?.[
+            destinationId
+          ];
+        const destination =
+          this.destinations.get(destinationId) ??
+          (this.options.deliverDestination
+            ? {
+                id: destinationId,
+                tenantId: record.tenantId,
+                forwardingDomain: routeConfig?.forwardingDomain,
+                srsSecrets: routeConfig?.srsSecrets,
+                deliver: (message: InboundMessage) =>
+                  this.options.deliverDestination!(destinationId, message),
+              }
+            : undefined);
         if (!destination || destination.tenantId !== record.tenantId) {
           throw new Error("INBOUND_DESTINATION_TENANT_MISMATCH");
         }
@@ -315,14 +351,17 @@ export class InboundWorker {
           tenantId: record.tenantId,
           recipient: record.recipient,
           raw: record.raw,
-          mailFrom: record.mailFrom && destination.forwardingDomain && destination.srsSecrets?.length
-            ? mintSrsAddress({
-              originalSender: record.mailFrom,
-              tenantId: record.tenantId,
-              forwardingDomain: destination.forwardingDomain,
-              secrets: destination.srsSecrets,
-            })
-            : record.mailFrom,
+          mailFrom:
+            record.mailFrom &&
+            destination.forwardingDomain &&
+            destination.srsSecrets?.length
+              ? mintSrsAddress({
+                  originalSender: record.mailFrom,
+                  tenantId: record.tenantId,
+                  forwardingDomain: destination.forwardingDomain,
+                  secrets: destination.srsSecrets,
+                })
+              : record.mailFrom,
           routeToken: record.routeToken,
           routingHistory: record.routingHistory,
         });
@@ -349,10 +388,18 @@ function smtpError(code: number, message: string): Error {
 export class CatchAllRateLimiter {
   private readonly attempts = new Map<string, number[]>();
 
-  constructor(private readonly policy: CatchAllPolicy, private readonly now: () => number) {
-    if (!Number.isInteger(policy.windowMs) || policy.windowMs < 1 ||
-      !Number.isInteger(policy.maxRecipients) || policy.maxRecipients < 1 ||
-      !Number.isInteger(policy.tarpitMs) || policy.tarpitMs < 0) {
+  constructor(
+    private readonly policy: CatchAllPolicy,
+    private readonly now: () => number,
+  ) {
+    if (
+      !Number.isInteger(policy.windowMs) ||
+      policy.windowMs < 1 ||
+      !Number.isInteger(policy.maxRecipients) ||
+      policy.maxRecipients < 1 ||
+      !Number.isInteger(policy.tarpitMs) ||
+      policy.tarpitMs < 0
+    ) {
       throw new Error("INVALID_CATCH_ALL_POLICY");
     }
   }
@@ -360,19 +407,29 @@ export class CatchAllRateLimiter {
   consume(key: string): { allowed: boolean; delayMs: number } {
     const now = this.now();
     const cutoff = now - this.policy.windowMs;
-    const recent = (this.attempts.get(key) ?? []).filter((timestamp) => timestamp > cutoff);
+    const recent = (this.attempts.get(key) ?? []).filter(
+      (timestamp) => timestamp > cutoff,
+    );
     recent.push(now);
     this.attempts.set(key, recent);
-    return { allowed: recent.length <= this.policy.maxRecipients, delayMs: this.policy.tarpitMs };
+    return {
+      allowed: recent.length <= this.policy.maxRecipients,
+      delayMs: this.policy.tarpitMs,
+    };
   }
 }
 
 function delay(milliseconds: number): Promise<void> {
-  return milliseconds === 0 ? Promise.resolve() : new Promise((resolve) => setTimeout(resolve, milliseconds));
+  return milliseconds === 0
+    ? Promise.resolve()
+    : new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
 function policyError(decision: InboundPolicyDecision): Error {
-  return smtpError(decision.code ?? 550, decision.reason ?? `inbound policy ${decision.action}`);
+  return smtpError(
+    decision.code ?? 550,
+    decision.reason ?? `inbound policy ${decision.action}`,
+  );
 }
 
 async function runPolicyChecks(
@@ -380,7 +437,13 @@ async function runPolicyChecks(
   context: InboundPolicyContext,
 ): Promise<InboundPolicyDecision> {
   let quarantineDecision: InboundPolicyDecision | undefined;
-  for (const check of [policy?.spf, policy?.dkim, policy?.dmarc, policy?.rspamd, policy?.av]) {
+  for (const check of [
+    policy?.spf,
+    policy?.dkim,
+    policy?.dmarc,
+    policy?.rspamd,
+    policy?.av,
+  ]) {
     if (!check) continue;
     const decision = await check(context);
     if (!decision || decision.action === "accept") continue;
@@ -390,16 +453,21 @@ async function runPolicyChecks(
   return quarantineDecision ?? { action: "accept" };
 }
 
-async function readData(stream: SMTPServerDataStream, maxBytes: number): Promise<string> {
+async function readData(
+  stream: SMTPServerDataStream,
+  maxBytes: number,
+): Promise<string> {
   const chunks: Buffer[] = [];
   let total = 0;
   for await (const chunk of stream) {
     const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
     total += buffer.byteLength;
-    if (total > maxBytes) throw smtpError(552, "message exceeds fixed maximum message size");
+    if (total > maxBytes)
+      throw smtpError(552, "message exceeds fixed maximum message size");
     chunks.push(buffer);
   }
-  if (stream.sizeExceeded) throw smtpError(552, "message exceeds fixed maximum message size");
+  if (stream.sizeExceeded)
+    throw smtpError(552, "message exceeds fixed maximum message size");
   return Buffer.concat(chunks).toString("utf8");
 }
 
@@ -408,7 +476,38 @@ function stableHeaderMessageId(raw: string) {
   return match?.[1]?.trim().toLowerCase();
 }
 
-function inboundMessageId(raw: string, tenantId: number, recipient: string): string {
+function headerValue(raw: string, name: string): string | undefined {
+  return raw
+    .match(new RegExp(`^${name}\\s*:\\s*([^\\r\\n]+)`, "im"))?.[1]
+    ?.trim();
+}
+
+/**
+ * DSNs must arrive with the null reverse-path. This is a structural guard at
+ * the inbound boundary; it is not a cryptographic sender-authentication claim
+ * and does not replace authenticated internal DSN generation.
+ */
+export function isStructurallyValidDsn(
+  mailFrom: string | undefined,
+  raw: string,
+): boolean {
+  const contentType = headerValue(raw, "Content-Type")?.toLowerCase() ?? "";
+  const isDsn =
+    contentType.includes("message/delivery-status") ||
+    (contentType.includes("multipart/report") &&
+      contentType.includes("report-type=delivery-status"));
+  if (!isDsn) return true;
+  if ((mailFrom ?? "") !== "") return false;
+  if (headerValue(raw, "Auto-Submitted")?.toLowerCase() !== "auto-generated")
+    return false;
+  return /^(?:Reporting-MTA|Final-Recipient)\s*:/im.test(raw);
+}
+
+function inboundMessageId(
+  raw: string,
+  tenantId: number,
+  recipient: string,
+): string {
   const stableId = stableHeaderMessageId(raw);
   return createHash("sha256")
     .update(String(tenantId))
@@ -424,7 +523,9 @@ function inboundMessageId(raw: string, tenantId: number, recipient: string): str
  * before DATA, and DATA is persisted once per accepted envelope recipient.
  * Postfix/MX wiring is kept outside this library adapter.
  */
-export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer {
+export function createInboundSmtpServer(
+  options: InboundSmtpOptions,
+): SMTPServer {
   const tenantBySession = new WeakMap<SMTPServerSession, Map<string, number>>();
   const maxMessageBytes = options.maxMessageBytes ?? MAX_INBOUND_MESSAGE_BYTES;
   const catchAllLimiter = new CatchAllRateLimiter(
@@ -448,7 +549,11 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
         }
         callback();
       } catch (error) {
-        callback(error instanceof Error ? error : new Error("inbound connection policy failed"));
+        callback(
+          error instanceof Error
+            ? error
+            : new Error("inbound connection policy failed"),
+        );
       }
     },
     async onRcptTo(address, session, callback) {
@@ -460,7 +565,9 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
         return;
       }
       const routes = routeTargets(tenantId, recipient, table).filter(
-        (target) => target.kind === "forward" || options.mailboxDeliveryConfigured === true,
+        (target) =>
+          target.kind === "forward" ||
+          options.mailboxDeliveryConfigured === true,
       );
       if (routes.length === 0 || routes.length > MAX_FORWARDING_DESTINATIONS) {
         callback(smtpError(550, "recipient rejected"));
@@ -486,10 +593,15 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
           return;
         }
       } catch (error) {
-        callback(error instanceof Error ? error : new Error("inbound recipient policy failed"));
+        callback(
+          error instanceof Error
+            ? error
+            : new Error("inbound recipient policy failed"),
+        );
         return;
       }
-      const recipients = tenantBySession.get(session) ?? new Map<string, number>();
+      const recipients =
+        tenantBySession.get(session) ?? new Map<string, number>();
       recipients.set(recipient, tenantId);
       tenantBySession.set(session, recipients);
       callback();
@@ -498,21 +610,33 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
       try {
         const table = options.getTable?.() ?? options.table;
         const raw = await readData(stream, maxMessageBytes);
-        const tenants = tenantBySession.get(session) ?? new Map<string, number>();
+        const mailFrom =
+          typeof session.envelope.mailFrom === "string"
+            ? session.envelope.mailFrom
+            : undefined;
+        if (!isStructurallyValidDsn(mailFrom, raw)) {
+          throw smtpError(550, "invalid DSN envelope");
+        }
+        const tenants =
+          tenantBySession.get(session) ?? new Map<string, number>();
         const recipients = session.envelope.rcptTo.map((address) => {
           const recipient = normalizeAddress(address.address);
           const tenantId = tenants.get(recipient);
-          if (tenantId === undefined) throw smtpError(451, "recipient state unavailable");
+          if (tenantId === undefined)
+            throw smtpError(451, "recipient state unavailable");
           return { recipient, tenantId };
         });
         const accepted: Array<{ recipient: string; tenantId: number }> = [];
-        const quarantined: Array<{ context: InboundPolicyContext; decision: InboundPolicyDecision }> = [];
+        const quarantined: Array<{
+          context: InboundPolicyContext;
+          decision: InboundPolicyDecision;
+        }> = [];
         for (const { recipient, tenantId } of recipients) {
           const context: InboundPolicyContext = {
             tenantId,
             recipient,
             remoteAddress: session.remoteAddress ?? "unknown",
-            mailFrom: typeof session.envelope.mailFrom === "string" ? session.envelope.mailFrom : undefined,
+            mailFrom,
             raw,
           };
           const decision = await runPolicyChecks(options.policy, context);
@@ -535,12 +659,16 @@ export function createInboundSmtpServer(options: InboundSmtpOptions): SMTPServer
             tenantId,
             recipient,
             raw,
-            mailFrom: typeof session.envelope.mailFrom === "string" ? session.envelope.mailFrom : undefined,
+            mailFrom,
           });
         }
         callback();
       } catch (error) {
-        callback(error instanceof Error ? error : new Error("inbound persistence failed"));
+        callback(
+          error instanceof Error
+            ? error
+            : new Error("inbound persistence failed"),
+        );
       } finally {
         tenantBySession.delete(session);
       }

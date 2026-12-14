@@ -24,7 +24,6 @@ type PostfixAttemptDb = Pick<
   | "mailOutbox"
   | "email"
   | "emailQuotaReservation"
-  | "dailyEmailUsage"
   | "$transaction"
 >;
 type PostfixCollectorDb = PostfixAttemptDb;

@@ -236,4 +236,49 @@ describeIntegration("mailbox authenticated send retry", () => {
     });
     expect(pluralQuery.data.map((message) => message.id)).toContain(draftId);
   });
+
+  it("keeps normalized search p95 below the candidate 800ms budget at 10k messages", async () => {
+    const searchText = mailboxSearchText({
+      from: "owner@example.test",
+      subject: "Mensagem de teste",
+      text: "Conteúdo de busca pt-BR",
+    });
+    await db.mailboxMessage.createMany({
+      data: Array.from({ length: 10_000 }, (_, index) => ({
+        mailboxId,
+        messageId: `search-budget-${index}`,
+        threadId: `search-budget-thread-${index}`,
+        folder: "INBOX" as const,
+        from: "owner@example.test",
+        to: ["recipient@example.test"],
+        cc: [],
+        bcc: [],
+        subject: `Mensagem de teste ${index}`,
+        text: `Conteúdo de busca pt-BR ${index}`,
+        searchText,
+        sizeBytes: 64,
+      })),
+    });
+
+    const input = {
+      mailboxId,
+      folder: "INBOX" as const,
+      search: "mensagens",
+      page: 1,
+      limit: 25,
+    };
+    await caller().messages(input);
+    const latencies: number[] = [];
+    let result;
+    for (let attempt = 0; attempt < 20; attempt += 1) {
+      const startedAt = performance.now();
+      result = await caller().messages(input);
+      latencies.push(performance.now() - startedAt);
+    }
+    const sorted = [...latencies].sort((left, right) => left - right);
+    const p95 = sorted[Math.ceil(sorted.length * 0.95) - 1] ?? 0;
+
+    expect(result?.count).toBe(10_000);
+    expect(p95).toBeLessThan(800);
+  }, 120_000);
 });

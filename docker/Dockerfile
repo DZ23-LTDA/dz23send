@@ -5,6 +5,12 @@ ENV SKIP_ENV_VALIDATION="true"
 ENV DOCKER_OUTPUT 1
 ENV NEXT_TELEMETRY_DISABLED 1
 ENV NEXT_PUBLIC_IS_CLOUD="false"
+# The image build resolves a large pruned workspace from the public registry.
+# Keep transient registry slowness from aborting a reproducible build while
+# still failing after bounded retries.
+ENV npm_config_fetch_timeout=600000
+ENV npm_config_fetch_retries=5
+ENV npm_config_fetch_retry_maxtimeout=300000
 
 RUN corepack enable
 

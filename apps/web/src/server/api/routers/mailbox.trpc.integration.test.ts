@@ -28,12 +28,17 @@ vi.mock("~/server/mail/stalwart-sieve", () => ({
 import { createCallerFactory } from "~/server/api/trpc";
 import { mailboxRouter } from "./mailbox";
 import { db } from "~/server/db";
-import { attachUserToTeam, createTeam, createUser } from "~/test/factories/core";
+import {
+  attachUserToTeam,
+  createTeam,
+  createUser,
+} from "~/test/factories/core";
 import {
   closeIntegrationConnections,
   integrationEnabled,
   resetDatabase,
 } from "~/test/integration/helpers";
+import { mailboxSearchText } from "~/server/mail/mailbox-search";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
 const createCaller = createCallerFactory(mailboxRouter);
@@ -196,5 +201,39 @@ describeIntegration("mailbox authenticated send retry", () => {
       },
     );
     expect(mockListMailboxSieveScripts).not.toHaveBeenCalled();
+  });
+
+  it("searches the mailbox projection without accents and across simple plurals", async () => {
+    await db.mailboxMessage.update({
+      where: { id: draftId },
+      data: {
+        folder: "INBOX",
+        subject: "Ação confirmada",
+        text: "Mensagem recebida",
+        searchText: mailboxSearchText({
+          from: "owner@example.test",
+          subject: "Ação confirmada",
+          text: "Mensagem recebida",
+        }),
+      },
+    });
+
+    const withoutAccent = await caller().messages({
+      mailboxId,
+      folder: "INBOX",
+      search: "acao",
+      page: 1,
+      limit: 25,
+    });
+    expect(withoutAccent.data.map((message) => message.id)).toContain(draftId);
+
+    const pluralQuery = await caller().messages({
+      mailboxId,
+      folder: "INBOX",
+      search: "mensagens",
+      page: 1,
+      limit: 25,
+    });
+    expect(pluralQuery.data.map((message) => message.id)).toContain(draftId);
   });
 });

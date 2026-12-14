@@ -8,6 +8,11 @@ import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
 import { mailboxLabelIdFromStalwartKeyword } from "./stalwart-labels";
 import { mailboxSearchText } from "./mailbox-search";
 import { validateAttachmentPayload } from "./mailbox-attachments";
+import {
+  markSearchIndexFailed,
+  markSearchIndexReady,
+  markSearchIndexRebuilding,
+} from "./mailbox-search-index-state";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
 const MAIL_ACCOUNT = "urn:ietf:params:jmap:mail";
@@ -343,5 +348,13 @@ export async function syncConfiguredMailbox(
     select: { id: true, storeAccountId: true, storeCredentialCiphertext: true },
   });
   if (!mailbox) return 0;
-  return syncStalwartMailbox(db, mailbox);
+  await markSearchIndexRebuilding(db, mailboxId);
+  try {
+    const indexedMessageCount = await syncStalwartMailbox(db, mailbox);
+    await markSearchIndexReady(db, mailboxId, indexedMessageCount);
+    return indexedMessageCount;
+  } catch (error) {
+    await markSearchIndexFailed(db, mailboxId, error);
+    throw error;
+  }
 }

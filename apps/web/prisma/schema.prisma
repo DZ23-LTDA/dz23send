@@ -477,6 +477,12 @@ enum MailboxFolder {
   ARCHIVE
 }
 
+enum SearchIndexStatus {
+  READY
+  REBUILDING
+  FAILED
+}
+
 model Mailbox {
   id                        String           @id @default(cuid())
   teamId                    Int
@@ -492,9 +498,27 @@ model Mailbox {
   team                      Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
   messages                  MailboxMessage[]
   labels                    MailboxLabel[]
+  searchIndexState          SearchIndexState?
 
   @@unique([teamId, address])
   @@index([teamId, enabled])
+}
+
+/// Durable state for the local mailbox search projection. The projection is
+/// tenant-local and can be rebuilt after a failed sync without external SaaS.
+model SearchIndexState {
+  id                  String           @id @default(cuid())
+  mailboxId           String           @unique
+  status              SearchIndexStatus @default(READY)
+  indexedMessageCount Int              @default(0)
+  cursor              String?
+  lastIndexedAt       DateTime?
+  lastError           String?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  mailbox             Mailbox          @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+
+  @@index([status, updatedAt])
 }
 
 model MailboxMessage {

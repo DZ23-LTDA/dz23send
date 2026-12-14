@@ -108,12 +108,59 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
       if (!replyId) throw new Error("Stalwart did not return reply id");
       const replyFetched = jmapMethodResult(
         await user.call(using, [
-          ["Email/get", { accountId, ids: [replyId], properties: ["threadId", "inReplyTo"] }, "reply-get"],
+          [
+            "Email/get",
+            { accountId, ids: [replyId], properties: ["threadId", "inReplyTo"] },
+            "reply-get",
+          ],
         ]),
         "reply-get",
       ).list as Array<{ threadId?: string; inReplyTo?: string[] }>;
       expect(replyFetched[0]?.threadId).toBe(originalEmail?.threadId);
       expect(replyFetched[0]?.inReplyTo).toContain(originalEmail?.messageId?.[0]);
+
+      const referenceMessageId = `<dz23-reference-reply-${Date.now()}@example.test>`;
+      const referenceRaw = Buffer.from(
+        [
+          `From: ${address}`,
+          `To: ${address}`,
+          "Subject: Re: DZ23 JMAP e2e",
+          `Message-ID: ${referenceMessageId}`,
+          `In-Reply-To: ${originalEmail!.messageId![0]!}`,
+          `References: ${originalEmail!.messageId![0]!}`,
+          "MIME-Version: 1.0",
+          "Content-Type: text/plain; charset=UTF-8",
+          "",
+          "reply imported with explicit References",
+          "",
+        ].join("\r\n"),
+        "utf8",
+      );
+      const referenceBlob = await user.uploadBlob(accountId, referenceRaw, "message/rfc822");
+      const referenceState = await user.emailState(accountId);
+      if (!referenceState) throw new Error("Stalwart did not return state for References import");
+      const importedReference = await user.importEmail(
+        accountId,
+        referenceBlob,
+        { [inbox!.id]: true },
+        { "$seen": true },
+        referenceState,
+      );
+      const importedReferenceId = (importedReference.created as Record<string, { id?: string }>).importedEmail?.id;
+      if (!importedReferenceId) throw new Error("Stalwart did not return References import id");
+      const importedReferenceFetched = jmapMethodResult(
+        await user.call(using, [
+          [
+            "Email/get",
+            { accountId, ids: [importedReferenceId], properties: ["threadId", "inReplyTo", "references"] },
+            "references-import-get",
+          ],
+        ]),
+        "references-import-get",
+      ).list as Array<{ threadId?: string; inReplyTo?: string[]; references?: string[] }>;
+      expect(importedReferenceFetched[0]?.threadId).toBe(originalEmail?.threadId);
+      expect(importedReferenceFetched[0]?.inReplyTo).toContain(originalEmail?.messageId?.[0]);
+      expect(importedReferenceFetched[0]?.references).toContain(originalEmail?.messageId?.[0]);
 
       const sameSubjectWithoutReference = await user.createEmail(accountId, {
         mailboxIds: { [inbox!.id]: true },

@@ -8,7 +8,7 @@ services:
       DZ23_INBOUND_HOST: 0.0.0.0
       DZ23_INBOUND_PORT: 10025
       DZ23_INBOUND_SPOOL_ROOT: /var/lib/dz23
-      DZ23_INBOUND_ROUTES_JSON: '{"tenants":{"7":{"aliases":{"inbox@example.test":["spool"]}}}}'
+      DZ23_INBOUND_ROUTES_JSON: '{"tenants":{"7":{"aliases":{"inbox@example.test":["spool"],"postmaster@example.test":["spool"],"abuse@example.test":["spool"]}}}}'
     volumes:
       - inbound-spool:/var/lib/dz23
     networks: [mail]
@@ -29,7 +29,7 @@ services:
       POSTFIX_INBOUND_TRANSPORT_DOMAIN: example.test
       POSTFIX_INBOUND_HOST: inbound
       POSTFIX_INBOUND_PORT: 10025
-      POSTFIX_INBOUND_RECIPIENTS: inbox@example.test
+      POSTFIX_INBOUND_RECIPIENTS: inbox@example.test,postmaster@example.test,abuse@example.test
     volumes:
       - postfix-logs:/var/log/dz23-postfix
     ports:

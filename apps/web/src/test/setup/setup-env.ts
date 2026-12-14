@@ -10,6 +10,7 @@ const defaultEnv: Record<string, string> = {
   NEXT_PUBLIC_IS_CLOUD: "true",
   API_RATE_LIMIT: "2",
   AUTH_EMAIL_RATE_LIMIT: "5",
+  DZ23_SMTP_AUTH_TOKEN: "smtp-control-plane-test-token-0123456789",
 };
 
 for (const [key, value] of Object.entries(defaultEnv)) {

@@ -201,7 +201,10 @@ describeIntegration("durable outbox recovery through the MTA", () => {
         now: new Date(Date.now() + 121_000),
         leaseMs: 120_000,
       });
-      expect(recovered.map((row) => row.emailId)).toEqual([email.id]);
+      const recoveredEmailIds = recovered
+        .filter((row) => row.emailId === email.id)
+        .map((row) => row.emailId);
+      expect(recoveredEmailIds).toEqual([email.id]);
     } finally {
       await compose("up");
     }

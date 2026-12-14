@@ -162,13 +162,14 @@ describeIntegration("durable outbox recovery through the MTA", () => {
         text: "durable recovery payload",
       },
     });
-    await stageMailOutbox(db, {
+    const staged = await stageMailOutbox(db, {
       emailId: email.id,
       teamId: team.id,
       region: RECOVERY_REGION,
       transactional: true,
       content: { text: "durable recovery payload" },
     });
+    if (!staged) throw new Error("Durable MTA fixture did not create an outbox row");
 
     await markMailOutboxEnqueued(db, email.id);
     await markMailOutboxProcessing(db, email.id);
@@ -202,9 +203,9 @@ describeIntegration("durable outbox recovery through the MTA", () => {
         leaseMs: 120_000,
       });
       const recoveredEmailIds = recovered
-        .filter((row) => row.emailId === email.id)
-        .map((row) => row.emailId);
-      expect(recoveredEmailIds).toEqual([email.id]);
+        .filter((row) => row.id === staged.id)
+        .map((row) => row.id);
+      expect(recoveredEmailIds).toEqual([staged.id]);
     } finally {
       await compose("up");
     }

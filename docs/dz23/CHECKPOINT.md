@@ -576,3 +576,9 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: apps/inbound/src/index.unit.test.ts + pnpm --filter @dz23/inbound test/build -> 5 arquivos / 29 testes passaram; o worker reescreveu apenas o MAIL FROM para SRS e preservou byte-a-byte o MIME com DKIM-Signature, Reply-To, From e corpo. FWD-003 segue PARTIAL por faltar Postfix/ARC/retorno SMTP público.`
 
 `BLOCKED_BY_EXTERNAL_DEPENDENCY: o probe-dual-route-e2e.ps1 com rebuild não concluiu porque pnpm turbo prune web falhou durante resolução de 1.518 entradas no npm registry, com múltiplos timeouts de 10–57s e retries; o ensaio -NoBuild foi descartado por usar imagem anterior à integração SRS.`
+
+`EVIDENCE: 2026-12-14, branch dz23/main, HEAD 506291e; pnpm authority:verify -> exit 0, functions=15, required=15, duplicates=0, missing=0, malformed=0. Verificação documental do C02 permanece PARTIAL porque não substitui o ensaio operacional completo.`
+
+`EVIDENCE: 2026-12-14, branch dz23/main, HEAD 506291e; pnpm topology:verify -> exit 0, candidates=3, requiredTerms=7, missing=0. C03 permanece PARTIAL porque ARM64, carga, licença final e ambiente Oracle ainda não foram provados.`
+
+`EVIDENCE: 2026-12-14, branch dz23/main, HEAD 506291e; pnpm egress:verify -> exit 0, runtimeRoots=4, forbiddenPackages=4, violations=0; pnpm evidence:manifest verify -> exit 0, verified 5 evidence entries. C01 permanece PARTIAL porque nftables/OCI/pcap ainda não foram executados.`

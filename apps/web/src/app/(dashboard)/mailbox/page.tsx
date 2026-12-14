@@ -112,7 +112,7 @@ export default function MailboxPage() {
     onSuccess: () => {
       void utils.mailbox.messages.invalidate();
       setSelectedMessage(undefined);
-      setNotice("Mensagem enviada.");
+      setNotice("Envio enfileirado; a entrega será confirmada pelo status do e-mail.");
     },
   });
   const updateMessage = api.mailbox.updateMessage.useMutation({

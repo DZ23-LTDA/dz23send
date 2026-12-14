@@ -3,6 +3,7 @@ param(
   [string]$BootstrapPassword = $env:DZ23_STALWART_BOOTSTRAP_PASSWORD,
   [string]$UserPassword = $env:DZ23_STALWART_USER_PASSWORD,
   [int]$WebPort = 3001,
+  [int]$SmtpPort = 25,
   [string]$WebLogPath = (Join-Path ([System.IO.Path]::GetTempPath()) "dz23-mailbox-e2e-web-$WebPort.log")
 )
 
@@ -54,7 +55,7 @@ try {
   $env:STALWART_INSECURE_TLS = "true"
   $env:DZ23_MAILBOX_STORE = "stalwart"
   $env:SMTP_HOST = "127.0.0.1"
-  $env:SMTP_PORT = "25"
+  $env:SMTP_PORT = "$SmtpPort"
   $env:SMTP_SECURE = "false"
   $env:SMTP_IGNORE_TLS = "true"
 
@@ -68,6 +69,13 @@ try {
   foreach ($item in Get-ChildItem Env:) {
     $psi.Environment[$item.Name] = $item.Value
   }
+  # Set the transport variables explicitly after cloning the environment. This
+  # keeps cmd/pnpm launchers from falling back to the default SMTP port.
+  $psi.Environment["SMTP_HOST"] = "127.0.0.1"
+  $psi.Environment["SMTP_PORT"] = "$SmtpPort"
+  $psi.Environment["SMTP_SECURE"] = "false"
+  $psi.Environment["SMTP_IGNORE_TLS"] = "true"
+  $psi.Environment["DZ23_MAIL_TRANSPORT"] = "smtp"
   $webProcess = [System.Diagnostics.Process]::Start($psi)
 
   $ready = $false

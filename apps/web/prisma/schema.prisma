@@ -179,6 +179,7 @@ model Team {
   mailboxes              Mailbox[]
   moduleEntitlements     TeamModuleEntitlement[]
   dkimKeys               DkimKey[]
+  quotaReservations      EmailQuotaReservation[]
 }
 
 /// Commercial access is independent per DZ23 product module.
@@ -589,6 +590,7 @@ model Email {
   emailEvents        EmailEvent[]
   deliveryRecipients DeliveryRecipient[]
   mailOutbox         MailOutbox?
+  quotaReservation   EmailQuotaReservation?
 
   @@unique([teamId, mailboxSendKey])
   @@index([campaignId, contactId])
@@ -805,6 +807,13 @@ enum EmailUsageType {
   MARKETING
 }
 
+enum EmailQuotaReservationStatus {
+  RESERVED
+  COMMITTED
+  SETTLED
+  RELEASED
+}
+
 model DailyEmailUsage {
   teamId      Int
   date        String
@@ -823,6 +832,27 @@ model DailyEmailUsage {
   team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@id([teamId, domainId, date, type])
+}
+
+/// Durable per-email quota claim. RESERVED and COMMITTED count against the
+/// daily quota; SETTLED is replaced by the authoritative sent usage event;
+/// RELEASED is kept for audit and can be re-reserved for a retry.
+model EmailQuotaReservation {
+  id        String                       @id @default(cuid())
+  emailId   String                       @unique
+  teamId    Int
+  domainId  Int
+  date      String
+  type      EmailUsageType
+  units     Int
+  status    EmailQuotaReservationStatus  @default(RESERVED)
+  createdAt DateTime                     @default(now())
+  updatedAt DateTime                     @updatedAt
+
+  email Email @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  team  Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId, date, type, status])
 }
 
 model CumulatedMetrics {

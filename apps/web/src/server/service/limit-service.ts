@@ -8,6 +8,11 @@ import { newSenderDailyLimit, newSenderLimitEmail } from "./new-sender-ramp";
 import { db } from "../db";
 import { logger } from "../logger/log";
 import { Plan } from "@prisma/client";
+import { format } from "date-fns";
+import {
+  reserveEmailQuota,
+  releaseEmailQuota,
+} from "./email-quota-reservation";
 
 /**
  * Claims today's new-account allowance for one email's recipients.
@@ -282,7 +287,7 @@ export class LimitService {
     teamId: number,
     recipients: string[] = [],
     /** The email about to be sent and its recipient count (to + cc + bcc); needed for the new-account limit. */
-    email?: { id: string; recipients: number },
+    email?: { id: string; recipients: number; domainId?: number | null },
   ): Promise<{
     isLimitReached: boolean;
     limit: number;
@@ -400,7 +405,29 @@ export class LimitService {
       }
     }
 
-    if (isLimitExceeded(dailyUsage, dailyLimit)) {
+    let quotaReservationReused = false;
+    if (email?.domainId && dailyLimit !== -1) {
+      const reservation = await reserveEmailQuota({
+        emailId: email.id,
+        teamId,
+        domainId: email.domainId,
+        date: format(new Date(), "yyyy-MM-dd"),
+        type: "TRANSACTIONAL",
+        units: Math.max(1, email.recipients),
+        limit: dailyLimit,
+      });
+      quotaReservationReused = reservation.reused;
+      if (!reservation.reserved) {
+        return {
+          isLimitReached: true,
+          limit: dailyLimit,
+          reason: LimitReason.EMAIL_DAILY_LIMIT_REACHED,
+          available: reservation.available,
+        };
+      }
+    }
+
+    if (!quotaReservationReused && isLimitExceeded(dailyUsage, dailyLimit)) {
       // Notify: daily limit reached
       try {
         await TeamService.maybeNotifyEmailLimitReached(
@@ -452,6 +479,7 @@ export class LimitService {
       );
 
       if (isLimitExceeded(monthlyUsage, monthlyLimit)) {
+        if (email?.domainId) await releaseEmailQuota(email.id);
         // Notify: monthly (free plan or inactive subscription) limit reached
         try {
           await TeamService.maybeNotifyEmailLimitReached(

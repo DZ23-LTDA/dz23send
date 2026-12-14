@@ -35,6 +35,7 @@ import { WebhookService } from "./webhook-service";
 import { checkSendingHealth } from "./sending-rules-service";
 import { isSpamTrapBounce } from "./sending-rules";
 import { claimOutcome, releaseOutcome } from "./ses-outcome-claims";
+import { settleEmailQuota } from "./email-quota-reservation";
 
 export async function parseSesHook(data: SesEvent) {
   const mailStatus = getEmailStatus(data);
@@ -257,6 +258,11 @@ export async function parseSesHook(data: SesEvent) {
     ) {
       logger.info("Updating daily email usage");
       const updateField = mailStatus.toLowerCase();
+      let quotaSettled = false;
+      if (mailStatus === EmailStatus.SENT) {
+        const settlement = await settleEmailQuota(email.id);
+        quotaSettled = settlement?.status === "SETTLED";
+      }
 
       // Both counters in one transaction, so a failure can't leave one
       // counted and the other not (which a replay would then double).
@@ -280,13 +286,13 @@ export async function parseSesHook(data: SesEvent) {
             clicked: updateField === "clicked" ? 1 : 0,
             bounced: updateField === "bounced" ? 1 : 0,
             complained: updateField === "complained" ? 1 : 0,
-            sent: updateField === "sent" ? 1 : 0,
+            sent: updateField === "sent" && !quotaSettled ? 1 : 0,
             hardBounced: countsAsHardBounce ? 1 : 0,
           },
           update: {
-            [updateField]: {
-              increment: 1,
-            },
+            ...(updateField !== "sent" || !quotaSettled
+              ? { [updateField]: { increment: 1 } }
+              : {}),
             ...(countsAsHardBounce ? { hardBounced: { increment: 1 } } : {}),
           },
         }),

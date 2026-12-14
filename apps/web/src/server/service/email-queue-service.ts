@@ -27,6 +27,10 @@ import { countMailboxes } from "../utils/from-address";
 import { createWorkerHandler, TeamJob } from "../queue/bullmq-context";
 import { LimitService } from "./limit-service";
 import {
+  commitEmailQuota,
+  releaseEmailQuota,
+} from "./email-quota-reservation";
+import {
   BUILT_IN_CONTACT_VARIABLES,
   replaceContactVariables,
 } from "../utils/contact-variable-replacement";
@@ -541,6 +545,8 @@ async function executeEmail(job: QueueEmailJob) {
   logger.info({ emailId: email.id }, `[EmailQueueService]: Sending email`);
   const unsubUrl = job.data.unsubUrl;
   const isBulk = job.data.isBulk;
+  let quotaReserved = false;
+  let submissionStarted = false;
 
   const html = content ? content.html : (email.html ?? undefined);
   const text = content
@@ -604,6 +610,7 @@ async function executeEmail(job: QueueEmailJob) {
           ...(email.cc ?? []),
           ...(email.bcc ?? []),
         ]),
+        domainId: email.domainId,
       },
     );
     logger.info({ limitCheck }, `[EmailQueueService]: Limit check`);
@@ -627,6 +634,7 @@ async function executeEmail(job: QueueEmailJob) {
       await markMailOutboxFailed(db, email.id, limitCheck.reason ?? "send limit reached");
       return;
     }
+    quotaReserved = limitCheck.limit !== -1 && Boolean(email.domainId);
 
     const customHeaders = email.headers ? JSON.parse(email.headers) : undefined;
 
@@ -644,6 +652,7 @@ async function executeEmail(job: QueueEmailJob) {
     if (submissionMarker.count !== 1) {
       throw new Error("Mail outbox submission marker was not acquired");
     }
+    submissionStarted = true;
 
     const messageId = await sendOwnedSmtpEmail({
       to: email.to,
@@ -665,6 +674,7 @@ async function executeEmail(job: QueueEmailJob) {
       headers: customHeaders,
     });
 
+    if (quotaReserved) await commitEmailQuota(email.id);
     await markDeliveryAccepted(db, {
       emailId: email.id,
       attempt,
@@ -690,6 +700,14 @@ async function executeEmail(job: QueueEmailJob) {
       },
     });
   } catch (error: any) {
+    if (quotaReserved && !submissionStarted) {
+      await releaseEmailQuota(email.id).catch((releaseError) => {
+        logger.error(
+          { emailId: email.id, err: releaseError },
+          "[EmailQueueService]: Failed to release pre-submission quota reservation",
+        );
+      });
+    }
     const attempts = job.opts.attempts ?? 1;
 
     // A transient send failure is thrown back to the queue while the job has

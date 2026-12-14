@@ -20,9 +20,11 @@ export default function MailboxPage() {
   const { data: mailboxes } = api.mailbox.list.useQuery();
   const [selectedMailbox, setSelectedMailbox] = useState<string>();
   const mailboxId = selectedMailbox ?? mailboxes?.[0]?.id;
+  const mailboxStore = mailboxes?.find((mailbox) => mailbox.id === mailboxId)?.store;
+  const sieveAvailable = mailboxStore === "stalwart";
   const { data: sieveScripts } = api.mailbox.sieveScripts.useQuery(
     { mailboxId: mailboxId! },
-    { enabled: Boolean(mailboxId) },
+    { enabled: Boolean(mailboxId && sieveAvailable) },
   );
   const saveSieveFilter = api.mailbox.saveSieveFilter.useMutation({
     onSuccess: () => {
@@ -220,6 +222,12 @@ export default function MailboxPage() {
             Escolha uma regra segura; o backend DZ23 compila e ativa o Sieve sem expor credenciais ao navegador.
           </p>
         </div>
+        {!sieveAvailable ? (
+          <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+            Filtros Sieve ficam disponíveis quando esta caixa está conectada ao store Stalwart.
+          </p>
+        ) : null}
+        {sieveAvailable ? <>
         <div className="grid gap-3 md:grid-cols-[minmax(0,180px)_minmax(0,150px)_1fr_minmax(0,150px)]">
           <Input
             value={sieveName}
@@ -285,6 +293,7 @@ export default function MailboxPage() {
             {sieveScripts?.length ?? 0} filtro(s) no store
           </span>
         </div>
+        </> : null}
       </Card>
       {mailboxId ? (
         <Card className="flex flex-wrap items-center gap-2 p-3">
@@ -553,7 +562,7 @@ export default function MailboxPage() {
                 Conversa · {threadMessages?.length ?? 1} mensagem(ns)
               </p>
             </div>
-            <div className="flex gap-2">
+            <div className="flex max-w-full min-w-0 flex-wrap gap-2 md:justify-end">
               {messageDetail.folder !== "DRAFTS" ? (
                 <>
                   <Button
@@ -679,7 +688,7 @@ export default function MailboxPage() {
                   </div>
                 </div>
               ) : null}
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
                 <Button
                   disabled={updateDraft.isPending}
                   onClick={() =>

@@ -88,7 +88,12 @@ export const mailboxRouter = createTRPCRouter({
       where: { teamId: ctx.team.id, enabled: true },
       select: { id: true, address: true, displayName: true, quotaBytes: true },
       orderBy: { address: "asc" },
-    }),
+    }).then((mailboxes) =>
+      mailboxes.map((mailbox) => ({
+        ...mailbox,
+        store: env.DZ23_MAILBOX_STORE,
+      })),
+    ),
   ),
   sieveScripts: mailboxProcedure
     .input(z.object({ mailboxId: z.string().cuid() }))

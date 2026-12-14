@@ -17,11 +17,12 @@ const trackedFiles = [
 ].sort();
 
 async function digest(relativePath) {
-  const content = await readFile(resolve(root, relativePath));
+  const content = await readFile(resolve(root, relativePath), "utf8");
+  const normalized = content.replace(/\r\n/g, "\n");
   return {
     path: relativePath,
-    bytes: content.byteLength,
-    sha256: createHash("sha256").update(content).digest("hex"),
+    bytes: Buffer.byteLength(normalized, "utf8"),
+    sha256: createHash("sha256").update(normalized, "utf8").digest("hex"),
   };
 }
 

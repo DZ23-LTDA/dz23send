@@ -139,6 +139,50 @@ describe("inbound routing and durable spool", () => {
     expect(await spool.records()).toEqual([]);
   });
 
+  it("retries only the pending mailbox after a partial forward succeeds", async () => {
+    const { spool } = await fixture();
+    const delivered: string[] = [];
+    let mailboxAvailable = false;
+    const dualTable: AliasTable = {
+      tenants: {
+        "7": {
+          aliases: { "dual@example.test": ["forward-destination"] },
+          mailboxes: { "dual@example.test": ["mailbox-7"] },
+        },
+      },
+    };
+    const worker = new InboundWorker(
+      spool,
+      dualTable,
+      new Map([[
+        "forward-destination",
+        {
+          id: "forward-destination",
+          tenantId: 7,
+          deliver: async () => { delivered.push("forward"); },
+        },
+      ]]),
+      {
+        deliverMailbox: async () => {
+          if (!mailboxAvailable) throw new Error("MAILBOX_TEMPORARILY_UNAVAILABLE");
+          delivered.push("mailbox");
+        },
+      },
+    );
+
+    await spool.enqueue(message({ recipient: "dual@example.test" }));
+    await expect(worker.runOnce()).rejects.toThrow("MAILBOX_TEMPORARILY_UNAVAILABLE");
+    expect(delivered).toEqual(["forward"]);
+    expect((await spool.records())[0]?.deliveredDestinationIds).toEqual([
+      "forward-destination",
+    ]);
+
+    mailboxAvailable = true;
+    await expect(worker.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+    expect(delivered).toEqual(["forward", "mailbox"]);
+    expect(await spool.records()).toEqual([]);
+  });
+
   it("rejects mailbox-only RCPT when mailbox delivery is not configured", async () => {
     const { spool } = await fixture();
     const server = createInboundSmtpServer({

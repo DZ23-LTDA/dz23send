@@ -1,32 +1,62 @@
-# ADR-001 — Topologia de transporte próprio
+# ADR-001 — Topologia de correio F0
 
-Status: comparação F0 parcial; T-A é a escolha provisória do laboratório. Decisão de produção continua pendente de F0-S3 completo.
+Status: decisão provisória para laboratório; não é autorização de produção.
+Data: 2026-12-14
 
-## Contexto
+## Contexto e critérios
 
-V5/V6 exige autonomia de transporte, forwarding e caixas, com Postgres como autoridade e sem relay SaaS. T-A (Postfix + Rspamd + política DZ23 + Stalwart), T-B (Stalwart all-in-one) e T-C (Postal + Stalwart) precisam ser confrontadas em ARM64, correlação por destinatário, memória, recuperação, segurança e licença.
+O produto precisa oferecer envio próprio, recebimento, caixa webmail e MCP sem usar relay/caixa SaaS como autoridade. A comparação deve considerar portas e autenticação, **Autoridade de política/estado**, evento por destinatário, ARM64, licença, operação em 12 GiB e recuperação.
 
-## Comparação das candidatas
+## Candidatas
 
-| Candidata | Portas e autenticação | Autoridade de política/estado | Evidência observada | Lacunas que impedem PASS |
-|---|---|---|---|---|
-| T-A: Postfix + Rspamd + política DZ23 + Stalwart | Postfix 25 MX sem AUTH; submissão 587/465 com TLS/AUTH; JMAP/IMAP mediados pelo backend | DZ23/Postgres para autorização, outbox e eventos; Postfix para spool; Rspamd como milter único | Compose amd64 saudável; Rspamd milter e DKIM smoke local; worker→Postfix→collector com queue-ID; JMAP/IMAP/Sieve e dual-route locais | ARM64 runtime, FTS/carga/restore completos, headers SPF/DKIM/DMARC/ARC reais e restart no mesmo ensaio |
-| T-B: Stalwart all-in-one + política externa DZ23 | SMTP/MX/submission e JMAP/IMAP concentrados no Stalwart; modo exato de AUTH/porta deve ser validado na edição escolhida | DZ23 ainda precisaria continuar autoridade de tenant/quota/billing; risco de duplicar política entre Stalwart e DZ23 | Stalwart v1.2.4 foi provisionado e exercitado para JMAP/IMAP/Sieve em fixture; não foi executado como borda SMTP completa | comparação de eventos por destinatário, delegação de quota/RCPT, licença/edição, ARM64 e restore operacional |
-| T-C: Postal + Stalwart | Postal exigiria seu próprio caminho de SMTP/auth e MariaDB; Stalwart permanece store | autoridade dividida entre Postal, DZ23 e Stalwart até integração definida | somente referência arquitetural upstream registrada; nenhum boot/benchmark/reconciliação local aceito | licença/SHA, ARM64, eventos nativos, custo/memória, isolamento e integração completa não executados |
+### T-A: Postfix de borda + Rspamd + política DZ23 + Stalwart store
 
-## Decisão provisória
+- Postfix termina MX/submission e mantém o transporte SMTP; 25 aceita MX e não anuncia AUTH, enquanto 587/465 exigem TLS antes de AUTH.
+- Rspamd é o candidato para SPF/DKIM/DMARC/ARC/spam na borda; a integração operacional completa ainda precisa ser ensaiada.
+- A política DZ23/ Postgres é a autoridade de RCPT, remetente, quota, supressão, outbox e eventos; Valkey permanece acelerador.
+- Stalwart é o candidato para JMAP/IMAP/Sieve e armazenamento de caixa, com credencial administrativa somente server-side.
+- Evidência existente: fixtures `docker/mail-own`, testes SMTP, outbox/MTA, reconciliação por destinatário e probe Stalwart v1.2.4 em `linux/amd64`.
 
-Usar T-A como laboratório inicial porque separa a fronteira SMTP da autoridade de caixa e permite testar a política DZ23 sem assumir que os recursos de uma edição comercial estejam disponíveis. Isso não autoriza produção nem encerra a comparação.
+### T-B: Stalwart all-in-one
 
-## Critérios de saída
+- Stalwart terminaria MX/submission, armazenaria caixas e exporia JMAP/IMAP; a política DZ23 continuaria externa para tenancy, quota e autorização.
+- Vantagem: menos processos e integração potencialmente menor para uma caixa básica.
+- Risco: a fixture ainda não provou a cadeia Postfix→LMTP nem todos os eventos de transporte por destinatário; edição/licença e recursos exigidos não foram formalmente aceitos para produção.
+- Resultado da comparação: não escolhido neste F0 por falta de evidência operacional suficiente, não por alegação de incompatibilidade definitiva.
 
-1. build/boot ARM64 real;
-2. AUTH TLS-only, sem open relay, quota e rota única;
-3. queue-ID + DZ23-ID + tentativa + estado por destinatário após restart;
-4. provisionamento/revogação, JMAP/IMAP, Sieve, FTS e restore por caixa;
-5. RSS/custo em budget 12 GiB;
-6. SPDX/SHA e oferta de fonte aplicável.
+### T-C: Postal + Stalwart store
 
-Se qualquer critério crítico falhar, registrar bloqueador e comparar T-B/T-C antes de F1.
+- Postal seria o MTA de saída/entrada e Stalwart continuaria como store; a política DZ23 e o Postgres permaneceriam autoridades do produto.
+- Vantagem potencial: eventos e operação de entrega nativos do Postal.
+- Risco: a versão/SHA, eventos nativos por destinatário, MariaDB, ARM64, telemetria, licença e custo de operação não foram executados na fixture deste repositório.
+- Resultado da comparação: não escolhido neste F0 porque não há benchmark nem prova de runtime local; permanece candidata futura mediante decisão do dono.
 
-EVIDENCE: `docker compose -f docker/mail-own/compose.yml up -d --wait` → T-A parcial saudável somente em linux/amd64; `docker/mail-own/compose.dkim-smoke.yml` → Rspamd inseriu DKIM em smoke local; collector próprio → worker/API → Postfix → queue-ID/reconciliação. T-B tem prova parcial de store JMAP/IMAP/Sieve em Stalwart v1.2.4; T-C não tem execução local. A comparação não prova ARM64, produção, licença final ou entrega externa.
+## Decisão
+
+Adotar **T-A como topologia de referência do laboratório**: Postfix de borda, Rspamd na borda, política DZ23/Postgres como autoridade de negócio e Stalwart como store mediado server-side. A decisão é provisória e deliberadamente não declara produção, ARM64, licença, LMTP, Oracle, reputação ou egress público como aprovados.
+
+| Dimensão | T-A | T-B | T-C |
+|---|---|---|---|
+| Portas/auth | Postfix 25 + 587/465; testes locais existentes | Stalwart all-in-one; cadeia pública não provada | depende do runtime Postal não ensaiado |
+| Política/estado | DZ23/Postgres, outbox e reconciliador observáveis | DZ23 externo + store integrado | DZ23 externo + Postal/Store |
+| Evento por destinatário | Postfix queue-ID + `DeliveryRecipient` provados em fixture | LMTP/eventos não provados | eventos nativos não provados |
+| Caixa | Stalwart JMAP/IMAP/Sieve em fixture | Stalwart JMAP/IMAP/Sieve em fixture | Stalwart JMAP/IMAP/Sieve em fixture |
+| ARM64 | não verificado | não verificado | não verificado |
+| Licença/SHA | Rspamd/Stalwart ainda em reconciliação | Stalwart ainda em reconciliação | Postal/SHA ainda não auditados |
+| 12 GiB | amostras locais, não carga piloto completa | não medido como topologia completa | não medido |
+| Decisão F0 | referência provisória | rejeitada por falta de evidência | rejeitada por falta de evidência |
+
+## Invariantes e limites
+
+1. Um canal não pode contornar autorização, quota, supressão ou tenancy da política DZ23.
+2. Postgres é a fonte de verdade de negócio; Valkey não é fonte de recuperação.
+3. O MTA é transporte; `queue-ID` deve ser reconciliado com ID DZ23, tentativa e destinatário.
+4. A escolha não autoriza relay externo, deploy, compra de capacidade ou abertura de portas públicas.
+5. A matriz C03/F0-S3 permanece `PARTIAL` até prova ARM64, licença/edição, LMTP, egress/Oracle, carga e operação de produção.
+
+## Evidência e próxima prova
+
+- `docs/dz23/STALWART-SPIKE.md`: fixture Stalwart v1.2.4 em amd64, provisionamento, JMAP, IMAP TLS, Sieve, quota, isolamento, FTS e restore local.
+- `apps/smtp-server/src/submission.integration.test.ts`: AUTH após TLS em submissão e ausência de AUTH no listener MX.
+- `apps/web/src/server/mail/mail-outbox-mta-recovery.integration.test.ts`: outbox, perda de Valkey, término de worker, MTA fixture e reconciliação queue-ID.
+- Próximas provas: runtime ARM64, verificação SPDX/SHA e decisão do dono, Postfix→LMTP, carga completa e ensaio OCI/egress.

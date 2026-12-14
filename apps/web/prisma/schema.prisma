@@ -711,7 +711,7 @@ model DeliveryRecipient {
   email              Email    @relation(fields: [emailId], references: [id], onDelete: Cascade)
   team               Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
-  @@unique([emailId, address, kind, attempt])
+  @@unique([emailId, address, attempt])
   @@index([teamId, status, createdAt])
   @@index([queueId])
 }

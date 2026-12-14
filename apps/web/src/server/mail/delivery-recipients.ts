@@ -16,7 +16,7 @@ function normalizeAddress(address: string) {
   return address.trim().toLowerCase();
 }
 
-/** Expands one message into stable, deduplicated recipient rows. */
+/** Expands one message into stable rows, one per logical recipient. */
 export function expandDeliveryRecipients(
   recipients: DeliveryRecipientInput,
 ): DeliveryRecipientRow[] {
@@ -30,8 +30,8 @@ export function expandDeliveryRecipients(
   ] as const) {
     for (const address of addresses) {
       const normalized = normalizeAddress(address);
-      if (!normalized || seen.has(`${kind}:${normalized}`)) continue;
-      seen.add(`${kind}:${normalized}`);
+      if (!normalized || seen.has(normalized)) continue;
+      seen.add(normalized);
       rows.push({ address: normalized, kind });
     }
   }

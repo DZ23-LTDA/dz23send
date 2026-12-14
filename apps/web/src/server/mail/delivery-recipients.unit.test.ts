@@ -20,6 +20,16 @@ describe("delivery recipient correlation", () => {
     ]);
   });
 
+  it("deduplicates one logical address across TO, CC, and BCC", () => {
+    expect(
+      expandDeliveryRecipients({
+        to: ["same@example.test"],
+        cc: [" SAME@example.test "],
+        bcc: ["same@example.test"],
+      }),
+    ).toEqual([{ address: "same@example.test", kind: "TO" }]);
+  });
+
   it("stages one durable row per recipient and attempt", async () => {
     const createMany = vi.fn().mockResolvedValue({ count: 2 });
     const db = { deliveryRecipient: { createMany } } as any;
@@ -28,7 +38,11 @@ describe("delivery recipient correlation", () => {
       emailId: "email-1",
       teamId: 7,
       attempt: 2,
-      recipients: { to: ["to@example.test"], cc: [], bcc: ["bcc@example.test"] },
+      recipients: {
+        to: ["to@example.test"],
+        cc: [],
+        bcc: ["bcc@example.test"],
+      },
     });
 
     expect(createMany).toHaveBeenCalledWith({

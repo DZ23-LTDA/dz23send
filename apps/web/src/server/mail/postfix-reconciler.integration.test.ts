@@ -88,6 +88,30 @@ describeIntegration("Postfix recipient reconciliation", () => {
     ]);
   });
 
+  it("persists one row per logical recipient across repeated staging", async () => {
+    await stageDeliveryRecipients(db, {
+      emailId,
+      teamId,
+      attempt: 1,
+      recipients: {
+        to: ["OK@example.net"],
+        cc: ["later@example.net", "LATER@example.net"],
+        bcc: ["ok@example.net"],
+      },
+    });
+
+    await expect(
+      db.deliveryRecipient.findMany({
+        where: { emailId, attempt: 1 },
+        orderBy: { address: "asc" },
+        select: { address: true, kind: true },
+      }),
+    ).resolves.toEqual([
+      { address: "later@example.net", kind: "TO" },
+      { address: "ok@example.net", kind: "TO" },
+    ]);
+  });
+
   it("persists the collector offset and rejects a gap after restart", async () => {
     const first = await consumePostfixLogChunk(db, {
       source: "postfix-fixture",
@@ -106,7 +130,9 @@ describeIntegration("Postfix recipient reconciliation", () => {
       startOffset: 0n,
       nextOffset: 1024n,
       attempt: 1,
-      lines: ["postfix/smtp[14]: A8BF92E4CF0: to=<later@example.net>, status=deferred (timeout)"],
+      lines: [
+        "postfix/smtp[14]: A8BF92E4CF0: to=<later@example.net>, status=deferred (timeout)",
+      ],
     });
     expect(stale).toMatchObject({ advanced: false, expectedOffset: 512n });
   });

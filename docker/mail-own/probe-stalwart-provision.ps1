@@ -371,18 +371,41 @@ try {
       ))
     using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
   } | ConvertTo-Json -Depth 12 -Compress
-  $ftsTimer = [System.Diagnostics.Stopwatch]::StartNew()
   $ftsOk = $false
   $ftsError = ""
+  $ftsReady = $false
   for ($attempt = 0; $attempt -lt 20; $attempt++) {
     $ftsResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "alice@probe.example.test:$UserPassword" $ftsQuery -Tls
     $ftsResult = $ftsResponse.methodResponses[0][1]
-    if ($ftsResult.ids -and @($ftsResult.ids).Count -gt 0) { $ftsOk = $true; break }
+    if ($ftsResult.ids -and @($ftsResult.ids).Count -gt 0) { $ftsReady = $true; break }
     if ($ftsResult.type) { $ftsError = $ftsResult.type; break }
     Start-Sleep -Milliseconds 500
   }
-  $ftsTimer.Stop()
-  $ftsElapsedMs = $ftsTimer.ElapsedMilliseconds
+  $ftsLatenciesMs = @()
+  if ($ftsReady) {
+    for ($attempt = 0; $attempt -lt 20; $attempt++) {
+      $ftsTimer = [System.Diagnostics.Stopwatch]::StartNew()
+      $ftsResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "alice@probe.example.test:$UserPassword" $ftsQuery -Tls
+      $ftsTimer.Stop()
+      $ftsResult = $ftsResponse.methodResponses[0][1]
+      if ($ftsResult.ids -and @($ftsResult.ids).Count -gt 0) {
+        $ftsLatenciesMs += [double]$ftsTimer.Elapsed.TotalMilliseconds
+        $ftsOk = $true
+      } elseif ($ftsResult.type) {
+        $ftsError = $ftsResult.type
+        break
+      }
+    }
+  }
+  $ftsElapsedMs = if ($ftsLatenciesMs.Count -gt 0) {
+    [math]::Round(($ftsLatenciesMs | Measure-Object -Average).Average, 2)
+  } else { 0 }
+  $ftsP95Ms = 0
+  if ($ftsLatenciesMs.Count -gt 0) {
+    $sortedFtsLatencies = @($ftsLatenciesMs | Sort-Object)
+    $p95Index = [math]::Max(0, [math]::Ceiling($sortedFtsLatencies.Count * 0.95) - 1)
+    $ftsP95Ms = [math]::Round([double]$sortedFtsLatencies[$p95Index], 2)
+  }
   $bobSession = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/session" "bob@probe.example.test:$UserPassword" "" -Tls -Get
   $bobAccountId = $bobSession.primaryAccounts.'urn:ietf:params:jmap:mail'
   $crossTenantGet = @{
@@ -468,7 +491,7 @@ try {
   $domainError = if ($domainResponse.methodResponses[0][1].notCreated) { ($domainResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $accountError = if ($accountResponse.methodResponses[0][1].notCreated) { ($accountResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $crossTenantError = if ($crossTenantResult.type) { $crossTenantResult.type } else { "" }
-  Write-Output "search_count=$SearchCount bulk_created=$bulkCreatedCount bulk_elapsed_ms=$bulkElapsedMs fts_elapsed_ms=$ftsElapsedMs session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
+  Write-Output "search_count=$SearchCount bulk_created=$bulkCreatedCount bulk_elapsed_ms=$bulkElapsedMs fts_elapsed_ms=$ftsElapsedMs fts_p95_ms=$ftsP95Ms fts_samples=$($ftsLatenciesMs.Count) session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
   if (-not ($sessionOk -and $tls12Ok -and $tls13Ok -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $quotaOk -and $ftsOk -and $isolationOk -and $restoreOk -and $imapOk -and $sieveOk)) {
     throw "Stalwart provisioning acceptance failed"
   }

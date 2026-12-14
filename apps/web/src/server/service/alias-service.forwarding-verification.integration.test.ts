@@ -11,6 +11,8 @@ import {
 import { createTeam } from "~/test/factories/core";
 import {
   createForwardingDestination,
+  revokeForwardingDestination,
+  rotateForwardingDestinationVerification,
   verifyForwardingDestination,
 } from "./alias-service";
 
@@ -125,4 +127,31 @@ describeIntegration("forwarding destination verification SMTP path", () => {
       verifyForwardingDestination(teamId, result.destination.id, result.verificationToken!),
     ).rejects.toThrow("INVALID_DESTINATION_VERIFICATION");
   });
+
+  it("revalidates, expires, and revokes destinations in the real tenant database", async () => {
+    const pending = await createForwardingDestination(teamId, "pending@example.test");
+    const rotated = await rotateForwardingDestinationVerification(
+      teamId,
+      pending.destination.id,
+    );
+    expect(rotated.verificationToken).toEqual(expect.any(String));
+
+    await expect(
+      verifyForwardingDestination(teamId, pending.destination.id, pending.verificationToken!),
+    ).rejects.toThrow("INVALID_DESTINATION_VERIFICATION");
+
+    await db.forwardingDestination.update({
+      where: { id: pending.destination.id },
+      data: { verificationTokenExpiresAt: new Date(Date.now() - 1) },
+    });
+    await expect(
+      verifyForwardingDestination(teamId, pending.destination.id, rotated.verificationToken!),
+    ).rejects.toThrow("INVALID_DESTINATION_VERIFICATION");
+
+    const revocable = await createForwardingDestination(teamId, "revocable@example.test");
+    await revokeForwardingDestination(teamId, revocable.destination.id);
+    await expect(
+      db.forwardingDestination.findUnique({ where: { id: revocable.destination.id } }),
+    ).resolves.toBeNull();
+  }, 15_000);
 });

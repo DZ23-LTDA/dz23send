@@ -158,6 +158,17 @@ jobs:
           path: ci-artifacts/
           if-no-files-found: error
 
+      - name: Set up QEMU for ARM64 smoke
+        uses: docker/setup-qemu-action@v3
+
+      - name: Build inbound image for ARM64 smoke
+        run: |
+          docker buildx build \
+            --platform linux/arm64 \
+            --file docker/mail-own/inbound.Dockerfile \
+            --tag dz23send-inbound:arm64-ci \
+            --load .
+
       - name: MCP tests, build, and type check
         run: |
           pnpm --filter=@dz23/mcp-server test

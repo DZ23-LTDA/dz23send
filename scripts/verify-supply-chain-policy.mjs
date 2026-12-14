@@ -38,6 +38,15 @@ if (!workflow.includes("anchore/syft:v1.18.1")) {
 if (!workflow.includes("aquasec/trivy:0.58.1")) {
   fail("Trivy scan is not pinned in CI");
 }
+if (!workflow.includes("docker/setup-qemu-action@v3")) {
+  fail("QEMU setup is not present in the continuous CI workflow");
+}
+if (
+  !workflow.includes("docker buildx build") ||
+  !workflow.includes("--platform linux/arm64")
+) {
+  fail("ARM64 smoke build is not present in the continuous CI workflow");
+}
 
 const packages = new Map((spdx.packages ?? []).map((pkg) => [pkg.name, pkg]));
 for (const [image, digest] of requiredImages) {

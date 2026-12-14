@@ -311,6 +311,19 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
     }
   });
 
+  it("revokes a mailbox credential when the Stalwart account is destroyed", async () => {
+    const admin = new StalwartJmapClient(
+      `${env.STALWART_ADMIN_USER}:${env.STALWART_ADMIN_PASSWORD}`,
+    );
+    const address = `revoke-${Date.now()}@probe.example.test`;
+    const account = await admin.provisionAccount(address, BigInt(1024 * 1024));
+    const user = new StalwartJmapClient(account.credential);
+
+    await expect(user.session()).resolves.toBeDefined();
+    await admin.deleteAccount(account.accountId);
+    await expect(user.session()).rejects.toThrow();
+  });
+
   it("compiles a DZ23 filter and moves a submitted message to Archive", async () => {
     const admin = new StalwartJmapClient(
       `${env.STALWART_ADMIN_USER}:${env.STALWART_ADMIN_PASSWORD}`,

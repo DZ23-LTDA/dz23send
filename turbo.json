@@ -43,7 +43,10 @@
         "S3_COMPATIBLE_PUBLIC_URL",
         "STRIPE_SEND_PRICE_ID",
         "STRIPE_FORWARD_PRICE_ID",
-        "STRIPE_MAILBOX_PRICE_ID"
+        "STRIPE_MAILBOX_PRICE_ID",
+        "DZ23_FORWARDING_DOMAIN",
+        "DZ23_SRS_SECRET_ID",
+        "DZ23_SRS_SECRET"
       ]
     },
     "lint": {
@@ -60,6 +63,9 @@
         "DISCORD_WEBHOOK_URL",
         "DZ23_MAIL_TRANSPORT",
         "DZ23_INBOUND_SYNC_TOKEN",
+        "DZ23_FORWARDING_DOMAIN",
+        "DZ23_SRS_SECRET_ID",
+        "DZ23_SRS_SECRET",
         "DZ23_MAILBOX_STORE",
         "DZ23_POSTFIX_LOG_PATH",
         "DZ23_POSTFIX_LOG_SOURCE",

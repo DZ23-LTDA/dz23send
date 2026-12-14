@@ -574,3 +574,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE: apps/inbound/src/index.unit.test.ts + pnpm --filter @dz23/inbound test/build -> 5 arquivos / 29 testes passaram; o ensaio dual mailbox+forwarding derrubou temporariamente a caixa depois da entrega forward, preservou o registro no spool e, no retry, entregou somente a caixa pendente sem duplicar o destino forward. FWD-007 permanece PARTIAL por faltar o mesmo drill com store/MTA externo.`
 
 `EVIDENCE: apps/inbound/src/index.unit.test.ts + pnpm --filter @dz23/inbound test/build -> 5 arquivos / 29 testes passaram; o worker reescreveu apenas o MAIL FROM para SRS e preservou byte-a-byte o MIME com DKIM-Signature, Reply-To, From e corpo. FWD-003 segue PARTIAL por faltar Postfix/ARC/retorno SMTP público.`
+
+`BLOCKED_BY_EXTERNAL_DEPENDENCY: o probe-dual-route-e2e.ps1 com rebuild não concluiu porque pnpm turbo prune web falhou durante resolução de 1.518 entradas no npm registry, com múltiplos timeouts de 10–57s e retries; o ensaio -NoBuild foi descartado por usar imagem anterior à integração SRS.`

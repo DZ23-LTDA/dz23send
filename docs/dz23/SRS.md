@@ -18,3 +18,5 @@ Este é um núcleo local de envelope e não uma prova de interoperabilidade comp
 `EVIDENCE: apps/inbound/src/srs.ts + apps/inbound/src/srs.unit.test.ts -> tsc exit 0 e Vitest 2 arquivos / 10 testes aprovados; mint/verify, adulteração, isolamento por tenant, rotação, expiração e validação de entrada cobertos.`
 
 `EVIDENCE: apps/inbound/src/index.unit.test.ts + pnpm --filter @dz23/inbound test/build -> 5 arquivos / 29 testes aprovados; o worker reescreveu somente o MAIL FROM para SRS e preservou byte-a-byte o raw MIME contendo DKIM-Signature, Reply-To, From e corpo. A prova é local e não substitui Postfix/ARC público.`
+
+`BLOCKED_BY_EXTERNAL_DEPENDENCY: probe-dual-route-e2e.ps1 com imagens reconstruídas não chegou ao runtime porque o Dockerfile falhou em pnpm turbo prune web durante a resolução de 1.518 entradas no registry npm; logs registraram múltiplas requisições ao registry com 10–57s e retries. Uma execução anterior com -NoBuild chegou ao sink, mas usou imagem anterior à integração e foi descartada como evidência de SRS.`

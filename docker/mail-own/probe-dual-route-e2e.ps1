@@ -58,12 +58,13 @@ try {
 
   $sink = $null
   for ($attempt = 0; $attempt -lt 30; $attempt++) {
-    $sinkJson = Invoke-Compose @("exec", "-T", "forwarding-sink", "node", "-e", "const fs=require('fs'); const p='/var/lib/dz23-sink/messages.jsonl'; const text=fs.existsSync(p)?fs.readFileSync(p,'utf8'):''; const m=text.match(/message-id:\s*<dz23-forwarding-e2e@fixture.test>/ig)||[]; console.log(JSON.stringify({capturedBytes:Buffer.byteLength(text),matchingRows:m.length,exactlyOneMatchingRow:m.length===1}));") | Select-Object -Last 1
+    $sinkJson = Invoke-Compose @("exec", "-T", "forwarding-sink", "node", "-e", "const fs=require('fs'); const p='/var/lib/dz23-sink/messages.jsonl'; const rows=fs.existsSync(p)?fs.readFileSync(p,'utf8').trim().split(/\n/).filter(Boolean).map(JSON.parse):[]; const matching=rows.filter(r=>/message-id:\s*<dz23-forwarding-e2e@fixture.test>/i.test(r.message)); const srs=matching.filter(r=>/^SRS0=7=\d+=fixture-current=[A-Za-z0-9_-]+=[A-Za-z0-9_-]+@forward\.test$/i.test(r.mailFrom||'')); console.log(JSON.stringify({capturedBytes:fs.existsSync(p)?fs.statSync(p).size:0,matchingRows:matching.length,exactlyOneMatchingRow:matching.length===1,srsEnvelopeRows:srs.length,exactlyOneSrsEnvelope:srs.length===1,mailFrom:matching[0]?.mailFrom||null}));") | Select-Object -Last 1
     $sink = $sinkJson | ConvertFrom-Json
     if ($sink.matchingRows -ge 1) { break }
     Start-Sleep -Seconds 1
   }
   if (-not $sink.exactlyOneMatchingRow) { throw "forwarding sink did not contain exactly one matching message: $($sink | ConvertTo-Json -Compress)" }
+  if (-not $sink.exactlyOneSrsEnvelope) { throw "forwarding sink did not contain exactly one tenant-bound SRS envelope: $($sink | ConvertTo-Json -Compress)" }
 
   $mailboxOutput = Invoke-Compose @("run", "--rm", "mail-web", "node", "/app/apps/web/scripts/verify-forwarding-mailbox-e2e.mjs") | Select-Object -Last 1
   $mailbox = $mailboxOutput | ConvertFrom-Json

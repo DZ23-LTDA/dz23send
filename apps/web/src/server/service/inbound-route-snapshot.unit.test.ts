@@ -73,6 +73,36 @@ describe("inbound route snapshot", () => {
     });
   });
 
+  it("projects private SRS configuration only for verified forwarding destinations", () => {
+    expect(
+      buildInboundRouteSnapshot(
+        [{
+          teamId: 7,
+          address: "alias@example.test",
+          enabled: true,
+          destinations: [destination("forward-1"), destination("pending", null)],
+        }],
+        [],
+        {
+          forwardingDomain: "forward.example.test",
+          secret: { id: "current", value: "local-test-secret-0123456789" },
+        },
+      ),
+    ).toEqual({
+      tenants: {
+        "7": {
+          aliases: { "alias@example.test": ["forward-1"] },
+          forwardingDestinations: {
+            "forward-1": {
+              forwardingDomain: "forward.example.test",
+              srsSecrets: [{ id: "current", value: "local-test-secret-0123456789" }],
+            },
+          },
+        },
+      },
+    });
+  });
+
   it("fails closed when the route exceeds the inbound fan-out limit", () => {
     expect(() =>
       buildInboundRouteSnapshot([

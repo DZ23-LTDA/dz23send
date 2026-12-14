@@ -10,6 +10,8 @@ const server = createServer((socket) => {
   let commandBuffer = "";
   let message = "";
   let inData = false;
+  let mailFrom = null;
+  const recipients = [];
   socket.write("220 dz23-forwarding-sink ESMTP\r\n");
   socket.on("error", (error) => {
     if (error.code !== "ECONNRESET") {
@@ -24,7 +26,12 @@ const server = createServer((socket) => {
       const terminator = message.indexOf("\r\n.\r\n");
       if (terminator === -1) return;
       const raw = message.slice(0, terminator);
-      await appendFile(output, `${JSON.stringify({ receivedAt: new Date().toISOString(), message: raw })}\n`);
+      await appendFile(output, `${JSON.stringify({
+        receivedAt: new Date().toISOString(),
+        mailFrom,
+        recipients,
+        message: raw,
+      })}\n`);
       const remainder = message.slice(terminator + 5);
       message = "";
       inData = false;
@@ -40,7 +47,12 @@ const server = createServer((socket) => {
       const command = line.toUpperCase();
       if (command.startsWith("EHLO") || command.startsWith("HELO")) {
         socket.write("250-dz23-forwarding-sink\r\n250 8BITMIME\r\n");
-      } else if (command.startsWith("MAIL FROM") || command.startsWith("RCPT TO")) {
+      } else if (command.startsWith("MAIL FROM")) {
+        mailFrom = line.match(/^MAIL FROM:\s*<([^>]*)>/i)?.[1] ?? null;
+        socket.write("250 2.1.0 accepted\r\n");
+      } else if (command.startsWith("RCPT TO")) {
+        const recipient = line.match(/^RCPT TO:\s*<([^>]*)>/i)?.[1];
+        if (recipient) recipients.push(recipient);
         socket.write("250 2.1.0 accepted\r\n");
       } else if (command === "DATA") {
         inData = true;

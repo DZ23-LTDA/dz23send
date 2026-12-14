@@ -355,17 +355,18 @@ describe("inbound routing and durable spool", () => {
     let outbound: InboundMessage | undefined;
     const worker = new InboundWorker(
       spool,
-      { tenants: { "7": { aliases: { "alias@example.test": ["forward"] } } } },
-      new Map([[
-        "forward",
-        {
-          id: "forward",
-          tenantId: 7,
-          forwardingDomain: "forward.example.test",
-          srsSecrets: [secret],
-          deliver: async (inbound) => { outbound = inbound; },
+      {
+        tenants: {
+          "7": {
+            aliases: { "alias@example.test": ["forward"] },
+            forwardingDestinations: {
+              forward: { forwardingDomain: "forward.example.test", srsSecrets: [secret] },
+            },
+          },
         },
-      ]]),
+      },
+      new Map(),
+      { deliverDestination: async (_destinationId, inbound) => { outbound = inbound; } },
     );
     await expect(worker.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
     expect(outbound?.mailFrom).toBeTruthy();

@@ -59,6 +59,9 @@ services:
       STALWART_DEFAULT_DOMAIN: example.test
       STALWART_INSECURE_TLS: "true"
       DZ23_INBOUND_SYNC_TOKEN: ${FORWARDING_SYNC_TOKEN:?set FORWARDING_SYNC_TOKEN}
+      DZ23_FORWARDING_DOMAIN: forward.test
+      DZ23_SRS_SECRET_ID: fixture-current
+      DZ23_SRS_SECRET: fixture-srs-secret-0123456789
     extra_hosts:
       - host.docker.internal:host-gateway
     volumes:

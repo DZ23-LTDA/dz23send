@@ -1,5 +1,6 @@
 import { createHmac } from "node:crypto";
 import { db } from "~/server/db";
+import { env } from "~/env";
 
 export const MAX_INBOUND_ROUTE_DESTINATIONS = 10;
 
@@ -9,6 +10,15 @@ export type InboundRouteSnapshot = {
     {
       aliases: Record<string, string[]>;
       mailboxes?: Record<string, string[]>;
+      forwardingDestinations?: Record<string, {
+        forwardingDomain: string;
+        srsSecrets: Array<{
+          id: string;
+          value: string;
+          activeFrom?: number;
+          expiresAt?: number;
+        }>;
+      }>;
     }
   >;
 };
@@ -18,6 +28,16 @@ export type InboundRouteSnapshotEnvelope = {
   generatedAt: string;
   snapshot: InboundRouteSnapshot;
   signature: string;
+};
+
+export type InboundSrsSnapshotConfig = {
+  forwardingDomain: string;
+  secret: {
+    id: string;
+    value: string;
+    activeFrom?: number;
+    expiresAt?: number;
+  };
 };
 
 function signedPayload(
@@ -72,6 +92,7 @@ function normalizeAddress(address: string) {
 export function buildInboundRouteSnapshot(
   aliases: readonly SnapshotAlias[],
   mailboxes: readonly SnapshotMailbox[] = [],
+  srsConfig?: InboundSrsSnapshotConfig,
 ): InboundRouteSnapshot {
   const tenants: InboundRouteSnapshot["tenants"] = {};
 
@@ -93,6 +114,15 @@ export function buildInboundRouteSnapshot(
 
     const tenant = (tenants[String(alias.teamId)] ??= { aliases: {} });
     tenant.aliases[normalizeAddress(alias.address)] = destinationIds;
+    if (srsConfig) {
+      const forwardingDestinations = (tenant.forwardingDestinations ??= {});
+      for (const destinationId of destinationIds) {
+        forwardingDestinations[destinationId] = {
+          forwardingDomain: srsConfig.forwardingDomain,
+          srsSecrets: [srsConfig.secret],
+        };
+      }
+    }
   }
 
   for (const mailbox of mailboxes) {
@@ -104,6 +134,22 @@ export function buildInboundRouteSnapshot(
   }
 
   return { tenants };
+}
+
+function readSrsSnapshotConfig(): InboundSrsSnapshotConfig | undefined {
+  // Read runtime-only secrets directly so the standalone Next.js bundle does
+  // not freeze optional deployment values at build time. The env schema still
+  // validates these variables when the web process starts.
+  const forwardingDomain = process.env.DZ23_FORWARDING_DOMAIN ?? env.DZ23_FORWARDING_DOMAIN;
+  const srsSecret = process.env.DZ23_SRS_SECRET ?? env.DZ23_SRS_SECRET;
+  if (!forwardingDomain || !srsSecret) return undefined;
+  return {
+    forwardingDomain,
+    secret: {
+      id: process.env.DZ23_SRS_SECRET_ID ?? env.DZ23_SRS_SECRET_ID,
+      value: srsSecret,
+    },
+  };
 }
 
 /** Reads only active aliases and verified destinations for one tenant. */
@@ -138,5 +184,5 @@ export async function readInboundRouteSnapshot(
     }),
   ]);
 
-  return buildInboundRouteSnapshot(aliases, mailboxes);
+  return buildInboundRouteSnapshot(aliases, mailboxes, readSrsSnapshotConfig());
 }

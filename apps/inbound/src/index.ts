@@ -34,6 +34,11 @@ export type TenantAliasRoutes = {
   aliases: Record<string, string[]>;
   /** Active mailbox store accounts keyed by envelope address. */
   mailboxes?: Record<string, string[]>;
+  /** Private control-plane configuration for tenant-bound forwarding envelopes. */
+  forwardingDestinations?: Record<string, {
+    forwardingDomain: string;
+    srsSecrets: SrsSecret[];
+  }>;
   catchAll?: string[];
   catchAllEnabled?: boolean;
 };
@@ -292,10 +297,13 @@ export class InboundWorker {
           continue;
         }
         const destinationId = target.id;
+        const routeConfig = table.tenants[String(record.tenantId)]?.forwardingDestinations?.[destinationId];
         const destination = this.destinations.get(destinationId) ?? (this.options.deliverDestination
           ? {
               id: destinationId,
               tenantId: record.tenantId,
+              forwardingDomain: routeConfig?.forwardingDomain,
+              srsSecrets: routeConfig?.srsSecrets,
               deliver: (message: InboundMessage) => this.options.deliverDestination!(destinationId, message),
             }
           : undefined);

@@ -20,10 +20,14 @@ const run = promisify(execFile);
 const describeIntegration = integrationEnabled ? describe : describe.skip;
 
 async function compose(...args: string[]) {
-  return run("docker", ["compose", "-f", "../../docker/testing/compose.yml", ...args], {
-    cwd: process.cwd(),
-    windowsHide: true,
-  });
+  return run(
+    "docker",
+    ["compose", "-f", "../../docker/testing/compose.yml", ...args],
+    {
+      cwd: process.cwd(),
+      windowsHide: true,
+    },
+  );
 }
 
 describeIntegration("mail outbox cache-loss chaos", () => {
@@ -58,15 +62,23 @@ describeIntegration("mail outbox cache-loss chaos", () => {
 
     await compose("stop", "redis");
     try {
-      const durable = await db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } });
+      const durable = await db.mailOutbox.findUniqueOrThrow({
+        where: { emailId: email.id },
+      });
       expect(durable.status).toBe("PENDING");
       const recovered = await claimRecoverableMailOutbox(db);
       expect(recovered.map(({ emailId }) => emailId)).toEqual([email.id]);
-      await expect(db.mailOutbox.count({ where: { emailId: email.id } })).resolves.toBe(1);
+      await expect(
+        db.mailOutbox.count({ where: { emailId: email.id } }),
+      ).resolves.toBe(1);
     } finally {
       await compose("up", "-d", "--wait", "redis");
     }
-  }, 30_000);
+    // The recovery fixture stops Valkey and waits for its healthcheck before
+    // releasing the test. Keep the assertion budget separate from the Docker
+    // lifecycle budget so a slow local/CI daemon does not report a false chaos
+    // failure while the database assertions are still deterministic.
+  }, 90_000);
 
   it("reclaims a lease after an abruptly terminated worker process", async () => {
     const team = await createTeam({ name: "Worker Termination Team" });
@@ -89,10 +101,14 @@ describeIntegration("mail outbox cache-loss chaos", () => {
     await markMailOutboxEnqueued(db, email.id);
     await markMailOutboxProcessing(db, email.id);
 
-    const worker = spawn(process.execPath, ["-e", "setInterval(() => undefined, 1000)"], {
-      stdio: "ignore",
-      windowsHide: true,
-    });
+    const worker = spawn(
+      process.execPath,
+      ["-e", "setInterval(() => undefined, 1000)"],
+      {
+        stdio: "ignore",
+        windowsHide: true,
+      },
+    );
     await new Promise<void>((resolve, reject) => {
       worker.once("spawn", () => resolve());
       worker.once("error", reject);
@@ -105,6 +121,8 @@ describeIntegration("mail outbox cache-loss chaos", () => {
       leaseMs: 120_000,
     });
     expect(recovered.map(({ emailId }) => emailId)).toEqual([email.id]);
-    await expect(db.mailOutbox.count({ where: { emailId: email.id } })).resolves.toBe(1);
+    await expect(
+      db.mailOutbox.count({ where: { emailId: email.id } }),
+    ).resolves.toBe(1);
   }, 30_000);
 });

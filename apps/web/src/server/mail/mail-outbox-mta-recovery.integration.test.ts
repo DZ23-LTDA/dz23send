@@ -12,7 +12,12 @@ import {
   resetDatabase,
   resetRedis,
 } from "~/test/integration/helpers";
-import { claimRecoverableMailOutbox, stageMailOutbox } from "./mail-outbox";
+import {
+  claimRecoverableMailOutbox,
+  markMailOutboxEnqueued,
+  markMailOutboxProcessing,
+  stageMailOutbox,
+} from "./mail-outbox";
 import { reconcilePostfixChunk } from "./postfix-reconciler";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
@@ -165,6 +170,19 @@ describeIntegration("durable outbox recovery through the MTA", () => {
       content: { text: "durable recovery payload" },
     });
 
+    await markMailOutboxEnqueued(db, email.id);
+    await markMailOutboxProcessing(db, email.id);
+
+    const crashedWorker = spawn(
+      process.execPath,
+      ["-e", "setInterval(() => undefined, 1000)"],
+      { stdio: "ignore", windowsHide: true },
+    );
+    await new Promise<void>((resolve, reject) => {
+      crashedWorker.once("spawn", () => resolve());
+      crashedWorker.once("error", reject);
+    });
+
     // The database remains authoritative while the cache is unavailable.
     const compose = (action: "stop" | "up") =>
       new Promise<void>((resolve, reject) => {
@@ -177,7 +195,12 @@ describeIntegration("durable outbox recovery through the MTA", () => {
       });
     await compose("stop");
     try {
-      const recovered = await claimRecoverableMailOutbox(db);
+      crashedWorker.kill();
+      await new Promise<void>((resolve) => crashedWorker.once("exit", () => resolve()));
+      const recovered = await claimRecoverableMailOutbox(db, {
+        now: new Date(Date.now() + 121_000),
+        leaseMs: 120_000,
+      });
       expect(recovered.map((row) => row.emailId)).toEqual([email.id]);
     } finally {
       await compose("up");

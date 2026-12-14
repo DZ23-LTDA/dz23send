@@ -246,6 +246,14 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
   });
 
   it("records submission, API acceptance, durable outbox and MTA queue-id", async () => {
+    // This is the positive transport/convergence scenario. Keep it independent
+    // from the FREE plan's shared 100-message daily cap so a worker from
+    // another integration fixture cannot make the acceptance assertion flaky.
+    await db.team.update({
+      where: { id: teamId },
+      data: { plan: "BASIC" },
+    });
+
     const transport = nodemailer.createTransport({
       host: "127.0.0.1",
       port: submissionPort,

@@ -8,6 +8,8 @@ export type AuditLogInput = {
   resourceType: string;
   resourceId?: string;
   details?: Prisma.InputJsonValue;
+  before?: Prisma.InputJsonValue;
+  after?: Prisma.InputJsonValue;
 };
 
 type AuditDb = Prisma.TransactionClient;
@@ -20,10 +22,12 @@ export function auditLogCanonicalPayload(input: {
   resourceType: string;
   resourceId: string | null;
   details: Prisma.InputJsonValue | null;
+  before?: Prisma.InputJsonValue | null;
+  after?: Prisma.InputJsonValue | null;
   previousHash: string | null;
   createdAt: Date;
 }) {
-  return JSON.stringify({
+  const payload: Record<string, unknown> = {
     action: input.action,
     actorUserId: input.actorUserId,
     createdAt: input.createdAt.toISOString(),
@@ -33,7 +37,15 @@ export function auditLogCanonicalPayload(input: {
     resourceType: input.resourceType,
     sequence: input.sequence.toString(),
     teamId: input.teamId,
-  });
+  };
+  // Keep the canonical payload byte-compatible with rows written before the
+  // snapshot columns existed. New non-null snapshots are committed to the
+  // hash and therefore cannot be edited without breaking verification.
+  if (input.before != null || input.after != null) {
+    payload.before = input.before ?? null;
+    payload.after = input.after ?? null;
+  }
+  return JSON.stringify(payload);
 }
 
 export function computeAuditLogHash(payload: string) {
@@ -48,6 +60,8 @@ export type AuditLogVerificationRow = {
   resourceType: string;
   resourceId: string | null;
   details: Prisma.InputJsonValue | null;
+  before?: Prisma.InputJsonValue | null;
+  after?: Prisma.InputJsonValue | null;
   previousHash: string | null;
   hash: string;
   createdAt: Date;
@@ -87,6 +101,8 @@ export function verifyAuditLogChain(
         resourceType: row.resourceType,
         resourceId: row.resourceId,
         details: row.details,
+        before: row.before,
+        after: row.after,
         previousHash: row.previousHash,
         createdAt: row.createdAt,
       }),
@@ -114,6 +130,8 @@ export async function appendAuditLog(db: AuditDb, input: AuditLogInput) {
   const actorUserId = input.actorUserId ?? null;
   const resourceId = input.resourceId ?? null;
   const details = input.details ?? null;
+  const before = input.before ?? null;
+  const after = input.after ?? null;
   const previousHash = previous?.hash ?? null;
   const hash = computeAuditLogHash(
     auditLogCanonicalPayload({
@@ -124,6 +142,8 @@ export async function appendAuditLog(db: AuditDb, input: AuditLogInput) {
       resourceType: input.resourceType,
       resourceId,
       details,
+      before,
+      after,
       previousHash,
       createdAt,
     }),
@@ -138,6 +158,8 @@ export async function appendAuditLog(db: AuditDb, input: AuditLogInput) {
       resourceType: input.resourceType,
       resourceId,
       details: details ?? undefined,
+      before: before ?? undefined,
+      after: after ?? undefined,
       previousHash,
       hash,
       createdAt,

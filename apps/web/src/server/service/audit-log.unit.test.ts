@@ -52,6 +52,38 @@ describe("audit log hash-chain primitives", () => {
     expect(computeAuditLogHash(base)).not.toBe(computeAuditLogHash(linked));
   });
 
+  it("commits non-secret before/after snapshots while preserving legacy payloads", () => {
+    const legacy = auditLogCanonicalPayload({
+      teamId: 7,
+      actorUserId: null,
+      sequence: 1n,
+      action: "MAILBOX_DISABLED",
+      resourceType: "Mailbox",
+      resourceId: "mailbox-1",
+      details: null,
+      previousHash: null,
+      createdAt: new Date("2026-12-14T12:00:00.000Z"),
+    });
+    const snapshot = auditLogCanonicalPayload({
+      teamId: 7,
+      actorUserId: null,
+      sequence: 1n,
+      action: "MAILBOX_DISABLED",
+      resourceType: "Mailbox",
+      resourceId: "mailbox-1",
+      details: null,
+      before: { enabled: true, hasStoreCredential: true },
+      after: { enabled: false, hasStoreCredential: false },
+      previousHash: null,
+      createdAt: new Date("2026-12-14T12:00:00.000Z"),
+    });
+
+    expect(legacy).not.toContain('"before"');
+    expect(snapshot).toContain('"before":{"enabled":true,"hasStoreCredential":true}');
+    expect(snapshot).toContain('"after":{"enabled":false,"hasStoreCredential":false}');
+    expect(computeAuditLogHash(legacy)).not.toBe(computeAuditLogHash(snapshot));
+  });
+
   it("verifies a complete chain and reports tampering", () => {
     const first = {
       teamId: 7,

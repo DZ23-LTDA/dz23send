@@ -25,6 +25,12 @@ export const smtpCredentialRouter = createTRPCRouter({
           action: "SMTP_CREDENTIAL_CREATED",
           resourceType: "SmtpCredential",
           resourceId: created.credential.id,
+          before: null,
+          after: {
+            name: created.credential.name,
+            username: created.credential.username,
+            revokedAt: null,
+          },
           details: {
             name: created.credential.name,
             username: created.credential.username,
@@ -60,6 +66,8 @@ export const smtpCredentialRouter = createTRPCRouter({
             action: "SMTP_CREDENTIAL_REVOKED",
             resourceType: "SmtpCredential",
             resourceId: input.id,
+            before: { revokedAt: null },
+            after: { revoked: true },
           });
         }
         return revoked;

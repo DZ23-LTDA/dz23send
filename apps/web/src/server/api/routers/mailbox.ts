@@ -290,6 +290,16 @@ export const mailboxRouter = createTRPCRouter({
           action: "MAILBOX_DISABLED",
           resourceType: "Mailbox",
           resourceId: mailbox.id,
+          before: {
+            enabled: true,
+            storeAccountId: mailbox.storeAccountId,
+            hasStoreCredential: Boolean(mailbox.storeCredentialCiphertext),
+          },
+          after: {
+            enabled: false,
+            storeAccountId: null,
+            hasStoreCredential: false,
+          },
           details: { reason: "admin_request" },
         });
       });

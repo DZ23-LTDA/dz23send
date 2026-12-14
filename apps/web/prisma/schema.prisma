@@ -214,6 +214,8 @@ model AuditLog {
   resourceType String
   resourceId   String?
   details      Json?
+  before       Json?
+  after        Json?
   previousHash String?
   hash         String
   createdAt    DateTime @default(now())

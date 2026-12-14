@@ -23,6 +23,7 @@ import {
   OutboundUrlNotAllowedError,
 } from "../utils/outbound-url-guard";
 import { UnsendApiError } from "../public-api/api-error";
+import { findEarlierPendingWebhookCall } from "./webhook-ordering";
 
 const WEBHOOK_DISPATCH_CONCURRENCY = 25;
 const WEBHOOK_MAX_ATTEMPTS = 6;
@@ -627,19 +628,7 @@ async function processWebhookCall(job: WebhookCallJob) {
     return;
   }
 
-  const earlierCall = await db.webhookCall.findFirst({
-    where: {
-      webhookId: call.webhookId,
-      status: {
-        in: [WebhookCallStatus.PENDING, WebhookCallStatus.IN_PROGRESS],
-      },
-      OR: [
-        { createdAt: { lt: call.createdAt } },
-        { createdAt: call.createdAt, id: { lt: call.id } },
-      ],
-    },
-    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
-  });
+  const earlierCall = await findEarlierPendingWebhookCall(call);
 
   if (earlierCall) {
     const retryAt = Date.now() + WEBHOOK_LOCK_RETRY_DELAY_MS;

@@ -1,5 +1,6 @@
 import { readFileSync } from "fs";
 import { AddressInfo, Socket, connect as netConnect } from "net";
+import { createServer as createHttpServer, Server as HttpServer } from "http";
 import { join } from "path";
 import { TLSSocket, connect as tlsConnect } from "tls";
 import { SMTPServer } from "smtp-server";
@@ -14,6 +15,7 @@ const tlsPair = {
 
 const servers: SMTPServer[] = [];
 const sockets: Array<Socket | TLSSocket> = [];
+const httpServers: HttpServer[] = [];
 
 afterEach(async () => {
   sockets.forEach((socket) => socket.destroy());
@@ -23,6 +25,13 @@ afterEach(async () => {
         new Promise<void>((resolve) => {
           server.close(() => resolve());
         }),
+    ),
+  );
+  await Promise.all(
+    httpServers.splice(0).map(
+      (server) => new Promise<void>((resolve, reject) => {
+        server.close((error) => error ? reject(error) : resolve());
+      }),
     ),
   );
 });
@@ -149,6 +158,53 @@ describe("SMTP submission boundary", () => {
     const authenticated = await command(socket, authLine("dz23_7_user", "smtp-secret"));
     expect(authenticated).toMatch(/^235\s/m);
     expect(verifyCredentials).toHaveBeenCalledWith("dz23_7_user", "smtp-secret");
+  });
+
+  it("authenticates through the real control-plane HTTP boundary", async () => {
+    let requestBody = "";
+    const controlPlane = createHttpServer((request, response) => {
+      request.on("data", (chunk: Buffer) => { requestBody += chunk.toString("utf8"); });
+      request.on("end", () => {
+        expect(request.method).toBe("POST");
+        expect(request.url).toBe("/api/internal/smtp/auth");
+        expect(request.headers.authorization).toBe("Bearer control-plane-test-token");
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify({ token: "dz23smtp.control-plane-session" }));
+      });
+    });
+    httpServers.push(controlPlane);
+    await new Promise<void>((resolve) => controlPlane.listen(0, "127.0.0.1", resolve));
+    const controlPlaneAddress = controlPlane.address() as AddressInfo;
+    const baseUrl = `http://127.0.0.1:${controlPlaneAddress.port}`;
+
+    const server = new SMTPServer({
+      ...createSmtpServerOptions({
+        authUsername: "unused-when-delegated",
+        baseUrl,
+        allowAuth: true,
+        verifyCredentials: async (username, password) => {
+          const response = await fetch(new URL("/api/internal/smtp/auth", baseUrl), {
+            method: "POST",
+            headers: {
+              Authorization: "Bearer control-plane-test-token",
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ username, secret: password }),
+          });
+          if (!response.ok) return null;
+          const body = await response.json() as { token?: unknown };
+          return typeof body.token === "string" ? body.token : null;
+        },
+        ...tlsPair,
+      }),
+      secure: true,
+    });
+    const socket = await listen(server, true);
+
+    await command(socket, "EHLO localhost");
+    const authenticated = await command(socket, authLine("dz23_7_user", "smtp-secret"));
+    expect(authenticated).toMatch(/^235\s/m);
+    expect(JSON.parse(requestBody)).toEqual({ username: "dz23_7_user", secret: "smtp-secret" });
   });
 
   it("does not advertise or accept AUTH on the MX listener", async () => {

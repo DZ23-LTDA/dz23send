@@ -8,8 +8,8 @@ export type AuditLogInput = {
   resourceType: string;
   resourceId?: string;
   details?: Prisma.InputJsonValue;
-  before?: Prisma.InputJsonValue;
-  after?: Prisma.InputJsonValue;
+  before?: Prisma.InputJsonValue | null;
+  after?: Prisma.InputJsonValue | null;
 };
 
 type AuditDb = Prisma.TransactionClient;

@@ -23,9 +23,9 @@ type SmtpEvent =
   | { kind: "COMMAND"; command: string }
   | { kind: "DATA"; messageId: string | null; recipients: string[] };
 
-function listen(server: Server | HttpServer) {
+function listen(server: Server | HttpServer, port = 0) {
   return new Promise<number>((resolve) => {
-    server.listen(0, "127.0.0.1", () => {
+    server.listen(port, "127.0.0.1", () => {
       const address = server.address();
       if (!address || typeof address === "string") throw new Error("fixture did not bind");
       resolve(address.port);
@@ -208,7 +208,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
     });
 
     mta = makeMtaFixture(events);
-    mtaPort = await listen(mta);
+    mtaPort = await listen(mta, 25252);
     submission = makeSubmissionFixture(() => apiKey, () => `http://127.0.0.1:${httpPort}`, events);
     submissionPort = await listen(submission);
     http = createHttpServer(async (request, response) => {

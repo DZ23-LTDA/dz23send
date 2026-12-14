@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   auditLogCanonicalPayload,
+  buildAuditLogExport,
   computeAuditLogHash,
+  exportAuditLog,
   verifyAuditLogChain,
 } from "./audit-log";
 
@@ -116,5 +118,77 @@ describe("audit log hash-chain primitives", () => {
     expect(verifyAuditLogChain([
       { ...rows[0]!, sequence: 2n },
     ])).toEqual({ valid: false, index: 0, reason: "SEQUENCE_GAP" });
+  });
+
+  it("builds a tenant-scoped export with serialized audit values", () => {
+    const first = {
+      id: "audit-1",
+      teamId: 7,
+      actorUserId: 11,
+      sequence: 1n,
+      action: "SMTP_CREDENTIAL_CREATED",
+      resourceType: "SmtpCredential",
+      resourceId: "credential-1",
+      details: { name: "production", username: "dz23_7_user" },
+      before: null,
+      after: { revokedAt: null },
+      previousHash: null,
+      createdAt: new Date("2026-12-14T12:00:00.000Z"),
+    };
+    const hash = computeAuditLogHash(auditLogCanonicalPayload(first));
+    const result = buildAuditLogExport([{ ...first, hash }]);
+
+    expect(result).toMatchObject({
+      format: "dz23-audit-v1",
+      teamId: 7,
+      integrity: { valid: true },
+    });
+    expect(result.entries[0]).toMatchObject({
+      id: "audit-1",
+      sequence: "1",
+      createdAt: "2026-12-14T12:00:00.000Z",
+      after: { revokedAt: null },
+    });
+  });
+
+  it("rejects export when the tenant chain is tampered", () => {
+    const row = {
+      id: "audit-1",
+      teamId: 7,
+      actorUserId: null,
+      sequence: 1n,
+      action: "MAILBOX_DISABLED",
+      resourceType: "Mailbox",
+      resourceId: "mailbox-1",
+      details: null,
+      before: null,
+      after: { enabled: false },
+      previousHash: null,
+      createdAt: new Date("2026-12-14T12:00:00.000Z"),
+      hash: "tampered",
+    };
+
+    expect(() => buildAuditLogExport([row])).toThrow("AUDIT_LOG_INTEGRITY_FAILURE:HASH_MISMATCH");
+  });
+
+  it("loads only the authenticated tenant and refuses oversized exports", async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const store = {
+      auditLog: {
+        count: vi.fn().mockResolvedValue(0),
+        findMany,
+      },
+    };
+
+    await expect(exportAuditLog(42, store)).resolves.toMatchObject({
+      format: "dz23-audit-v1",
+      teamId: null,
+      entries: [],
+    });
+    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({ where: { teamId: 42 } }));
+
+    store.auditLog.count.mockResolvedValue(10_001);
+    await expect(exportAuditLog(42, store)).rejects.toThrow("AUDIT_LOG_EXPORT_TOO_LARGE");
+    expect(findMany).toHaveBeenCalledTimes(1);
   });
 });

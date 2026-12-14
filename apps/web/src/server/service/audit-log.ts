@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import type { Prisma } from "@prisma/client";
+import { db } from "~/server/db";
 
 export type AuditLogInput = {
   teamId: number;
@@ -13,6 +14,7 @@ export type AuditLogInput = {
 };
 
 type AuditDb = Prisma.TransactionClient;
+const MAX_AUDIT_EXPORT_ROWS = 10_000;
 
 export function auditLogCanonicalPayload(input: {
   teamId: number;
@@ -113,6 +115,88 @@ export function verifyAuditLogChain(
     previous = row;
   }
   return { valid: true };
+}
+
+export type AuditLogExportEntry = {
+  id: string;
+  teamId: number;
+  actorUserId: number | null;
+  sequence: string;
+  action: string;
+  resourceType: string;
+  resourceId: string | null;
+  details: Prisma.JsonValue | null;
+  before: Prisma.JsonValue | null;
+  after: Prisma.JsonValue | null;
+  previousHash: string | null;
+  hash: string;
+  createdAt: string;
+};
+
+export function buildAuditLogExport(
+  rows: ReadonlyArray<AuditLogVerificationRow & { id: string }>,
+) {
+  const integrity = verifyAuditLogChain(rows);
+  if (!integrity.valid) throw new Error(`AUDIT_LOG_INTEGRITY_FAILURE:${integrity.reason}`);
+  return {
+    format: "dz23-audit-v1" as const,
+    teamId: rows[0]?.teamId ?? null,
+    integrity,
+    entries: rows.map<AuditLogExportEntry>((row) => ({
+      id: row.id,
+      teamId: row.teamId,
+      actorUserId: row.actorUserId,
+      sequence: row.sequence.toString(),
+      action: row.action,
+      resourceType: row.resourceType,
+      resourceId: row.resourceId,
+      details: row.details as Prisma.JsonValue | null,
+      before: (row.before ?? null) as Prisma.JsonValue | null,
+      after: (row.after ?? null) as Prisma.JsonValue | null,
+      previousHash: row.previousHash,
+      hash: row.hash,
+      createdAt: row.createdAt.toISOString(),
+    })),
+  };
+}
+
+type AuditExportStore = {
+  auditLog: {
+    count(args: { where: { teamId: number } }): Promise<number>;
+    findMany(args: {
+      where: { teamId: number };
+      orderBy: { sequence: "asc" };
+      select: Record<string, boolean>;
+    }): Promise<ReadonlyArray<AuditLogVerificationRow & { id: string }>>;
+  };
+};
+
+export async function exportAuditLog(
+  teamId: number,
+  store: AuditExportStore = db as unknown as AuditExportStore,
+) {
+  const count = await store.auditLog.count({ where: { teamId } });
+  if (count > MAX_AUDIT_EXPORT_ROWS) throw new Error("AUDIT_LOG_EXPORT_TOO_LARGE");
+  const rows = await store.auditLog.findMany({
+    where: { teamId },
+    orderBy: { sequence: "asc" },
+    select: {
+      id: true,
+      teamId: true,
+      actorUserId: true,
+      sequence: true,
+      action: true,
+      resourceType: true,
+      resourceId: true,
+      details: true,
+      before: true,
+      after: true,
+      previousHash: true,
+      hash: true,
+      createdAt: true,
+    },
+  });
+  return buildAuditLogExport(rows);
 }
 
 export async function appendAuditLog(db: AuditDb, input: AuditLogInput) {

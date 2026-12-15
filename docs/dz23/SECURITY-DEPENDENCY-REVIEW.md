@@ -40,3 +40,11 @@ Foi executado um ensaio controlado com `zod@4.6.6` nos importers web, MCP e UI, 
 `EVIDENCE: pnpm --filter web exec tsc --noEmit --pretty false` após a tentativa Zod 4 → exit 2; falhas reproduzidas em formulários React Hook Form, schemas com `required_error`/`z.coerce`, tipos de payload e handlers OpenAPI. A alteração foi revertida antes de qualquer commit; o estado local voltou a `zod@3.25.76`, `@hono/zod-openapi@0.10.1`, typecheck web exit 0 e audit com 1 high.`
 
 Conclusão: a migração continua sendo uma tranche L independente. O próximo ciclo deve fixar exatamente a versão patched, definir a estratégia para os contratos OpenAPI e os tipos `input/output`, migrar por domínio com testes de regressão e só então repetir o gate completo. O resultado deste ensaio não promove nem rebaixa requisitos da matriz.
+
+## Primeiro domínio migrado — MCP
+
+O importer `apps/mcp-server` foi separado da tentativa global e agora fixa `zod@4.6.6`. O servidor MCP passou a usar a versão patched sem alterar o web, a UI ou os contratos OpenAPI existentes.
+
+`EVIDENCE: pnpm --filter @dz23/mcp-server test; pnpm --filter @dz23/mcp-server build; pnpm --filter @dz23/mcp-server exec tsc --noEmit -> 4 arquivos / 10 testes aprovados, build ESM e typecheck exit 0. pnpm audit --prod continua com 1 high porque os importers web/UI ainda usam zod@3.25.76.`
+
+Esta tranche reduz a exposição do MCP, mas não fecha o advisory global nem promove SEC-001 a PASS.

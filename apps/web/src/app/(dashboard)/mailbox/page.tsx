@@ -75,6 +75,7 @@ export default function MailboxPage() {
       setNotice("Caixa desativada e credencial revogada.");
     },
   });
+  const exportMailbox = api.mailbox.exportMessages.useMutation();
   const createDraft = api.mailbox.createDraft.useMutation();
   const updateDraft = api.mailbox.updateDraft.useMutation({
     onSuccess: () => {
@@ -214,6 +215,23 @@ export default function MailboxPage() {
       attachmentId,
     });
     window.open(result.downloadUrl, "_blank", "noopener,noreferrer");
+  }
+
+  async function downloadMailboxExport(format: "eml" | "mbox") {
+    if (!mailboxId) return;
+    const result = await exportMailbox.mutateAsync({ mailboxId, format });
+    const blob = new Blob([result.content], {
+      type: format === "eml" ? "message/rfc822" : "application/mbox",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = result.filename;
+    anchor.click();
+    URL.revokeObjectURL(url);
+    setNotice(
+      `${result.messageCount} mensagem(ns) exportada(s) em ${format.toUpperCase()}.`,
+    );
   }
 
   useEffect(() => {
@@ -468,19 +486,35 @@ export default function MailboxPage() {
             Criar
           </Button>
           {mailboxId ? (
-            <Button
-              variant="destructive"
-              disabled={disableMailbox.isPending}
-              onClick={() => {
-                if (
-                  window.confirm("Desativar esta caixa e revogar seu acesso?")
-                ) {
-                  void disableMailbox.mutateAsync({ mailboxId });
-                }
-              }}
-            >
-              Desativar caixa
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                disabled={exportMailbox.isPending}
+                onClick={() => void downloadMailboxExport("eml")}
+              >
+                Exportar EML
+              </Button>
+              <Button
+                variant="outline"
+                disabled={exportMailbox.isPending}
+                onClick={() => void downloadMailboxExport("mbox")}
+              >
+                Exportar MBOX
+              </Button>
+              <Button
+                variant="destructive"
+                disabled={disableMailbox.isPending}
+                onClick={() => {
+                  if (
+                    window.confirm("Desativar esta caixa e revogar seu acesso?")
+                  ) {
+                    void disableMailbox.mutateAsync({ mailboxId });
+                  }
+                }}
+              >
+                Desativar caixa
+              </Button>
+            </>
           ) : null}
         </div>
       </Card>

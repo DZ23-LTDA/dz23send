@@ -34,6 +34,10 @@ import {
   normalizeMailboxSearchText,
 } from "~/server/mail/mailbox-search";
 import {
+  mailboxMessageToEml,
+  mailboxMessagesToMbox,
+} from "~/server/mail/mailbox-retention";
+import {
   isSafeAttachmentMimeType,
   isSafeAttachmentStorageKey,
   MAX_MAILBOX_ATTACHMENT_BYTES,
@@ -115,6 +119,63 @@ export const mailboxRouter = createTRPCRouter({
         })),
       ),
   ),
+  exportMessages: mailboxProcedure
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        format: z.enum(["eml", "mbox"]),
+        folder: z.nativeEnum(MailboxFolder).optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id, enabled: true },
+        select: { id: true, address: true },
+      });
+      if (!mailbox) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Mailbox not found",
+        });
+      }
+
+      const messages = await ctx.db.mailboxMessage.findMany({
+        where: {
+          mailboxId: mailbox.id,
+          ...(input.folder ? { folder: input.folder } : {}),
+        },
+        select: {
+          messageId: true,
+          from: true,
+          to: true,
+          cc: true,
+          bcc: true,
+          subject: true,
+          text: true,
+          html: true,
+          createdAt: true,
+        },
+        orderBy: { createdAt: "asc" },
+        take: 10_000,
+      });
+      const content =
+        input.format === "eml"
+          ? messages.map(mailboxMessageToEml).join("\r\n")
+          : mailboxMessagesToMbox(messages);
+      if (Buffer.byteLength(content, "utf8") > 20 * 1024 * 1024) {
+        throw new TRPCError({
+          code: "PAYLOAD_TOO_LARGE",
+          message: "Mailbox export exceeds the 20 MiB download limit",
+        });
+      }
+      const safeAddress = mailbox.address.replace(/[^a-z0-9.@_-]/gi, "_");
+      return {
+        format: input.format,
+        filename: `${safeAddress}.${input.format}`,
+        content,
+        messageCount: messages.length,
+      };
+    }),
   sieveScripts: mailboxProcedure
     .input(z.object({ mailboxId: z.string().cuid() }))
     .query(async ({ ctx, input }) => {

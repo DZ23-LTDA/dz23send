@@ -29,7 +29,11 @@ import {
   resetRedis,
 } from "~/test/integration/helpers";
 
-const describeIntegration = integrationEnabled ? describe : describe.skip;
+// Every case owns the same Postgres/Valkey database and SMTP fixtures. Vitest
+// can schedule tests from one suite concurrently even with a single worker;
+// serialize this suite so one beforeEach cannot truncate another case while
+// its queue job is still in flight.
+const describeIntegration = integrationEnabled ? describe.sequential : describe.skip;
 
 type SmtpEvent =
   | { kind: "COMMAND"; command: string }

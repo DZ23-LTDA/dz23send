@@ -1,19 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": [
-    "**/.env.*local"
-  ],
+  "globalDependencies": ["**/.env.*local"],
   "tasks": {
     "build": {
-      "dependsOn": [
-        "^build",
-        "db:generate"
-      ],
-      "outputs": [
-        "dist/**",
-        ".next/**",
-        "!.next/cache/**"
-      ],
+      "dependsOn": ["^build", "db:generate"],
+      "outputs": ["dist/**", ".next/**", "!.next/cache/**"],
       "env": [
         "DATABASE_URL",
         "NEXTAUTH_URL",
@@ -51,9 +42,7 @@
       ]
     },
     "lint": {
-      "dependsOn": [
-        "^lint"
-      ],
+      "dependsOn": ["^lint"],
       "env": [
         "GITHUB_TOKEN",
         "ADMIN_API_TOKEN",
@@ -82,6 +71,8 @@
         "REDIS_KEY_PREFIX",
         "RUN_INTEGRATION",
         "RUN_REAL_MTA",
+        "RUN_REAL_MTA_EXTERNAL_WORKER",
+        "DZ23_EXTERNAL_WORKER_READY_FILE",
         "DZ23_POSTFIX_CONTAINER",
         "S3_COMPATIBLE_BUCKET",
         "SENDING_RULES_MODE",
@@ -117,9 +108,7 @@
     "dev": {
       "cache": false,
       "persistent": true,
-      "dependsOn": [
-        "db:generate"
-      ]
+      "dependsOn": ["db:generate"]
     },
     "db:generate": {
       "cache": false

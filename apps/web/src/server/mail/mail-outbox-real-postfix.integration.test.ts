@@ -1,4 +1,7 @@
-import { spawnSync } from "node:child_process";
+import { existsSync, unlinkSync } from "node:fs";
+import { spawn, spawnSync } from "node:child_process";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { DomainStatus } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { env } from "~/env";
@@ -11,7 +14,11 @@ import {
   resetDatabase,
   resetRedis,
 } from "~/test/integration/helpers";
-import { markMailOutboxProcessing } from "./mail-outbox";
+import {
+  claimRecoverableMailOutbox,
+  markMailOutboxProcessing,
+  stageMailOutbox,
+} from "./mail-outbox";
 import { reconcilePostfixChunk } from "./postfix-reconciler";
 
 const describeRealMta =
@@ -50,7 +57,10 @@ function runningRedisContainer(port: number) {
   return container;
 }
 
-function dockerContainer(action: "stop" | "start", container: string) {
+function dockerContainer(
+  action: "stop" | "start" | "pause" | "unpause",
+  container: string,
+) {
   const result = spawnSync("docker", [action, container], {
     encoding: "utf8",
     windowsHide: true,
@@ -60,6 +70,63 @@ function dockerContainer(action: "stop" | "start", container: string) {
       `docker ${action} failed: ${result.stderr || result.status}`,
     );
   }
+}
+
+function spawnExternalWorker(readyFile: string) {
+  const worker = spawn(
+    process.execPath,
+    [
+      join(process.cwd(), "node_modules", "vitest", "vitest.mjs"),
+      "run",
+      "-c",
+      "vitest.integration.config.ts",
+      "src/server/mail/mail-outbox-real-postfix-worker.integration.test.ts",
+      "--reporter=dot",
+    ],
+    {
+      cwd: process.cwd(),
+      env: {
+        ...process.env,
+        RUN_INTEGRATION: "true",
+        RUN_REAL_MTA_EXTERNAL_WORKER: "true",
+        DZ23_EXTERNAL_WORKER_READY_FILE: readyFile,
+        DZ23_MAIL_TRANSPORT: "smtp",
+        SMTP_HOST: String(env.SMTP_HOST),
+        SMTP_PORT: String(env.SMTP_PORT),
+        SMTP_SECURE: String(env.SMTP_SECURE),
+        SMTP_IGNORE_TLS: String(env.SMTP_IGNORE_TLS),
+        AWS_DEFAULT_REGION: String(env.AWS_DEFAULT_REGION),
+      },
+      stdio: "ignore",
+      windowsHide: true,
+    },
+  );
+  return worker;
+}
+
+async function waitForFile(path: string) {
+  for (let attempt = 0; attempt < 300; attempt += 1) {
+    if (existsSync(path)) return;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error(`Timed out waiting for external worker marker: ${path}`);
+}
+
+async function waitForChildExit(child: ReturnType<typeof spawn>) {
+  if (child.exitCode !== null) return;
+  await new Promise<void>((resolve) => child.once("exit", () => resolve()));
+}
+
+async function terminateExternalWorker(child: ReturnType<typeof spawn>) {
+  if (child.exitCode !== null) return;
+  if (process.platform === "win32" && child.pid) {
+    spawnSync("taskkill", ["/PID", String(child.pid), "/T", "/F"], {
+      windowsHide: true,
+    });
+  } else {
+    child.kill("SIGKILL");
+  }
+  await waitForChildExit(child);
 }
 
 async function waitFor<T>(read: () => Promise<T>, done: (value: T) => boolean) {
@@ -264,4 +331,93 @@ describeRealMta("durable outbox against real Postfix", () => {
       await db.deliveryRecipient.count({ where: { emailId: email.id } }),
     ).toBe(1);
   }, 90_000);
+
+  it("keeps an externally interrupted SMTP submission ambiguous without replay", async () => {
+    const mutableEnv = env as unknown as Record<string, unknown>;
+    mutableEnv.DZ23_MAIL_TRANSPORT = "smtp";
+    mutableEnv.SMTP_HOST = "127.0.0.1";
+    mutableEnv.SMTP_PORT = 11025;
+    mutableEnv.SMTP_SECURE = false;
+    mutableEnv.SMTP_IGNORE_TLS = true;
+    mutableEnv.AWS_DEFAULT_REGION = REAL_MTA_REGION;
+
+    const team = await createTeam({
+      name: "External worker interruption fixture",
+      plan: "BASIC",
+      freePlanAllowed: true,
+    });
+    const domain = await db.domain.create({
+      data: {
+        name: "external-recovery.example.test",
+        teamId: team.id,
+        status: DomainStatus.SUCCESS,
+        publicKey: "external-worker-public-key",
+        region: REAL_MTA_REGION,
+      },
+    });
+    const email = await db.email.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        from: "sender@external-recovery.example.test",
+        to: ["inbox@example.test"],
+        subject: "external worker interruption",
+        text: "external worker interruption payload",
+      },
+    });
+    await stageMailOutbox(db, {
+      emailId: email.id,
+      teamId: team.id,
+      region: REAL_MTA_REGION,
+      transactional: true,
+      content: { text: "external worker interruption payload" },
+    });
+
+    const postfixContainer = process.env.DZ23_POSTFIX_CONTAINER!;
+    const readyFile = join(
+      tmpdir(),
+      `dz23-real-worker-${process.pid}-${Date.now()}.ready`,
+    );
+    dockerContainer("pause", postfixContainer);
+    const externalWorker = spawnExternalWorker(readyFile);
+    try {
+      await waitForFile(readyFile);
+      const processing = await waitFor(
+        () => db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+        (row) =>
+          row.status === "PROCESSING" && row.submissionStartedAt !== null,
+      );
+      expect(processing.status).toBe("PROCESSING");
+      expect(processing.submissionStartedAt).not.toBeNull();
+      await terminateExternalWorker(externalWorker);
+      await expect(
+        db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+      ).resolves.toMatchObject({
+        status: "PROCESSING",
+        submissionStartedAt: processing.submissionStartedAt,
+      });
+    } finally {
+      if (externalWorker.exitCode === null) {
+        await terminateExternalWorker(externalWorker);
+      }
+      dockerContainer("unpause", postfixContainer);
+      if (existsSync(readyFile)) unlinkSync(readyFile);
+    }
+
+    await new Promise((resolve) => setTimeout(resolve, 1_000));
+    await expect(
+      db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+    ).resolves.toMatchObject({ status: "PROCESSING" });
+    const recovered = await claimRecoverableMailOutbox(db, {
+      now: new Date(Date.now() + 121_000),
+      leaseMs: 120_000,
+    });
+    expect(recovered.map(({ emailId }) => emailId)).not.toContain(email.id);
+    await expect(
+      db.mailOutbox.count({ where: { emailId: email.id } }),
+    ).resolves.toBe(1);
+    await expect(
+      db.deliveryRecipient.count({ where: { emailId: email.id } }),
+    ).resolves.toBe(1);
+  }, 180_000);
 });

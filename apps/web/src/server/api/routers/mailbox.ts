@@ -264,7 +264,10 @@ export const mailboxRouter = createTRPCRouter({
         },
       });
       if (!mailbox) {
-        throw new TRPCError({ code: "NOT_FOUND", message: "Mailbox not found" });
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Mailbox not found",
+        });
       }
 
       if (env.DZ23_MAILBOX_STORE === "stalwart") {
@@ -315,6 +318,98 @@ export const mailboxRouter = createTRPCRouter({
         });
       });
       return { disabled: true, mailboxId: mailbox.id };
+    }),
+  restore: mailboxAdminProcedure
+    .input(z.object({ mailboxId: z.string().cuid() }))
+    .mutation(async ({ ctx, input }) => {
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id, enabled: false },
+        select: {
+          id: true,
+          address: true,
+          displayName: true,
+          quotaBytes: true,
+          storeAccountId: true,
+        },
+      });
+      if (!mailbox) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Mailbox not found",
+        });
+      }
+
+      const store =
+        env.DZ23_MAILBOX_STORE === "stalwart" ? stalwartAdminClient() : null;
+      if (env.DZ23_MAILBOX_STORE === "stalwart" && !store) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Stalwart mailbox store is not configured",
+        });
+      }
+
+      const restore = async (storeAccount?: {
+        accountId: string;
+        credential: string;
+      }) =>
+        ctx.db.$transaction(async (tx) => {
+          const result = await tx.mailbox.update({
+            where: { id: mailbox.id },
+            data: {
+              enabled: true,
+              storeAccountId: storeAccount?.accountId,
+              storeCredentialCiphertext: storeAccount
+                ? encryptMailboxCredential(storeAccount.credential)
+                : null,
+              storeProvisionedAt: storeAccount ? new Date() : null,
+            },
+            select: {
+              id: true,
+              address: true,
+              displayName: true,
+              quotaBytes: true,
+            },
+          });
+          await appendAuditLog(tx, {
+            teamId: ctx.team.id,
+            actorUserId: ctx.session.user.id,
+            action: "MAILBOX_RESTORED",
+            resourceType: "Mailbox",
+            resourceId: mailbox.id,
+            before: { enabled: false, storeAccountId: mailbox.storeAccountId },
+            after: {
+              enabled: true,
+              storeAccountId: storeAccount?.accountId ?? null,
+            },
+            details: { reason: "admin_request" },
+          });
+          return result;
+        });
+
+      if (store) {
+        try {
+          return await runMailboxProvisioningSaga({
+            store,
+            address: mailbox.address,
+            quotaBytes: mailbox.quotaBytes,
+            persist: restore,
+            onCompensationFailure: (error, account) => {
+              logger.error(
+                { err: error, accountId: account.accountId },
+                "Mailbox restore compensation failed",
+              );
+            },
+          });
+        } catch (error) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Mailbox restoration failed",
+            cause: error,
+          });
+        }
+      }
+
+      return restore();
     }),
   labels: mailboxProcedure
     .input(z.object({ mailboxId: z.string().cuid() }))
@@ -619,13 +714,16 @@ export const mailboxRouter = createTRPCRouter({
           ...(input.isStarred === undefined
             ? {}
             : { isStarred: input.isStarred }),
-          ...(input.folder === undefined ? {} : {
-            folder: input.folder,
-            deletedAt:
-              input.folder === MailboxFolder.TRASH || input.folder === MailboxFolder.SPAM
-                ? new Date()
-                : null,
-          }),
+          ...(input.folder === undefined
+            ? {}
+            : {
+                folder: input.folder,
+                deletedAt:
+                  input.folder === MailboxFolder.TRASH ||
+                  input.folder === MailboxFolder.SPAM
+                    ? new Date()
+                    : null,
+              }),
         },
         select: { id: true, folder: true, isRead: true, isStarred: true },
       });

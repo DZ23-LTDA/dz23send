@@ -218,12 +218,51 @@ describeIntegration("mailbox authenticated send retry", () => {
     });
 
     await expect(caller().list()).resolves.toEqual([]);
-    await expect(caller().messages({
-      mailboxId,
-      folder: "INBOX",
-      page: 1,
-      limit: 25,
-    })).resolves.toMatchObject({ data: [], count: 0 });
+    await expect(
+      caller().messages({
+        mailboxId,
+        folder: "INBOX",
+        page: 1,
+        limit: 25,
+      }),
+    ).resolves.toMatchObject({ data: [], count: 0 });
+  });
+
+  it("restores only the authenticated team's disabled mailbox and records the audit trail", async () => {
+    const foreignTeam = await createTeam({ name: "Foreign Restore Team" });
+    const foreignMailbox = await db.mailbox.create({
+      data: {
+        teamId: foreignTeam.id,
+        address: "foreign-restore@example.test",
+        enabled: false,
+      },
+    });
+
+    await caller().disable({ mailboxId });
+    await expect(
+      caller().restore({ mailboxId: foreignMailbox.id }),
+    ).rejects.toMatchObject({
+      code: "NOT_FOUND",
+    });
+
+    await expect(caller().restore({ mailboxId })).resolves.toMatchObject({
+      id: mailboxId,
+      address: "owner@example.test",
+    });
+    await expect(
+      db.mailbox.findUniqueOrThrow({ where: { id: mailboxId } }),
+    ).resolves.toMatchObject({ enabled: true, storeAccountId: null });
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          resourceId: mailboxId,
+          action: "MAILBOX_RESTORED",
+        },
+      }),
+    ).resolves.toMatchObject({
+      action: "MAILBOX_RESTORED",
+      resourceId: mailboxId,
+    });
   });
 
   it("searches the mailbox projection without accents and across simple plurals", async () => {

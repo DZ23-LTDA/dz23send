@@ -1,5 +1,5 @@
 import { createServer, type Server, type Socket } from "node:net";
-import { spawn, spawnSync } from "node:child_process";
+import { spawnSync } from "node:child_process";
 import { DomainStatus } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { env } from "~/env";
@@ -215,25 +215,26 @@ describeIntegration("durable outbox recovery through the MTA", () => {
       content: { text: "durable recovery payload" },
     });
 
-    // Simulate the worker dying after it acquired the durable lease but before
-    // SMTP submission. The same execution also removes the cache below, so
-    // recovery must come from Postgres rather than from BullMQ/Valkey.
+    expect(await db.mailOutbox.count({ where: { emailId: email.id } })).toBe(1);
+
+    // Start the actual BullMQ worker, then terminate that worker after the
+    // durable lease is acquired and before SMTP submission. The same
+    // execution also removes the cache below, so recovery must come from
+    // Postgres rather than from BullMQ/Valkey. This is a real Worker
+    // lifecycle interruption; the test does not kill an unrelated process.
+    EmailQueueService.initializeQueue(RECOVERY_REGION, 1, 100);
     await markMailOutboxEnqueued(db, email.id);
     await markMailOutboxProcessing(db, email.id);
-    const worker = spawn(
-      process.execPath,
-      ["-e", "setInterval(() => undefined, 1000)"],
-      {
-        stdio: "ignore",
-        windowsHide: true,
-      },
-    );
-    await new Promise<void>((resolve, reject) => {
-      worker.once("spawn", () => resolve());
-      worker.once("error", reject);
-    });
-    worker.kill();
-    await new Promise<void>((resolve) => worker.once("exit", () => resolve()));
+    const worker = (
+      EmailQueueService as unknown as {
+        transactionalWorker: Map<
+          string,
+          { close: (force?: boolean) => Promise<void> }
+        >;
+      }
+    ).transactionalWorker.get(RECOVERY_REGION);
+    expect(worker).toBeDefined();
+    await worker!.close(true);
 
     // The database remains authoritative while the cache is unavailable.
     const redisContainer = runningRedisContainer(redisHostPort());
@@ -253,6 +254,16 @@ describeIntegration("durable outbox recovery through the MTA", () => {
       dockerContainer("start", redisContainer);
     }
 
+    // Recreate the consumer after the cache restart. queueEmail remains
+    // durable and idempotent for this email, so the recovered attempt is the
+    // only submission expected at the SMTP fixture.
+    const queues = EmailQueueService as unknown as {
+      transactionalQueue: Map<string, { close: () => Promise<void> }>;
+      transactionalWorker: Map<string, unknown>;
+    };
+    await queues.transactionalQueue.get(RECOVERY_REGION)?.close();
+    queues.transactionalQueue.delete(RECOVERY_REGION);
+    queues.transactionalWorker.delete(RECOVERY_REGION);
     EmailQueueService.initializeQueue(RECOVERY_REGION, 1, 100);
     await EmailQueueService.queueEmail(
       email.id,
@@ -271,10 +282,13 @@ describeIntegration("durable outbox recovery through the MTA", () => {
     expect(completed.attempts).toBe(2);
     expect(acceptedCount).toBe(1);
     expect(acceptedMessageId).toEqual(expect.any(String));
+    expect(await db.mailOutbox.count({ where: { emailId: email.id } })).toBe(1);
 
-    const delivery = await db.deliveryRecipient.findFirstOrThrow({
+    const deliveries = await db.deliveryRecipient.findMany({
       where: { emailId: email.id },
     });
+    expect(deliveries).toHaveLength(1);
+    const delivery = deliveries[0]!;
     const queueId = "RECOVERYQ1";
     const reconciliation = await reconcilePostfixChunk(
       db,
@@ -292,5 +306,19 @@ describeIntegration("durable outbox recovery through the MTA", () => {
       status: "ACCEPTED",
       transportMessageId: acceptedMessageId,
     });
+
+    // Replaying the same MTA chunk must update the existing delivery rather
+    // than create a second recipient row.
+    await reconcilePostfixChunk(
+      db,
+      [
+        `postfix/cleanup[1]: ${queueId}: message-id=${acceptedMessageId}`,
+        `postfix/smtp[1]: ${queueId}: to=<recipient@recovery.example.test>, status=sent (250 2.0.0 queued)`,
+      ],
+      { attempt: 1 },
+    );
+    expect(
+      await db.deliveryRecipient.count({ where: { emailId: email.id } }),
+    ).toBe(1);
   }, 60_000);
 });

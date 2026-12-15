@@ -11,7 +11,7 @@ export type CatalogEntryInput = {
 
 function validateEntry(entry: CatalogEntryInput) {
   for (const [name, value] of Object.entries(entry)) {
-    if (name === "stripePriceId") continue;
+    if (name === "stripePriceId" || name === "plan") continue;
     if (
       typeof value !== "number" ||
       !Number.isSafeInteger(value) ||

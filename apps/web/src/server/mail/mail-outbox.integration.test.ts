@@ -87,6 +87,10 @@ describeIntegration("mail outbox persistence", () => {
     ).toEqual([emailId]);
     await expect(db.mailOutbox.count({ where: { emailId } })).resolves.toBe(1);
 
+    // Recovery returns the intent to DISPATCHING. The recovered worker must
+    // claim the dispatch and enter PROCESSING before it can finalize it.
+    await markMailOutboxEnqueued(db, emailId);
+    await markMailOutboxProcessing(db, emailId);
     await markMailOutboxCompleted(db, emailId);
     await expect(
       db.mailOutbox.findUniqueOrThrow({ where: { emailId } }),

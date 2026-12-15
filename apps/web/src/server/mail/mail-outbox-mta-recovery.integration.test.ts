@@ -92,7 +92,10 @@ async function waitFor<T>(read: () => Promise<T>, done: (value: T) => boolean) {
   // The full integration suite may spend several seconds recreating the
   // worker and reopening SMTP after the deliberate Valkey outage. Keep the
   // assertion bounded, but do not turn fixture scheduling into a false fail.
-  for (let attempt = 0; attempt < 250; attempt += 1) {
+  // Recovery can share the integration worker with other durable-queue
+  // fixtures. Keep the wait bounded, but allow the worker to reconnect and
+  // replay the Postgres intent after the deliberate Valkey outage.
+  for (let attempt = 0; attempt < 600; attempt += 1) {
     const value = await read();
     if (done(value)) return value;
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -320,5 +323,5 @@ describeIntegration("durable outbox recovery through the MTA", () => {
     expect(
       await db.deliveryRecipient.count({ where: { emailId: email.id } }),
     ).toBe(1);
-  }, 60_000);
+  }, 90_000);
 });

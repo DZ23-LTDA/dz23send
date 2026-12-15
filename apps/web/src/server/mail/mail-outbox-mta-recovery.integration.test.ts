@@ -28,9 +28,12 @@ function reply(socket: Socket, message: string) {
 }
 
 async function listen(server: Server) {
-  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+  await new Promise<void>((resolve) =>
+    server.listen(0, "127.0.0.1", () => resolve()),
+  );
   const address = server.address();
-  if (!address || typeof address === "string") throw new Error("SMTP fixture did not bind");
+  if (!address || typeof address === "string")
+    throw new Error("SMTP fixture did not bind");
   return address.port;
 }
 
@@ -86,7 +89,10 @@ function makeMtaFixture(onAccepted: (messageId: string) => void) {
 }
 
 async function waitFor<T>(read: () => Promise<T>, done: (value: T) => boolean) {
-  for (let attempt = 0; attempt < 100; attempt += 1) {
+  // The full integration suite may spend several seconds recreating the
+  // worker and reopening SMTP after the deliberate Valkey outage. Keep the
+  // assertion bounded, but do not turn fixture scheduling into a false fail.
+  for (let attempt = 0; attempt < 250; attempt += 1) {
     const value = await read();
     if (done(value)) return value;
     await new Promise((resolve) => setTimeout(resolve, 100));
@@ -112,15 +118,19 @@ describeIntegration("durable outbox recovery through the MTA", () => {
 
   afterAll(async () => {
     await new Promise<void>((resolve) => mta?.close(() => resolve()));
-    const workers = (EmailQueueService as unknown as {
-      transactionalWorker: Map<string, { close: () => Promise<void> }>;
-    }).transactionalWorker;
+    const workers = (
+      EmailQueueService as unknown as {
+        transactionalWorker: Map<string, { close: () => Promise<void> }>;
+      }
+    ).transactionalWorker;
     await workers.get(RECOVERY_REGION)?.close();
-    (env as unknown as Record<string, unknown>).DZ23_MAIL_TRANSPORT = previous.transport;
+    (env as unknown as Record<string, unknown>).DZ23_MAIL_TRANSPORT =
+      previous.transport;
     (env as unknown as Record<string, unknown>).SMTP_HOST = previous.host;
     (env as unknown as Record<string, unknown>).SMTP_PORT = previous.port;
     (env as unknown as Record<string, unknown>).SMTP_SECURE = previous.secure;
-    (env as unknown as Record<string, unknown>).SMTP_IGNORE_TLS = previous.ignoreTls;
+    (env as unknown as Record<string, unknown>).SMTP_IGNORE_TLS =
+      previous.ignoreTls;
     await closeIntegrationConnections();
   });
 
@@ -177,10 +187,14 @@ describeIntegration("durable outbox recovery through the MTA", () => {
     // recovery must come from Postgres rather than from BullMQ/Valkey.
     await markMailOutboxEnqueued(db, email.id);
     await markMailOutboxProcessing(db, email.id);
-    const worker = spawn(process.execPath, ["-e", "setInterval(() => undefined, 1000)"], {
-      stdio: "ignore",
-      windowsHide: true,
-    });
+    const worker = spawn(
+      process.execPath,
+      ["-e", "setInterval(() => undefined, 1000)"],
+      {
+        stdio: "ignore",
+        windowsHide: true,
+      },
+    );
     await new Promise<void>((resolve, reject) => {
       worker.once("spawn", () => resolve());
       worker.once("error", reject);
@@ -193,10 +207,20 @@ describeIntegration("durable outbox recovery through the MTA", () => {
       new Promise<void>((resolve, reject) => {
         const child = spawn(
           "docker",
-          ["compose", "-f", "../../docker/testing/compose.yml", action, ...(action === "up" ? ["-d", "--wait", "redis"] : ["redis"])],
+          [
+            "compose",
+            "-f",
+            "../../docker/testing/compose.yml",
+            action,
+            ...(action === "up" ? ["-d", "--wait", "redis"] : ["redis"]),
+          ],
           { cwd: process.cwd(), stdio: "ignore", windowsHide: true },
         );
-        child.once("exit", (code: number | null) => (code === 0 ? resolve() : reject(new Error(`docker compose ${action} failed: ${code}`))));
+        child.once("exit", (code: number | null) =>
+          code === 0
+            ? resolve()
+            : reject(new Error(`docker compose ${action} failed: ${code}`)),
+        );
       });
     await compose("stop");
     try {
@@ -205,7 +229,9 @@ describeIntegration("durable outbox recovery through the MTA", () => {
         leaseMs: 120_000,
       });
       expect(recovered.map((row) => row.emailId)).toContain(email.id);
-      await expect(db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } })).resolves.toMatchObject({
+      await expect(
+        db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+      ).resolves.toMatchObject({
         status: "DISPATCHING",
       });
     } finally {
@@ -231,7 +257,9 @@ describeIntegration("durable outbox recovery through the MTA", () => {
     expect(acceptedCount).toBe(1);
     expect(acceptedMessageId).toEqual(expect.any(String));
 
-    const delivery = await db.deliveryRecipient.findFirstOrThrow({ where: { emailId: email.id } });
+    const delivery = await db.deliveryRecipient.findFirstOrThrow({
+      where: { emailId: email.id },
+    });
     const queueId = "RECOVERYQ1";
     const reconciliation = await reconcilePostfixChunk(
       db,
@@ -242,7 +270,9 @@ describeIntegration("durable outbox recovery through the MTA", () => {
       { attempt: 1 },
     );
     expect(reconciliation.deliveryRows).toBe(1);
-    await expect(db.deliveryRecipient.findUniqueOrThrow({ where: { id: delivery.id } })).resolves.toMatchObject({
+    await expect(
+      db.deliveryRecipient.findUniqueOrThrow({ where: { id: delivery.id } }),
+    ).resolves.toMatchObject({
       queueId,
       status: "ACCEPTED",
       transportMessageId: acceptedMessageId,

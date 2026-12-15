@@ -1,5 +1,4 @@
 import { isCloud, isEmailCleanupEnabled } from "~/utils/common";
-import { isStorageConfigured } from "~/server/service/storage-service";
 
 let initialized = false;
 
@@ -35,6 +34,8 @@ export async function register() {
       // there's a setting to opt in.
       if (isCloud()) {
         await import("~/server/jobs/webhook-cleanup-job");
+        const { isStorageConfigured } =
+          await import("~/server/service/storage-service");
         if (isStorageConfigured()) {
           const { initMailboxRetentionJob } =
             await import("~/server/jobs/mailbox-retention-job");

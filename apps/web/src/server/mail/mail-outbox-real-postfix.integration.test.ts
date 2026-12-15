@@ -29,6 +29,7 @@ const describeRealMta =
     ? describe
     : describe.skip;
 const REAL_MTA_REGION = "dz23-real-postfix-fixture";
+const REAL_MTA_SMTP_PORT = Number(process.env.DZ23_POSTFIX_SMTP_PORT ?? 11025);
 
 function readPostfixLog(container: string) {
   const result = spawnSync(
@@ -234,7 +235,7 @@ describeRealMta("durable outbox against real Postfix", () => {
     const mutableEnv = env as unknown as Record<string, unknown>;
     mutableEnv.DZ23_MAIL_TRANSPORT = "smtp";
     mutableEnv.SMTP_HOST = "127.0.0.1";
-    mutableEnv.SMTP_PORT = 11025;
+    mutableEnv.SMTP_PORT = REAL_MTA_SMTP_PORT;
     mutableEnv.SMTP_SECURE = false;
     mutableEnv.SMTP_IGNORE_TLS = true;
     mutableEnv.AWS_DEFAULT_REGION = REAL_MTA_REGION;
@@ -394,7 +395,7 @@ describeRealMta("durable outbox against real Postfix", () => {
     const mutableEnv = env as unknown as Record<string, unknown>;
     mutableEnv.DZ23_MAIL_TRANSPORT = "smtp";
     mutableEnv.SMTP_HOST = "127.0.0.1";
-    mutableEnv.SMTP_PORT = 11025;
+    mutableEnv.SMTP_PORT = REAL_MTA_SMTP_PORT;
     mutableEnv.SMTP_SECURE = false;
     mutableEnv.SMTP_IGNORE_TLS = true;
     mutableEnv.AWS_DEFAULT_REGION = REAL_MTA_REGION;
@@ -483,7 +484,7 @@ describeRealMta("durable outbox against real Postfix", () => {
     const mutableEnv = env as unknown as Record<string, unknown>;
     mutableEnv.DZ23_MAIL_TRANSPORT = "smtp";
     mutableEnv.SMTP_HOST = "127.0.0.1";
-    mutableEnv.SMTP_PORT = 11025;
+    mutableEnv.SMTP_PORT = REAL_MTA_SMTP_PORT;
     mutableEnv.SMTP_SECURE = false;
     mutableEnv.SMTP_IGNORE_TLS = true;
     mutableEnv.AWS_DEFAULT_REGION = REAL_MTA_REGION;
@@ -520,7 +521,7 @@ describeRealMta("durable outbox against real Postfix", () => {
       content: { text: "Postfix DATA ambiguity payload" },
     });
 
-    const gate = await createPostfixDataGate(11025);
+    const gate = await createPostfixDataGate(REAL_MTA_SMTP_PORT);
     const readyFile = join(
       tmpdir(),
       `dz23-post-data-worker-${process.pid}-${Date.now()}.ready`,

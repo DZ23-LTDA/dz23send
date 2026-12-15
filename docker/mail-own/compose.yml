@@ -42,8 +42,8 @@ services:
     volumes:
       - postfix-logs:/var/log/dz23-postfix
     ports:
-      - "11025:25"
-      - "11587:587"
+      - "${POSTFIX_SMTP_PORT:-11025}:25"
+      - "${POSTFIX_SUBMISSION_PORT:-11587}:587"
     networks: [mail, mta-egress]
     depends_on:
       inbound:

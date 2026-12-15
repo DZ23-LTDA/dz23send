@@ -32,3 +32,11 @@ Até esse ciclo ser concluído, este requisito permanece `PARTIAL` e não deve s
 ## Mitigação publicada
 
 Enquanto a migração não é concluída, a API pública aplica limite de 30 MiB no corpo HTTP antes da autenticação e do parse dos schemas. Corpos acima do limite retornam `413 PAYLOAD_TOO_LARGE` e não alcançam o handler. O teste dedicado passou, a suíte API ficou em `90/90`, typecheck e lint passaram. Esta mitigação reduz a superfície de memória, mas não substitui a atualização do Zod nem altera o status `PARTIAL` do advisory.
+
+## Revalidação da migração — 2026-12-15
+
+Foi executado um ensaio controlado com `zod@4.6.6` nos importers web, MCP e UI, seguido de resolução do lockfile. O primeiro caminho também atualizou `@hono/zod-openapi` para a linha compatível com Zod 4; ele falhou no typecheck por incompatibilidades de `required_error`, coerção e tipos de entrada/saída dos resolvers, além de respostas tipadas das rotas OpenAPI. Manter o adaptador OpenAPI antigo reduziu a mudança de versão, mas deixou peers incompatíveis (`@hono/zod-openapi@0.10.1` exige Zod 3) e não eliminou os erros de contrato.
+
+`EVIDENCE: pnpm --filter web exec tsc --noEmit --pretty false` após a tentativa Zod 4 → exit 2; falhas reproduzidas em formulários React Hook Form, schemas com `required_error`/`z.coerce`, tipos de payload e handlers OpenAPI. A alteração foi revertida antes de qualquer commit; o estado local voltou a `zod@3.25.76`, `@hono/zod-openapi@0.10.1`, typecheck web exit 0 e audit com 1 high.`
+
+Conclusão: a migração continua sendo uma tranche L independente. O próximo ciclo deve fixar exatamente a versão patched, definir a estratégia para os contratos OpenAPI e os tipos `input/output`, migrar por domínio com testes de regressão e só então repetir o gate completo. O resultado deste ensaio não promove nem rebaixa requisitos da matriz.

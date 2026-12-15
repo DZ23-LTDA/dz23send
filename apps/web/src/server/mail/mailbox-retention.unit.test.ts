@@ -35,6 +35,25 @@ describe("mailbox retention and export", () => {
     expect(mbox).toContain(">From should be escaped");
   });
 
+  it("exports attachment bytes as a bounded MIME part", () => {
+    const eml = mailboxMessageToEml({
+      ...first,
+      attachments: [
+        {
+          filename: "report.txt\r\nX-Injected: yes",
+          mimeType: "text/plain",
+          bytes: Buffer.from("attachment body"),
+        },
+      ],
+    });
+    expect(eml).toContain("Content-Type: multipart/mixed;");
+    expect(eml).toContain(
+      'Content-Disposition: attachment; filename="report.txt X-Injected: yes"',
+    );
+    expect(eml).toContain(Buffer.from("attachment body").toString("base64"));
+    expect(eml).not.toContain("X-Injected: yes\r\n");
+  });
+
   it("computes the fixed trash/spam retention cutoff", () => {
     expect(
       mailboxRetentionCutoff(

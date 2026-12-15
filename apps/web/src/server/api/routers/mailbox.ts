@@ -154,14 +154,29 @@ export const mailboxRouter = createTRPCRouter({
           text: true,
           html: true,
           createdAt: true,
+          attachments: {
+            select: { filename: true, mimeType: true, storageKey: true },
+          },
         },
         orderBy: { createdAt: "asc" },
         take: 10_000,
       });
+      const exportableMessages = await Promise.all(
+        messages.map(async (message) => ({
+          ...message,
+          attachments: await Promise.all(
+            message.attachments.map(async (attachment) => ({
+              filename: attachment.filename,
+              mimeType: attachment.mimeType,
+              bytes: await getDocumentBytes(attachment.storageKey),
+            })),
+          ),
+        })),
+      );
       const content =
         input.format === "eml"
-          ? messages.map(mailboxMessageToEml).join("\r\n")
-          : mailboxMessagesToMbox(messages);
+          ? exportableMessages.map(mailboxMessageToEml).join("\r\n")
+          : mailboxMessagesToMbox(exportableMessages);
       if (Buffer.byteLength(content, "utf8") > 20 * 1024 * 1024) {
         throw new TRPCError({
           code: "PAYLOAD_TOO_LARGE",

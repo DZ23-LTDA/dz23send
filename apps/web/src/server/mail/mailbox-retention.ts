@@ -12,6 +12,11 @@ export type ExportableMailboxMessage = {
   text: string | null;
   html: string | null;
   createdAt: Date;
+  attachments?: Array<{
+    filename: string;
+    mimeType: string;
+    bytes: Buffer;
+  }>;
 };
 
 function headerValue(value: string) {
@@ -24,6 +29,40 @@ function addressHeader(addresses: string[]) {
 
 export function mailboxMessageToEml(message: ExportableMailboxMessage) {
   const body = message.text ?? "";
+  const attachments = message.attachments ?? [];
+  if (attachments.length) {
+    const boundary = `dz23-export-${message.messageId.replace(/[^a-z0-9]/gi, "")}`;
+    const lines = [
+      `Message-ID: <${headerValue(message.messageId).replace(/[<>]/g, "")}>`,
+      `Date: ${message.createdAt.toUTCString()}`,
+      `From: ${headerValue(message.from)}`,
+      `To: ${addressHeader(message.to)}`,
+      ...(message.cc.length ? [`Cc: ${addressHeader(message.cc)}`] : []),
+      ...(message.bcc.length ? [`Bcc: ${addressHeader(message.bcc)}`] : []),
+      `Subject: ${headerValue(message.subject)}`,
+      "MIME-Version: 1.0",
+      `Content-Type: multipart/mixed; boundary=${boundary}`,
+      "",
+      `--${boundary}`,
+      "Content-Type: text/plain; charset=utf-8",
+      "Content-Transfer-Encoding: 8bit",
+      "",
+      body,
+    ];
+    for (const attachment of attachments) {
+      const filename = headerValue(attachment.filename).replace(/['"]/g, "_");
+      lines.push(
+        `--${boundary}`,
+        `Content-Type: ${headerValue(attachment.mimeType)}; name="${filename}"`,
+        `Content-Disposition: attachment; filename="${filename}"`,
+        "Content-Transfer-Encoding: base64",
+        "",
+        attachment.bytes.toString("base64").replace(/(.{76})/g, "$1\r\n"),
+      );
+    }
+    lines.push(`--${boundary}--`, "");
+    return `${lines.join("\r\n")}`;
+  }
   const lines = [
     `Message-ID: <${headerValue(message.messageId).replace(/[<>]/g, "")}>`,
     `Date: ${message.createdAt.toUTCString()}`,

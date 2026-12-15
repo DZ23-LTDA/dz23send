@@ -44,6 +44,7 @@ export async function register() {
 
       if (process.env.DZ23_MAILBOX_STORE === "stalwart") {
         await import("~/server/jobs/mailbox-send-reconciliation-job");
+        await import("~/server/jobs/mailbox-provisioning-reconciliation-job");
       }
     }
 

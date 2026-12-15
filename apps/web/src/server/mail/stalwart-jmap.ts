@@ -354,6 +354,57 @@ export class StalwartJmapClient {
     ]);
   }
 
+  /**
+   * Lists mailbox accounts using the admin-only JMAP management surface.
+   * Credentials are deliberately reduced to address + opaque account id
+   * before leaving this boundary; passwords never enter reconciliation logs.
+   */
+  async listAccounts() {
+    const using = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"];
+    const domains = jmapMethodResult(
+      await this.call(using, [["x:Domain/get", { ids: null }, "domain-list"]]),
+      "domain-list",
+    );
+    const domainNames = new Map(
+      ((domains.list as Array<{ id?: string; name?: string }> | undefined) ?? [])
+        .filter((domain): domain is { id: string; name: string } =>
+          Boolean(domain.id && domain.name),
+        )
+        .map((domain) => [domain.id, domain.name]),
+    );
+    const accounts = jmapMethodResult(
+      await this.call(using, [
+        [
+          "x:Account/get",
+          { ids: null, properties: ["id", "name", "domainId", "roles"] },
+          "account-list",
+        ],
+      ]),
+      "account-list",
+    );
+    return (
+      (accounts.list as Array<{
+        id?: string;
+        name?: string;
+        domainId?: string;
+        roles?: string[];
+      }> | undefined) ?? []
+    )
+      .filter(
+        (account): account is { id: string; name: string; domainId: string } =>
+          Boolean(account.id && account.name && account.domainId),
+      )
+      .map((account) => {
+        const domain = domainNames.get(account.domainId);
+        return domain
+          ? { accountId: account.id, address: `${account.name}@${domain}` }
+          : null;
+      })
+      .filter((account): account is { accountId: string; address: string } =>
+        Boolean(account),
+      );
+  }
+
   async updateEmail(
     accountId: string,
     emailId: string,

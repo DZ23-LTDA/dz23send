@@ -136,17 +136,24 @@ export function buildInboundRouteSnapshot(
   return { tenants };
 }
 
-function readSrsSnapshotConfig(): InboundSrsSnapshotConfig | undefined {
+function readRuntimeEnv(name: string): string | undefined {
+  // Next.js can inline literal process.env.NAME reads while building the
+  // server bundle. Indexed access keeps deployment-only SRS values dynamic.
+  return (process.env as Record<string, string | undefined>)[name];
+}
+
+export function readSrsSnapshotConfig(): InboundSrsSnapshotConfig | undefined {
   // Read runtime-only secrets directly so the standalone Next.js bundle does
   // not freeze optional deployment values at build time. The env schema still
   // validates these variables when the web process starts.
-  const forwardingDomain = process.env.DZ23_FORWARDING_DOMAIN ?? env.DZ23_FORWARDING_DOMAIN;
-  const srsSecret = process.env.DZ23_SRS_SECRET ?? env.DZ23_SRS_SECRET;
+  const forwardingDomain =
+    readRuntimeEnv("DZ23_FORWARDING_DOMAIN") ?? env.DZ23_FORWARDING_DOMAIN;
+  const srsSecret = readRuntimeEnv("DZ23_SRS_SECRET") ?? env.DZ23_SRS_SECRET;
   if (!forwardingDomain || !srsSecret) return undefined;
   return {
     forwardingDomain,
     secret: {
-      id: process.env.DZ23_SRS_SECRET_ID ?? env.DZ23_SRS_SECRET_ID,
+      id: readRuntimeEnv("DZ23_SRS_SECRET_ID") ?? env.DZ23_SRS_SECRET_ID,
       value: srsSecret,
     },
   };

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   buildInboundRouteSnapshot,
   MAX_INBOUND_ROUTE_DESTINATIONS,
+  readSrsSnapshotConfig,
 } from "./inbound-route-snapshot";
 
 const destination = (id: string, verifiedAt: Date | null = new Date()) => ({
@@ -9,6 +10,32 @@ const destination = (id: string, verifiedAt: Date | null = new Date()) => ({
 });
 
 describe("inbound route snapshot", () => {
+  it("reads deployment-only SRS values dynamically at runtime", () => {
+    const previous = {
+      domain: process.env.DZ23_FORWARDING_DOMAIN,
+      id: process.env.DZ23_SRS_SECRET_ID,
+      secret: process.env.DZ23_SRS_SECRET,
+    };
+    process.env.DZ23_FORWARDING_DOMAIN = "forward.runtime.test";
+    process.env.DZ23_SRS_SECRET_ID = "runtime-current";
+    process.env.DZ23_SRS_SECRET = "runtime-secret-0123456789";
+    try {
+      expect(readSrsSnapshotConfig()).toEqual({
+        forwardingDomain: "forward.runtime.test",
+        secret: { id: "runtime-current", value: "runtime-secret-0123456789" },
+      });
+    } finally {
+      for (const [key, value] of Object.entries({
+        DZ23_FORWARDING_DOMAIN: previous.domain,
+        DZ23_SRS_SECRET_ID: previous.id,
+        DZ23_SRS_SECRET: previous.secret,
+      })) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
+
   it("projects only enabled aliases and verified destinations per tenant", () => {
     expect(
       buildInboundRouteSnapshot([

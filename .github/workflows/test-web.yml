@@ -172,6 +172,11 @@ jobs:
             --tag dz23send-inbound:arm64-ci \
             --load .
 
+      - name: Verify inbound hardening metadata
+        run: |
+          test "$(docker image inspect dz23send-inbound:arm64-ci --format '{{.Config.User}}')" = "dz23"
+          docker compose -f docker/mail-own/compose.yml config --quiet
+
       - name: MCP tests, build, and type check
         run: |
           pnpm --filter=@dz23/mcp-server test

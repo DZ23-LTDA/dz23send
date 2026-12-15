@@ -57,6 +57,22 @@ class ImapTlsProbe {
 }
 
 describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
+  it("lists provisioned mailbox accounts for control-plane reconciliation", async () => {
+    const admin = new StalwartJmapClient(
+      `${env.STALWART_ADMIN_USER}:${env.STALWART_ADMIN_PASSWORD}`,
+    );
+    const address = `reconcile-${Date.now()}@probe.example.test`;
+    const account = await admin.provisionAccount(address, BigInt(1024 * 1024));
+    try {
+      await expect(admin.listAccounts()).resolves.toContainEqual({
+        accountId: account.accountId,
+        address,
+      });
+    } finally {
+      await admin.deleteAccount(account.accountId);
+    }
+  });
+
   it("provisions, stores, searches, updates, and destroys a mailbox", async () => {
     const admin = new StalwartJmapClient(
       `${env.STALWART_ADMIN_USER}:${env.STALWART_ADMIN_PASSWORD}`,

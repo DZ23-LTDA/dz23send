@@ -99,12 +99,16 @@ export function getApp() {
     await next();
   });
 
-  // The OpenAPI documentation will be available at /doc
+  // The OpenAPI 3.1 contract is intentionally generated from the same route
+  // schemas that validate requests. This keeps the public contract from
+  // drifting away from the implementation.
   app.doc("/v1/doc", (_c) => ({
-    openapi: "3.0.0",
+    openapi: "3.1.0",
     info: {
       version: "1.0.0",
-      title: "useSend API",
+      title: "DZ23SEND API",
+      description:
+        "API própria de envio de e-mail da DZ23. O aceite da API não implica entrega na Inbox do provedor remoto.",
     },
     servers: [{ url: `${env.NEXTAUTH_URL}/api` }],
   }));

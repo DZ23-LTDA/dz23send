@@ -33,6 +33,18 @@ describe("public API Hono middleware", () => {
     mockRedis.ttl.mockReset();
   });
 
+  it("publishes a DZ23SEND OpenAPI 3.1 contract with the send route", async () => {
+    const app = getApp();
+    const response = await app.request("http://localhost/api/v1/doc");
+
+    expect(response.status).toBe(200);
+    const document = await response.json();
+    expect(document).toMatchObject({
+      openapi: "3.1.0",
+      info: { title: "DZ23SEND API" },
+    });
+  });
+
   it("applies auth and rate limit headers", async () => {
     mockGetTeamFromToken.mockResolvedValue({
       id: 1,

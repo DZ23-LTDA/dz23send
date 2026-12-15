@@ -112,7 +112,10 @@ export async function markMailOutboxEnqueued(
   return db.mailOutbox.updateMany({
     where: {
       emailId,
-      status: { in: ["PENDING", "DISPATCHING", "PROCESSING"] },
+      // A worker may start as soon as BullMQ accepts the job. Never let the
+      // recovery caller overwrite that real PROCESSING transition after the
+      // queue has begun executing the payload.
+      status: { in: ["PENDING", "DISPATCHING"] },
     },
     data: { status: "ENQUEUED", lockedAt: null, lastError: null },
   });
@@ -172,7 +175,8 @@ export type AmbiguousMailOutboxResolution =
   | { resolved: true; transportMessageId: string }
   | {
       resolved: false;
-      reason: "NO_RECIPIENTS" | "RECIPIENT_NOT_ACCEPTED" | "OUTBOX_NOT_PROCESSING";
+      reason:
+        "NO_RECIPIENTS" | "RECIPIENT_NOT_ACCEPTED" | "OUTBOX_NOT_PROCESSING";
     };
 
 /**
@@ -187,7 +191,8 @@ export async function resolveAmbiguousMailOutbox(
     where: { emailId: input.emailId, attempt: input.attempt },
     select: { status: true, transportMessageId: true },
   });
-  if (recipients.length === 0) return { resolved: false, reason: "NO_RECIPIENTS" };
+  if (recipients.length === 0)
+    return { resolved: false, reason: "NO_RECIPIENTS" };
   if (recipients.some((row) => row.status !== "ACCEPTED")) {
     return { resolved: false, reason: "RECIPIENT_NOT_ACCEPTED" };
   }
@@ -273,21 +278,22 @@ export async function claimRecoverableMailOutbox(
   const now = input.now ?? new Date();
   const leaseCutoff = new Date(now.getTime() - (input.leaseMs ?? 120_000));
   const limit = input.limit ?? 100;
-  const rows = (await db.mailOutbox.findMany({
-    where: {
-      availableAt: { lte: now },
-      OR: [
-        { status: { in: ["PENDING", "ENQUEUED"] } },
-        {
-          status: { in: ["DISPATCHING", "PROCESSING"] },
-          lockedAt: { lt: leaseCutoff },
-          submissionStartedAt: null,
-        },
-      ],
-    },
-    orderBy: { createdAt: "asc" },
-    take: limit,
-  })) ?? [];
+  const rows =
+    (await db.mailOutbox.findMany({
+      where: {
+        availableAt: { lte: now },
+        OR: [
+          { status: { in: ["PENDING", "ENQUEUED"] } },
+          {
+            status: { in: ["DISPATCHING", "PROCESSING"] },
+            lockedAt: { lt: leaseCutoff },
+            submissionStartedAt: null,
+          },
+        ],
+      },
+      orderBy: { createdAt: "asc" },
+      take: limit,
+    })) ?? [];
 
   const claimed = [] as typeof rows;
   for (const row of rows) {

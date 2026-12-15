@@ -343,6 +343,8 @@ export const reviewBody = z.discriminatedUnion("decision", [
   }),
 ]);
 
+export type ReviewBody = z.infer<typeof reviewBody>;
+
 // --- New teams ---
 
 export const watchQuery = z.object({
@@ -527,7 +529,7 @@ export async function sampleTeamEmails(
 export const teamActionBody = z.object({
   action: z.enum(["ALERT", "PAUSE"]),
   reason: z.string().trim().min(1).max(2_000),
-  details: z.record(z.unknown()).optional(),
+  details: z.record(z.string(), z.unknown()).optional(),
   /** The rule broken. Needed to pause a team past its first 14 days. */
   abuse: z
     .enum([

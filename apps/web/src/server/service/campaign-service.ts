@@ -42,10 +42,9 @@ import {
   assertGuardMayAct,
   campaignContentHash,
   isReviewHeld,
-  reviewBody,
+  type ReviewBody,
   reviewHoldFor,
 } from "~/server/service/guard-service";
-import type { z } from "zod";
 
 const CAMPAIGN_UNSUB_PLACEHOLDER_TOKENS = [
   "{{unsend_unsubscribe_url}}",
@@ -659,7 +658,7 @@ export async function resumeCampaign({
  */
 export async function guardReviewCampaign(
   campaignId: string,
-  body: z.infer<typeof reviewBody>,
+  body: ReviewBody,
 ) {
   const campaign = await db.campaign.findUnique({
     where: { id: campaignId },

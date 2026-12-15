@@ -11,6 +11,12 @@ import {
   resetDatabase,
   resetRedis,
 } from "~/test/integration/helpers";
+import {
+  claimRecoverableMailOutbox,
+  markMailOutboxEnqueued,
+  markMailOutboxProcessing,
+  stageMailOutbox,
+} from "./mail-outbox";
 import { reconcilePostfixChunk } from "./postfix-reconciler";
 
 const describeRealMta =
@@ -33,6 +39,32 @@ function readPostfixLog(container: string) {
     );
   }
   return result.stdout;
+}
+
+function runningRedisContainer(port: number) {
+  const result = spawnSync(
+    "docker",
+    ["ps", "--filter", `publish=${port}`, "--format", "{{.ID}}"],
+    { encoding: "utf8", windowsHide: true },
+  );
+  if (result.status !== 0) {
+    throw new Error(`docker ps failed: ${result.stderr || result.status}`);
+  }
+  const container = result.stdout.trim().split(/\s+/)[0];
+  if (!container) throw new Error(`No Redis container publishes port ${port}`);
+  return container;
+}
+
+function dockerContainer(action: "stop" | "start", container: string) {
+  const result = spawnSync("docker", [action, container], {
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (result.status !== 0) {
+    throw new Error(
+      `docker ${action} failed: ${result.stderr || result.status}`,
+    );
+  }
 }
 
 async function waitFor<T>(read: () => Promise<T>, done: (value: T) => boolean) {
@@ -107,6 +139,51 @@ describeRealMta("durable outbox against real Postfix", () => {
         text: "real Postfix recovery payload",
       },
     });
+    await stageMailOutbox(db, {
+      emailId: email.id,
+      teamId: team.id,
+      region: REAL_MTA_REGION,
+      transactional: true,
+      content: { text: "real Postfix recovery payload" },
+    });
+    EmailQueueService.initializeQueue(REAL_MTA_REGION, 1, 100);
+    await markMailOutboxEnqueued(db, email.id);
+    await markMailOutboxProcessing(db, email.id);
+    const worker = (
+      EmailQueueService as unknown as {
+        transactionalWorker: Map<
+          string,
+          { close: (force?: boolean) => Promise<void> }
+        >;
+      }
+    ).transactionalWorker.get(REAL_MTA_REGION);
+    expect(worker).toBeDefined();
+    await worker!.close(true);
+
+    const redisContainer = runningRedisContainer(
+      Number(new URL(env.REDIS_URL).port || 6379),
+    );
+    dockerContainer("stop", redisContainer);
+    try {
+      const recovered = await claimRecoverableMailOutbox(db, {
+        now: new Date(Date.now() + 121_000),
+        leaseMs: 120_000,
+      });
+      expect(recovered.map((row) => row.emailId)).toContain(email.id);
+      await expect(
+        db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+      ).resolves.toMatchObject({ status: "DISPATCHING" });
+    } finally {
+      dockerContainer("start", redisContainer);
+    }
+
+    const queues = EmailQueueService as unknown as {
+      transactionalQueue: Map<string, { close: () => Promise<void> }>;
+      transactionalWorker: Map<string, unknown>;
+    };
+    await queues.transactionalQueue.get(REAL_MTA_REGION)?.close();
+    queues.transactionalQueue.delete(REAL_MTA_REGION);
+    queues.transactionalWorker.delete(REAL_MTA_REGION);
     EmailQueueService.initializeQueue(REAL_MTA_REGION, 1, 100);
     await EmailQueueService.queueEmail(
       email.id,
@@ -123,7 +200,7 @@ describeRealMta("durable outbox against real Postfix", () => {
       (row) => row.status === "COMPLETED",
     );
     expect(completed.status).toBe("COMPLETED");
-    expect(completed.attempts).toBe(1);
+    expect(completed.attempts).toBe(2);
 
     const delivery = await db.deliveryRecipient.findFirstOrThrow({
       where: { emailId: email.id },
@@ -150,12 +227,18 @@ describeRealMta("durable outbox against real Postfix", () => {
       .filter(
         (line) =>
           line.includes(`${queueId}:`) &&
-          (line.includes("postfix/cleanup") || line.includes("postfix/smtp")),
+          (line.includes("postfix/cleanup[") || line.includes("postfix/smtp[")),
       );
+    expect(
+      logLines.filter((line) => line.includes("postfix/cleanup[")).length,
+    ).toBe(1);
+    expect(
+      logLines.filter((line) => line.includes("postfix/smtp[")).length,
+    ).toBe(1);
     expect(logLines.some((line) => line.includes("status=sent"))).toBe(true);
 
     const reconciliation = await reconcilePostfixChunk(db, logLines, {
-      attempt: completed.attempts,
+      attempt: delivery.attempt,
     });
     expect(reconciliation.deliveryRows).toBe(1);
     await expect(
@@ -165,5 +248,9 @@ describeRealMta("durable outbox against real Postfix", () => {
       status: "ACCEPTED",
       transportMessageId,
     });
+    expect(await db.mailOutbox.count({ where: { emailId: email.id } })).toBe(1);
+    expect(
+      await db.deliveryRecipient.count({ where: { emailId: email.id } }),
+    ).toBe(1);
   }, 90_000);
 });

@@ -42,7 +42,8 @@ return count
 
 /**
  * The shared Redis client queues commands while disconnected and never gives
- * up, so bound each call. A timeout counts as a Redis error (fail open).
+ * up, so bound each call. A timeout is treated as a security failure: email
+ * verification must not bypass the attempt limiter when its state is unknown.
  */
 export const REDIS_TIMEOUT_MS = 1000;
 
@@ -180,7 +181,7 @@ export async function handleEmailSignInCallback(
     attempts = await incrementAttempts(key);
   } catch (error) {
     logger.error({ err: error }, "Email sign-in attempt limit failed");
-    return handle();
+    return verificationErrorResult(req);
   }
 
   if (attempts > MAX_EMAIL_SIGNIN_FAILURES) {

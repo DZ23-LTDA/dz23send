@@ -270,17 +270,20 @@ describe("email sign-in attempt limit", () => {
     );
   });
 
-  it("fails open when Redis is unavailable", async () => {
+  it("fails closed when Redis is unavailable", async () => {
     mocks.redis.eval.mockRejectedValueOnce(new Error("down"));
     const handle = vi.fn(rightCode);
-    await handleEmailSignInCallback(
+    const response = await handleEmailSignInCallback(
       callbackRequest("user@example.com"),
       handle,
     );
-    expect(handle).toHaveBeenCalledOnce();
+    expect(handle).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).toBe(
+      "/api/auth/error?error=Verification",
+    );
   });
 
-  it("fails open when Redis does not answer", async () => {
+  it("fails closed when Redis does not answer", async () => {
     vi.useFakeTimers();
     try {
       mocks.redis.eval.mockReturnValueOnce(new Promise<number>(() => {}));
@@ -291,9 +294,9 @@ describe("email sign-in attempt limit", () => {
       );
       await vi.advanceTimersByTimeAsync(REDIS_TIMEOUT_MS);
       const res = await result;
-      expect(handle).toHaveBeenCalledOnce();
+      expect(handle).not.toHaveBeenCalled();
       expect(res.headers.get("location")).toBe(
-        "https://app.example.com/dashboard",
+        "/api/auth/error?error=Verification",
       );
     } finally {
       vi.useRealTimers();

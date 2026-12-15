@@ -15,8 +15,13 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 150290,
-      "sha256": "41c2c02c3309b9ce20d23f97530966666b10ff388b122ef9793fb70875832cff"
+      "bytes": 150901,
+      "sha256": "afda5fffb2288db17e707294f5f65a117d4a507874bf436aeabf6e07a5cb4850"
+    },
+    {
+      "path": "docs/dz23/EVIDENCE-MANIFEST.schema.json",
+      "bytes": 817,
+      "sha256": "2bbdac92256b0741b71d196029d6c16a8c30848e5162aa8a3c5e1d45c5e75a6a"
     },
     {
       "path": "docs/dz23/FWD-ROUTING.md",

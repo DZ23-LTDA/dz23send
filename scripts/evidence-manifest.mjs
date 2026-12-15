@@ -5,7 +5,9 @@ import { resolve } from "node:path";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 const manifestPath = resolve(root, "docs/dz23/EVIDENCE-MANIFEST.json");
+const schemaPath = resolve(root, "docs/dz23/EVIDENCE-MANIFEST.schema.json");
 const trackedFiles = [
+  "docs/dz23/EVIDENCE-MANIFEST.schema.json",
   "docs/dz23/CHECKPOINT.md",
   "docs/dz23/AUDIT-RETENTION.md",
   "docs/dz23/RESPONSIBLE-DISCLOSURE.md",
@@ -43,9 +45,18 @@ async function generate() {
 
 async function verify() {
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
+  const schema = JSON.parse(await readFile(schemaPath, "utf8"));
+  if (
+    schema.$schema !== "https://json-schema.org/draft/2020-12/schema" ||
+    schema.properties?.schemaVersion?.const !== 1 ||
+    schema.properties?.hashAlgorithm?.const !== "sha256"
+  ) {
+    throw new Error("INVALID_EVIDENCE_MANIFEST_SCHEMA");
+  }
   if (
     manifest.schemaVersion !== 1 ||
     manifest.hashAlgorithm !== "sha256" ||
+    manifest.generatedBy !== "scripts/evidence-manifest.mjs" ||
     !Array.isArray(manifest.files)
   ) {
     throw new Error("INVALID_EVIDENCE_MANIFEST");
@@ -57,6 +68,10 @@ async function verify() {
     if (
       !entry ||
       typeof entry.path !== "string" ||
+      !Number.isInteger(entry.bytes) ||
+      entry.bytes < 0 ||
+      typeof entry.sha256 !== "string" ||
+      !/^[a-f0-9]{64}$/.test(entry.sha256) ||
       !expected.delete(entry.path)
     )
       throw new Error("EVIDENCE_MANIFEST_FILE_SET_MISMATCH");

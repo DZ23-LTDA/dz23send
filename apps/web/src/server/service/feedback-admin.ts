@@ -5,7 +5,7 @@ import {
   type PrismaClient,
 } from "@prisma/client";
 import { randomUUID } from "crypto";
-import { z } from "zod";
+import { z } from "zod4";
 
 import { db as defaultDb } from "~/server/db";
 import {

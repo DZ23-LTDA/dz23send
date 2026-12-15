@@ -1,7 +1,7 @@
 import { Context } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { StatusCode, ContentfulStatusCode } from "hono/utils/http-status";
-import { z } from "zod";
+import { z } from "zod4";
 import { logger } from "../logger/log";
 
 export const ErrorCode = z.enum([

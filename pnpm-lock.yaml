@@ -373,6 +373,9 @@ importers:
       zod:
         specifier: ^3.24.3
         version: 3.25.76
+      zod4:
+        specifier: npm:zod@4.6.6
+        version: zod@4.6.6
       zustand:
         specifier: ^5.0.8
         version: 5.0.14(@types/react@19.2.17)(immer@9.0.21)(react@19.1.10)(use-sync-external-store@1.7.0(react@19.1.10))

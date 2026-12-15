@@ -4,6 +4,7 @@ import { simpleParser } from "mailparser";
 import { extractForwardedHeaders } from "./email-headers";
 import { resolveRecipients } from "./recipients";
 import { sendEmailToDz23Api } from "./relay";
+import { SmtpAuthFailureLimiter } from "./auth-failure-limiter";
 
 export interface SmtpServerConfig {
   authUsername: string;
@@ -12,6 +13,7 @@ export interface SmtpServerConfig {
   allowAuth: boolean;
   /** Validates tenant-scoped credentials at the control plane. */
   verifyCredentials?: (username: string, password: string) => Promise<string | null>;
+  authFailureLimiter?: SmtpAuthFailureLimiter;
   key?: Buffer;
   cert?: Buffer;
 }
@@ -19,6 +21,7 @@ export interface SmtpServerConfig {
 export function createSmtpServerOptions(
   config: SmtpServerConfig,
 ): SMTPServerOptions {
+  const authFailureLimiter = config.authFailureLimiter ?? new SmtpAuthFailureLimiter();
   const authOptions: Pick<SMTPServerOptions, "onAuth"> = config.allowAuth
     ? {
         onAuth(auth, session: any, callback: (error?: Error, user?: any) => void) {
@@ -30,20 +33,40 @@ export function createSmtpServerOptions(
             callback(new Error("Invalid username or password"));
             return;
           }
-          if (config.verifyCredentials) {
-            config.verifyCredentials(auth.username, auth.password)
-              .then((token) => {
-                if (token) callback(undefined, { user: token });
-                else callback(new Error("Invalid username or password"));
-              })
-              .catch(() => callback(new Error("SMTP authentication unavailable")));
-            return;
-          }
-          if (auth.username === config.authUsername) {
-            callback(undefined, { user: auth.password });
-            return;
-          }
-          callback(new Error("Invalid username or password"));
+          const source = typeof session.remoteAddress === "string" ? session.remoteAddress : "unknown";
+          const key = `${source.toLowerCase()}:${auth.username.toLowerCase()}`;
+          void authFailureLimiter.beforeAttempt(key).then((allowed) => {
+            if (!allowed) {
+              callback(new Error("Too many authentication attempts"));
+              return;
+            }
+
+            const rejectInvalid = () => {
+              authFailureLimiter.recordFailure(key);
+              callback(new Error("Invalid username or password"));
+            };
+
+            if (config.verifyCredentials) {
+              config.verifyCredentials(auth.username, auth.password)
+                .then((token) => {
+                  if (token) {
+                    authFailureLimiter.recordSuccess(key);
+                    callback(undefined, { user: token });
+                  } else {
+                    rejectInvalid();
+                  }
+                })
+                .catch(() => callback(new Error("SMTP authentication unavailable")));
+              return;
+            }
+            if (auth.username === config.authUsername) {
+              authFailureLimiter.recordSuccess(key);
+              callback(undefined, { user: auth.password });
+              return;
+            }
+            rejectInvalid();
+          });
+          return;
         },
       }
     : {};

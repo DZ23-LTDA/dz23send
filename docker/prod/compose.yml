@@ -27,6 +27,8 @@ services:
     restart: always
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     # ports:
     #   - "6379:6379"
     volumes:
@@ -43,6 +45,8 @@ services:
     restart: always
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
       - 127.0.0.1:${RUSTFS_API_PORT:-9002}:9000
       - 127.0.0.1:${RUSTFS_CONSOLE_PORT:-9001}:9001
@@ -71,6 +75,8 @@ services:
     restart: "no"
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     entrypoint: ["/bin/sh", "-ec"]
     environment:
       AWS_ACCESS_KEY_ID: ${RUSTFS_ACCESS_KEY:-${MINIO_ROOT_USER:?set RUSTFS_ACCESS_KEY}}
@@ -97,6 +103,8 @@ services:
     restart: always
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     ports:
       - ${PORT:-3000}:${PORT:-3000}
     environment:

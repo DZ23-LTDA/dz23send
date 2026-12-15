@@ -1,4 +1,5 @@
 import http from "node:http";
+import { createHash } from "node:crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { mockUploadUrl } = vi.hoisted(() => ({
@@ -176,6 +177,55 @@ describe("StalwartJmapClient", () => {
       message: "Stalwart account already exists",
     });
     expect(methods).toEqual(["x:Domain/get", "x:Account/query"]);
+  });
+
+  it("recovers a matching saga account without creating a duplicate", async () => {
+    const methods: string[] = [];
+    const server = http.createServer((request, response) => {
+      const chunks: Buffer[] = [];
+      request.on("data", (chunk: Buffer) => chunks.push(chunk));
+      request.on("end", () => {
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+          methodCalls: Array<[string, Record<string, any>, string]>;
+        };
+        const call = body.methodCalls[0];
+        if (!call) throw new Error("missing JMAP method call");
+        methods.push(call[0]);
+        const responseBody =
+          call[0] === "x:Domain/get"
+            ? { methodResponses: [["x:Domain/get", { list: [{ id: "domain-1", name: "example.test" }] }, call[2]]] }
+            : call[0] === "x:Account/query"
+              ? { methodResponses: [["x:Account/query", { ids: ["account-1"] }, call[2]]] }
+              : call[0] === "x:Account/get"
+                ? { methodResponses: [["x:Account/get", { list: [{ id: "account-1", description: `DZ23 mailbox ${createHash("sha256").update("saga-key").digest("hex")}` }] }, call[2]]] }
+                : { methodResponses: [["x:Account/set", { updated: { "account-1": {} } }, call[2]]] };
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(JSON.stringify(responseBody));
+      });
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("server did not start");
+
+    const client = new StalwartJmapClient(
+      "admin:password",
+      `http://127.0.0.1:${address.port}`,
+    );
+    const account = await client.provisionAccount(
+      "alice@example.test",
+      BigInt(1024),
+      "saga-key",
+    );
+
+    expect(account.accountId).toBe("account-1");
+    expect(account.credential).toMatch(/^alice@example\.test:/);
+    expect(methods).toEqual([
+      "x:Domain/get",
+      "x:Account/query",
+      "x:Account/get",
+      "x:Account/set",
+    ]);
   });
 
   it("rejects a JMAP account deletion error returned with HTTP 200", async () => {

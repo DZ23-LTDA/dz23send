@@ -7,6 +7,7 @@ export type MailboxProvisioningStore = {
   provisionAccount: (
     address: string,
     quotaBytes: bigint,
+    provisioningKey?: string,
   ) => Promise<ProvisionedMailboxAccount>;
   deleteAccount: (accountId: string) => Promise<void>;
 };
@@ -21,10 +22,15 @@ export async function runMailboxProvisioningSaga<T>(input: {
   store: MailboxProvisioningStore;
   address: string;
   quotaBytes: bigint;
+  provisioningKey?: string;
   persist: (account: ProvisionedMailboxAccount) => Promise<T>;
   onCompensationFailure?: (error: unknown, account: ProvisionedMailboxAccount) => void;
 }) {
-  const account = await input.store.provisionAccount(input.address, input.quotaBytes);
+  const account = await input.store.provisionAccount(
+    input.address,
+    input.quotaBytes,
+    input.provisioningKey,
+  );
   try {
     return await input.persist(account);
   } catch (error) {

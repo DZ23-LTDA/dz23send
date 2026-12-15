@@ -1,6 +1,6 @@
 import http from "node:http";
 import https from "node:https";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { env } from "~/env";
 
 type JmapMethodCall = [string, Record<string, unknown>, string];
@@ -8,6 +8,10 @@ type JmapResponse = {
   methodResponses?: Array<[string, Record<string, any>, string]>;
   [key: string]: any;
 };
+
+function provisioningMarker(provisioningKey: string) {
+  return `DZ23 mailbox ${createHash("sha256").update(provisioningKey).digest("hex")}`;
+}
 
 export class StalwartJmapError extends Error {
   constructor(message: string, readonly response?: unknown) {
@@ -264,7 +268,11 @@ export class StalwartJmapClient {
     return result.state as string | undefined;
   }
 
-  async provisionAccount(address: string, quotaBytes: bigint) {
+  async provisionAccount(
+    address: string,
+    quotaBytes: bigint,
+    provisioningKey?: string,
+  ) {
     const separator = address.lastIndexOf("@");
     if (separator <= 0) throw new StalwartJmapError("Mailbox address has no domain");
     const localPart = address.slice(0, separator);
@@ -315,6 +323,47 @@ export class StalwartJmapClient {
     );
     const existingIds = (existing.ids as string[] | undefined) ?? [];
     if (existingIds.length > 0) {
+      if (provisioningKey) {
+        const accountDetails = jmapMethodResult(
+          await this.call(using, [
+            [
+              "x:Account/get",
+              {
+                ids: existingIds,
+                properties: ["id", "description"],
+              },
+              "account-get",
+            ],
+          ]),
+          "account-get",
+        );
+        const marker = provisioningMarker(provisioningKey);
+        const recovered = (
+          (accountDetails.list as
+            | Array<{ id?: string; description?: string }>
+            | undefined) ?? []
+        ).find((item) => item.id && item.description === marker);
+        if (recovered?.id) {
+          jmapMethodResult(
+            await this.call(using, [
+              [
+                "x:Account/set",
+                {
+                  update: {
+                    [recovered.id]: {
+                      "credentials/0/secret": password,
+                      "quotas/maxDiskQuota": Number(quotaBytes),
+                    },
+                  },
+                },
+                "account-recover",
+              ],
+            ]),
+            "account-recover",
+          );
+          return { accountId: recovered.id, credential: `${address}:${password}` };
+        }
+      }
       throw new StalwartJmapError("Stalwart account already exists", {
         address,
         accountId: existingIds[0],
@@ -333,6 +382,9 @@ export class StalwartJmapClient {
                   "0": { "@type": "Password", secret: password },
                 },
                 domainId,
+                ...(provisioningKey
+                  ? { description: provisioningMarker(provisioningKey) }
+                  : {}),
                 encryptionAtRest: { "@type": "Disabled" },
                 memberGroupIds: {},
                 name: localPart,

@@ -277,6 +277,7 @@ export const mailboxRouter = createTRPCRouter({
             store,
             address,
             quotaBytes,
+            provisioningKey: `team:${ctx.team.id}:address:${address}`,
             persist: (storeAccount) =>
               ctx.db.mailbox.create({
                 data: {
@@ -468,6 +469,7 @@ export const mailboxRouter = createTRPCRouter({
             store,
             address: mailbox.address,
             quotaBytes: mailbox.quotaBytes,
+            provisioningKey: `team:${ctx.team.id}:address:${mailbox.address}`,
             persist: restore,
             onCompensationFailure: (error, account) => {
               logger.error(

@@ -1,13 +1,13 @@
 import Stripe from "stripe";
 import { ProductModule } from "@prisma/client";
 import { env } from "~/env";
-import { isEntitledSubscriptionStatus } from "~/lib/subscription-status";
 import { db } from "../db";
 import { sendSubscriptionConfirmationEmail } from "../mailer";
 import { TeamService } from "../service/team-service";
 import { logger } from "../logger/log";
 import { resolveEnabledModules } from "./module-entitlements";
 import { getCurrentCatalog } from "./plan-catalog";
+import { deriveBillingLifecycle } from "./billing-lifecycle";
 
 export function getStripe() {
   if (!env.STRIPE_SECRET_KEY) {
@@ -168,7 +168,11 @@ export async function syncStripeData(customerId: string) {
     .filter((id): id is string => Boolean(id));
 
   const nextPlan = getPlanFromPriceIds(priceIds);
-  const isEntitled = isEntitledSubscriptionStatus(subscription.status);
+  const lifecycle = deriveBillingLifecycle({
+    status: subscription.status,
+    currentPeriodEnd: new Date(subscription.items.data[0]?.current_period_end * 1000),
+  });
+  const isEntitled = lifecycle.entitled;
   const isNowPaid = subscription.status === "active" && nextPlan !== "FREE";
   const currentCatalog = await getCurrentCatalog();
   const shouldSendSubscriptionConfirmation = !wasPaid && isNowPaid;

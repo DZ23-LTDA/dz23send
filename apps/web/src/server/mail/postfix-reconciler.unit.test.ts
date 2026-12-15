@@ -47,9 +47,13 @@ describe("Postfix queue-ID reconciliation", () => {
       expect.objectContaining({
         where: expect.objectContaining({
           attempt: 2,
-          transportMessageId: {
-            in: ["<abc@example.test>", "abc@example.test"],
-          },
+          OR: expect.arrayContaining([
+            {
+              transportMessageId: {
+                in: ["<abc@example.test>", "abc@example.test"],
+              },
+            },
+          ]),
         }),
         data: {
           queueId: "A8BF92E4CF0",
@@ -69,6 +73,31 @@ describe("Postfix queue-ID reconciliation", () => {
     );
   });
 
+  it("correlates an accepted Postfix message before SMTP response persistence", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const db = { deliveryRecipient: { updateMany } } as any;
+
+    await expect(
+      reconcilePostfixLogs(
+        db,
+        ["postfix/cleanup[12]: A8BF92E4CF0: message-id=<email-1@dz23.local>"],
+        { attempt: 1 },
+      ),
+    ).resolves.toEqual({ messageRows: 1, deliveryRows: 0 });
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          attempt: 1,
+          OR: expect.arrayContaining([{ dz23MessageId: "email-1" }]),
+        }),
+        data: {
+          queueId: "A8BF92E4CF0",
+          transportMessageId: "<email-1@dz23.local>",
+        },
+      }),
+    );
+  });
+
   it("resolves an ambiguous attempt only after all MTA deliveries are sent", async () => {
     const recipientUpdate = vi.fn().mockResolvedValue({ count: 2 });
     const recipientFind = vi.fn().mockResolvedValue([
@@ -78,11 +107,17 @@ describe("Postfix queue-ID reconciliation", () => {
     const outboxUpdate = vi.fn().mockResolvedValue({ count: 1 });
     const emailUpdate = vi.fn().mockResolvedValue({ count: 1 });
     const db = {
-      deliveryRecipient: { updateMany: recipientUpdate, findMany: recipientFind },
+      deliveryRecipient: {
+        updateMany: recipientUpdate,
+        findMany: recipientFind,
+      },
       mailOutbox: { updateMany: outboxUpdate },
       email: { updateMany: emailUpdate },
       $transaction: vi.fn(async (callback: (tx: any) => unknown) =>
-        callback({ mailOutbox: { updateMany: outboxUpdate }, email: { updateMany: emailUpdate } }),
+        callback({
+          mailOutbox: { updateMany: outboxUpdate },
+          email: { updateMany: emailUpdate },
+        }),
       ),
     } as any;
 

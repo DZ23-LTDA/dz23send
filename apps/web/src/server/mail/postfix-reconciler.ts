@@ -20,10 +20,7 @@ export type PostfixLogEvent =
 type DeliveryDb = Pick<PrismaClient, "deliveryRecipient">;
 type PostfixAttemptDb = Pick<
   PrismaClient,
-  | "deliveryRecipient"
-  | "mailOutbox"
-  | "email"
-  | "$transaction"
+  "deliveryRecipient" | "mailOutbox" | "email" | "$transaction"
 >;
 type QuotaAwarePostfixDb = PostfixAttemptDb & {
   emailQuotaReservation?: PrismaClient["emailQuotaReservation"];
@@ -41,13 +38,20 @@ async function settleAlreadyCompletedDelivery(
 ) {
   if (!db.emailQuotaReservation) return;
   const [email, recipients] = await Promise.all([
-    db.email.findUnique({ where: { id: input.emailId }, select: { latestStatus: true } }),
+    db.email.findUnique({
+      where: { id: input.emailId },
+      select: { latestStatus: true },
+    }),
     db.deliveryRecipient.findMany({
       where: { emailId: input.emailId, attempt: input.attempt },
       select: { status: true },
     }),
   ]);
-  if (email?.latestStatus === "SENT" && recipients.length > 0 && recipients.every((row) => row.status === "ACCEPTED")) {
+  if (
+    email?.latestStatus === "SENT" &&
+    recipients.length > 0 &&
+    recipients.every((row) => row.status === "ACCEPTED")
+  ) {
     await settleReconciledQuota(db, input.emailId);
   }
 }
@@ -124,10 +128,20 @@ export async function reconcilePostfixLogs(
     if (event.kind === "MESSAGE_ID") {
       const canonical = canonicalMessageId(event.transportMessageId);
       messageIds.set(event.queueId, canonical);
+      const dz23MessageId = canonical.endsWith("@dz23.local")
+        ? canonical.slice(0, -"@dz23.local".length)
+        : undefined;
       const result = await db.deliveryRecipient.updateMany({
         where: {
           ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
-          transportMessageId: { in: messageIdCandidates(event.transportMessageId) },
+          OR: [
+            {
+              transportMessageId: {
+                in: messageIdCandidates(event.transportMessageId),
+              },
+            },
+            ...(dz23MessageId ? [{ dz23MessageId }] : []),
+          ],
         },
         data: {
           queueId: event.queueId,
@@ -182,7 +196,8 @@ export async function reconcilePostfixAttempt(
   const logs = await reconcilePostfixLogs(db, lines, input);
   const resolution = await resolveAmbiguousMailOutbox(db, input);
   if (resolution.resolved) await settleReconciledQuota(db, input.emailId);
-  else if (resolution.reason === "OUTBOX_NOT_PROCESSING") await settleAlreadyCompletedDelivery(db, input);
+  else if (resolution.reason === "OUTBOX_NOT_PROCESSING")
+    await settleAlreadyCompletedDelivery(db, input);
   return { ...logs, resolution };
 }
 

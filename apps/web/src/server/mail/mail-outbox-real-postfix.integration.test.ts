@@ -1,5 +1,6 @@
 import { existsSync, unlinkSync } from "node:fs";
 import { spawn, spawnSync } from "node:child_process";
+import { createConnection, createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DomainStatus } from "@prisma/client";
@@ -72,7 +73,7 @@ function dockerContainer(
   }
 }
 
-function spawnExternalWorker(readyFile: string) {
+function spawnExternalWorker(readyFile: string, smtpPort = env.SMTP_PORT) {
   const worker = spawn(
     process.execPath,
     [
@@ -92,20 +93,77 @@ function spawnExternalWorker(readyFile: string) {
         DZ23_EXTERNAL_WORKER_READY_FILE: readyFile,
         DZ23_MAIL_TRANSPORT: "smtp",
         SMTP_HOST: String(env.SMTP_HOST),
-        SMTP_PORT: String(env.SMTP_PORT),
+        SMTP_PORT: String(smtpPort),
         SMTP_SECURE: String(env.SMTP_SECURE),
         SMTP_IGNORE_TLS: String(env.SMTP_IGNORE_TLS),
         AWS_DEFAULT_REGION: String(env.AWS_DEFAULT_REGION),
       },
-      stdio: "ignore",
+      stdio: ["ignore", "inherit", "inherit", "ipc"],
       windowsHide: true,
     },
   );
   return worker;
 }
 
+async function createPostfixDataGate(targetPort: number) {
+  let clientSocket: Socket | undefined;
+  let upstreamSocket: Socket | undefined;
+  let resolveAccepted!: () => void;
+  let rejectAccepted!: (error: Error) => void;
+  const accepted = new Promise<void>((resolve, reject) => {
+    resolveAccepted = resolve;
+    rejectAccepted = reject;
+  });
+  let dataTerminated = false;
+  let responseHeld = false;
+  let clientTail = Buffer.alloc(0);
+  const server = createServer((client) => {
+    clientSocket = client;
+    upstreamSocket = connectToPostfix(targetPort);
+    client.on("data", (chunk) => {
+      const combined = Buffer.concat([clientTail, chunk]);
+      if (combined.includes(Buffer.from("\r\n.\r\n"))) dataTerminated = true;
+      clientTail = combined.subarray(-4);
+      upstreamSocket?.write(chunk);
+    });
+    client.on("error", (error) => rejectAccepted(error));
+    upstreamSocket.on("data", (chunk) => {
+      const response = chunk.toString("utf8");
+      if (dataTerminated && !responseHeld && /\b250\s/.test(response)) {
+        responseHeld = true;
+        resolveAccepted();
+        return;
+      }
+      client.write(chunk);
+    });
+    upstreamSocket.on("error", (error) => rejectAccepted(error));
+    upstreamSocket.on("close", () => client.destroy());
+  });
+  await new Promise<void>((resolve, reject) => {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => resolve());
+  });
+  const address = server.address();
+  if (!address || typeof address === "string") {
+    throw new Error("SMTP data gate did not bind to a TCP port");
+  }
+  return {
+    port: address.port,
+    accepted,
+    async close() {
+      clientSocket?.destroy();
+      upstreamSocket?.destroy();
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    },
+  };
+}
+
+function connectToPostfix(targetPort: number) {
+  return createConnection({ host: "127.0.0.1", port: targetPort });
+}
+
 async function waitForFile(path: string) {
-  for (let attempt = 0; attempt < 300; attempt += 1) {
+  for (let attempt = 0; attempt < 1_200; attempt += 1) {
     if (existsSync(path)) return;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
@@ -416,6 +474,132 @@ describeRealMta("durable outbox against real Postfix", () => {
     await expect(
       db.mailOutbox.count({ where: { emailId: email.id } }),
     ).resolves.toBe(1);
+    await expect(
+      db.deliveryRecipient.count({ where: { emailId: email.id } }),
+    ).resolves.toBe(1);
+  }, 180_000);
+
+  it("resolves an externally interrupted submission after real Postfix DATA acceptance", async () => {
+    const mutableEnv = env as unknown as Record<string, unknown>;
+    mutableEnv.DZ23_MAIL_TRANSPORT = "smtp";
+    mutableEnv.SMTP_HOST = "127.0.0.1";
+    mutableEnv.SMTP_PORT = 11025;
+    mutableEnv.SMTP_SECURE = false;
+    mutableEnv.SMTP_IGNORE_TLS = true;
+    mutableEnv.AWS_DEFAULT_REGION = REAL_MTA_REGION;
+
+    const team = await createTeam({
+      name: "Postfix DATA ambiguity fixture",
+      plan: "BASIC",
+      freePlanAllowed: true,
+    });
+    const domain = await db.domain.create({
+      data: {
+        name: "post-data.example.test",
+        teamId: team.id,
+        status: DomainStatus.SUCCESS,
+        publicKey: "post-data-public-key",
+        region: REAL_MTA_REGION,
+      },
+    });
+    const email = await db.email.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        from: "sender@post-data.example.test",
+        to: ["inbox@example.test"],
+        subject: "Postfix DATA ambiguity",
+        text: "Postfix DATA ambiguity payload",
+      },
+    });
+    await stageMailOutbox(db, {
+      emailId: email.id,
+      teamId: team.id,
+      region: REAL_MTA_REGION,
+      transactional: true,
+      content: { text: "Postfix DATA ambiguity payload" },
+    });
+
+    const gate = await createPostfixDataGate(11025);
+    const readyFile = join(
+      tmpdir(),
+      `dz23-post-data-worker-${process.pid}-${Date.now()}.ready`,
+    );
+    const externalWorker = spawnExternalWorker(readyFile, gate.port);
+    let transportMessageId: string | null = null;
+    try {
+      await waitForFile(readyFile);
+      const submitting = await waitFor(
+        () => db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+        (row) =>
+          row.status === "PROCESSING" && row.submissionStartedAt !== null,
+      );
+      expect(submitting.status).toBe("PROCESSING");
+      const recipient = await waitFor(
+        () => db.deliveryRecipient.findFirst({ where: { emailId: email.id } }),
+        (row) => Boolean(row?.status === "SUBMITTING"),
+      );
+      expect(recipient?.dz23MessageId).toBe(email.id);
+      transportMessageId = `<${email.id}@dz23.local>`;
+      await gate.accepted;
+      await terminateExternalWorker(externalWorker);
+      await expect(
+        db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+      ).resolves.toMatchObject({ status: "PROCESSING" });
+    } finally {
+      if (externalWorker.exitCode === null) {
+        await terminateExternalWorker(externalWorker);
+      }
+      await gate.close();
+      if (existsSync(readyFile)) unlinkSync(readyFile);
+    }
+
+    if (!transportMessageId) {
+      throw new Error("SMTP message ID was not persisted before worker exit");
+    }
+    const cleanupLine = await waitFor<string | null>(
+      async () => {
+        return (
+          readPostfixLog(process.env.DZ23_POSTFIX_CONTAINER!)
+            .split(/\r?\n/)
+            .find(
+              (candidate) =>
+                candidate.includes("postfix/cleanup[") &&
+                candidate.includes(`message-id=${transportMessageId}`),
+            ) ?? null
+        );
+      },
+      (line) => Boolean(line),
+    );
+    const messageId = cleanupLine?.match(
+      /postfix\/cleanup\[\d+\]: ([A-Z0-9]+):/,
+    );
+    if (!messageId) throw new Error("Postfix queue-ID was not observed");
+    const queueId = messageId[1]!;
+    const logLines = readPostfixLog(process.env.DZ23_POSTFIX_CONTAINER!)
+      .split(/\r?\n/)
+      .filter(
+        (line) =>
+          line.includes(`${queueId}:`) &&
+          (line.includes("postfix/cleanup[") || line.includes("postfix/smtp[")),
+      );
+    expect(logLines.some((line) => line.includes("status=sent"))).toBe(true);
+
+    const reconciliation = await reconcilePostfixChunk(db, logLines, {
+      attempt: 1,
+    });
+    expect(reconciliation.deliveryRows).toBe(1);
+    expect(reconciliation.resolved).toBe(1);
+    await expect(
+      db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+    ).resolves.toMatchObject({ status: "COMPLETED", attempts: 1 });
+    await expect(
+      db.deliveryRecipient.findFirstOrThrow({ where: { emailId: email.id } }),
+    ).resolves.toMatchObject({
+      queueId,
+      status: "ACCEPTED",
+      transportMessageId,
+    });
     await expect(
       db.deliveryRecipient.count({ where: { emailId: email.id } }),
     ).resolves.toBe(1);

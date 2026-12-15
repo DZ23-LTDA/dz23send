@@ -1,5 +1,5 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { Role } from "@prisma/client";
+import { ApiPermission, Role, SuppressionReason } from "@prisma/client";
 import { db } from "~/server/db";
 import {
   attachUserToTeam,
@@ -183,6 +183,109 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     await db.auditLog.create({ data: audit });
     await expectUniqueViolation(
       db.auditLog.create({ data: { ...audit, hash: "hash-duplicate" } }),
+    );
+  });
+
+  it("enforces API, SMTP, suppression, Stripe, and webhook delivery keys", async () => {
+    await resetDatabase();
+    const team = await createTeam({ name: "ARC-009 Security Team" });
+
+    await db.apiKey.create({
+      data: {
+        teamId: team.id,
+        clientId: "arc009-client",
+        tokenHash: "argon2id-hash",
+        partialToken: "arc009",
+        name: "ARC-009 key",
+        permission: ApiPermission.MCP_READ,
+      },
+    });
+    await expectUniqueViolation(
+      db.apiKey.create({
+        data: {
+          teamId: team.id,
+          clientId: "arc009-client",
+          tokenHash: "different-hash",
+          partialToken: "different",
+          name: "duplicate",
+        },
+      }),
+    );
+
+    await db.smtpCredential.create({
+      data: {
+        teamId: team.id,
+        name: "ARC-009 SMTP",
+        username: "arc009-smtp",
+        secretHash: "scrypt-hash",
+        partialSecret: "arc009",
+      },
+    });
+    await expectUniqueViolation(
+      db.smtpCredential.create({
+        data: {
+          teamId: team.id,
+          name: "duplicate",
+          username: "arc009-smtp",
+          secretHash: "different-hash",
+          partialSecret: "different",
+        },
+      }),
+    );
+
+    await db.suppressionList.create({
+      data: {
+        teamId: team.id,
+        email: "suppressed@example.test",
+        reason: SuppressionReason.MANUAL,
+      },
+    });
+    await expectUniqueViolation(
+      db.suppressionList.create({
+        data: {
+          teamId: team.id,
+          email: "suppressed@example.test",
+          reason: SuppressionReason.COMPLAINT,
+        },
+      }),
+    );
+
+    await db.stripeEvent.create({
+      data: { eventId: "arc009-stripe-event", eventType: "invoice.paid" },
+    });
+    await expectUniqueViolation(
+      db.stripeEvent.create({
+        data: { eventId: "arc009-stripe-event", eventType: "invoice.failed" },
+      }),
+    );
+
+    const webhook = await db.webhook.create({
+      data: {
+        teamId: team.id,
+        url: "https://webhook.example.test/dz23",
+        secret: "test-secret",
+        eventTypes: ["email.sent"],
+      },
+    });
+    await db.webhookCall.create({
+      data: {
+        webhookId: webhook.id,
+        teamId: team.id,
+        eventId: "arc009-webhook-event",
+        type: "email.sent",
+        payload: "{}",
+      },
+    });
+    await expectUniqueViolation(
+      db.webhookCall.create({
+        data: {
+          webhookId: webhook.id,
+          teamId: team.id,
+          eventId: "arc009-webhook-event",
+          type: "email.sent",
+          payload: "{}",
+        },
+      }),
     );
   });
 

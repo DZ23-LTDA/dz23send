@@ -12,7 +12,11 @@ export type CatalogEntryInput = {
 function validateEntry(entry: CatalogEntryInput) {
   for (const [name, value] of Object.entries(entry)) {
     if (name === "stripePriceId") continue;
-    if (!Number.isSafeInteger(value) || value < 0) {
+    if (
+      typeof value !== "number" ||
+      !Number.isSafeInteger(value) ||
+      value < 0
+    ) {
       throw new Error(`Invalid catalog value: ${name}`);
     }
   }

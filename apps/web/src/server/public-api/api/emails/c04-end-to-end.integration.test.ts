@@ -362,7 +362,12 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       include: { mailOutbox: true, quotaReservation: true },
     });
     for (let attempt = 0; attempt < 60; attempt += 1) {
-      if (email?.mailOutbox?.status === "COMPLETED") break;
+      if (
+        email?.mailOutbox?.status === "COMPLETED" &&
+        email.latestStatus === "SENT"
+      ) {
+        break;
+      }
       await new Promise((resolve) => setTimeout(resolve, 100));
       email = await db.email.findFirst({
         where: { teamId, mailboxSendKey: `draft:${draftId}` },

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { mcpServer } from "./server.js";
+import { MAX_MCP_BODY_BYTES, mcpServer } from "./server.js";
 
 async function listen() {
   await new Promise<void>((resolve) => mcpServer.listen(0, "127.0.0.1", resolve));
@@ -26,5 +26,22 @@ describe("DZ23 MCP HTTP boundary", () => {
     const response = await fetch(url.replace("/mcp", "/health"));
 
     expect(response.status).toBe(404);
+  });
+
+  it("rejects an oversized MCP body before parsing it", async () => {
+    const url = await listen();
+    const response = await fetch(url, {
+      method: "POST",
+      headers: {
+        authorization: "Bearer test-key",
+        "content-length": String(MAX_MCP_BODY_BYTES + 1),
+      },
+      body: "x".repeat(MAX_MCP_BODY_BYTES + 1),
+    });
+
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toEqual({
+      error: "MCP request body is too large",
+    });
   });
 });

@@ -7,6 +7,7 @@ import { getDz23ApiJson } from "./api-client.js";
 
 const port = Number(process.env.MCP_PORT ?? 8787);
 const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
+export const MAX_MCP_BODY_BYTES = 1024 * 1024;
 
 export function createMcpServer(apiKey: string, apiBaseUrlOverride = apiBaseUrl) {
   const server = new McpServer({ name: "dz23-mcp", version: "0.1.0" });
@@ -93,7 +94,15 @@ export function createMcpServer(apiKey: string, apiBaseUrlOverride = apiBaseUrl)
 
 async function readBody(request: IncomingMessage): Promise<unknown> {
   const chunks: Buffer[] = [];
-  for await (const chunk of request) chunks.push(Buffer.from(chunk));
+  let size = 0;
+  for await (const chunk of request) {
+    const buffer = Buffer.from(chunk);
+    size += buffer.byteLength;
+    if (size > MAX_MCP_BODY_BYTES) {
+      throw new Error("MCP request body is too large");
+    }
+    chunks.push(buffer);
+  }
   if (chunks.length === 0) return undefined;
   return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
@@ -105,6 +114,12 @@ async function handle(request: IncomingMessage, response: ServerResponse, apiBas
   }
 
   try {
+    const contentLength = Number(request.headers["content-length"] ?? 0);
+    if (Number.isFinite(contentLength) && contentLength > MAX_MCP_BODY_BYTES) {
+      response.writeHead(413, { "content-type": "application/json" });
+      response.end(JSON.stringify({ error: "MCP request body is too large" }));
+      return;
+    }
     const apiKey = extractBearer(request.headers.authorization);
     const server = createMcpServer(apiKey, apiBaseUrlOverride);
     const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
@@ -114,8 +129,9 @@ async function handle(request: IncomingMessage, response: ServerResponse, apiBas
   } catch (error) {
     if (!response.headersSent) {
       const unauthorized = error instanceof Error && error.message.includes("API key");
-      response.writeHead(unauthorized ? 401 : 502, { "content-type": "application/json" });
-      response.end(JSON.stringify({ error: unauthorized ? "Unauthorized" : "DZ23 MCP upstream request failed" }));
+      const tooLarge = error instanceof Error && error.message === "MCP request body is too large";
+      response.writeHead(tooLarge ? 413 : unauthorized ? 401 : 502, { "content-type": "application/json" });
+      response.end(JSON.stringify({ error: tooLarge ? "MCP request body is too large" : unauthorized ? "Unauthorized" : "DZ23 MCP upstream request failed" }));
     }
   }
 }

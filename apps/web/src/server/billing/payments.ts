@@ -7,6 +7,7 @@ import { sendSubscriptionConfirmationEmail } from "../mailer";
 import { TeamService } from "../service/team-service";
 import { logger } from "../logger/log";
 import { resolveEnabledModules } from "./module-entitlements";
+import { getCurrentCatalog } from "./plan-catalog";
 
 export function getStripe() {
   if (!env.STRIPE_SECRET_KEY) {
@@ -169,6 +170,7 @@ export async function syncStripeData(customerId: string) {
   const nextPlan = getPlanFromPriceIds(priceIds);
   const isEntitled = isEntitledSubscriptionStatus(subscription.status);
   const isNowPaid = subscription.status === "active" && nextPlan !== "FREE";
+  const currentCatalog = await getCurrentCatalog();
   const shouldSendSubscriptionConfirmation = !wasPaid && isNowPaid;
   const modulePrices = {
     [ProductModule.SEND]:
@@ -216,6 +218,7 @@ export async function syncStripeData(customerId: string) {
         : null,
       paymentMethod: JSON.stringify(subscription.default_payment_method),
       teamId: team.id,
+      catalogVersionId: currentCatalog?.id,
     },
   });
 

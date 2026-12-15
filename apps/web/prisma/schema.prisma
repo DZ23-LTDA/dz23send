@@ -182,7 +182,7 @@ model Team {
   dkimKeys               DkimKey[]
   quotaReservations      EmailQuotaReservation[]
   auditLogs              AuditLog[]
-  smtpCredentials       SmtpCredential[]
+  smtpCredentials        SmtpCredential[]
 }
 
 /// Durable Stripe webhook delivery state. The event id is the provider's
@@ -206,17 +206,17 @@ model StripeEvent {
 /// SMTP submission credentials are separate from API keys. Only the scrypt
 /// hash is persisted; the generated secret is returned exactly once.
 model SmtpCredential {
-  id           String    @id @default(cuid())
-  teamId       Int
-  name         String
-  username     String    @unique
-  secretHash   String
+  id            String    @id @default(cuid())
+  teamId        Int
+  name          String
+  username      String    @unique
+  secretHash    String
   partialSecret String
-  lastUsedAt   DateTime?
-  revokedAt    DateTime?
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
-  team         Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  lastUsedAt    DateTime?
+  revokedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  team          Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@index([teamId, revokedAt, createdAt])
 }
@@ -250,18 +250,48 @@ model AuditLog {
 
 /// Commercial access is independent per DZ23 product module.
 model TeamModuleEntitlement {
-  id         String        @id @default(cuid())
-  teamId     Int
-  module     ProductModule
-  enabled    Boolean       @default(false)
+  id            String        @id @default(cuid())
+  teamId        Int
+  module        ProductModule
+  enabled       Boolean       @default(false)
   stripePriceId String?
-  createdAt  DateTime      @default(now())
-  updatedAt  DateTime      @updatedAt
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
 
   team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@unique([teamId, module])
   @@index([teamId, enabled])
+}
+
+/// Immutable commercial catalog snapshots. A subscription points to the
+/// snapshot that was active when it was created, so later catalog changes do
+/// not rewrite an existing customer's price or quota.
+model PlanCatalogVersion {
+  id            String             @id @default(cuid())
+  version       Int                @unique
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  createdAt     DateTime           @default(now())
+  entries       PlanCatalogEntry[]
+  subscriptions Subscription[]
+
+  @@index([effectiveFrom, effectiveTo])
+}
+
+model PlanCatalogEntry {
+  id                String             @id @default(cuid())
+  catalogVersionId  String
+  plan              Plan
+  stripePriceId     String?
+  monthlyPriceCents Int
+  includedUnits     Int
+  unitPriceCents    Int
+  createdAt         DateTime           @default(now())
+  catalogVersion    PlanCatalogVersion @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+
+  @@unique([catalogVersionId, plan])
+  @@index([stripePriceId])
 }
 
 enum TeamActionType {
@@ -311,10 +341,14 @@ model Subscription {
   currentPeriodStart DateTime?
   cancelAtPeriodEnd  DateTime?
   paymentMethod      String?
+  catalogVersionId   String?
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
 
-  team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  team           Team                @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  catalogVersion PlanCatalogVersion? @relation(fields: [catalogVersionId], references: [id], onDelete: Restrict)
+
+  @@index([catalogVersionId])
 }
 
 enum Role {
@@ -373,19 +407,19 @@ enum DkimKeyState {
 /// Encrypted private material for the DZ23-owned DKIM signer.
 /// The web process must never hand the plaintext value to callers or logs.
 model DkimKey {
-  id                    String       @id @default(cuid())
-  teamId                Int
-  domainId              Int
-  selector              String
-  version               Int
-  state                 DkimKeyState @default(PENDING)
-  publicKey             String
-  privateKeyCiphertext  String
-  createdAt             DateTime     @default(now())
-  activatedAt           DateTime?
-  retiredAt             DateTime?
-  team                  Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  domain                Domain       @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  id                   String       @id @default(cuid())
+  teamId               Int
+  domainId             Int
+  selector             String
+  version              Int
+  state                DkimKeyState @default(PENDING)
+  publicKey            String
+  privateKeyCiphertext String
+  createdAt            DateTime     @default(now())
+  activatedAt          DateTime?
+  retiredAt            DateTime?
+  team                 Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  domain               Domain       @relation(fields: [domainId], references: [id], onDelete: Cascade)
 
   @@unique([domainId, selector, version])
   @@index([teamId, domainId, state])
@@ -541,18 +575,18 @@ enum SearchIndexStatus {
 }
 
 model Mailbox {
-  id                        String           @id @default(cuid())
+  id                        String            @id @default(cuid())
   teamId                    Int
   address                   String
   displayName               String?
-  quotaBytes                BigInt           @default(1073741824)
-  enabled                   Boolean          @default(true)
+  quotaBytes                BigInt            @default(1073741824)
+  enabled                   Boolean           @default(true)
   storeAccountId            String?
   storeCredentialCiphertext String?
   storeProvisionedAt        DateTime?
-  createdAt                 DateTime         @default(now())
-  updatedAt                 DateTime         @updatedAt
-  team                      Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdAt                 DateTime          @default(now())
+  updatedAt                 DateTime          @updatedAt
+  team                      Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
   messages                  MailboxMessage[]
   labels                    MailboxLabel[]
   searchIndexState          SearchIndexState?
@@ -564,16 +598,16 @@ model Mailbox {
 /// Durable state for the local mailbox search projection. The projection is
 /// tenant-local and can be rebuilt after a failed sync without external SaaS.
 model SearchIndexState {
-  id                  String           @id @default(cuid())
-  mailboxId           String           @unique
+  id                  String            @id @default(cuid())
+  mailboxId           String            @unique
   status              SearchIndexStatus @default(READY)
-  indexedMessageCount Int              @default(0)
+  indexedMessageCount Int               @default(0)
   cursor              String?
   lastIndexedAt       DateTime?
   lastError           String?
-  createdAt           DateTime         @default(now())
-  updatedAt           DateTime         @updatedAt
-  mailbox             Mailbox          @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  mailbox             Mailbox           @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
 
   @@index([status, updatedAt])
 }
@@ -670,9 +704,9 @@ enum EmailStatus {
 }
 
 model Email {
-  id                 String              @id @default(cuid())
+  id                 String                 @id @default(cuid())
   mailboxSendKey     String?
-  sesEmailId         String?             @unique
+  sesEmailId         String?                @unique
   from               String
   to                 String[]
   replyTo            String[]
@@ -681,19 +715,19 @@ model Email {
   subject            String
   text               String?
   html               String?
-  latestStatus       EmailStatus         @default(QUEUED)
+  latestStatus       EmailStatus            @default(QUEUED)
   teamId             Int
   domainId           Int?
   apiId              Int?
-  createdAt          DateTime            @default(now())
-  updatedAt          DateTime            @updatedAt
+  createdAt          DateTime               @default(now())
+  updatedAt          DateTime               @updatedAt
   scheduledAt        DateTime?
   attachments        String?
   campaignId         String?
   contactId          String?
   inReplyToId        String?
   headers            String?
-  team               Team                @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  team               Team                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
   emailEvents        EmailEvent[]
   deliveryRecipients DeliveryRecipient[]
   mailOutbox         MailOutbox?
@@ -737,25 +771,25 @@ model DeliveryRecipient {
 /// Durable submission intent. Redis/BullMQ is only an accelerator; this row
 /// survives cache loss and can be replayed with the stable emailId job key.
 model MailOutbox {
-  id            String    @id @default(cuid())
-  emailId       String    @unique
-  teamId        Int
-  region        String
-  transactional Boolean
-  payload       Json
-  status        String    @default("PENDING")
-  attempts      Int       @default(0)
-  availableAt   DateTime  @default(now())
-  lockedAt      DateTime?
-  processedAt   DateTime?
+  id                  String    @id @default(cuid())
+  emailId             String    @unique
+  teamId              Int
+  region              String
+  transactional       Boolean
+  payload             Json
+  status              String    @default("PENDING")
+  attempts            Int       @default(0)
+  availableAt         DateTime  @default(now())
+  lockedAt            DateTime?
+  processedAt         DateTime?
   /// Set immediately before the SMTP DATA transaction starts. A stale row
   /// with this marker is ambiguous and must be reconciled, never replayed.
   submissionStartedAt DateTime?
-  lastError     String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  email         Email     @relation(fields: [emailId], references: [id], onDelete: Cascade)
-  team          Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  lastError           String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  email               Email     @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  team                Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@index([status, availableAt])
   @@index([teamId, createdAt])
@@ -945,16 +979,16 @@ model DailyEmailUsage {
 /// daily quota; SETTLED is replaced by the authoritative sent usage event;
 /// RELEASED is kept for audit and can be re-reserved for a retry.
 model EmailQuotaReservation {
-  id        String                       @id @default(cuid())
-  emailId   String                       @unique
+  id        String                      @id @default(cuid())
+  emailId   String                      @unique
   teamId    Int
   domainId  Int
   date      String
   type      EmailUsageType
   units     Int
-  status    EmailQuotaReservationStatus  @default(RESERVED)
-  createdAt DateTime                     @default(now())
-  updatedAt DateTime                     @updatedAt
+  status    EmailQuotaReservationStatus @default(RESERVED)
+  createdAt DateTime                    @default(now())
+  updatedAt DateTime                    @updatedAt
 
   email Email @relation(fields: [emailId], references: [id], onDelete: Cascade)
   team  Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
@@ -1043,9 +1077,9 @@ model WebhookCall {
   webhook        Webhook           @relation(fields: [webhookId], references: [id], onDelete: Cascade)
   team           Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
+  @@unique([webhookId, eventId])
   @@index([teamId, webhookId, status])
   @@index([createdAt(sort: Desc)])
-  @@unique([webhookId, eventId])
 }
 
 enum FeedbackStatus {

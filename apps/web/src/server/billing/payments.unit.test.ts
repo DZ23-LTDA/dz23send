@@ -21,6 +21,9 @@ const { envState, dbState, stripeState, teamServiceState } = vi.hoisted(() => ({
     teamModuleEntitlement: {
       upsert: vi.fn(),
     },
+    planCatalogVersion: {
+      findFirstOrThrow: vi.fn().mockResolvedValue({ id: "catalog-v1" }),
+    },
     $transaction: vi.fn(),
   },
   stripeState: {

@@ -1,6 +1,10 @@
 import { env } from "~/env";
 import { db } from "~/server/db";
 import { deliverInboundMailbox } from "~/server/mail/stalwart-inbound-delivery";
+import {
+  readLimitedJson,
+  RequestBodyTooLargeError,
+} from "~/server/http/read-limited-json";
 
 export const dynamic = "force-dynamic";
 
@@ -16,8 +20,11 @@ export async function POST(request: Request) {
 
   let body: unknown;
   try {
-    body = await request.json();
-  } catch {
+    body = await readLimitedJson(request, 26 * 1024 * 1024);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError) {
+      return Response.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+    }
     return Response.json({ error: "INVALID_JSON" }, { status: 400 });
   }
   if (!body || typeof body !== "object") return Response.json({ error: "INVALID_REQUEST" }, { status: 400 });

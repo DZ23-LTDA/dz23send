@@ -9,43 +9,12 @@ import { SesHookParser } from "~/server/service/ses-hook-parser";
 import { SesSettingsService } from "~/server/service/ses-settings-service";
 import { SnsNotificationMessage } from "~/types/aws-types";
 import { MAX_SNS_BODY_BYTES } from "~/server/aws/sns-body";
+import {
+  readLimitedJson,
+  RequestBodyTooLargeError,
+} from "~/server/http/read-limited-json";
 
 export const dynamic = "force-dynamic";
-
-class PayloadTooLargeError extends Error {}
-
-async function readJsonBody(req: Request) {
-  const declaredLength = Number(req.headers.get("content-length") ?? 0);
-  if (Number.isFinite(declaredLength) && declaredLength > MAX_SNS_BODY_BYTES) {
-    throw new PayloadTooLargeError("SNS payload is too large");
-  }
-
-  if (!req.body) return undefined;
-  const reader = req.body.getReader();
-  const chunks: Uint8Array[] = [];
-  let size = 0;
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      size += value.byteLength;
-      if (size > MAX_SNS_BODY_BYTES) {
-        throw new PayloadTooLargeError("SNS payload is too large");
-      }
-      chunks.push(value);
-    }
-  } finally {
-    reader.releaseLock();
-  }
-
-  const body = new Uint8Array(size);
-  let offset = 0;
-  for (const chunk of chunks) {
-    body.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-  return JSON.parse(new TextDecoder().decode(body));
-}
 
 export async function GET() {
   return Response.json({ data: "Hello" });
@@ -55,9 +24,9 @@ export async function POST(req: Request) {
   let data: SnsNotificationMessage;
 
   try {
-    data = (await readJsonBody(req)) as SnsNotificationMessage;
+    data = (await readLimitedJson(req, MAX_SNS_BODY_BYTES)) as SnsNotificationMessage;
   } catch (error) {
-    if (error instanceof PayloadTooLargeError) {
+    if (error instanceof RequestBodyTooLargeError) {
       return Response.json({ data: "Payload too large" }, { status: 413 });
     }
     return Response.json({ data: "Invalid payload" }, { status: 400 });

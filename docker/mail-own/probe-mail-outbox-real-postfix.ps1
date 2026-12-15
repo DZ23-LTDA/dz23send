@@ -1,0 +1,86 @@
+[CmdletBinding()]
+param(
+  [string]$TestProject = "dz23-c05-test",
+  [string]$MailProject = "dz23-c05-mail",
+  [int]$PostgresPort = 54329,
+  [int]$RedisPort = 6380,
+  [int]$SmtpPort = 11026,
+  [int]$SubmissionPort = 11588
+)
+
+$ErrorActionPreference = "Stop"
+$repoRoot = Resolve-Path (Join-Path $PSScriptRoot "..\..")
+$testingCompose = Join-Path $repoRoot "docker\testing\compose.yml"
+$mailCompose = Join-Path $PSScriptRoot "compose.yml"
+$postfixContainer = $null
+
+function Invoke-ComposeDown {
+  param([string]$Project, [string]$ComposeFile)
+  $previousPreference = $ErrorActionPreference
+  try {
+    $ErrorActionPreference = "Continue"
+    docker compose -p $Project -f $ComposeFile down -v --remove-orphans 2>&1 | Out-Null
+  } finally {
+    $ErrorActionPreference = $previousPreference
+  }
+}
+
+function Assert-NoProjectContainers {
+  param([string]$Project)
+  $leftovers = @(docker ps -a --filter "label=com.docker.compose.project=$Project" --format "{{.Names}}")
+  if ($leftovers.Count -gt 0) {
+    throw "Containers remain for project ${Project}: $($leftovers -join ', ')"
+  }
+}
+
+try {
+  Push-Location $repoRoot
+
+  $env:POSTGRES_HOST_PORT = "$PostgresPort"
+  $env:REDIS_HOST_PORT = "$RedisPort"
+  $env:POSTFIX_SMTP_PORT = "$SmtpPort"
+  $env:POSTFIX_SUBMISSION_PORT = "$SubmissionPort"
+
+  Invoke-ComposeDown $TestProject $testingCompose
+  Invoke-ComposeDown $MailProject $mailCompose
+
+  docker compose -p $TestProject -f $testingCompose up -d --wait
+  if ($LASTEXITCODE -ne 0) { throw "Test dependency compose failed" }
+
+  docker compose -p $MailProject -f $mailCompose up -d --build --wait inbound rspamd postfix
+  if ($LASTEXITCODE -ne 0) { throw "Real Postfix compose failed" }
+
+  $postfixContainer = (docker compose -p $MailProject -f $mailCompose ps -q postfix).Trim()
+  if ([string]::IsNullOrWhiteSpace($postfixContainer)) { throw "Postfix container ID was not discovered" }
+
+  $env:DATABASE_URL = "postgresql://usesend:password@127.0.0.1:${PostgresPort}/usesend_test"
+  $env:REDIS_URL = "redis://127.0.0.1:${RedisPort}/15"
+  $env:RUN_INTEGRATION = "true"
+  $env:RUN_REAL_MTA = "true"
+  $env:RUN_REAL_MTA_EXTERNAL_WORKER = "true"
+  $env:DZ23_POSTFIX_CONTAINER = $postfixContainer
+  $env:DZ23_POSTFIX_SMTP_PORT = "$SmtpPort"
+  $env:SMTP_HOST = "127.0.0.1"
+  $env:SMTP_PORT = "$SmtpPort"
+  $env:SMTP_SECURE = "false"
+  $env:SMTP_IGNORE_TLS = "true"
+  $env:DZ23_MAIL_TRANSPORT = "smtp"
+
+  pnpm --filter web test:integration:prepare
+  if ($LASTEXITCODE -ne 0) { throw "Integration migration prepare failed" }
+
+  pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t "correlates a recovered outbox email with a real Postfix queue-ID" --reporter=verbose
+  if ($LASTEXITCODE -ne 0) { throw "Recovered outbox probe failed" }
+  pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t "keeps an externally interrupted SMTP submission ambiguous without replay" --reporter=verbose
+  if ($LASTEXITCODE -ne 0) { throw "External interruption probe failed" }
+  pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t "resolves an externally interrupted submission after real Postfix DATA acceptance" --reporter=verbose
+  if ($LASTEXITCODE -ne 0) { throw "Real Postfix outbox probe failed" }
+
+  Write-Output "EVIDENCE: C05 hermetic harness passed; Postgres/Valkey project=${TestProject}, Postfix project=${MailProject}, SMTP=${SmtpPort}; external worker interruption after DATA acceptance reconciled without duplicate MailOutbox/DeliveryRecipient."
+} finally {
+  Pop-Location -ErrorAction SilentlyContinue
+  Invoke-ComposeDown $MailProject $mailCompose
+  Invoke-ComposeDown $TestProject $testingCompose
+  Assert-NoProjectContainers $MailProject
+  Assert-NoProjectContainers $TestProject
+}

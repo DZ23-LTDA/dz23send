@@ -611,5 +611,19 @@ describeRealMta("durable outbox against real Postfix", () => {
     await expect(
       db.deliveryRecipient.count({ where: { emailId: email.id } }),
     ).resolves.toBe(1);
+    await expect(
+      db.mailOutbox.count({ where: { emailId: email.id } }),
+    ).resolves.toBe(1);
+    const replay = await reconcilePostfixChunk(db, logLines, {
+      attempt: 1,
+    });
+    expect(replay.deliveryRows).toBe(1);
+    expect(replay.resolved).toBe(0);
+    console.log(
+      `EVIDENCE_C05 queueId=${queueId} emailId=${email.id} ` +
+        "mailOutbox=COMPLETED deliveryRecipient=ACCEPTED attempts=1 " +
+        "mailOutboxCount=1 deliveryRecipientCount=1 valkeyRestarted=true " +
+        "externalWorkerTerminated=true",
+    );
   }, 180_000);
 });

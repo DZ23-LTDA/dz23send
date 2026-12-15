@@ -232,6 +232,19 @@ describe("mail outbox", () => {
     await markMailOutboxFailed(db, "email-1", new Error("terminal"));
 
     expect(db.mailOutbox.updateMany).toHaveBeenCalledTimes(5);
+    expect(db.mailOutbox.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          emailId: "email-1",
+          status: { in: ["DISPATCHING", "ENQUEUED"] },
+        },
+      }),
+    );
+    expect(db.mailOutbox.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { emailId: "email-1", status: "PROCESSING" },
+      }),
+    );
     expect(db.mailOutbox.updateMany).toHaveBeenLastCalledWith(
       expect.objectContaining({
         where: {

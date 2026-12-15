@@ -128,7 +128,7 @@ export async function markMailOutboxProcessing(
   return db.mailOutbox.updateMany({
     where: {
       emailId,
-      status: { in: ["DISPATCHING", "ENQUEUED", "PROCESSING"] },
+      status: { in: ["DISPATCHING", "ENQUEUED"] },
     },
     data: {
       status: "PROCESSING",
@@ -145,7 +145,9 @@ export async function markMailOutboxCompleted(
   emailId: string,
 ) {
   return db.mailOutbox.updateMany({
-    where: { emailId },
+    // A stale worker must not finalize a row that recovery has already
+    // returned to dispatch or that a later attempt has not started.
+    where: { emailId, status: "PROCESSING" },
     data: {
       status: "COMPLETED",
       processedAt: new Date(),

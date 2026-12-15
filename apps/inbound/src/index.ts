@@ -74,6 +74,14 @@ export type InboundPolicyContext = {
   raw?: string;
 };
 
+/** Normalizes smtp-server's envelope sender across its runtime representations. */
+export function normalizeEnvelopeMailFrom(value: unknown): string | undefined {
+  if (typeof value === "string") return value || undefined;
+  if (!value || typeof value !== "object") return undefined;
+  const address = (value as { address?: unknown }).address;
+  return typeof address === "string" && address.length > 0 ? address : undefined;
+}
+
 export type InboundPolicyCheck = (
   context: InboundPolicyContext,
 ) => Promise<InboundPolicyDecision | void> | InboundPolicyDecision | void;
@@ -610,10 +618,7 @@ export function createInboundSmtpServer(
       try {
         const table = options.getTable?.() ?? options.table;
         const raw = await readData(stream, maxMessageBytes);
-        const mailFrom =
-          typeof session.envelope.mailFrom === "string"
-            ? session.envelope.mailFrom
-            : undefined;
+        const mailFrom = normalizeEnvelopeMailFrom(session.envelope.mailFrom);
         if (!isStructurallyValidDsn(mailFrom, raw)) {
           throw smtpError(550, "invalid DSN envelope");
         }

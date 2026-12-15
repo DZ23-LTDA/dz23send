@@ -9,6 +9,7 @@ import {
   InboundWorker,
   createInboundSmtpServer,
   isStructurallyValidDsn,
+  normalizeEnvelopeMailFrom,
   recipientUsesCatchAll,
   routeRecipient,
   routeTargets,
@@ -28,6 +29,19 @@ const table: AliasTable = {
     },
   },
 };
+
+describe("SMTP envelope normalization", () => {
+  it("accepts smtp-server address objects and legacy strings", () => {
+    expect(normalizeEnvelopeMailFrom({ address: "sender@example.test" })).toBe(
+      "sender@example.test",
+    );
+    expect(normalizeEnvelopeMailFrom("sender@example.test")).toBe(
+      "sender@example.test",
+    );
+    expect(normalizeEnvelopeMailFrom({ address: "" })).toBeUndefined();
+    expect(normalizeEnvelopeMailFrom(undefined)).toBeUndefined();
+  });
+});
 
 afterEach(async () => {
   await Promise.all(

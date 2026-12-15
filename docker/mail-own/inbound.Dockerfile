@@ -14,8 +14,12 @@ RUN pnpm --filter @dz23/inbound run build
 
 FROM node:24.22.3-alpine3.24
 WORKDIR /app
+RUN addgroup -S dz23 && adduser -S dz23 -G dz23 \
+  && mkdir -p /var/lib/dz23 \
+  && chown -R dz23:dz23 /var/lib/dz23
 COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/apps/inbound/package.json ./apps/inbound/package.json
 COPY --from=build /app/apps/inbound/node_modules ./apps/inbound/node_modules
 COPY --from=build /app/apps/inbound/dist ./apps/inbound/dist
+USER dz23
 CMD ["node", "apps/inbound/dist/server.js"]

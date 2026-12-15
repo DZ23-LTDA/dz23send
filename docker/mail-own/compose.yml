@@ -6,6 +6,11 @@ services:
     platform: ${MAIL_PLATFORM:-linux/amd64}
     security_opt:
       - no-new-privileges:true
+    read_only: true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp
     environment:
       DZ23_INBOUND_HOST: 0.0.0.0
       DZ23_INBOUND_PORT: 10025

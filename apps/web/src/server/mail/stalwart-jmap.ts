@@ -303,6 +303,23 @@ export class StalwartJmapClient {
       if (!createdDomainId) throw new StalwartJmapError("Stalwart did not return a domain id");
       domainId = createdDomainId;
     }
+    const existing = jmapMethodResult(
+      await this.call(using, [
+        [
+          "x:Account/query",
+          { filter: { name: localPart, domainId } },
+          "account-query",
+        ],
+      ]),
+      "account-query",
+    );
+    const existingIds = (existing.ids as string[] | undefined) ?? [];
+    if (existingIds.length > 0) {
+      throw new StalwartJmapError("Stalwart account already exists", {
+        address,
+        accountId: existingIds[0],
+      });
+    }
     const account = jmapMethodResult(
       await this.call(using, [
         [

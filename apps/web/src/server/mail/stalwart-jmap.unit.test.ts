@@ -81,6 +81,8 @@ describe("StalwartJmapClient", () => {
                     ],
                   ],
                 }
+              : method === "x:Account/query"
+                ? { methodResponses: [["x:Account/query", { ids: [] }, "account-query"]] }
               : method === "x:Account/set" && call?.[1].create
                 ? {
                     methodResponses: [
@@ -127,10 +129,53 @@ describe("StalwartJmapClient", () => {
     expect(requests.map((request) => request.methodCalls[0][0])).toEqual([
       "x:Domain/get",
       "x:Domain/set",
+      "x:Account/query",
       "x:Account/set",
       "Email/set",
       "x:Account/set",
     ]);
+  });
+
+  it("rejects an existing account before issuing a duplicate create", async () => {
+    const methods: string[] = [];
+    const server = http.createServer((request, response) => {
+      const chunks: Buffer[] = [];
+      request.on("data", (chunk: Buffer) => chunks.push(chunk));
+      request.on("end", () => {
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+          methodCalls: Array<[string, Record<string, any>, string]>;
+        };
+        const call = body.methodCalls[0];
+        if (!call) throw new Error("missing JMAP method call");
+        methods.push(call[0]);
+        const isDomainGet = call[0] === "x:Domain/get";
+        const methodName = isDomainGet ? "x:Domain/get" : "x:Account/query";
+        const payload = isDomainGet
+          ? { list: [{ id: "domain-1", name: "example.test" }] }
+          : { ids: ["existing-account"] };
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(
+          JSON.stringify({ methodResponses: [[methodName, payload, call[2]]] }),
+        );
+      });
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("server did not start");
+
+    const client = new StalwartJmapClient(
+      "admin:password",
+      `http://127.0.0.1:${address.port}`,
+    );
+
+    await expect(
+      client.provisionAccount("alice@example.test", BigInt(1024)),
+    ).rejects.toMatchObject({
+      name: "StalwartJmapError",
+      message: "Stalwart account already exists",
+    });
+    expect(methods).toEqual(["x:Domain/get", "x:Account/query"]);
   });
 
   it("rejects a JMAP account deletion error returned with HTTP 200", async () => {

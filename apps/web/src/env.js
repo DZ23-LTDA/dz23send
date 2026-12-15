@@ -109,14 +109,27 @@ export const env = createEnv({
         "Production requires DZ23_MAIL_TRANSPORT=smtp",
       ),
     DZ23_MAILBOX_STORE: z.enum(["postgres", "stalwart"]).default("postgres"),
-    STALWART_URL: z.string().url().optional(),
+    STALWART_URL: z
+      .string()
+      .url()
+      .refine(
+        (value) =>
+          process.env.NODE_ENV !== "production" ||
+          new URL(value).protocol === "https:",
+        "Production requires STALWART_URL to use HTTPS",
+      )
+      .optional(),
     STALWART_ADMIN_USER: z.string().optional(),
     STALWART_ADMIN_PASSWORD: z.string().optional(),
     STALWART_DEFAULT_DOMAIN: z.string().optional(),
     STALWART_INSECURE_TLS: z
       .string()
       .default("false")
-      .transform((str) => str === "true"),
+      .transform((str) => str === "true")
+      .refine(
+        (insecure) => process.env.NODE_ENV !== "production" || !insecure,
+        "Production cannot disable Stalwart TLS certificate validation",
+      ),
     SMTP_HOST: z.string().default("127.0.0.1"),
     SMTP_PORT: z.coerce.number().int().min(1).max(65535).default(25),
     SMTP_SECURE: z

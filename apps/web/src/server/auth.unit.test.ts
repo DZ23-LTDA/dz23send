@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => {
   const env = {
     GITHUB_ID: "github-client-id",
     GITHUB_SECRET: "github-client-secret",
+    GOOGLE_CLIENT_ID: "google-client-id",
+    GOOGLE_CLIENT_SECRET: "google-client-secret",
     NEXT_PUBLIC_IS_CLOUD: true,
   };
 
@@ -135,6 +137,16 @@ describe("authOptions", () => {
         issuer: "https://github.com/login/oauth",
       },
     });
+    expect(githubProvider?.options).not.toHaveProperty(
+      "allowDangerousEmailAccountLinking",
+    );
+
+    const googleProvider = authOptions.providers.find(
+      (provider) => provider.id === "google",
+    );
+    expect(googleProvider?.options).not.toHaveProperty(
+      "allowDangerousEmailAccountLinking",
+    );
   });
 
   describe("self-hosted registration policy", () => {

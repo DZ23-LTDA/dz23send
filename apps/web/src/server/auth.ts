@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { PrismaAdapter } from "@auth/prisma-adapter";
 import {
   getServerSession,
@@ -134,7 +135,6 @@ function getProviders() {
         clientSecret: env.GITHUB_SECRET,
         // GitHub now includes `iss` on OAuth callbacks, so NextAuth needs the expected issuer.
         issuer: GITHUB_OAUTH_ISSUER,
-        allowDangerousEmailAccountLinking: true,
         authorization: {
           params: {
             scope: "read:user user:email",
@@ -149,7 +149,6 @@ function getProviders() {
       GoogleProvider({
         clientId: env.GOOGLE_CLIENT_ID,
         clientSecret: env.GOOGLE_CLIENT_SECRET,
-        allowDangerousEmailAccountLinking: true,
       }),
     );
   }
@@ -162,7 +161,7 @@ function getProviders() {
           await sendSignUpEmail(email, token, url);
         },
         async generateVerificationToken() {
-          return Math.random().toString(36).substring(2, 7).toLowerCase();
+          return randomBytes(32).toString("base64url");
         },
       }),
     );

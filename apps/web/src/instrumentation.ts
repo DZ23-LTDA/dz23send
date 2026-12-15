@@ -1,4 +1,5 @@
 import { isCloud, isEmailCleanupEnabled } from "~/utils/common";
+import { isStorageConfigured } from "~/server/service/storage-service";
 
 let initialized = false;
 
@@ -12,9 +13,8 @@ export async function register() {
   if (process.env.NEXT_RUNTIME === "nodejs" && !initialized) {
     console.log("Registering instrumentation");
 
-    const { EmailQueueService } = await import(
-      "~/server/service/email-queue-service"
-    );
+    const { EmailQueueService } =
+      await import("~/server/service/email-queue-service");
     await EmailQueueService.init();
 
     /**
@@ -25,9 +25,8 @@ export async function register() {
     }
 
     if (process.env.REDIS_URL) {
-      const { initDomainVerificationJob } = await import(
-        "~/server/jobs/domain-verification-job"
-      );
+      const { initDomainVerificationJob } =
+        await import("~/server/jobs/domain-verification-job");
 
       await initDomainVerificationJob();
 
@@ -36,6 +35,11 @@ export async function register() {
       // there's a setting to opt in.
       if (isCloud()) {
         await import("~/server/jobs/webhook-cleanup-job");
+        if (isStorageConfigured()) {
+          const { initMailboxRetentionJob } =
+            await import("~/server/jobs/mailbox-retention-job");
+          await initMailboxRetentionJob();
+        }
       }
 
       if (process.env.DZ23_POSTFIX_LOG_PATH) {
@@ -52,9 +56,8 @@ export async function register() {
       await import("~/server/jobs/cleanup-email-bodies");
     }
 
-    const { CampaignSchedulerService } = await import(
-      "~/server/jobs/campaign-scheduler-job"
-    );
+    const { CampaignSchedulerService } =
+      await import("~/server/jobs/campaign-scheduler-job");
     await CampaignSchedulerService.start();
 
     initialized = true;

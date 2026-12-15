@@ -1,4 +1,9 @@
-import { GetObjectCommand, S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
+import {
+  DeleteObjectCommand,
+  GetObjectCommand,
+  S3Client,
+  PutObjectCommand,
+} from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { env } from "~/env";
 
@@ -38,7 +43,7 @@ const getClient = () => {
 export const getDocumentUploadUrl = async (
   key: string,
   fileType: string,
-  bucket: string = DEFAULT_BUCKET
+  bucket: string = DEFAULT_BUCKET,
 ) => {
   const s3Client = getClient();
 
@@ -56,7 +61,7 @@ export const getDocumentUploadUrl = async (
     {
       expiresIn: 3600,
       signableHeaders: new Set(["content-type"]),
-    }
+    },
   );
 
   return url;
@@ -90,4 +95,13 @@ export const getDocumentBytes = async (
   );
   if (!response.Body) throw new Error("Attachment object is empty");
   return Buffer.from(await response.Body.transformToByteArray());
+};
+
+export const deleteDocumentObject = async (
+  key: string,
+  bucket: string = DEFAULT_BUCKET,
+) => {
+  const s3Client = getClient();
+  if (!s3Client) throw new Error("R2 is not configured");
+  await s3Client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
 };

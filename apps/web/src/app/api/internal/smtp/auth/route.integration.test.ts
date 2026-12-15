@@ -83,4 +83,21 @@ describeIntegration("SMTP auth control-plane integration", () => {
     );
     expect(revoked.status).toBe(401);
   });
+
+  it("rejects an oversized authentication payload before parsing credentials", async () => {
+    const { POST } = await import("./route");
+    const response = await POST(
+      new Request("http://localhost/api/internal/smtp/auth", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+          "Content-Length": "65537",
+        },
+        body: JSON.stringify({ username: "u", secret: "s" }),
+      }),
+    );
+
+    expect(response.status).toBe(413);
+  });
 });

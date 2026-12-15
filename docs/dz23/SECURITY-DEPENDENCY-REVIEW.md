@@ -47,4 +47,6 @@ O importer `apps/mcp-server` foi separado da tentativa global e agora fixa `zod@
 
 `EVIDENCE: pnpm --filter @dz23/mcp-server test; pnpm --filter @dz23/mcp-server build; pnpm --filter @dz23/mcp-server exec tsc --noEmit -> 4 arquivos / 10 testes aprovados, build ESM e typecheck exit 0. pnpm audit --prod continua com 1 high porque os importers web/UI ainda usam zod@3.25.76.`
 
+Para evitar que a coexistência temporária de Zod 3 e Zod 4 altere silenciosamente os tipos dos resolvers do web/UI, `pnpm-workspace.yaml` registra `packageExtensions` para `@hookform/resolvers` e fixa seu contexto em Zod 3 durante esta tranche. O lockfile comprova os contextos separados: resolvers web/UI com `zod@3.25.76` e MCP/SDK com `zod@4.6.6`.
+
 Esta tranche reduz a exposição do MCP, mas não fecha o advisory global nem promove SEC-001 a PASS.

@@ -47,3 +47,11 @@ overrides:
   "source-map-js@>=1.0.0 <1.2.2": "1.2.2"
   "vite@>=7.0.0 <7.3.7": "7.3.7"
   "zod@>=4.0.0 <4.6.6": "4.6.6"
+
+packageExtensions:
+  "@hookform/resolvers@5.0.1":
+    peerDependencies:
+      zod: "^3.25.0"
+  "@hookform/resolvers@5.4.0":
+    peerDependencies:
+      zod: "^3.25.0"

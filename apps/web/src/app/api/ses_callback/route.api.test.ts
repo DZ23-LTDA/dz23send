@@ -65,10 +65,8 @@ vi.mock("~/server/aws/sns-message-validator", async (importOriginal) => {
   };
 });
 
-import {
-  MAX_SNS_BODY_BYTES,
-  POST,
-} from "~/app/api/ses_callback/route";
+import { POST } from "~/app/api/ses_callback/route";
+import { MAX_SNS_BODY_BYTES } from "~/server/aws/sns-body";
 import {
   AWS_SIGNED_SNS_MESSAGES,
   AWS_SNS_SIGNING_CERT,

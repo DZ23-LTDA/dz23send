@@ -8,9 +8,9 @@ import {
 import { SesHookParser } from "~/server/service/ses-hook-parser";
 import { SesSettingsService } from "~/server/service/ses-settings-service";
 import { SnsNotificationMessage } from "~/types/aws-types";
+import { MAX_SNS_BODY_BYTES } from "~/server/aws/sns-body";
 
 export const dynamic = "force-dynamic";
-export const MAX_SNS_BODY_BYTES = 5 * 1024 * 1024;
 
 class PayloadTooLargeError extends Error {}
 

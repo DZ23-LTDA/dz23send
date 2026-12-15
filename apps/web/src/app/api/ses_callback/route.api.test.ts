@@ -65,7 +65,10 @@ vi.mock("~/server/aws/sns-message-validator", async (importOriginal) => {
   };
 });
 
-import { POST } from "~/app/api/ses_callback/route";
+import {
+  MAX_SNS_BODY_BYTES,
+  POST,
+} from "~/app/api/ses_callback/route";
 import {
   AWS_SIGNED_SNS_MESSAGES,
   AWS_SNS_SIGNING_CERT,
@@ -247,6 +250,21 @@ describe("ses_callback route", () => {
     );
 
     expect(response.status).toBe(400);
+  });
+
+  it("rejects an oversized body before parsing it", async () => {
+    const response = await POST(
+      new Request("http://localhost/api/ses_callback", {
+        method: "POST",
+        headers: { "content-length": String(MAX_SNS_BODY_BYTES + 1) },
+        body: "{}",
+      }),
+    );
+
+    expect(response.status).toBe(413);
+    await expect(response.json()).resolves.toEqual({
+      data: "Payload too large",
+    });
   });
 
   it("logs an error when it rejects an invalid signature", async () => {

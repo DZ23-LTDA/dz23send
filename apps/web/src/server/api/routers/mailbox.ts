@@ -21,6 +21,7 @@ import {
 import { forwardedText, uniqueMailboxRecipients } from "./mailbox-recipients";
 import { encryptMailboxCredential } from "~/server/mail/mailbox-store-crypto";
 import { stalwartAdminClient } from "~/server/mail/stalwart-jmap";
+import { runMailboxProvisioningSaga } from "~/server/mail/mailbox-provisioning-saga";
 import { syncConfiguredMailbox } from "~/server/mail/stalwart-mailbox-sync";
 import {
   listMailboxSieveScripts,
@@ -41,6 +42,7 @@ import {
 } from "~/server/mail/mailbox-attachments";
 import { env } from "~/env";
 import { appendAuditLog } from "~/server/service/audit-log";
+import { logger } from "~/server/logger/log";
 
 function mailboxThreadId() {
   return `c${randomUUID().replaceAll("-", "")}`;
@@ -193,53 +195,62 @@ export const mailboxRouter = createTRPCRouter({
         });
       }
 
-      let storeAccount: { accountId: string; credential: string } | null = null;
       if (store) {
         try {
-          storeAccount = await store.provisionAccount(address, quotaBytes);
-        } catch (error) {
-          throw new TRPCError({
-            code: "INTERNAL_SERVER_ERROR",
-            message: "Mailbox store provisioning failed",
-            cause: error,
-          });
-        }
-      }
-
-      try {
-        return await ctx.db.mailbox.create({
-          data: {
-            teamId: ctx.team.id,
+          return await runMailboxProvisioningSaga({
+            store,
             address,
-            displayName: input.displayName,
             quotaBytes,
-            ...(storeAccount
-              ? {
+            persist: (storeAccount) =>
+              ctx.db.mailbox.create({
+                data: {
+                  teamId: ctx.team.id,
+                  address,
+                  displayName: input.displayName,
+                  quotaBytes,
                   storeAccountId: storeAccount.accountId,
                   storeCredentialCiphertext: encryptMailboxCredential(
                     storeAccount.credential,
                   ),
                   storeProvisionedAt: new Date(),
-                }
-              : {}),
-          },
-          select: {
-            id: true,
-            address: true,
-            displayName: true,
-            quotaBytes: true,
-          },
-        });
-      } catch (error) {
-        if (store && storeAccount) {
-          try {
-            await store.deleteAccount(storeAccount.accountId);
-          } catch {
-            // The original database error is more actionable to the caller.
-          }
+                },
+                select: {
+                  id: true,
+                  address: true,
+                  displayName: true,
+                  quotaBytes: true,
+                },
+              }),
+            onCompensationFailure: (error, storeAccount) => {
+              logger.error(
+                { err: error, accountId: storeAccount.accountId },
+                "Mailbox provisioning compensation failed",
+              );
+            },
+          });
+        } catch (error) {
+          throw new TRPCError({
+            code: "INTERNAL_SERVER_ERROR",
+            message: "Mailbox provisioning failed",
+            cause: error,
+          });
         }
-        throw error;
       }
+
+      return ctx.db.mailbox.create({
+        data: {
+          teamId: ctx.team.id,
+          address,
+          displayName: input.displayName,
+          quotaBytes,
+        },
+        select: {
+          id: true,
+          address: true,
+          displayName: true,
+          quotaBytes: true,
+        },
+      });
     }),
   disable: mailboxAdminProcedure
     .input(z.object({ mailboxId: z.string().cuid() }))

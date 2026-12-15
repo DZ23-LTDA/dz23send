@@ -1,4 +1,5 @@
 import { ZodError } from "zod";
+import { ZodError as Zod4Error } from "zod4";
 
 import { env } from "~/env";
 import { logger } from "~/server/logger/log";
@@ -108,7 +109,7 @@ export function adminApiRoute(
       if (error instanceof AdminApiError) {
         return json(error.status, { error: error.message });
       }
-      if (error instanceof ZodError) {
+      if (error instanceof ZodError || error instanceof Zod4Error) {
         return json(400, { error: "Invalid request", issues: error.issues });
       }
       logger.error(safeErrorDetails(error), "[AdminApi]: Request failed");

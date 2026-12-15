@@ -95,6 +95,18 @@ function flushRedisDatabase(container: string) {
   }
 }
 
+async function waitForRedisHealthy(container: string) {
+  await waitFor(
+    async () =>
+      spawnSync("docker", ["exec", container, "redis-cli", "-n", "15", "PING"], {
+        encoding: "utf8",
+        windowsHide: true,
+      }),
+    (result) => result.status === 0 && result.stdout.trim() === "PONG",
+    30_000,
+  );
+}
+
 function spawnExternalWorker(readyFile: string, smtpPort = env.SMTP_PORT) {
   const worker = spawn(
     process.execPath,
@@ -548,6 +560,13 @@ describeRealMta("durable outbox against real Postfix", () => {
       transactional: true,
       content: { text: "Postfix DATA ambiguity payload" },
     });
+    const initialMailOutboxIds = (
+      await db.mailOutbox.findMany({
+        where: { emailId: email.id },
+        select: { id: true },
+      })
+    ).map(({ id }) => id);
+    expect(initialMailOutboxIds).toHaveLength(1);
 
     const gate = await createPostfixDataGate(REAL_MTA_SMTP_PORT);
     const readyFile = join(
@@ -565,6 +584,7 @@ describeRealMta("durable outbox against real Postfix", () => {
     );
     let redisStopped = false;
     let transportMessageId: string | null = null;
+    let initialDeliveryRecipientIds: string[] = [];
     try {
       await waitForFile(readyFile);
       const submitting = await waitFor(
@@ -578,6 +598,13 @@ describeRealMta("durable outbox against real Postfix", () => {
         (row) => Boolean(row?.status === "SUBMITTING"),
       );
       expect(recipient?.dz23MessageId).toBe(email.id);
+      initialDeliveryRecipientIds = (
+        await db.deliveryRecipient.findMany({
+          where: { emailId: email.id },
+          select: { id: true },
+        })
+      ).map(({ id }) => id);
+      expect(initialDeliveryRecipientIds).toHaveLength(1);
       transportMessageId = `<${email.id}@dz23.local>`;
       flushRedisDatabase(redisContainer);
       dockerContainer("stop", redisContainer);
@@ -591,7 +618,10 @@ describeRealMta("durable outbox against real Postfix", () => {
       if (externalWorker.exitCode === null) {
         await terminateExternalWorker(externalWorker);
       }
-      if (redisStopped) dockerContainer("start", redisContainer);
+      if (redisStopped) {
+        dockerContainer("start", redisContainer);
+        await waitForRedisHealthy(redisContainer);
+      }
       await gate.close();
       if (existsSync(readyFile)) unlinkSync(readyFile);
     }
@@ -613,25 +643,29 @@ describeRealMta("durable outbox against real Postfix", () => {
     if (!transportMessageId) {
       throw new Error("SMTP message ID was not persisted before worker exit");
     }
-    const cleanupLine = await waitFor<string | null>(
+    const cleanupLines = await waitFor<string[]>(
       async () => {
-        return (
-          readPostfixLog(process.env.DZ23_POSTFIX_CONTAINER!)
-            .split(/\r?\n/)
-            .find(
-              (candidate) =>
-                candidate.includes("postfix/cleanup[") &&
-                candidate.includes(`message-id=${transportMessageId}`),
-            ) ?? null
-        );
+        return readPostfixLog(process.env.DZ23_POSTFIX_CONTAINER!)
+          .split(/\r?\n/)
+          .filter(
+            (candidate) =>
+              candidate.includes("postfix/cleanup[") &&
+              candidate.includes(`message-id=${transportMessageId}`),
+          );
       },
-      (line) => Boolean(line),
+      (lines) => lines.length > 0,
     );
-    const messageId = cleanupLine?.match(
+    const messageId = cleanupLines[0]?.match(
       /postfix\/cleanup\[\d+\]: ([A-Z0-9]+):/,
     );
     if (!messageId) throw new Error("Postfix queue-ID was not observed");
     const queueId = messageId[1]!;
+    const allQueueIds = new Set(
+      cleanupLines
+        .map((line) => line.match(/postfix\/cleanup\[\d+\]: ([A-Z0-9]+):/)?.[1])
+        .filter((value): value is string => Boolean(value)),
+    );
+    expect(allQueueIds).toEqual(new Set([queueId]));
     const logLines = readPostfixLog(process.env.DZ23_POSTFIX_CONTAINER!)
       .split(/\r?\n/)
       .filter(
@@ -640,6 +674,12 @@ describeRealMta("durable outbox against real Postfix", () => {
           (line.includes("postfix/cleanup[") || line.includes("postfix/smtp[")),
       );
     expect(logLines.some((line) => line.includes("status=sent"))).toBe(true);
+    expect(
+      logLines.filter((line) => line.includes("postfix/cleanup[")).length,
+    ).toBe(1);
+    expect(logLines.filter((line) => line.includes("postfix/smtp[")).length).toBe(
+      1,
+    );
 
     const reconciliation = await reconcilePostfixChunk(db, logLines, {
       attempt: 1,
@@ -662,6 +702,18 @@ describeRealMta("durable outbox against real Postfix", () => {
     await expect(
       db.mailOutbox.count({ where: { emailId: email.id } }),
     ).resolves.toBe(1);
+    await expect(
+      db.mailOutbox.findMany({
+        where: { emailId: email.id },
+        select: { id: true },
+      }),
+    ).resolves.toEqual(initialMailOutboxIds.map((id) => ({ id })));
+    await expect(
+      db.deliveryRecipient.findMany({
+        where: { emailId: email.id },
+        select: { id: true },
+      }),
+    ).resolves.toEqual(initialDeliveryRecipientIds.map((id) => ({ id })));
     const replay = await reconcilePostfixChunk(db, logLines, {
       attempt: 1,
     });

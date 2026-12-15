@@ -13,7 +13,8 @@ export type InboundMailboxInput = {
 };
 
 function stableMessageId(input: InboundMailboxInput) {
-  const normalized = input.messageId.trim();
+  const headerMessageId = input.raw.match(/^message-id\s*:\s*(<[^>\r\n]+>|[^\r\n]+)/im)?.[1]?.trim();
+  const normalized = headerMessageId || input.messageId.trim();
   if (normalized) return normalized;
   const digest = createHash("sha256").update(input.raw).digest("hex");
   return `<${digest}@dz23.local>`;

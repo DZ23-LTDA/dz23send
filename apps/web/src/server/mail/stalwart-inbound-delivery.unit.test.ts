@@ -30,7 +30,7 @@ import { MAX_INBOUND_MAILBOX_BYTES, deliverInboundMailbox } from "./stalwart-inb
 const input = {
   teamId: 7,
   mailboxId: "mailbox-7",
-  messageId: "<message-1@example.test>",
+  messageId: "internal-inbound-id-7",
   raw: "Message-Id: <message-1@example.test>\r\nSubject: hello\r\n\r\nbody",
 };
 
@@ -59,6 +59,12 @@ describe("inbound mailbox delivery", () => {
       "message/rfc822",
     );
     expect(mockClient.importEmail).toHaveBeenCalledWith("account-7", "blob-1", { "inbox-7": true });
+    expect(mockClient.findEmailByMessageId).toHaveBeenNthCalledWith(
+      1,
+      "account-7",
+      "inbox-7",
+      "<message-1@example.test>",
+    );
 
     await expect(deliverInboundMailbox(mockDb as never, input, "http://stalwart.test"))
       .resolves.toEqual({ status: "ALREADY_DELIVERED", storeEmailId: "store-email-1" });

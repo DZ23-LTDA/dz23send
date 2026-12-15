@@ -48,7 +48,10 @@ try {
   $upArguments = @("up", "-d", "--wait")
   if (-not $NoBuild) { $upArguments = @("up", "-d", "--build", "--wait") }
   Invoke-Compose $upArguments | Out-Null
-  Invoke-Compose @("run", "--rm", "mail-web", "node", "/app/apps/web/scripts/seed-forwarding-fixture.mjs") | Out-Null
+  $fixtureOutput = Invoke-Compose @("run", "--rm", "mail-web", "node", "/app/apps/web/scripts/seed-forwarding-fixture.mjs") | Select-Object -Last 1
+  $fixture = $fixtureOutput | ConvertFrom-Json
+  if (-not $fixture.teamId) { throw "forwarding fixture did not return a teamId" }
+  $fixtureTeamId = [string]$fixture.teamId
   Start-Sleep -Seconds 8
 
   $first = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" | ConvertTo-Json -Compress
@@ -58,7 +61,7 @@ try {
 
   $sink = $null
   for ($attempt = 0; $attempt -lt 30; $attempt++) {
-    $sinkJson = Invoke-Compose @("exec", "-T", "forwarding-sink", "node", "-e", "const fs=require('fs'); const p='/var/lib/dz23-sink/messages.jsonl'; const rows=fs.existsSync(p)?fs.readFileSync(p,'utf8').trim().split(/\n/).filter(Boolean).map(JSON.parse):[]; const matching=rows.filter(r=>/message-id:\s*<dz23-forwarding-e2e@fixture.test>/i.test(r.message)); const srs=matching.filter(r=>/^SRS0=7=\d+=fixture-current=[A-Za-z0-9_-]+=[A-Za-z0-9_-]+@forward\.test$/i.test(r.mailFrom||'')); console.log(JSON.stringify({capturedBytes:fs.existsSync(p)?fs.statSync(p).size:0,matchingRows:matching.length,exactlyOneMatchingRow:matching.length===1,srsEnvelopeRows:srs.length,exactlyOneSrsEnvelope:srs.length===1,mailFrom:matching[0]?.mailFrom||null}));") | Select-Object -Last 1
+    $sinkJson = Invoke-Compose @("exec", "-T", "forwarding-sink", "node", "-e", "const fs=require('fs'); const p='/var/lib/dz23-sink/messages.jsonl'; const rows=fs.existsSync(p)?fs.readFileSync(p,'utf8').trim().split(/\n/).filter(Boolean).map(JSON.parse):[]; const matching=rows.filter(r=>/message-id:\s*<dz23-forwarding-e2e@fixture.test>/i.test(r.message)); const tenantId='$fixtureTeamId'; const pattern=new RegExp('^SRS0='+tenantId+'=\\d+=fixture-current=[A-Za-z0-9_-]+=[A-Za-z0-9_-]+@forward\\.test$','i'); const srs=matching.filter(r=>pattern.test(r.mailFrom||'')); console.log(JSON.stringify({capturedBytes:fs.existsSync(p)?fs.statSync(p).size:0,matchingRows:matching.length,exactlyOneMatchingRow:matching.length===1,srsEnvelopeRows:srs.length,exactlyOneSrsEnvelope:srs.length===1,mailFrom:matching[0]?.mailFrom||null}));") | Select-Object -Last 1
     $sink = $sinkJson | ConvertFrom-Json
     if ($sink.matchingRows -ge 1) { break }
     Start-Sleep -Seconds 1

@@ -95,4 +95,51 @@ describeIntegration("inbound route snapshot integration", () => {
       },
     });
   });
+
+  it("projects runtime SRS configuration with verified forwarding routes", async () => {
+    const team = await createTeam({ name: "Runtime SRS snapshot team" });
+    const destination = await db.forwardingDestination.create({
+      data: { teamId: team.id, email: "forward@example.test", verifiedAt: new Date() },
+    });
+    await db.alias.create({
+      data: {
+        teamId: team.id,
+        address: "srs@example.test",
+        destinations: { create: { destinationId: destination.id } },
+      },
+    });
+
+    const previous = {
+      domain: process.env.DZ23_FORWARDING_DOMAIN,
+      id: process.env.DZ23_SRS_SECRET_ID,
+      secret: process.env.DZ23_SRS_SECRET,
+    };
+    process.env.DZ23_FORWARDING_DOMAIN = "forward.runtime.test";
+    process.env.DZ23_SRS_SECRET_ID = "runtime-current";
+    process.env.DZ23_SRS_SECRET = "runtime-secret-0123456789";
+    try {
+      await expect(readInboundRouteSnapshot(team.id)).resolves.toEqual({
+        tenants: {
+          [team.id]: {
+            aliases: { "srs@example.test": [destination.id] },
+            forwardingDestinations: {
+              [destination.id]: {
+                forwardingDomain: "forward.runtime.test",
+                srsSecrets: [{ id: "runtime-current", value: "runtime-secret-0123456789" }],
+              },
+            },
+          },
+        },
+      });
+    } finally {
+      for (const [key, value] of Object.entries({
+        DZ23_FORWARDING_DOMAIN: previous.domain,
+        DZ23_SRS_SECRET_ID: previous.id,
+        DZ23_SRS_SECRET: previous.secret,
+      })) {
+        if (value === undefined) delete process.env[key];
+        else process.env[key] = value;
+      }
+    }
+  });
 });

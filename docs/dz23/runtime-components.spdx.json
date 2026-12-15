@@ -42,6 +42,50 @@
       "copyrightText": "NOASSERTION",
       "checksums": [{"algorithm": "SHA256", "checksumValue": "bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f"}],
       "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:docker/valkey/valkey@8.1-alpine"}]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-Postgres",
+      "name": "postgres",
+      "versionInfo": "16",
+      "downloadLocation": "https://hub.docker.com/_/postgres",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "PostgreSQL",
+      "copyrightText": "NOASSERTION",
+      "checksums": [{"algorithm": "SHA256", "checksumValue": "ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a"}],
+      "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:docker/library/postgres@16"}]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-RustFS",
+      "name": "rustfs/rustfs",
+      "versionInfo": "1.0.4",
+      "downloadLocation": "https://hub.docker.com/r/rustfs/rustfs",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "checksums": [{"algorithm": "SHA256", "checksumValue": "ed9210d6411d77ffceb70d94b964a3cb7d225983368bc25bebe01e995293dcc2"}],
+      "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:docker/rustfs/rustfs@1.0.4"}]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-AwsCli",
+      "name": "amazon/aws-cli",
+      "versionInfo": "2.34.30",
+      "downloadLocation": "https://hub.docker.com/r/amazon/aws-cli",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "Apache-2.0",
+      "copyrightText": "NOASSERTION",
+      "checksums": [{"algorithm": "SHA256", "checksumValue": "526dd53df0618cd1c6fe56eb491164f542138597822e2361f5eb64c0dda41e63"}],
+      "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:docker/amazon/aws-cli@2.34.30"}]
+    },
+    {
+      "SPDXID": "SPDXRef-Package-Usesend",
+      "name": "usesend/usesend",
+      "versionInfo": "latest",
+      "downloadLocation": "https://hub.docker.com/r/usesend/usesend",
+      "licenseConcluded": "NOASSERTION",
+      "licenseDeclared": "AGPL-3.0-only",
+      "copyrightText": "NOASSERTION",
+      "checksums": [{"algorithm": "SHA256", "checksumValue": "0828b2c36133cc89480f8272cfacdce436e4583b42936193ddaeef3938baf22a"}],
+      "externalRefs": [{"referenceCategory": "PACKAGE-MANAGER", "referenceType": "purl", "referenceLocator": "pkg:docker/usesend/usesend@latest"}]
     }
   ],
   "hasExtractedLicensingInfos": [],

@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 
 const composePath = "docker/mail-own/compose.yml";
+const productionComposePath = "docker/prod/compose.yml";
 const workflowPath = ".github/workflows/test-web.yml";
 const spdxPath = "docs/dz23/runtime-components.spdx.json";
 const requiredImages = new Map([
@@ -16,6 +17,10 @@ const requiredImages = new Map([
     "valkey/valkey",
     "bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f",
   ],
+  ["postgres", "ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a"],
+  ["rustfs/rustfs", "ed9210d6411d77ffceb70d94b964a3cb7d225983368bc25bebe01e995293dcc2"],
+  ["amazon/aws-cli", "526dd53df0618cd1c6fe56eb491164f542138597822e2361f5eb64c0dda41e63"],
+  ["usesend/usesend", "0828b2c36133cc89480f8272cfacdce436e4583b42936193ddaeef3938baf22a"],
 ]);
 
 function fail(message) {
@@ -23,6 +28,7 @@ function fail(message) {
 }
 
 const compose = await readFile(composePath, "utf8");
+const productionCompose = await readFile(productionComposePath, "utf8");
 const workflow = await readFile(workflowPath, "utf8");
 const spdx = JSON.parse(await readFile(spdxPath, "utf8"));
 
@@ -50,9 +56,14 @@ if (
 
 const packages = new Map((spdx.packages ?? []).map((pkg) => [pkg.name, pkg]));
 for (const [image, digest] of requiredImages) {
-  const imageLine = compose.match(
+  let imageLine = compose.match(
     new RegExp(`^\\s*image:\\s*${image.replace("/", "\\/")}:[^\\s]+`, "m"),
   )?.[0];
+  if (!imageLine) {
+    imageLine = productionCompose.match(
+      new RegExp(`^\\s*image:\\s*${image.replace("/", "\\/")}:[^\\s]+`, "m"),
+    )?.[0];
+  }
   if (!imageLine?.includes(`@sha256:${digest}`)) {
     fail(`${image} is not pinned to the observed digest`);
   }

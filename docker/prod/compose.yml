@@ -96,7 +96,7 @@ services:
           '{"Version":"2012-10-17","Statement":[{"Effect":"Allow","Principal":"*","Action":["s3:GetObject"],"Resource":["arn:aws:s3:::'"$$BUCKET"'/*"]}]}'
 
   usesend:
-    image: usesend/usesend:latest@sha256:0828b2c36133cc89480f8272cfacdce436e4583b42936193ddaeef3938baf22
+    image: usesend/usesend:latest@sha256:0828b2c36133cc89480f8272cfacdce436e4583b42936193ddaeef3938baf22a
     container_name: usesend
     restart: always
     security_opt:

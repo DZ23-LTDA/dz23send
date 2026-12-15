@@ -5,6 +5,7 @@ import {
   mailboxMessagesToMbox,
   mailboxRetentionCutoff,
   listPurgeableMailboxMessageIds,
+  purgeMailboxRetention,
 } from "./mailbox-retention";
 
 const first = {
@@ -35,17 +36,59 @@ describe("mailbox retention and export", () => {
   });
 
   it("computes the fixed trash/spam retention cutoff", () => {
-    expect(mailboxRetentionCutoff(new Date("2026-02-01T00:00:00.000Z")).toISOString()).toBe("2026-01-02T00:00:00.000Z");
+    expect(
+      mailboxRetentionCutoff(
+        new Date("2026-02-01T00:00:00.000Z"),
+      ).toISOString(),
+    ).toBe("2026-01-02T00:00:00.000Z");
   });
 
   it("queries only expired trash/spam messages without legal hold", async () => {
     const findMany = vi.fn().mockResolvedValue([]);
-    await listPurgeableMailboxMessageIds({ mailboxMessage: { findMany } } as never, new Date("2026-02-01T00:00:00.000Z"));
-    expect(findMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({
-        folder: { in: [MailboxFolder.TRASH, MailboxFolder.SPAM] },
-        legalHold: false,
+    await listPurgeableMailboxMessageIds(
+      { mailboxMessage: { findMany } } as never,
+      new Date("2026-02-01T00:00:00.000Z"),
+    );
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          folder: { in: [MailboxFolder.TRASH, MailboxFolder.SPAM] },
+          legalHold: false,
+        }),
       }),
-    }));
+    );
+  });
+
+  it("removes private attachment objects before deleting expired messages", async () => {
+    const deleteObject = vi.fn().mockResolvedValue(undefined);
+    const deleteMany = vi.fn().mockResolvedValue({ count: 1 });
+    const findMany = vi.fn().mockResolvedValue([
+      {
+        id: "message-expired",
+        attachments: [
+          { storageKey: "mailbox-attachments/team/message/file.txt" },
+        ],
+      },
+    ]);
+
+    const result = await purgeMailboxRetention(
+      { mailboxMessage: { findMany, deleteMany } } as never,
+      { deleteObject },
+      new Date("2026-02-01T00:00:00.000Z"),
+      10,
+    );
+
+    expect(deleteObject).toHaveBeenCalledWith(
+      "mailbox-attachments/team/message/file.txt",
+    );
+    expect(deleteMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: "message-expired",
+          legalHold: false,
+        }),
+      }),
+    );
+    expect(result).toMatchObject({ selected: 1, purged: 1 });
   });
 });

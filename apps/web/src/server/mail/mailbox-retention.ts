@@ -53,7 +53,9 @@ export function mailboxMessagesToMbox(messages: ExportableMailboxMessage[]) {
 }
 
 export function mailboxRetentionCutoff(now = new Date()) {
-  return new Date(now.getTime() - MAILBOX_TRASH_SPAM_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+  return new Date(
+    now.getTime() - MAILBOX_TRASH_SPAM_RETENTION_DAYS * 24 * 60 * 60 * 1000,
+  );
 }
 
 export async function listPurgeableMailboxMessageIds(
@@ -70,4 +72,55 @@ export async function listPurgeableMailboxMessageIds(
     orderBy: { deletedAt: "asc" },
   });
   return rows;
+}
+
+export type MailboxRetentionPurgeStore = {
+  deleteObject: (storageKey: string) => Promise<void>;
+};
+
+/**
+ * Deletes expired trash/spam messages only after their private attachment
+ * objects have been removed. The predicate is repeated in deleteMany so a
+ * message restored or placed under legal hold after selection is preserved.
+ */
+export async function purgeMailboxRetention(
+  db: PrismaClient,
+  store: MailboxRetentionPurgeStore,
+  now = new Date(),
+  batchSize = 100,
+) {
+  const cutoff = mailboxRetentionCutoff(now);
+  const rows = await db.mailboxMessage.findMany({
+    where: {
+      folder: { in: [MailboxFolder.TRASH, MailboxFolder.SPAM] },
+      deletedAt: { lte: cutoff },
+      legalHold: false,
+    },
+    select: {
+      id: true,
+      attachments: { select: { storageKey: true } },
+    },
+    orderBy: { deletedAt: "asc" },
+    take: batchSize,
+  });
+
+  let purged = 0;
+  for (const row of rows) {
+    await Promise.all(
+      row.attachments.map((attachment) =>
+        store.deleteObject(attachment.storageKey),
+      ),
+    );
+    const result = await db.mailboxMessage.deleteMany({
+      where: {
+        id: row.id,
+        folder: { in: [MailboxFolder.TRASH, MailboxFolder.SPAM] },
+        deletedAt: { lte: cutoff },
+        legalHold: false,
+      },
+    });
+    purged += result.count;
+  }
+
+  return { selected: rows.length, purged, cutoff };
 }

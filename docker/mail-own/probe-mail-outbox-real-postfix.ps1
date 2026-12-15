@@ -73,10 +73,10 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "Recovered outbox probe failed" }
   pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t "keeps an externally interrupted SMTP submission ambiguous without replay" --reporter=verbose
   if ($LASTEXITCODE -ne 0) { throw "External interruption probe failed" }
-  pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t "resolves an externally interrupted submission after real Postfix DATA acceptance" --reporter=verbose
+  pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t "recovers one real Postfix DATA interruption across Valkey loss and worker restart" --reporter=verbose
   if ($LASTEXITCODE -ne 0) { throw "Real Postfix outbox probe failed" }
 
-  Write-Output "EVIDENCE: C05 hermetic harness passed; Postgres/Valkey project=${TestProject}, Postfix project=${MailProject}, SMTP=${SmtpPort}; external worker interruption after DATA acceptance reconciled without duplicate MailOutbox/DeliveryRecipient."
+  Write-Output "EVIDENCE: C05 hermetic harness passed; Postgres/Valkey project=${TestProject}, Postfix project=${MailProject}, SMTP=${SmtpPort}; one combined real-MTA scenario flushed Valkey, terminated the external worker after DATA, started a replacement worker, reconciled the real queue-ID and preserved unique MailOutbox/DeliveryRecipient rows."
 } finally {
   Pop-Location -ErrorAction SilentlyContinue
   Invoke-ComposeDown $MailProject $mailCompose

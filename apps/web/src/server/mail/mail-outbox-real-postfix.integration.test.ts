@@ -74,6 +74,27 @@ function dockerContainer(
   }
 }
 
+function flushRedisDatabase(container: string) {
+  const result = spawnSync("docker", ["exec", container, "redis-cli", "-n", "15", "FLUSHDB"], {
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (result.status !== 0 || result.stdout.trim() !== "OK") {
+    throw new Error(
+      `redis FLUSHDB failed: ${result.stderr || result.stdout || result.status}`,
+    );
+  }
+  const size = spawnSync("docker", ["exec", container, "redis-cli", "-n", "15", "DBSIZE"], {
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (size.status !== 0 || size.stdout.trim() !== "0") {
+    throw new Error(
+      `redis database was not empty after FLUSHDB: ${size.stderr || size.stdout || size.status}`,
+    );
+  }
+}
+
 function spawnExternalWorker(readyFile: string, smtpPort = env.SMTP_PORT) {
   const worker = spawn(
     process.execPath,
@@ -487,7 +508,7 @@ describeRealMta("durable outbox against real Postfix", () => {
     ).resolves.toBe(1);
   }, 180_000);
 
-  it("resolves an externally interrupted submission after real Postfix DATA acceptance", async () => {
+  it("recovers one real Postfix DATA interruption across Valkey loss and worker restart", async () => {
     const mutableEnv = env as unknown as Record<string, unknown>;
     mutableEnv.DZ23_MAIL_TRANSPORT = "smtp";
     mutableEnv.SMTP_HOST = "127.0.0.1";
@@ -537,6 +558,11 @@ describeRealMta("durable outbox against real Postfix", () => {
     const redisContainer = runningRedisContainer(
       Number(new URL(env.REDIS_URL).port || 6379),
     );
+    let replacementWorker: ReturnType<typeof spawn> | undefined;
+    const replacementReadyFile = join(
+      tmpdir(),
+      `dz23-post-data-worker-restarted-${process.pid}-${Date.now()}.ready`,
+    );
     let redisStopped = false;
     let transportMessageId: string | null = null;
     try {
@@ -553,6 +579,7 @@ describeRealMta("durable outbox against real Postfix", () => {
       );
       expect(recipient?.dz23MessageId).toBe(email.id);
       transportMessageId = `<${email.id}@dz23.local>`;
+      flushRedisDatabase(redisContainer);
       dockerContainer("stop", redisContainer);
       redisStopped = true;
       await gate.accepted;
@@ -567,6 +594,20 @@ describeRealMta("durable outbox against real Postfix", () => {
       if (redisStopped) dockerContainer("start", redisContainer);
       await gate.close();
       if (existsSync(readyFile)) unlinkSync(readyFile);
+    }
+
+    replacementWorker = spawnExternalWorker(replacementReadyFile, REAL_MTA_SMTP_PORT);
+    try {
+      await waitForFile(replacementReadyFile);
+      await new Promise((resolve) => setTimeout(resolve, 1_000));
+      await expect(
+        db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+      ).resolves.toMatchObject({ status: "PROCESSING", attempts: 1 });
+    } finally {
+      if (replacementWorker.exitCode === null) {
+        await terminateExternalWorker(replacementWorker);
+      }
+      if (existsSync(replacementReadyFile)) unlinkSync(replacementReadyFile);
     }
 
     if (!transportMessageId) {
@@ -629,8 +670,9 @@ describeRealMta("durable outbox against real Postfix", () => {
     console.log(
       `EVIDENCE_C05 queueId=${queueId} emailId=${email.id} ` +
         "mailOutbox=COMPLETED deliveryRecipient=ACCEPTED attempts=1 " +
-        "mailOutboxCount=1 deliveryRecipientCount=1 valkeyRestarted=true " +
-        "externalWorkerTerminated=true",
+        "mailOutboxCount=1 deliveryRecipientCount=1 valkeyFlushed=true " +
+        "valkeyRestarted=true externalWorkerTerminated=true " +
+        "replacementWorkerStarted=true",
     );
-  }, 180_000);
+  }, 240_000);
 });

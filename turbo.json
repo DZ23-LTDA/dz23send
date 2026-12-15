@@ -81,6 +81,8 @@
         "LOG_LEVEL",
         "REDIS_KEY_PREFIX",
         "RUN_INTEGRATION",
+        "RUN_REAL_MTA",
+        "DZ23_POSTFIX_CONTAINER",
         "S3_COMPATIBLE_BUCKET",
         "SENDING_RULES_MODE",
         "SMTP_HOST",

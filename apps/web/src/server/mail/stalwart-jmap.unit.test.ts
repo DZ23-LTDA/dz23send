@@ -133,6 +133,37 @@ describe("StalwartJmapClient", () => {
     ]);
   });
 
+  it("rejects a JMAP account deletion error returned with HTTP 200", async () => {
+    const server = http.createServer((_request, response) => {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(
+        JSON.stringify({
+          methodResponses: [
+            [
+              "error",
+              { type: "accountNotFound" },
+              "account-destroy",
+            ],
+          ],
+        }),
+      );
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const address = server.address();
+    if (!address || typeof address === "string") throw new Error("server did not start");
+
+    const client = new StalwartJmapClient(
+      "admin:password",
+      `http://127.0.0.1:${address.port}`,
+    );
+
+    await expect(client.deleteAccount("account-1")).rejects.toMatchObject({
+      name: "StalwartJmapError",
+      message: "Stalwart JMAP error for account-destroy",
+    });
+  });
+
   it("projects JMAP mail into the tenant-scoped mailbox projection", async () => {
     const server = http.createServer((request, response) => {
       const finish = (body: unknown) => {

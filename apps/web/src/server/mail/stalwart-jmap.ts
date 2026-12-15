@@ -349,9 +349,12 @@ export class StalwartJmapClient {
 
   async deleteAccount(accountId: string) {
     const using = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"];
-    await this.call(using, [
-      ["x:Account/set", { destroy: [accountId] }, "account-destroy"],
-    ]);
+    jmapMethodResult(
+      await this.call(using, [
+        ["x:Account/set", { destroy: [accountId] }, "account-destroy"],
+      ]),
+      "account-destroy",
+    );
   }
 
   /**

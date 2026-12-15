@@ -20,7 +20,9 @@ export default function MailboxPage() {
   const { data: mailboxes } = api.mailbox.list.useQuery();
   const [selectedMailbox, setSelectedMailbox] = useState<string>();
   const mailboxId = selectedMailbox ?? mailboxes?.[0]?.id;
-  const mailboxStore = mailboxes?.find((mailbox) => mailbox.id === mailboxId)?.store;
+  const mailboxStore = mailboxes?.find(
+    (mailbox) => mailbox.id === mailboxId,
+  )?.store;
   const sieveAvailable = mailboxStore === "stalwart";
   const { data: sieveScripts } = api.mailbox.sieveScripts.useQuery(
     { mailboxId: mailboxId! },
@@ -48,7 +50,11 @@ export default function MailboxPage() {
   const setLabels = api.mailbox.setLabels.useMutation({
     onSuccess: () => void utils.mailbox.message.invalidate(),
   });
-  const { data: messages, isLoading, error: messagesError } = api.mailbox.messages.useQuery(
+  const {
+    data: messages,
+    isLoading,
+    error: messagesError,
+  } = api.mailbox.messages.useQuery(
     {
       mailboxId: mailboxId!,
       folder,
@@ -119,7 +125,9 @@ export default function MailboxPage() {
     onSuccess: () => {
       void utils.mailbox.messages.invalidate();
       setSelectedMessage(undefined);
-      setNotice("Envio enfileirado; a entrega será confirmada pelo status do e-mail.");
+      setNotice(
+        "Envio enfileirado; a entrega será confirmada pelo status do e-mail.",
+      );
     },
   });
   const updateMessage = api.mailbox.updateMessage.useMutation({
@@ -151,9 +159,13 @@ export default function MailboxPage() {
   const [notice, setNotice] = useState<string>();
   const [sieveName, setSieveName] = useState("meu-filtro");
   const [sieveField, setSieveField] = useState<"subject" | "from">("subject");
-  const [sieveOperator, setSieveOperator] = useState<"contains" | "is">("contains");
+  const [sieveOperator, setSieveOperator] = useState<"contains" | "is">(
+    "contains",
+  );
   const [sieveValue, setSieveValue] = useState("");
-  const [sieveAction, setSieveAction] = useState<"archive" | "trash" | "keep">("archive");
+  const [sieveAction, setSieveAction] = useState<"archive" | "trash" | "keep">(
+    "archive",
+  );
 
   function parseRecipients(value: string) {
     return value
@@ -219,88 +231,108 @@ export default function MailboxPage() {
 
   return (
     <div className="space-y-5">
-      <div aria-live="polite" role="status" className="min-h-5 text-sm text-muted-foreground">
+      <div
+        aria-live="polite"
+        role="status"
+        className="min-h-5 text-sm text-muted-foreground"
+      >
         {notice ?? ""}
       </div>
       <Card className="space-y-3 p-5">
         <div>
           <h2 className="text-lg font-semibold">Filtros da caixa</h2>
           <p className="text-sm text-muted-foreground">
-            Escolha uma regra segura; o backend DZ23 compila e ativa o Sieve sem expor credenciais ao navegador.
+            Escolha uma regra segura; o backend DZ23 compila e ativa o Sieve sem
+            expor credenciais ao navegador.
           </p>
         </div>
         {!sieveAvailable ? (
           <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-            Filtros Sieve ficam disponíveis quando esta caixa está conectada ao store Stalwart.
+            Filtros Sieve ficam disponíveis quando esta caixa está conectada ao
+            store Stalwart.
           </p>
         ) : null}
-        {sieveAvailable ? <>
-        <div className="grid gap-3 md:grid-cols-[minmax(0,180px)_minmax(0,150px)_1fr_minmax(0,150px)]">
-          <Input
-            value={sieveName}
-            onChange={(event) => setSieveName(event.target.value)}
-            aria-label="Nome do filtro"
-          />
-          <select
-            className="h-10 rounded-md border bg-background px-3 text-sm"
-            value={sieveField}
-            onChange={(event) => setSieveField(event.target.value as "subject" | "from")}
-            aria-label="Campo do filtro"
-          >
-            <option value="subject">Assunto</option>
-            <option value="from">Remetente</option>
-          </select>
-          <div className="flex gap-2">
-            <select
-              className="h-10 rounded-md border bg-background px-3 text-sm"
-              value={sieveOperator}
-              onChange={(event) => setSieveOperator(event.target.value as "contains" | "is")}
-              aria-label="Operador do filtro"
-            >
-              <option value="contains">contém</option>
-              <option value="is">é igual a</option>
-            </select>
-            <Input
-              value={sieveValue}
-              onChange={(event) => setSieveValue(event.target.value)}
-              placeholder="valor"
-              aria-label="Valor do filtro"
-            />
-          </div>
-          <select
-            className="h-10 rounded-md border bg-background px-3 text-sm"
-            value={sieveAction}
-            onChange={(event) => setSieveAction(event.target.value as "archive" | "trash" | "keep")}
-            aria-label="Ação do filtro"
-          >
-            <option value="archive">mover para arquivo</option>
-            <option value="trash">mover para lixeira</option>
-            <option value="keep">manter na entrada</option>
-          </select>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button
-            disabled={!mailboxId || !sieveValue.trim() || saveSieveFilter.isPending}
-            onClick={() => {
-              if (mailboxId) {
-                void saveSieveFilter.mutateAsync({
-                  mailboxId,
-                  name: sieveName,
-                  field: sieveField,
-                  operator: sieveOperator,
-                  value: sieveValue,
-                  action: sieveAction,
-                });
-              }
-            }}
-          >
-            {saveSieveFilter.isPending ? "Salvando…" : "Salvar e ativar filtro"}
-          </Button>
-          <span className="text-sm text-muted-foreground">
-            {sieveScripts?.length ?? 0} filtro(s) no store
-          </span>
-        </div>
-        </> : null}
+        {sieveAvailable ? (
+          <>
+            <div className="grid gap-3 md:grid-cols-[minmax(0,180px)_minmax(0,150px)_1fr_minmax(0,150px)]">
+              <Input
+                value={sieveName}
+                onChange={(event) => setSieveName(event.target.value)}
+                aria-label="Nome do filtro"
+              />
+              <select
+                className="h-10 rounded-md border bg-background px-3 text-sm"
+                value={sieveField}
+                onChange={(event) =>
+                  setSieveField(event.target.value as "subject" | "from")
+                }
+                aria-label="Campo do filtro"
+              >
+                <option value="subject">Assunto</option>
+                <option value="from">Remetente</option>
+              </select>
+              <div className="flex gap-2">
+                <select
+                  className="h-10 rounded-md border bg-background px-3 text-sm"
+                  value={sieveOperator}
+                  onChange={(event) =>
+                    setSieveOperator(event.target.value as "contains" | "is")
+                  }
+                  aria-label="Operador do filtro"
+                >
+                  <option value="contains">contém</option>
+                  <option value="is">é igual a</option>
+                </select>
+                <Input
+                  value={sieveValue}
+                  onChange={(event) => setSieveValue(event.target.value)}
+                  placeholder="valor"
+                  aria-label="Valor do filtro"
+                />
+              </div>
+              <select
+                className="h-10 rounded-md border bg-background px-3 text-sm"
+                value={sieveAction}
+                onChange={(event) =>
+                  setSieveAction(
+                    event.target.value as "archive" | "trash" | "keep",
+                  )
+                }
+                aria-label="Ação do filtro"
+              >
+                <option value="archive">mover para arquivo</option>
+                <option value="trash">mover para lixeira</option>
+                <option value="keep">manter na entrada</option>
+              </select>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                disabled={
+                  !mailboxId || !sieveValue.trim() || saveSieveFilter.isPending
+                }
+                onClick={() => {
+                  if (mailboxId) {
+                    void saveSieveFilter.mutateAsync({
+                      mailboxId,
+                      name: sieveName,
+                      field: sieveField,
+                      operator: sieveOperator,
+                      value: sieveValue,
+                      action: sieveAction,
+                    });
+                  }
+                }}
+              >
+                {saveSieveFilter.isPending
+                  ? "Salvando…"
+                  : "Salvar e ativar filtro"}
+              </Button>
+              <span className="text-sm text-muted-foreground">
+                {sieveScripts?.length ?? 0} filtro(s) no store
+              </span>
+            </div>
+          </>
+        ) : null}
       </Card>
       {mailboxId ? (
         <Card className="flex flex-wrap items-center gap-2 p-3">
@@ -408,6 +440,8 @@ export default function MailboxPage() {
         {mailboxes?.map((mailbox) => (
           <Button
             key={mailbox.id}
+            role="tab"
+            aria-selected={mailbox.id === mailboxId}
             variant={mailbox.id === mailboxId ? "default" : "outline"}
             onClick={() => setSelectedMailbox(mailbox.id)}
           >
@@ -438,7 +472,9 @@ export default function MailboxPage() {
               variant="destructive"
               disabled={disableMailbox.isPending}
               onClick={() => {
-                if (window.confirm("Desativar esta caixa e revogar seu acesso?")) {
+                if (
+                  window.confirm("Desativar esta caixa e revogar seu acesso?")
+                ) {
                   void disableMailbox.mutateAsync({ mailboxId });
                 }
               }}
@@ -485,7 +521,9 @@ export default function MailboxPage() {
             />
           </div>
           {isLoading ? (
-            <p role="status" aria-busy="true">Carregando mensagens…</p>
+            <p role="status" aria-busy="true">
+              Carregando mensagens…
+            </p>
           ) : messagesError ? (
             <p role="alert" className="text-sm text-destructive">
               Não foi possível carregar esta pasta. Tente novamente.
@@ -493,45 +531,37 @@ export default function MailboxPage() {
           ) : messages?.data.length ? (
             <div className="divide-y">
               {messages.data.map((message) => (
-                <article
-                  key={message.id}
-                  className="cursor-pointer py-3"
-                  tabIndex={0}
-                  role="button"
-                  aria-label={`Abrir mensagem ${message.subject || "sem assunto"} de ${message.from}`}
-                  onClick={() => {
-                    setSelectedMessage(message.id);
-                    if (!message.isRead && message.folder !== "DRAFTS")
-                      void updateMessage.mutateAsync({
-                        mailboxId,
-                        messageId: message.id,
-                        isRead: true,
-                      });
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key !== "Enter" && event.key !== " ") return;
-                    event.preventDefault();
-                    setSelectedMessage(message.id);
-                    if (!message.isRead && message.folder !== "DRAFTS")
-                      void updateMessage.mutateAsync({
-                        mailboxId,
-                        messageId: message.id,
-                        isRead: true,
-                      });
-                  }}
-                >
-                  <div className="flex justify-between gap-3">
-                    <span className={message.isRead ? "" : "font-semibold"}>
-                      {message.subject || "(sem assunto)"}
-                    </span>
-                    <time className="text-xs text-muted-foreground">
-                      {new Date(message.createdAt).toLocaleString("pt-BR")}
-                    </time>
-                  </div>
-                  <div className="flex items-center justify-between gap-3">
-                    <p className="text-sm text-muted-foreground">
-                      {message.from}
-                    </p>
+                <article key={message.id} className="py-3">
+                  <div className="flex items-start gap-2">
+                    <button
+                      type="button"
+                      className="min-w-0 flex-1 cursor-pointer text-left"
+                      aria-label={`Abrir mensagem ${message.subject || "sem assunto"} de ${message.from}`}
+                      onClick={() => {
+                        setSelectedMessage(message.id);
+                        if (!message.isRead && message.folder !== "DRAFTS")
+                          void updateMessage.mutateAsync({
+                            mailboxId,
+                            messageId: message.id,
+                            isRead: true,
+                          });
+                      }}
+                    >
+                      <div className="flex justify-between gap-3">
+                        <span className={message.isRead ? "" : "font-semibold"}>
+                          {message.subject || "(sem assunto)"}
+                        </span>
+                        <time className="text-xs text-muted-foreground">
+                          {new Date(message.createdAt).toLocaleString("pt-BR")}
+                        </time>
+                      </div>
+                      <p className="text-sm text-muted-foreground">
+                        {message.from}
+                      </p>
+                      <p className="truncate text-sm">
+                        {message.text || "Mensagem sem texto"}
+                      </p>
+                    </button>
                     <Button
                       aria-label={
                         message.isStarred
@@ -552,9 +582,6 @@ export default function MailboxPage() {
                       {message.isStarred ? "★" : "☆"}
                     </Button>
                   </div>
-                  <p className="truncate text-sm">
-                    {message.text || "Mensagem sem texto"}
-                  </p>
                 </article>
               ))}
             </div>
@@ -899,7 +926,9 @@ export default function MailboxPage() {
                 setDraftText("");
                 setNotice("Rascunho salvo.");
               } catch {
-                setNotice("Não foi possível salvar o rascunho. Verifique os destinatários.");
+                setNotice(
+                  "Não foi possível salvar o rascunho. Verifique os destinatários.",
+                );
               }
             }}
           >

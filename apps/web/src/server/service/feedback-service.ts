@@ -1,6 +1,6 @@
 import { Prisma, type Feedback, type PrismaClient } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
-import { z } from "zod";
+import { z } from "zod4";
 
 import { db as defaultDb } from "~/server/db";
 import { logger } from "~/server/logger/log";

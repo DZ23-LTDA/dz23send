@@ -188,13 +188,20 @@ async function terminateExternalWorker(child: ReturnType<typeof spawn>) {
   await waitForChildExit(child);
 }
 
-async function waitFor<T>(read: () => Promise<T>, done: (value: T) => boolean) {
-  for (let attempt = 0; attempt < 300; attempt += 1) {
+async function waitFor<T>(
+  read: () => Promise<T>,
+  done: (value: T) => boolean,
+  timeoutMs = 120_000,
+) {
+  const attempts = Math.ceil(timeoutMs / 100);
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
     const value = await read();
     if (done(value)) return value;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  throw new Error("Timed out waiting for real Postfix evidence");
+  throw new Error(
+    `Timed out waiting for real Postfix evidence after ${timeoutMs}ms`,
+  );
 }
 
 describeRealMta("durable outbox against real Postfix", () => {

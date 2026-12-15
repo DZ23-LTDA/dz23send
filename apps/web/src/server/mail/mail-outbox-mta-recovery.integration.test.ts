@@ -1,5 +1,5 @@
 import { createServer, type Server, type Socket } from "node:net";
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { DomainStatus } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { env } from "~/env";
@@ -98,6 +98,39 @@ async function waitFor<T>(read: () => Promise<T>, done: (value: T) => boolean) {
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
   throw new Error("Timed out waiting for durable SMTP recovery");
+}
+
+function redisHostPort() {
+  const url = new URL(env.REDIS_URL);
+  return Number(url.port || 6379);
+}
+
+function runningRedisContainer(port: number) {
+  const result = spawnSync(
+    "docker",
+    ["ps", "--filter", `publish=${port}`, "--format", "{{.ID}}"],
+    { encoding: "utf8", windowsHide: true },
+  );
+  if (result.status !== 0) {
+    throw new Error(`docker ps failed: ${result.stderr || result.status}`);
+  }
+  const containerId = result.stdout.trim().split(/\s+/)[0];
+  if (!containerId) {
+    throw new Error(`No running Redis container publishes port ${port}`);
+  }
+  return containerId;
+}
+
+function dockerContainer(action: "stop" | "start", containerId: string) {
+  const result = spawnSync("docker", [action, containerId], {
+    encoding: "utf8",
+    windowsHide: true,
+  });
+  if (result.status !== 0) {
+    throw new Error(
+      `docker ${action} ${containerId} failed: ${result.stderr || result.status}`,
+    );
+  }
 }
 
 describeIntegration("durable outbox recovery through the MTA", () => {
@@ -203,26 +236,8 @@ describeIntegration("durable outbox recovery through the MTA", () => {
     await new Promise<void>((resolve) => worker.once("exit", () => resolve()));
 
     // The database remains authoritative while the cache is unavailable.
-    const compose = (action: "stop" | "up") =>
-      new Promise<void>((resolve, reject) => {
-        const child = spawn(
-          "docker",
-          [
-            "compose",
-            "-f",
-            "../../docker/testing/compose.yml",
-            action,
-            ...(action === "up" ? ["-d", "--wait", "redis"] : ["redis"]),
-          ],
-          { cwd: process.cwd(), stdio: "ignore", windowsHide: true },
-        );
-        child.once("exit", (code: number | null) =>
-          code === 0
-            ? resolve()
-            : reject(new Error(`docker compose ${action} failed: ${code}`)),
-        );
-      });
-    await compose("stop");
+    const redisContainer = runningRedisContainer(redisHostPort());
+    dockerContainer("stop", redisContainer);
     try {
       const recovered = await claimRecoverableMailOutbox(db, {
         now: new Date(Date.now() + 121_000),
@@ -235,7 +250,7 @@ describeIntegration("durable outbox recovery through the MTA", () => {
         status: "DISPATCHING",
       });
     } finally {
-      await compose("up");
+      dockerContainer("start", redisContainer);
     }
 
     EmailQueueService.initializeQueue(RECOVERY_REGION, 1, 100);

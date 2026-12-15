@@ -25,7 +25,10 @@ export async function enforceApiRateLimit(
     ttl = await redis.ttl(key);
   } catch (error) {
     logger.error({ err: error }, "Redis error during rate limiting");
-    return;
+    throw new UnsendApiError({
+      code: "SERVICE_UNAVAILABLE",
+      message: "Rate limiting is temporarily unavailable. Try again later.",
+    });
   }
 
   const resetTime =

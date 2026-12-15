@@ -98,6 +98,30 @@ describe("public API Hono middleware", () => {
     });
   });
 
+  it("fails closed when Redis rate limiting is unavailable", async () => {
+    mockGetTeamFromToken.mockResolvedValue({
+      id: 1,
+      apiRateLimit: 2,
+      apiKeyId: 11,
+      apiKey: { domainId: null },
+    });
+    mockRedis.incr.mockRejectedValue(new Error("redis unavailable"));
+
+    const app = getApp();
+    const reached = vi.fn();
+    app.get("/v1/ping", (c) => (reached(), c.json({ ok: true })));
+
+    const response = await app.request("http://localhost/api/v1/ping", {
+      headers: { Authorization: "Bearer test-key" },
+    });
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toMatchObject({
+      error: { code: "SERVICE_UNAVAILABLE" },
+    });
+    expect(reached).not.toHaveBeenCalled();
+  });
+
   it("restricts SENDING keys to email submission routes", async () => {
     mockGetTeamFromToken.mockResolvedValue({
       id: 1,

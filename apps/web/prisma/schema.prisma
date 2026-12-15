@@ -185,6 +185,24 @@ model Team {
   smtpCredentials       SmtpCredential[]
 }
 
+/// Durable Stripe webhook delivery state. The event id is the provider's
+/// idempotency key; processing state allows failed deliveries to be retried
+/// without accepting a second successful application.
+model StripeEvent {
+  id          String    @id @default(cuid())
+  eventId     String    @unique
+  eventType   String
+  customerId  String?
+  status      String    @default("PROCESSING")
+  claimedAt   DateTime  @default(now())
+  receivedAt  DateTime  @default(now())
+  processedAt DateTime?
+  lastError   String?
+
+  @@index([status, claimedAt])
+  @@index([customerId, receivedAt])
+}
+
 /// SMTP submission credentials are separate from API keys. Only the scrypt
 /// hash is persisted; the generated secret is returned exactly once.
 model SmtpCredential {

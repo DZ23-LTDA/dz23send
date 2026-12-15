@@ -3,6 +3,11 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { env } from "~/env";
 import { getStripe, syncStripeData } from "~/server/billing/payments";
+import {
+  claimStripeEvent,
+  completeStripeEvent,
+  failStripeEvent,
+} from "~/server/billing/stripe-event-service";
 
 const allowedEvents: Stripe.Event.Type[] = [
   "checkout.session.completed",
@@ -45,11 +50,15 @@ export async function POST(req: Request) {
     const event = stripe.webhooks.constructEvent(
       body,
       signature,
-      env.STRIPE_WEBHOOK_SECRET
+      env.STRIPE_WEBHOOK_SECRET,
     );
 
     if (!allowedEvents.includes(event.type)) {
       return new NextResponse("OK", { status: 200 });
+    }
+
+    if (typeof event.id !== "string" || event.id.length === 0) {
+      throw new Error("Stripe event id is missing");
     }
 
     // All the events I track have a customerId
@@ -60,11 +69,26 @@ export async function POST(req: Request) {
     // This helps make it typesafe and also lets me know if my assumption is wrong
     if (typeof customerId !== "string") {
       throw new Error(
-        `[STRIPE HOOK][CANCER] ID isn't string.\nEvent type: ${event.type}`
+        `[STRIPE HOOK][CANCER] ID isn't string.\nEvent type: ${event.type}`,
       );
     }
 
-    await syncStripeData(customerId);
+    const claimed = await claimStripeEvent({
+      eventId: event.id,
+      eventType: event.type,
+      customerId,
+    });
+    if (!claimed) {
+      return new NextResponse("OK", { status: 200 });
+    }
+
+    try {
+      await syncStripeData(customerId);
+      await completeStripeEvent(event.id);
+    } catch (error) {
+      await failStripeEvent(event.id, error);
+      throw error;
+    }
 
     return new NextResponse("OK", { status: 200 });
   } catch (err) {

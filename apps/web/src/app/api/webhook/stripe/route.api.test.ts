@@ -1,13 +1,15 @@
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { state } = vi.hoisted(() => ({
   state: {
     signature: null as string | null,
     webhookSecret: undefined as string | undefined,
     constructedEvent: null as {
+      id: string;
       type: string;
       data: { object: { customer: string } };
     } | null,
+    claimed: true,
   },
 }));
 
@@ -30,6 +32,12 @@ vi.mock("~/server/billing/payments", () => ({
   syncStripeData: vi.fn(),
 }));
 
+vi.mock("~/server/billing/stripe-event-service", () => ({
+  claimStripeEvent: vi.fn(async () => state.claimed),
+  completeStripeEvent: vi.fn(async () => undefined),
+  failStripeEvent: vi.fn(async () => undefined),
+}));
+
 vi.mock("~/env", () => ({
   env: {
     get STRIPE_WEBHOOK_SECRET() {
@@ -40,8 +48,20 @@ vi.mock("~/env", () => ({
 
 import { POST } from "~/app/api/webhook/stripe/route";
 import { syncStripeData } from "~/server/billing/payments";
+import {
+  claimStripeEvent,
+  completeStripeEvent,
+} from "~/server/billing/stripe-event-service";
 
 describe("stripe webhook route", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.signature = null;
+    state.webhookSecret = undefined;
+    state.constructedEvent = null;
+    state.claimed = true;
+  });
+
   it("returns 400 when signature header is missing", async () => {
     state.signature = null;
 
@@ -71,6 +91,7 @@ describe("stripe webhook route", () => {
     state.signature = "test-signature";
     state.webhookSecret = "whsec_test";
     state.constructedEvent = {
+      id: "evt_unsupported",
       type: "customer.created",
       data: { object: { customer: "cus_test" } },
     };
@@ -88,6 +109,7 @@ describe("stripe webhook route", () => {
     state.signature = "test-signature";
     state.webhookSecret = "whsec_test";
     state.constructedEvent = {
+      id: "evt_supported",
       type: "invoice.payment_succeeded",
       data: { object: { customer: "cus_test" } },
     };
@@ -99,5 +121,29 @@ describe("stripe webhook route", () => {
     expect(response.status).toBe(200);
     await expect(response.text()).resolves.toBe("OK");
     expect(syncStripeData).toHaveBeenCalledWith("cus_test");
+    expect(claimStripeEvent).toHaveBeenCalledWith({
+      eventId: "evt_supported",
+      eventType: "invoice.payment_succeeded",
+      customerId: "cus_test",
+    });
+    expect(completeStripeEvent).toHaveBeenCalledWith("evt_supported");
+  });
+
+  it("acknowledges a duplicate event without syncing billing again", async () => {
+    state.signature = "test-signature";
+    state.webhookSecret = "whsec_test";
+    state.claimed = false;
+    state.constructedEvent = {
+      id: "evt_duplicate",
+      type: "invoice.payment_succeeded",
+      data: { object: { customer: "cus_test" } },
+    };
+
+    const response = await POST(
+      new Request("http://localhost", { method: "POST", body: "{}" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(syncStripeData).not.toHaveBeenCalled();
   });
 });

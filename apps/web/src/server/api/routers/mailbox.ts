@@ -619,7 +619,13 @@ export const mailboxRouter = createTRPCRouter({
           ...(input.isStarred === undefined
             ? {}
             : { isStarred: input.isStarred }),
-          ...(input.folder === undefined ? {} : { folder: input.folder }),
+          ...(input.folder === undefined ? {} : {
+            folder: input.folder,
+            deletedAt:
+              input.folder === MailboxFolder.TRASH || input.folder === MailboxFolder.SPAM
+                ? new Date()
+                : null,
+          }),
         },
         select: { id: true, folder: true, isRead: true, isStarred: true },
       });

@@ -633,6 +633,8 @@ model MailboxMessage {
   html                   String?
   isRead                 Boolean                    @default(false)
   isStarred              Boolean                    @default(false)
+  deletedAt              DateTime?
+  legalHold              Boolean                    @default(false)
   sizeBytes              Int                        @default(0)
   createdAt              DateTime                   @default(now())
   updatedAt              DateTime                   @updatedAt
@@ -645,6 +647,7 @@ model MailboxMessage {
 
   @@unique([mailboxId, sendKey])
   @@index([mailboxId, folder, createdAt])
+  @@index([mailboxId, folder, deletedAt, legalHold])
   @@index([mailboxId, threadId, createdAt])
   @@index([mailboxId, storeEmailId])
 }

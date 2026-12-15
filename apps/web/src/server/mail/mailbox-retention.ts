@@ -1,0 +1,73 @@
+import { MailboxFolder, PrismaClient } from "@prisma/client";
+
+export const MAILBOX_TRASH_SPAM_RETENTION_DAYS = 30;
+
+export type ExportableMailboxMessage = {
+  messageId: string;
+  from: string;
+  to: string[];
+  cc: string[];
+  bcc: string[];
+  subject: string;
+  text: string | null;
+  html: string | null;
+  createdAt: Date;
+};
+
+function headerValue(value: string) {
+  return value.replace(/[\r\n]+/g, " ").trim();
+}
+
+function addressHeader(addresses: string[]) {
+  return addresses.map(headerValue).join(", ");
+}
+
+export function mailboxMessageToEml(message: ExportableMailboxMessage) {
+  const body = message.text ?? "";
+  const lines = [
+    `Message-ID: <${headerValue(message.messageId).replace(/[<>]/g, "")}>`,
+    `Date: ${message.createdAt.toUTCString()}`,
+    `From: ${headerValue(message.from)}`,
+    `To: ${addressHeader(message.to)}`,
+    ...(message.cc.length ? [`Cc: ${addressHeader(message.cc)}`] : []),
+    ...(message.bcc.length ? [`Bcc: ${addressHeader(message.bcc)}`] : []),
+    `Subject: ${headerValue(message.subject)}`,
+    "MIME-Version: 1.0",
+    message.html
+      ? "Content-Type: multipart/alternative; boundary=dz23-export"
+      : "Content-Type: text/plain; charset=utf-8",
+    "",
+  ];
+  if (!message.html) return `${lines.join("\r\n")}${body}\r\n`;
+  return `${lines.join("\r\n")}--dz23-export\r\nContent-Type: text/plain; charset=utf-8\r\n\r\n${body}\r\n--dz23-export\r\nContent-Type: text/html; charset=utf-8\r\n\r\n${message.html}\r\n--dz23-export--\r\n`;
+}
+
+export function mailboxMessagesToMbox(messages: ExportableMailboxMessage[]) {
+  return [...messages]
+    .sort((left, right) => left.createdAt.getTime() - right.createdAt.getTime())
+    .map((message) => {
+      const eml = mailboxMessageToEml(message).replace(/^From /gm, ">From ");
+      return `From ${headerValue(message.from)} ${message.createdAt.toUTCString()}\n${eml.replaceAll("\r\n", "\n")}`;
+    })
+    .join("\n\n");
+}
+
+export function mailboxRetentionCutoff(now = new Date()) {
+  return new Date(now.getTime() - MAILBOX_TRASH_SPAM_RETENTION_DAYS * 24 * 60 * 60 * 1000);
+}
+
+export async function listPurgeableMailboxMessageIds(
+  db: PrismaClient,
+  now = new Date(),
+) {
+  const rows = await db.mailboxMessage.findMany({
+    where: {
+      folder: { in: [MailboxFolder.TRASH, MailboxFolder.SPAM] },
+      deletedAt: { lte: mailboxRetentionCutoff(now) },
+      legalHold: false,
+    },
+    select: { id: true, mailboxId: true },
+    orderBy: { deletedAt: "asc" },
+  });
+  return rows;
+}

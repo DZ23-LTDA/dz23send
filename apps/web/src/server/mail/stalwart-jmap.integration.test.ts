@@ -4,6 +4,8 @@ import { env } from "~/env";
 import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
 import { encryptMailboxCredential } from "./mailbox-store-crypto";
 import { saveMailboxSieveFilter } from "./stalwart-sieve";
+import { runMailboxProvisioningSaga } from "./mailbox-provisioning-saga";
+import { db } from "~/server/db";
 
 const enabled = process.env.DZ23_STALWART_E2E === "true";
 
@@ -71,6 +73,33 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
     } finally {
       await admin.deleteAccount(account.accountId);
     }
+  });
+
+  it("compensates a real Stalwart account after a real Postgres persistence failure", async () => {
+    const admin = new StalwartJmapClient(
+      `${env.STALWART_ADMIN_USER}:${env.STALWART_ADMIN_PASSWORD}`,
+    );
+    const address = `saga-fk-${Date.now()}@probe.example.test`;
+
+    await expect(
+      runMailboxProvisioningSaga({
+        store: admin,
+        address,
+        quotaBytes: BigInt(1024 * 1024),
+        persist: () =>
+          db.mailbox.create({
+            data: {
+              teamId: 2147483647,
+              address,
+              quotaBytes: BigInt(1024 * 1024),
+            },
+          }),
+      }),
+    ).rejects.toBeInstanceOf(Error);
+
+    await expect(admin.listAccounts()).resolves.not.toContainEqual(
+      expect.objectContaining({ address }),
+    );
   });
 
   it("provisions, stores, searches, updates, and destroys a mailbox", async () => {

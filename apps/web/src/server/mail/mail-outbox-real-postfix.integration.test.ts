@@ -526,6 +526,10 @@ describeRealMta("durable outbox against real Postfix", () => {
       `dz23-post-data-worker-${process.pid}-${Date.now()}.ready`,
     );
     const externalWorker = spawnExternalWorker(readyFile, gate.port);
+    const redisContainer = runningRedisContainer(
+      Number(new URL(env.REDIS_URL).port || 6379),
+    );
+    let redisStopped = false;
     let transportMessageId: string | null = null;
     try {
       await waitForFile(readyFile);
@@ -541,6 +545,8 @@ describeRealMta("durable outbox against real Postfix", () => {
       );
       expect(recipient?.dz23MessageId).toBe(email.id);
       transportMessageId = `<${email.id}@dz23.local>`;
+      dockerContainer("stop", redisContainer);
+      redisStopped = true;
       await gate.accepted;
       await terminateExternalWorker(externalWorker);
       await expect(
@@ -550,6 +556,7 @@ describeRealMta("durable outbox against real Postfix", () => {
       if (externalWorker.exitCode === null) {
         await terminateExternalWorker(externalWorker);
       }
+      if (redisStopped) dockerContainer("start", redisContainer);
       await gate.close();
       if (existsSync(readyFile)) unlinkSync(readyFile);
     }

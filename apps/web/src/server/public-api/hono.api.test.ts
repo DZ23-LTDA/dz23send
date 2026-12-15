@@ -98,6 +98,33 @@ describe("public API Hono middleware", () => {
     });
   });
 
+  it("restricts SENDING keys to email submission routes", async () => {
+    mockGetTeamFromToken.mockResolvedValue({
+      id: 1,
+      apiRateLimit: 100,
+      apiKeyId: 11,
+      apiKey: { domainId: null, permission: "SENDING" },
+    });
+    mockRedis.incr.mockResolvedValue(1);
+    mockRedis.expire.mockResolvedValue(1);
+    mockRedis.ttl.mockResolvedValue(1);
+
+    const app = getApp();
+    app.get("/v1/emails", (c) => c.json({ ok: true }));
+    app.post("/v1/emails", (c) => c.json({ ok: true }));
+
+    const read = await app.request("http://localhost/api/v1/emails", {
+      headers: { Authorization: "Bearer sending-key" },
+    });
+    expect(read.status).toBe(403);
+
+    const send = await app.request("http://localhost/api/v1/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer sending-key" },
+    });
+    expect(send.status).toBe(200);
+  });
+
   it("returns auth error from middleware", async () => {
     mockGetTeamFromToken.mockRejectedValue(
       new UnsendApiError({

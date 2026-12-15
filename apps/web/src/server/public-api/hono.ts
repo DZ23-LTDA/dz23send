@@ -69,13 +69,23 @@ export function getApp() {
         message: "Authentication failed",
       });
     }
-    if (
-      c.var.team.apiKey.permission === ApiPermission.MCP_READ &&
-      c.req.method !== "GET"
-    ) {
+    const permission = c.var.team.apiKey.permission;
+    if (permission === ApiPermission.MCP_READ && c.req.method !== "GET") {
       throw new UnsendApiError({
         code: "FORBIDDEN",
         message: "MCP_READ API keys are read-only",
+      });
+    }
+    if (
+      permission === ApiPermission.SENDING &&
+      !(
+        c.req.method === "POST" &&
+        /^\/api\/v1\/emails(?:\/batch)?$/.test(c.req.path)
+      )
+    ) {
+      throw new UnsendApiError({
+        code: "FORBIDDEN",
+        message: "SENDING API keys can only submit email messages",
       });
     }
     await next();

@@ -7,6 +7,13 @@ postconf -M smtp/inet="smtp inet n - n - - smtpd"
 postconf -e "mynetworks=127.0.0.0/8"
 postconf -e "smtpd_relay_restrictions=reject_unauth_destination"
 postconf -e "smtpd_recipient_restrictions=reject_unauth_destination"
+# Keep transient delivery failures in Postfix's queue long enough for retry,
+# while making the policy explicit and inspectable in every environment.
+postconf -e "queue_run_delay=${POSTFIX_QUEUE_RUN_DELAY:-300s}"
+postconf -e "minimal_backoff_time=${POSTFIX_MINIMAL_BACKOFF_TIME:-30m}"
+postconf -e "maximal_backoff_time=${POSTFIX_MAXIMAL_BACKOFF_TIME:-4h}"
+postconf -e "maximal_queue_lifetime=${POSTFIX_MAXIMAL_QUEUE_LIFETIME:-5d}"
+postconf -e "bounce_queue_lifetime=${POSTFIX_BOUNCE_QUEUE_LIFETIME:-5d}"
 if { [ -n "${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_INBOUND_HOST:-}" ]; } || \
    { [ -n "${POSTFIX_FORWARD_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_FORWARD_HOST:-}" ]; }; then
   : > /etc/postfix/transport

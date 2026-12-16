@@ -305,3 +305,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - O receptor SMTP controlado responde `450`/`550` por destinatário; o Postfix real correlacionou `accepted`, `deferred` e `bounced` em três `DeliveryRecipient` com o mesmo queue-ID.
 - Probe final `probe-send-mx-e2e.ps1` terminou exit 0; somente `accepted@example.test` atravessou o DATA final para o receptor TCP/25 controlado; teardown não deixou containers dos projetos descartáveis.
 - C06/SEND-004 continuam sem promoção para produção: não há prova de DNS MX, TCP/25 externo, remote-accepted, PTR/rDNS, DSN/backscatter real ou homologação de provedores externos.
+
+### Bloco 2026-12-16 — SEND-005 política Postfix explicitada
+
+- A fixture mail-own passou a configurar explicitamente `queue_run_delay=300s`, `minimal_backoff_time=30m`, `maximal_backoff_time=4h`, `maximal_queue_lifetime=5d` e `bounce_queue_lifetime=5d` por variáveis de ambiente com defaults versionados.
+- O probe hermético `dz23-send-mx-test-6/dz23-send-mx-mail-6` consultou os valores efetivos com `postconf -h`, executou o teste real de estados mistos 1/1 e terminou com teardown limpo.
+- SEND-005 permanece NOT_TESTED: configuração local não prova múltiplos intervalos observados nem expiração de 4–5 dias em MX de teste.

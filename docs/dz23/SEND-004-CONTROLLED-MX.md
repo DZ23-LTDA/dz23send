@@ -30,3 +30,17 @@ Este ensaio **não** prova:
 - interoperabilidade com Gmail, Outlook ou Yahoo.
 
 Por isso, a evidência é `PASS` para a integração local controlada e não altera `SEND-004 = NOT_TESTED` na matriz oficial. A homologação externa depende de domínio/MX controlado, autorização de rede e evidência de transcript/log do MTA.
+
+## SEND-005 — política local de retry
+
+O Postfix da fixture agora aplica e expõe explicitamente a política candidata:
+
+| Parâmetro | Valor | Semântica |
+| --- | --- | --- |
+| `queue_run_delay` | `300s` | varredura da fila deferida |
+| `minimal_backoff_time` | `30m` | intervalo mínimo entre tentativas |
+| `maximal_backoff_time` | `4h` | intervalo máximo entre tentativas |
+| `maximal_queue_lifetime` | `5d` | permanência máxima da mensagem |
+| `bounce_queue_lifetime` | `5d` | permanência máxima do bounce |
+
+`probe-send-mx-e2e.ps1` consulta os cinco valores com `postconf -h` depois que o MTA real está saudável e falha se a configuração efetiva divergir. Isso é evidência de configuração local, não de que o relógio de um MX remoto respeitará esses intervalos. SEND-005 permanece `NOT_TESTED` até um ensaio controlado que observe múltiplas tentativas 4xx e expiração; a escolha dos parâmetros segue a semântica documentada pelo Postfix em [postconf(5)](https://www.postfix.org/postconf.5.html).

@@ -78,6 +78,27 @@ try {
   $postfixContainer = (docker compose -p $MailProject -f $mailCompose -f $controlledMxCompose ps -q postfix).Trim()
   if ([string]::IsNullOrWhiteSpace($postfixContainer)) { throw "Postfix container ID was not discovered" }
 
+  $retryPolicy = @{}
+  foreach ($parameter in @(
+      "queue_run_delay",
+      "minimal_backoff_time",
+      "maximal_backoff_time",
+      "maximal_queue_lifetime",
+      "bounce_queue_lifetime"
+    )) {
+    $value = (docker exec $postfixContainer postconf -h $parameter).Trim()
+    if ([string]::IsNullOrWhiteSpace($value)) { throw "Postfix retry policy parameter is empty: $parameter" }
+    $retryPolicy[$parameter] = $value
+  }
+  if ($retryPolicy["queue_run_delay"] -ne "300s" -or
+      $retryPolicy["minimal_backoff_time"] -ne "30m" -or
+      $retryPolicy["maximal_backoff_time"] -ne "4h" -or
+      $retryPolicy["maximal_queue_lifetime"] -ne "5d" -or
+      $retryPolicy["bounce_queue_lifetime"] -ne "5d") {
+    throw ("Unexpected Postfix retry policy: " + ($retryPolicy | ConvertTo-Json -Compress))
+  }
+  Write-Output ("EVIDENCE_SEND005_POLICY: " + ($retryPolicy | ConvertTo-Json -Compress))
+
   $env:DATABASE_URL = "postgresql://usesend:password@127.0.0.1:${PostgresPort}/usesend_test"
   $env:REDIS_URL = "redis://127.0.0.1:${RedisPort}/15"
   $env:RUN_INTEGRATION = "true"

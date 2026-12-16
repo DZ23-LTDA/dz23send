@@ -22,7 +22,7 @@ O MCP pode ser instalado, atualizado ou removido sem interromper a entrega de e-
 
 ## Evidência
 
-`EVIDENCE: pnpm --filter @dz23/mcp-server test -> 3 arquivos / 9 testes; auth, forwarding Bearer, sanitização de erro e boundary HTTP aprovados.`
+`EVIDENCE: pnpm --filter @dz23/mcp-server test -> 4 arquivos / 12 testes; auth, forwarding Bearer, sanitização de erro, boundary HTTP e cliente oficial Streamable HTTP aprovados.`
 
 `EVIDENCE: pnpm --filter @dz23/mcp-server build; pnpm --filter @dz23/mcp-server exec tsc --noEmit; git diff --check -> build ESM, typecheck e diff check concluídos sem erro.`
 
@@ -31,3 +31,7 @@ O MCP pode ser instalado, atualizado ou removido sem interromper a entrega de e-
 `EVIDENCE: RUN_INTEGRATION=true vitest src/server/public-api/mcp.integration.test.ts + Postgres/Redis descartáveis -> public API Hono real, 65 migrations, dois tenants com chaves persistidas isolados e chave revogada recusada; o teste não autoriza produção nem ferramenta mutante.`
 
 `EVIDENCE: migration 20261213210000_add_mcp_read_permission + RUN_INTEGRATION=true vitest src/server/public-api/mcp.integration.test.ts -> 66 migrations; chave ApiPermission.MCP_READ leu via MCP e POST /api/v1/emails com a mesma chave retornou HTTP 403 com mensagem read-only.`
+
+`EVIDENCE: 2026-12-15, RUN_INTEGRATION=true vitest src/server/public-api/mcp.integration.test.ts + Postgres/Valkey descartáveis -> 79 migrations aplicadas; 1 arquivo/1 teste contra a API pública persistida, cinco ferramentas read-only, dois tenants, dois domínios, dois e-mails, isolamento de status/listagem, uso, conteúdo não confiável, chave MCP_READ somente leitura e chave revogada recusada.`
+
+`LIMITATION: a evidência permanece local e não comprova Oracle, DNS, produção ou cliente externo homologado; a matriz continua PARTIAL até os critérios documentais e operacionais aplicáveis serem fechados.`

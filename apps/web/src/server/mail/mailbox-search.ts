@@ -2,6 +2,15 @@ const COMBINING_MARKS = /\p{M}/gu;
 const TOKEN_PATTERN = /[\p{L}\p{N}]+/gu;
 
 function singularize(token: string) {
+  if (token.length > 4 && token.endsWith("oes"))
+    return `${token.slice(0, -3)}ao`;
+  if (token.length > 5 && token.endsWith("ais"))
+    return `${token.slice(0, -3)}al`;
+  if (token === "uteis") return "util";
+  if (token.length > 4 && token.endsWith("eis"))
+    return `${token.slice(0, -3)}el`;
+  if (token.length > 4 && token.endsWith("ois"))
+    return `${token.slice(0, -3)}ol`;
   if (token.length > 5 && token.endsWith("ens"))
     return `${token.slice(0, -3)}em`;
   if (token.length > 4 && token.endsWith("s")) return token.slice(0, -1);

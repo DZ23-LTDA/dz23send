@@ -11,6 +11,8 @@ describe("mailbox search normalization", () => {
 
   it("reduces simple Portuguese plurals for bounded fallback search", () => {
     expect(normalizeMailboxSearchText("mensagens novas")).toContain("mensagem");
+    expect(normalizeMailboxSearchText("ações e informações úteis").split(" "))
+      .toEqual(expect.arrayContaining(["acao", "informacao", "util"]));
   });
 
   it("builds a searchable projection from envelope and body fields", () => {

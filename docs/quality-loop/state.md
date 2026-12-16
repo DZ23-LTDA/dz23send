@@ -404,3 +404,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Checkout passou a aceitar `idempotencyKey`, encaminhá-la ao Stripe e a interface gera uma chave por tentativa do usuário.
 - Fixture Postgres/Valkey descartável em portas `15435/16385`: 84 migrations aplicadas; `manual-payment.integration.test.ts` passou `2/2`, com replay/concorrência e contagens de ledger/outbox; teardown removeu containers, volumes e rede.
 - Regressão: billing unitário `10/10`, webhook API `5/5`, typecheck web, ESLint direcionado e Prisma Client gerado passaram. BIL-002/BIL-006 permanecem `PARTIAL`: falta Stripe CLI real, reconciliação financeira completa, reembolso e prova de eventos fora de ordem/egress.
+
+### Bloco 2026-12-16 — F0-S10: busca pt-BR em projeção de 10k
+
+- A normalização local passou a cobrir plurais normalizados `oes/eis/ois/ais` e exceção `uteis`, preservando a busca sem acento e evitando depender do FTS externo para o fallback pt-BR.
+- Unitário `mailbox-search.unit.test.ts`: `3/3` passou, incluindo `ações → ação`, `informações → informação` e `úteis → útil`.
+- Fixture Postgres/Valkey descartável em `15438/16388`: 84 migrations aplicadas; `mailbox.trpc.integration.test.ts` passou `1 arquivo/6 testes`, incluindo isolamento autenticado, acentos, plural, projeção de 10.000 mensagens, 20 amostras e p95 abaixo de 800 ms; teardown removeu containers, volumes e rede.
+- F0-S10 permanece `PARTIAL`: o ensaio local agora está reexecutado no HEAD de trabalho, mas corpus linguístico amplo, revisão independente e homologação operacional ainda não foram comprovados.

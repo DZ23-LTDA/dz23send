@@ -66,6 +66,10 @@ services:
     volumes:
       - rspamd-data:/var/lib/rspamd
       - ./rspamd/local.d/dkim_signing.conf:/etc/rspamd/local.d/dkim_signing.conf:ro
+      - ./rspamd/local.d/arc.conf:/etc/rspamd/local.d/arc.conf:ro
+    depends_on:
+      rspamd-arc-key:
+        condition: service_completed_successfully
     networks: [mail]
     healthcheck:
       test: ["CMD-SHELL", "rspamc -h 127.0.0.1:11334 stat >/dev/null 2>&1"]
@@ -73,6 +77,26 @@ services:
       interval: 5s
       timeout: 3s
       retries: 24
+
+  rspamd-arc-key:
+    image: node:24.22.3-alpine3.24
+    security_opt:
+      - no-new-privileges:true
+    command:
+      - node
+      - -e
+      - |
+        const { generateKeyPairSync } = require('node:crypto');
+        const { mkdirSync, writeFileSync } = require('node:fs');
+        mkdirSync('/var/lib/rspamd/arc', { recursive: true });
+        const { privateKey } = generateKeyPairSync('rsa', {
+          modulusLength: 2048,
+          privateKeyEncoding: { type: 'pkcs1', format: 'pem' },
+        });
+        writeFileSync('/var/lib/rspamd/arc/dz23arc.key', privateKey, { mode: 0o644 });
+    volumes:
+      - rspamd-data:/var/lib/rspamd
+    networks: []
 
   mail-cache:
     image: valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f

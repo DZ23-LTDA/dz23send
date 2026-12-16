@@ -1,6 +1,6 @@
 # Núcleo local de SRS
 
-Estado: `PARTIAL` — existe um núcleo local determinístico para envelope sender, mas a integração com o fluxo de forwarding, Postfix, ARC, DKIM e retorno SMTP ainda não foi aceita.
+Estado: `PARTIAL` — existe um núcleo local determinístico para envelope sender e o fixture de borda agora prova SRS + ARC + preservação MIME; retorno SMTP real, MX público e interoperabilidade externa ainda não foram aceitos.
 
 ## Contrato implementado
 
@@ -13,11 +13,13 @@ Estado: `PARTIAL` — existe um núcleo local determinístico para envelope send
 
 ## Limites explícitos
 
-Este é um núcleo local de envelope e não uma prova de interoperabilidade completa com SRS0/SRS1 de terceiros. A integração demonstrada ocorre no worker local; ainda não há mutação do `MAIL FROM` no Postfix, retorno real por SRS, ARC sealing/verification, DSN/backscatter ou teste de cutover MX. O ensaio local comprova que o worker não altera o MIME bruto, incluindo `DKIM-Signature`, `Reply-To`, `From` e corpo, mas isso não prova a preservação após a cadeia Postfix/ARC externa. O segredo só deve entrar por configuração segura em runtime; os testes usam valores fictícios.
+Este é um núcleo local de envelope e não uma prova de interoperabilidade completa com SRS0/SRS1 de terceiros. A integração demonstrada captura o `MAIL FROM` no worker, reescreve-o para SRS, passa pela cadeia Postfix→Rspamd e sela ARC com chave RSA gerada em volume efêmero; o sink confirmou `ARC-Seal`, `ARC-Message-Signature` e `ARC-Authentication-Results`, sem alterar DKIM/Reply-To/From/corpo. Ainda não há retorno real por SRS, DSN/backscatter seguro, MX público, verificação ARC por DNS externo ou teste de cutover MX. O segredo só deve entrar por configuração segura em runtime; os testes usam valores fictícios e a chave ARC da fixture nunca é versionada.
 
 `EVIDENCE: apps/inbound/src/srs.ts + apps/inbound/src/srs.unit.test.ts -> tsc exit 0 e Vitest 2 arquivos / 10 testes aprovados; mint/verify, adulteração, isolamento por tenant, rotação, expiração e validação de entrada cobertos.`
 
 `EVIDENCE: apps/inbound/src/index.unit.test.ts + pnpm --filter @dz23/inbound test/build -> 5 arquivos / 29 testes aprovados; o worker reescreveu somente o MAIL FROM para SRS e preservou byte-a-byte o raw MIME contendo DKIM-Signature, Reply-To, From e corpo. A prova é local e não substitui Postfix/ARC público.`
+
+`EVIDENCE: 2026-12-16, probe-dual-route-e2e.ps1 -NoBuild -> exit 0/status PASS; init Node gerou chave RSA PKCS#1 somente no volume efêmero do Rspamd, o sink encontrou ARC-Seal, ARC-Message-Signature e ARC-Authentication-Results, SRS tenant-bound e preservação de DKIM/Reply-To/From/corpo. FWD-003 segue PARTIAL por faltar retorno SMTP SRS, DSN/backscatter e MX público.`
 
 `BLOCKED_BY_EXTERNAL_DEPENDENCY: probe-dual-route-e2e.ps1 com imagens reconstruídas não chegou ao runtime porque o Dockerfile falhou em pnpm turbo prune web durante a resolução de 1.518 entradas no registry npm; logs registraram múltiplas requisições ao registry com 10–57s e retries. Uma execução anterior com -NoBuild chegou ao sink, mas usou imagem anterior à integração e foi descartada como evidência de SRS.`
 

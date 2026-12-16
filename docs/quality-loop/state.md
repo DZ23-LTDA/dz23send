@@ -34,8 +34,8 @@
 - 🌗 M1 parcial: tenants, API/SMTP, outbox, aliases, destinos, entidades de caixas, drafts, UI webmail, resposta/encaminhamento e adaptador SMTP próprio têm base local; store canônico Stalwart mediado, MX integrado e sincronização JMAP/IMAP ainda não implementados.
 - 🌗 Store parcial: provisionamento JMAP server-side, identidade de conta, credencial cifrada, projeção `Mailbox/get`/`Email/query`/`Email/get`, labels e mutação de flags/pastas via `Email/set` foram implementados atrás de `DZ23_MAILBOX_STORE=stalwart`; anexos, envio e E2E completo ainda faltam.
 - 🌗 Store parcial: anexos recebidos passam por download JMAP, validação e storage privado; draft, respostas e encaminhamento publicam MIME bruto e cópia SENT no JMAP via `Email/import`, com Message-ID/chave determinística e reconciliação paginada; vínculo de anexo agora confere o objeto real, e E2E de labels/upload/download no RustFS S3-compatible passou, mas o E2E completo ainda falta.
-- 🌗 SRS parcial: núcleo local de envelope sender com HMAC tenant-scoped, rotação e expiração possui teste unitário; mutação Postfix do MAIL FROM, ARC, preservação DKIM e retorno SMTP ainda faltam.
-- 🌗 SRS parcial: boundary SMTP captura MAIL FROM e o worker local pode gerar SRS tenant-bound com segredo explícito; integração Postfix, ARC, preservação DKIM, retorno SMTP e interoperabilidade externa ainda faltam.
+- 🌗 SRS parcial: núcleo local de envelope sender com HMAC tenant-scoped, rotação e expiração possui teste unitário; o dual-route agora prova mutação do MAIL FROM no caminho Postfix/Rspamd, ARC local e preservação MIME; retorno SMTP e interoperabilidade externa ainda faltam.
+- 🌗 SRS parcial: boundary SMTP captura MAIL FROM, o worker gera SRS tenant-bound e a fixture sela ARC com chave efêmera; retorno SRS, DSN/backscatter e MX público ainda faltam.
 - 🌗 Catch-all parcial: opt-in por tenant, tarpit e rate limit local por tenant/IP com rejeição SMTP 451 antes de DATA estão testados; autoridade compartilhada, tarpit distribuído e hardening de produção ainda faltam.
 - 🌗 Pipeline inbound parcial: hooks locais em ordem fixa connection/recipient/SPF/DKIM/DMARC/Rspamd/AV/quarantine estão testados antes do spool; motores externos, DNSBL, limites distribuídos e quarentena durável ainda faltam.
 - 🌗 Quarentena parcial: armazenamento local atômico/idempotente e take para release/re-scan estão testados; job/UI de moderação, retenção, autoridade compartilhada e integração com motores externos ainda faltam.
@@ -281,6 +281,13 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 ### Bloco 2026-12-16 — ARC-005 local ampliado
 
 ### Bloco 2026-12-16 — FWD-003 preservação MIME no dual-route
+
+### Bloco 2026-12-16 — ARC local integrado ao forwarding
+
+- A fixture adicionou o módulo ARC do Rspamd e um init container Node que gera uma chave RSA PKCS#1 somente no volume efêmero `rspamd-data`; nenhuma chave privada ARC é versionada.
+- Execução limpa do dual-route terminou exit 0/status PASS: `ARC-Seal`, `ARC-Message-Signature` e `ARC-Authentication-Results` presentes no sink, SRS tenant-bound, `allSignedContentPreserved=true`, recipient inválido rejeitado, revogação sem entrega e mailbox única.
+- O scanner direcionado de secrets sobre `docker/mail-own/rspamd` terminou sem leaks; `docker compose config --quiet` passou.
+- FWD-003 continua PARTIAL: ARC local e preservação MIME estão demonstrados, mas retorno SMTP real via SRS, DSN/backscatter e MX público ainda não estão implementados/verificados.
 
 - `probe-forwarding-e2e.ps1` ganhou o modo `-IncludeSignedHeaders`, enviando `Reply-To` e `DKIM-Signature` determinísticos para a fixture.
 - `probe-dual-route-e2e.ps1` agora verifica no sink `From`, `Reply-To`, `DKIM-Signature` e corpo sem alteração, além do envelope SRS; o retry usa Message-ID separado para manter o critério de unicidade da mailbox determinístico.

@@ -8,6 +8,7 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
+$preserveResources = [bool]$KeepResources
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $composeBase = Join-Path $PSScriptRoot "compose.yml"
 $composeForwarding = Join-Path $PSScriptRoot "compose.forwarding.yml"
@@ -24,7 +25,16 @@ function Invoke-Compose {
 }
 
 function Remove-Resources {
-  & docker compose @composeArgs down -v --remove-orphans 2>$null | Out-Null
+  & docker compose @composeArgs down -v --remove-orphans --timeout 30 2>$null | Out-Null
+  $containerIds = @(docker ps -aq --filter "label=com.docker.compose.project=$ProjectName")
+  if ($containerIds.Count -gt 0) { & docker rm -f $containerIds 2>$null | Out-Null }
+  $volumeNames = @(docker volume ls -q --filter "label=com.docker.compose.project=$ProjectName")
+  if ($volumeNames.Count -gt 0) { & docker volume rm -f $volumeNames 2>$null | Out-Null }
+  $remainingContainers = @(docker ps -aq --filter "label=com.docker.compose.project=$ProjectName")
+  $remainingVolumes = @(docker volume ls -q --filter "label=com.docker.compose.project=$ProjectName")
+  if ($remainingContainers.Count -gt 0 -or $remainingVolumes.Count -gt 0) {
+    throw "fixture cleanup left resources for project $ProjectName"
+  }
   & docker rm -f dz23-stalwart-probe-bootstrap dz23-stalwart-probe-runtime dz23-stalwart-probe-restore 2>$null | Out-Null
   & docker volume rm -f dz23-stalwart-probe-data dz23-stalwart-probe-config dz23-stalwart-probe-restore-data dz23-stalwart-probe-restore-config 2>$null | Out-Null
 }
@@ -65,7 +75,7 @@ try {
 
   $sink = $null
   for ($attempt = 0; $attempt -lt 30; $attempt++) {
-    $sinkJson = Invoke-Compose @("exec", "-T", "forwarding-sink", "node", "-e", "const fs=require('fs'); const p='/var/lib/dz23-sink/messages.jsonl'; const rows=fs.existsSync(p)?fs.readFileSync(p,'utf8').trim().split(/\n/).filter(Boolean).map(JSON.parse):[]; const matching=rows.filter(r=>/message-id:\s*<dz23-forwarding-e2e@fixture.test>/i.test(r.message)); const tenantId='$fixtureTeamId'; const pattern=new RegExp('^SRS0='+tenantId+'=\\d+=fixture-current=[A-Za-z0-9_-]+=[A-Za-z0-9_-]+@forward\\.test$','i'); const srs=matching.filter(r=>pattern.test(r.mailFrom||'')); const raw=matching[0]?.message||''; const preserved={from:/^from:\s*sender@origin\.test$/im.test(raw),replyTo:/^reply-to:\s*replies@origin\.test$/im.test(raw),dkim:/^dkim-signature:\s*v=1; d=origin\.test; s=fixture; bh=fixture-body$/im.test(raw),body:/fixture forwarding body/.test(raw)}; console.log(JSON.stringify({capturedBytes:fs.existsSync(p)?fs.statSync(p).size:0,matchingRows:matching.length,exactlyOneMatchingRow:matching.length===1,srsEnvelopeRows:srs.length,exactlyOneSrsEnvelope:srs.length===1,mailFrom:matching[0]?.mailFrom||null,preserved,allSignedContentPreserved:Object.values(preserved).every(Boolean)}));") | Select-Object -Last 1
+    $sinkJson = Invoke-Compose @("exec", "-T", "forwarding-sink", "node", "-e", "const fs=require('fs'); const p='/var/lib/dz23-sink/messages.jsonl'; const rows=fs.existsSync(p)?fs.readFileSync(p,'utf8').trim().split(/\n/).filter(Boolean).map(JSON.parse):[]; const matching=rows.filter(r=>/message-id:\s*<dz23-forwarding-e2e@fixture.test>/i.test(r.message)); const tenantId='$fixtureTeamId'; const pattern=new RegExp('^SRS0='+tenantId+'=\\d+=fixture-current=[A-Za-z0-9_-]+=[A-Za-z0-9_-]+@forward\\.test$','i'); const srs=matching.filter(r=>pattern.test(r.mailFrom||'')); const raw=matching[0]?.message||''; const preserved={from:/^from:\s*sender@origin\.test$/im.test(raw),replyTo:/^reply-to:\s*replies@origin\.test$/im.test(raw),dkim:/^dkim-signature:\s*v=1; d=origin\.test; s=fixture; bh=fixture-body$/im.test(raw),body:/fixture forwarding body/.test(raw)}; const arc={seal:/^arc-seal:/im.test(raw),messageSignature:/^arc-message-signature:/im.test(raw),authenticationResults:/^arc-authentication-results:/im.test(raw)}; console.log(JSON.stringify({capturedBytes:fs.existsSync(p)?fs.statSync(p).size:0,matchingRows:matching.length,exactlyOneMatchingRow:matching.length===1,srsEnvelopeRows:srs.length,exactlyOneSrsEnvelope:srs.length===1,mailFrom:matching[0]?.mailFrom||null,preserved,allSignedContentPreserved:Object.values(preserved).every(Boolean),arc,arcChainPresent:Object.values(arc).every(Boolean)}));") | Select-Object -Last 1
     $sink = $sinkJson | ConvertFrom-Json
     if ($sink.matchingRows -ge 1) { break }
     Start-Sleep -Seconds 1
@@ -73,6 +83,7 @@ try {
   if (-not $sink.exactlyOneMatchingRow) { throw "forwarding sink did not contain exactly one matching message: $($sink | ConvertTo-Json -Compress)" }
   if (-not $sink.exactlyOneSrsEnvelope) { throw "forwarding sink did not contain exactly one tenant-bound SRS envelope: $($sink | ConvertTo-Json -Compress)" }
   if (-not $sink.allSignedContentPreserved) { throw "forwarding sink did not preserve From, Reply-To, DKIM-Signature and body: $($sink | ConvertTo-Json -Compress)" }
+  if (-not $sink.arcChainPresent) { throw "forwarding sink did not contain a complete ARC chain: $($sink | ConvertTo-Json -Compress)" }
 
   $revokeScript = "const {PrismaClient}=require('@prisma/client'); const db=new PrismaClient(); (async()=>{const before={alias:await db.alias.findFirst({where:{teamId:$fixtureTeamId,address:'inbox@example.test'},select:{address:true,enabled:true,destinations:{select:{destinationId:true}}}}),mailbox:await db.mailbox.findFirst({where:{teamId:$fixtureTeamId,address:'inbox@example.test'},select:{id:true,address:true,enabled:true}}),destination:await db.forwardingDestination.findUnique({where:{id:'$fixtureDestinationId'},select:{id:true,email:true,verifiedAt:true}})}; await db.forwardingDestination.delete({where:{id:'$fixtureDestinationId'}}); const after={destinationExists:Boolean(await db.forwardingDestination.findUnique({where:{id:'$fixtureDestinationId'},select:{id:true}})),aliasDestinationCount:await db.aliasDestination.count({where:{destinationId:'$fixtureDestinationId'}})}; console.log(JSON.stringify({revokedDestinationId:'$fixtureDestinationId',before,after}));})().finally(()=>db.`$disconnect());"
   $revokeOutput = Invoke-Compose @("run", "--rm", "mail-web", "node", "-e", $revokeScript) | Select-Object -Last 1
@@ -119,6 +130,6 @@ try {
     mailbox = $mailbox
   } | ConvertTo-Json -Depth 8 -Compress
 } finally {
-  if (-not $KeepResources) { Remove-Resources }
+  if (-not $preserveResources) { Remove-Resources }
   Remove-Item Env:DZ23_STALWART_BOOTSTRAP_PASSWORD,Env:DZ23_STALWART_USER_PASSWORD,Env:FORWARDING_STALWART_ADMIN_PASSWORD -ErrorAction SilentlyContinue
 }

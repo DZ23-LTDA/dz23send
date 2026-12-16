@@ -221,3 +221,17 @@ EVIDENCE: `pnpm --filter=web exec vitest run -c vitest.api.config.ts src/server/
 - ⚠️ A fatia não substitui auditoria WCAG/axe, leitor de tela, E2E de cada ação ou teste de performance C09.
 
 EVIDENCE: `pnpm --filter web typecheck` + `SKIP_ENV_VALIDATION=true NODE_ENV=production REDIS_URL=redis://127.0.0.1:6379 NEXTAUTH_URL=http://localhost:3000 pnpm turbo build --filter=web` -> typecheck exit 0, build web 3/3 tarefas, rota `/mailbox` compilada; avisos upstream jsx-email/url.parse permanecem.
+
+## Performance de produção do webmail — 2026-12-16
+
+- ✅ O layout do `/mailbox` reserva espaço responsivo para filtros e etiquetas carregados após `mailbox.list`, removendo o deslocamento cumulativo medido no primeiro ensaio.
+- ✅ Build de produção executado com `pnpm turbo build --filter=web` (exit 0). Warnings de `jsx-email`/`url.parse` permanecem upstream e não bloquearam o build.
+- ✅ Playwright autenticado em produção local, com fixture Postgres/Valkey e três viewports: LCP 424/172/144 ms e CLS 0,006/0,050/0,076 para mobile/tablet/desktop; todos dentro de LCP ≤ 2,5 s e CLS ≤ 0,1.
+- ✅ Scroll width 375/753/1265 contra viewport 390/768/1280, `mainCount=1` e console com 0 erros. Trace local: `.playwright-mcp/traces/trace-1797392882320-cls-fixed.trace`.
+- ⏳ UX-001 aguarda revisão independente antes de promoção na matriz; teclado completo e leitor de tela continuam fora desta evidência.
+
+EVIDENCE: produção local `http://127.0.0.1:3008/mailbox`, sessão sintética autenticada, `pnpm turbo build --filter=web` exit 0, Playwright real nos três viewports, métricas LCP/CLS e trace acima. A fixture local não comprova Oracle, tráfego público ou produção.
+
+CORRECTION/EVIDENCE: após manter a reserva de layout também em `1280px`, o novo build de produção terminou exit 0. Playwright autenticado mediu LCP `512/176/136 ms` e CLS `0,006/0,050/0,011` em mobile/tablet/desktop, com scrollWidth `375/753/1265`, main único e console sem erros. Auditoria manual limitada de teclado em mobile percorreu 45 Tab, com 0 controles visíveis sem nome e 44 focos visíveis. Trace MCP não foi preservado no filesystem local; leitor de tela, zoom/reflow e cobertura completa de diálogos permanecem pendentes. UX-001 permanece PARTIAL.
+
+REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REVIEW-UX-001-ADVERSARIAL-20261216-A`) confirmaram PARTIAL. Gaps aceitos: trace não auditável no workspace, axe com `incomplete=1`, ausência de leitor de tela/zoom/reflow e falta de budgets de renderização/busca; não promover WCAG 2.2 AA por axe isolado.

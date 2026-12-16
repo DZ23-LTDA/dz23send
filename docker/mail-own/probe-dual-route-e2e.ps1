@@ -25,18 +25,24 @@ function Invoke-Compose {
 }
 
 function Remove-Resources {
-  & docker compose @composeArgs down -v --remove-orphans --timeout 30 2>$null | Out-Null
-  $containerIds = @(docker ps -aq --filter "label=com.docker.compose.project=$ProjectName")
-  if ($containerIds.Count -gt 0) { & docker rm -f $containerIds 2>$null | Out-Null }
-  $volumeNames = @(docker volume ls -q --filter "label=com.docker.compose.project=$ProjectName")
-  if ($volumeNames.Count -gt 0) { & docker volume rm -f $volumeNames 2>$null | Out-Null }
-  $remainingContainers = @(docker ps -aq --filter "label=com.docker.compose.project=$ProjectName")
-  $remainingVolumes = @(docker volume ls -q --filter "label=com.docker.compose.project=$ProjectName")
-  if ($remainingContainers.Count -gt 0 -or $remainingVolumes.Count -gt 0) {
-    throw "fixture cleanup left resources for project $ProjectName"
+  $previousErrorAction = $ErrorActionPreference
+  $ErrorActionPreference = "SilentlyContinue"
+  try {
+    & docker compose @composeArgs down -v --remove-orphans --timeout 30 2>$null | Out-Null
+    $containerIds = @(docker ps -aq --filter "label=com.docker.compose.project=$ProjectName")
+    if ($containerIds.Count -gt 0) { & docker rm -f $containerIds 2>$null | Out-Null }
+    $volumeNames = @(docker volume ls -q --filter "label=com.docker.compose.project=$ProjectName")
+    if ($volumeNames.Count -gt 0) { & docker volume rm -f $volumeNames 2>$null | Out-Null }
+    $remainingContainers = @(docker ps -aq --filter "label=com.docker.compose.project=$ProjectName")
+    $remainingVolumes = @(docker volume ls -q --filter "label=com.docker.compose.project=$ProjectName")
+    if ($remainingContainers.Count -gt 0 -or $remainingVolumes.Count -gt 0) {
+      throw "fixture cleanup left resources for project $ProjectName"
+    }
+    & docker rm -f dz23-stalwart-probe-bootstrap dz23-stalwart-probe-runtime dz23-stalwart-probe-restore 2>$null | Out-Null
+    & docker volume rm -f dz23-stalwart-probe-data dz23-stalwart-probe-config dz23-stalwart-probe-restore-data dz23-stalwart-probe-restore-config 2>$null | Out-Null
+  } finally {
+    $ErrorActionPreference = $previousErrorAction
   }
-  & docker rm -f dz23-stalwart-probe-bootstrap dz23-stalwart-probe-runtime dz23-stalwart-probe-restore 2>$null | Out-Null
-  & docker volume rm -f dz23-stalwart-probe-data dz23-stalwart-probe-config dz23-stalwart-probe-restore-data dz23-stalwart-probe-restore-config 2>$null | Out-Null
 }
 
 try {

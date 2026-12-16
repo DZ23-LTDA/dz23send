@@ -345,3 +345,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - A imagem web construída a partir do estado atual terminou, mas o ensaio revelou falhas de fixture independentes: imagem stale com `P2002` em `Mailbox.storeAccountId`, Valkey read-only sem `/data` gravável (`MISCONF`) e, após volumes explícitos novos, ausência de mensagem no sink com falha do worker inbound.
 - O seed e os volumes foram isolados/limpos; alterações experimentais de `tmpfs`, skip de validação e atraso do sink foram removidas sem commit.
 - FWD-007/C06 continuam PARTIAL; não há evidência ponta a ponta válida para promover o requisito.
+
+### Bloco 2026-12-16 — E2E dual-route repetido após correção de transporte e cleanup
+
+- A normalização de `SMTP_SECURE`/`SMTP_IGNORE_TLS` para booleanos corrigiu o runtime com `SKIP_ENV_VALIDATION=true`; a fixture foi executada com imagens reconstruídas no projeto descartável `dz23-e2e-clean-exit`.
+- `docker/mail-own/probe-dual-route-e2e.ps1 -ProjectName dz23-e2e-clean-exit -NoBuild` terminou `status=PASS` e `E2E_EXIT_CODE=0`; containers e volumes restantes foram `0/0`.
+- Evidência funcional: SMTP inicial e retry aceitos; destinatário inválido rejeitado com `550 5.1.1`; revogação sem entrega (`matchingRows=0`); exatamente uma entrega no sink com SRS, ARC, From, Reply-To, DKIM e corpo preservados; exatamente uma mensagem correspondente no INBOX.
+- A correção do cleanup em `probe-dual-route-e2e.ps1` removeu o falso exit 1 causado por stderr nativo do Docker. FWD-003 permanece PARTIAL por retorno SMTP real via SRS, DSN/backscatter e MX público; FWD-007 permanece PARTIAL sem o ensaio de falha parcial combinado; C06 permanece PARTIAL fora da homologação externa.

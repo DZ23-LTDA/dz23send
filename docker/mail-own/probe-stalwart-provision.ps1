@@ -216,9 +216,14 @@ try {
     -p "${httpsPort}:443" `
     -p "19994:993" `
     -p "14191:4190" `
+    --read-only `
+    --tmpfs "/tmp" `
     -v "${dataVolume}:/var/lib/stalwart" `
     -v "${configVolume}:/etc/stalwart" `
     $Image | Out-Null
+
+  $runtimeReadOnly = docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' $runtimeContainer
+  if ($runtimeReadOnly -ne "true") { throw "Stalwart runtime is not read-only" }
 
   Wait-TcpPort $httpsPort
   $tls12Ok = Test-TlsProtocol $httpsPort ([System.Security.Authentication.SslProtocols]::Tls12)
@@ -455,6 +460,20 @@ try {
   $imapOk = Invoke-ImapProbe "alice@probe.example.test" $UserPassword 19994
   $sieveOk = Invoke-SieveProbe "alice@probe.example.test" $UserPassword 14191
 
+  docker restart $runtimeContainer | Out-Null
+  Wait-TcpPort $httpsPort
+  $restartSession = $null
+  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    try {
+      $restartSession = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/session" "alice@probe.example.test:$UserPassword" "" -Tls -Get
+      break
+    } catch {
+      Start-Sleep -Seconds 1
+    }
+  }
+  $restartOk = $null -ne $restartSession
+  if (-not $restartOk) { throw "Stalwart runtime did not recover after restart" }
+
   docker stop $runtimeContainer | Out-Null
   docker volume create $restoreDataVolume | Out-Null
   docker volume create $restoreConfigVolume | Out-Null
@@ -466,9 +485,13 @@ try {
   }
   docker run -d --name $restoreContainer `
     @restorePortArgs `
+    --read-only `
+    --tmpfs "/tmp" `
     -v "${restoreDataVolume}:/var/lib/stalwart" `
     -v "${restoreConfigVolume}:/etc/stalwart" `
     $Image | Out-Null
+  $restoreReadOnly = docker inspect --format '{{.HostConfig.ReadonlyRootfs}}' $restoreContainer
+  if ($restoreReadOnly -ne "true") { throw "Stalwart restore runtime is not read-only" }
   Wait-TcpPort $restoreHttpsPort
   $restoreSession = $null
   for ($attempt = 0; $attempt -lt 30; $attempt++) {
@@ -512,8 +535,8 @@ try {
   $domainError = if ($domainResponse.methodResponses[0][1].notCreated) { ($domainResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $accountError = if ($accountResponse.methodResponses[0][1].notCreated) { ($accountResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $crossTenantError = if ($crossTenantResult.type) { $crossTenantResult.type } else { "" }
-  Write-Output "search_count=$SearchCount bulk_created=$bulkCreatedCount bulk_elapsed_ms=$bulkElapsedMs fts_elapsed_ms=$ftsElapsedMs fts_p95_ms=$ftsP95Ms fts_samples=$($ftsLatenciesMs.Count) fts_unaccent=$ftsUnaccentOk fts_stemming=$ftsStemmingOk session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
-  if (-not ($sessionOk -and $tls12Ok -and $tls13Ok -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $quotaOk -and $ftsOk -and $isolationOk -and $restoreOk -and $imapOk -and $sieveOk)) {
+  Write-Output "search_count=$SearchCount bulk_created=$bulkCreatedCount bulk_elapsed_ms=$bulkElapsedMs fts_elapsed_ms=$ftsElapsedMs fts_p95_ms=$ftsP95Ms fts_samples=$($ftsLatenciesMs.Count) fts_unaccent=$ftsUnaccentOk fts_stemming=$ftsStemmingOk session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk runtime_read_only=$runtimeReadOnly restart_recovered=$restartOk restore_read_only=$restoreReadOnly restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
+  if (-not ($sessionOk -and $tls12Ok -and $tls13Ok -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $quotaOk -and $ftsOk -and $isolationOk -and $restartOk -and $restoreOk -and $imapOk -and $sieveOk)) {
     throw "Stalwart provisioning acceptance failed"
   }
 } finally {

@@ -1,0 +1,135 @@
+import { Plan, ProductModule, type Prisma } from "@prisma/client";
+import { db } from "~/server/db";
+import { appendAuditLog } from "~/server/service/audit-log";
+
+const ACTIVE = "ACTIVE";
+
+export type ConfirmManualPaymentInput = {
+  teamId: number;
+  reference: string;
+  amountCents: number;
+  plan: Plan;
+  modules: readonly ProductModule[];
+  periodStart: Date;
+  periodEnd: Date;
+  actorUserId?: number;
+};
+
+function assertInput(input: ConfirmManualPaymentInput) {
+  if (!/^DZ23-[A-Z0-9][A-Z0-9._-]{2,63}$/.test(input.reference))
+    throw new Error("MANUAL_PAYMENT_REFERENCE_INVALID");
+  if (!Number.isSafeInteger(input.amountCents) || input.amountCents < 0)
+    throw new Error("MANUAL_PAYMENT_AMOUNT_INVALID");
+  if (input.plan === Plan.FREE) throw new Error("MANUAL_PAYMENT_PLAN_INVALID");
+  if (input.modules.length === 0) throw new Error("MANUAL_PAYMENT_MODULES_EMPTY");
+  if (new Set(input.modules).size !== input.modules.length)
+    throw new Error("MANUAL_PAYMENT_MODULES_DUPLICATE");
+  if (input.periodEnd <= input.periodStart)
+    throw new Error("MANUAL_PAYMENT_PERIOD_INVALID");
+}
+
+/**
+ * Confirms an operator-recorded payment in one transaction. Replaying the
+ * same reference returns the original row and never activates twice.
+ */
+export async function confirmManualPayment(input: ConfirmManualPaymentInput) {
+  assertInput(input);
+
+  return db.$transaction(async (tx) => {
+    const existing = await tx.manualPayment.findUnique({
+      where: { reference: input.reference },
+    });
+    if (existing) {
+      if (
+        existing.teamId !== input.teamId ||
+        existing.amountCents !== input.amountCents ||
+        existing.plan !== input.plan ||
+        existing.periodStart.getTime() !== input.periodStart.getTime() ||
+        existing.periodEnd.getTime() !== input.periodEnd.getTime()
+      ) {
+        throw new Error("MANUAL_PAYMENT_REFERENCE_CONFLICT");
+      }
+      return existing;
+    }
+
+    const catalog = await tx.planCatalogVersion.findFirstOrThrow({
+      where: {
+        effectiveFrom: { lte: input.periodStart },
+        OR: [{ effectiveTo: null }, { effectiveTo: { gt: input.periodStart } }],
+      },
+      include: { entries: true },
+      orderBy: { version: "desc" },
+    });
+    const entry = catalog.entries.find((candidate) => candidate.plan === input.plan);
+    if (!entry) throw new Error("MANUAL_PAYMENT_PLAN_NOT_IN_CATALOG");
+
+    const payment = await tx.manualPayment.create({
+      data: {
+        teamId: input.teamId,
+        reference: input.reference,
+        amountCents: input.amountCents,
+        plan: input.plan,
+        modules: [...input.modules],
+        status: "CONFIRMED",
+        periodStart: input.periodStart,
+        periodEnd: input.periodEnd,
+        confirmedAt: new Date(),
+        createdByUserId: input.actorUserId,
+      },
+    });
+
+    await tx.subscription.upsert({
+      where: { id: `manual:${input.reference}` },
+      create: {
+        id: `manual:${input.reference}`,
+        teamId: input.teamId,
+        status: ACTIVE,
+        priceId: `manual:${entry.id}`,
+        priceIds: input.modules.map((module) => `manual:${module}`),
+        currentPeriodStart: input.periodStart,
+        currentPeriodEnd: input.periodEnd,
+        catalogVersionId: catalog.id,
+        paymentMethod: "MANUAL",
+      },
+      update: {
+        status: ACTIVE,
+        priceId: `manual:${entry.id}`,
+        priceIds: input.modules.map((module) => `manual:${module}`),
+        currentPeriodStart: input.periodStart,
+        currentPeriodEnd: input.periodEnd,
+        catalogVersionId: catalog.id,
+        paymentMethod: "MANUAL",
+      },
+    });
+
+    await tx.team.update({
+      where: { id: input.teamId },
+      data: { plan: input.plan, isActive: true },
+    });
+    for (const productModule of [ProductModule.SEND, ProductModule.FORWARD, ProductModule.MAILBOX]) {
+      await tx.teamModuleEntitlement.upsert({
+        where: { teamId_module: { teamId: input.teamId, module: productModule } },
+        create: { teamId: input.teamId, module: productModule, enabled: input.modules.includes(productModule), stripePriceId: null },
+        update: { enabled: input.modules.includes(productModule), stripePriceId: null },
+      });
+    }
+
+    await appendAuditLog(tx, {
+      teamId: input.teamId,
+      actorUserId: input.actorUserId,
+      action: "MANUAL_PAYMENT_CONFIRMED",
+      resourceType: "ManualPayment",
+      resourceId: payment.id,
+      details: {
+        reference: input.reference,
+        amountCents: input.amountCents,
+        currency: "BRL",
+        plan: input.plan,
+        modules: input.modules,
+        catalogVersion: catalog.version,
+      } as Prisma.InputJsonValue,
+    });
+
+    return payment;
+  });
+}

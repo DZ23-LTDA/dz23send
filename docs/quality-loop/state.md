@@ -235,3 +235,9 @@ EVIDENCE: produção local `http://127.0.0.1:3008/mailbox`, sessão sintética a
 CORRECTION/EVIDENCE: após manter a reserva de layout também em `1280px`, o novo build de produção terminou exit 0. Playwright autenticado mediu LCP `512/176/136 ms` e CLS `0,006/0,050/0,011` em mobile/tablet/desktop, com scrollWidth `375/753/1265`, main único e console sem erros. Auditoria manual limitada de teclado em mobile percorreu 45 Tab, com 0 controles visíveis sem nome e 44 focos visíveis. Trace MCP não foi preservado no filesystem local; leitor de tela, zoom/reflow e cobertura completa de diálogos permanecem pendentes. UX-001 permanece PARTIAL.
 
 REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REVIEW-UX-001-ADVERSARIAL-20261216-A`) confirmaram PARTIAL. Gaps aceitos: trace não auditável no workspace, axe com `incomplete=1`, ausência de leitor de tela/zoom/reflow e falta de budgets de renderização/busca; não promover WCAG 2.2 AA por axe isolado.
+### 2026-12-16 — contingência de cobrança manual
+
+- Implementado `ManualPayment` com referência global idempotente, valor em centavos, moeda BRL, plano, módulos, vigência e status.
+- `confirmManualPayment` cria a assinatura com snapshot do catálogo, ativa somente os módulos selecionados e registra `MANUAL_PAYMENT_CONFIRMED` no audit log na mesma transação.
+- Teste real em Postgres/Valkey descartáveis: 80 migrations, 1/1 teste aprovado; replay não duplica pagamento, assinatura ou auditoria; referência com payload divergente é rejeitada.
+- Ainda não existe endpoint administrativo/UI nem fluxo de renovação, estorno ou reconciliação manual completo; os requisitos de billing permanecem PARTIAL/NOT_TESTED conforme checkpoint.

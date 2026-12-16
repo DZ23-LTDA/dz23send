@@ -183,6 +183,7 @@ model Team {
   quotaReservations      EmailQuotaReservation[]
   auditLogs              AuditLog[]
   smtpCredentials        SmtpCredential[]
+  manualPayments         ManualPayment[]
 }
 
 /// Durable Stripe webhook delivery state. The event id is the provider's
@@ -201,6 +202,29 @@ model StripeEvent {
 
   @@index([status, claimedAt])
   @@index([customerId, receivedAt])
+}
+
+/// Offline billing contingency. A reference is the idempotency key supplied
+/// by the DZ23 operator; no payment provider is contacted by this model.
+model ManualPayment {
+  id              String          @id @default(cuid())
+  teamId          Int
+  reference       String          @unique
+  amountCents     Int
+  currency        String          @default("BRL")
+  plan            Plan
+  modules         ProductModule[]
+  status          String          @default("PENDING")
+  periodStart     DateTime
+  periodEnd       DateTime
+  confirmedAt     DateTime?
+  createdByUserId Int?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  team            Team            @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId, status, periodEnd])
+  @@index([teamId, createdAt])
 }
 
 /// SMTP submission credentials are separate from API keys. Only the scrypt

@@ -244,3 +244,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Revisão adversarial corrigiu e testou corrida concorrente da mesma referência: o vencedor é reutilizado fora da transação abortada por unicidade, e replay compara também módulos e vigência.
 - Criado `admin.confirmManualPayment` no `adminRouter`, protegido por `adminProcedure`, com validação Zod e actor da sessão; teste tRPC passou 10/10. A UI administrativa ainda não existe.
 - Criado `manual-billing-lifecycle.ts` para grace de sete dias, suspensão, renovação por nova referência, reativação e estorno compensatório; fixture aplicou 81 migrations e passou 2/2. Endpoints `reconcileManualBilling` e `refundManualPayment` foram adicionados e o teste tRPC passou 11/11. Renovação automática/recibo fiscal seguem pendentes.
+
+### 2026-12-16 — prova dual-route interrompida
+
+- `docker/mail-own/probe-dual-route-e2e.ps1 -ProjectName dz23-dual-route-20261216 -NoBuild` foi executado com credenciais efêmeras para tentar provar forwarding + mailbox + SRS.
+- O bootstrap/runtime Stalwart não apresentou conectividade observável nas portas locais 18082/18444/18445 durante a janela operacional; o processo terminou por interrupção controlada com exit 1.
+- Verificação posterior não encontrou containers, volumes ou alteração no worktree. FWD-003, ARC-005 e SEND-004 permanecem sem promoção; a pendência é externa à lógica já testada.

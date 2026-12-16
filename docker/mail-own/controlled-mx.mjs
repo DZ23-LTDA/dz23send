@@ -4,8 +4,22 @@ import { appendFile, mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 
 const port = Number(process.env.CONTROLLED_MX_PORT ?? 25);
-const outputPath = process.env.CONTROLLED_MX_OUTPUT ?? "/var/lib/dz23-controlled-mx/messages.jsonl";
+const outputPath =
+  process.env.CONTROLLED_MX_OUTPUT ??
+  "/var/lib/dz23-controlled-mx/messages.jsonl";
 const hostname = process.env.CONTROLLED_MX_HOSTNAME ?? "controlled-mx.fixture";
+const deferredRecipients = new Set(
+  (process.env.CONTROLLED_MX_DEFERRED_RECIPIENTS ?? "")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean),
+);
+const bouncedRecipients = new Set(
+  (process.env.CONTROLLED_MX_BOUNCED_RECIPIENTS ?? "")
+    .split(",")
+    .map((value) => value.trim().toLowerCase())
+    .filter(Boolean),
+);
 
 await mkdir(dirname(outputPath), { recursive: true });
 
@@ -45,7 +59,13 @@ function parsePath(argument) {
 
 const server = createServer((socket) => {
   socket.setEncoding("utf8");
-  const state = { mailFrom: null, rcptTo: [], mode: "command", data: "", lineBuffer: "" };
+  const state = {
+    mailFrom: null,
+    rcptTo: [],
+    mode: "command",
+    data: "",
+    lineBuffer: "",
+  };
   let processing = Promise.resolve();
 
   const resetTransaction = () => {
@@ -114,6 +134,15 @@ const server = createServer((socket) => {
           response(socket, "501 5.1.3 invalid RCPT TO");
           return;
         }
+        const normalized = parsed.toLowerCase();
+        if (deferredRecipients.has(normalized)) {
+          response(socket, "450 4.2.0 temporary controlled MX deferral");
+          return;
+        }
+        if (bouncedRecipients.has(normalized)) {
+          response(socket, "550 5.1.1 controlled MX recipient rejected");
+          return;
+        }
         state.rcptTo.push(parsed);
         response(socket, "250 2.1.5 recipient ok");
         return;
@@ -138,7 +167,9 @@ const server = createServer((socket) => {
     while ((separator = state.lineBuffer.indexOf("\n")) >= 0) {
       const line = state.lineBuffer.slice(0, separator).replace(/\r$/, "");
       state.lineBuffer = state.lineBuffer.slice(separator + 1);
-      processing = processing.then(() => handleLine(line)).catch((error) => {
+      processing = processing
+        .then(() => handleLine(line))
+        .catch((error) => {
           response(socket, "451 4.3.0 temporary fixture failure");
           socket.destroy(error);
         });

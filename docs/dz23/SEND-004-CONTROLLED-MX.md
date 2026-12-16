@@ -8,9 +8,9 @@ O ensaio local separado valida a fatia hermética:
 
 ## Evidência local
 
-`EVIDENCE: 2026-12-16, pwsh -File docker/mail-own/probe-send-mx-e2e.ps1 -TestProject dz23-send-mx-test-2 -MailProject dz23-send-mx-mail-2 -PostgresPort 15449 -RedisPort 6401 -SmtpPort 11231 -> exit 0; Vitest real Postfix executou 1 teste e deixou 3 testes opt-in pulados; EVIDENCE status=PASS flow=outbox -> worker -> DZ23 Postfix MTA -> controlled MX TCP25, envelope mailFrom=sender@recipient-reconciliation.example.test, rcptTo=[inbox@example.test,second@example.test], capturedTransactions=1, messageId=<cmxpz3xbv0006r73c0ppviywr@dz23.local>, sha256=ea2a9a13313b7db285d6586e37759d879266135a9d291c630ec7fc4a1fa0b8b8; teardown sem containers ou volumes dos dois projetos.`
+`EVIDENCE: 2026-12-16, pwsh -File docker/mail-own/probe-send-mx-e2e.ps1 -TestProject dz23-send-mx-test-5 -MailProject dz23-send-mx-mail-5 -PostgresPort 15452 -RedisPort 6404 -SmtpPort 11234 -> exit 0; Vitest passou 1 teste e deixou 4 testes opt-in pulados; o Postfix real correlacionou accepted/deferred/bounced em 3 DeliveryRecipient por um queue-ID, e o receptor controlado aceitou somente accepted@example.test em TCP25. EVIDENCE status=PASS flow=outbox -> worker -> DZ23 Postfix MTA -> controlled MX TCP25, envelope mailFrom=sender@mixed-outcome.example.test, rcptTo=[accepted@example.test], capturedTransactions=1, messageId=<cmxq0zxj50004r7gkndt2vcj7@dz23.local>, sha256=d8b7abd72d3b401947e9abf52920fb00e11a0bb84c98f613cdd3a858e35e5055; teardown sem containers dos dois projetos.`
 
-O cenário também confirmou que `suppressed@example.test` não foi submetido ao MTA: a saída do teste registrou `submittedRecipients=2 suppressedWithoutQueueId=1 deliveryRows=2 replayResolved=0`.
+O teste dedicado também confirma os três estados de reconciliação no MTA real: `accepted@example.test → ACCEPTED`, `deferred@example.test → DEFERRED` e `bounced@example.test → BOUNCED`, todos com queue-ID. O receptor controlado confirma que somente o destinatário aceito atravessou o DATA final.
 
 ## Escopo do fixture
 
@@ -26,7 +26,7 @@ Este ensaio **não** prova:
 - saída para host remoto independente via TCP/25;
 - PTR/rDNS, firewall, reputação ou bloqueios do provedor;
 - aceite por MX externo ou estado comercial `remote-accepted` separado de `ACCEPTED`;
-- cenários reais `deferred`, `bounced`, greylisting ou falha de rede;
+- comportamento de MX externo; os estados `deferred` e `bounced` deste fixture são respostas SMTP controladas no RCPT, não eventos reais de rede;
 - interoperabilidade com Gmail, Outlook ou Yahoo.
 
 Por isso, a evidência é `PASS` para a integração local controlada e não altera `SEND-004 = NOT_TESTED` na matriz oficial. A homologação externa depende de domínio/MX controlado, autorização de rede e evidência de transcript/log do MTA.

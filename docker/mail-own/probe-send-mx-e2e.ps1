@@ -94,7 +94,7 @@ try {
   pnpm --filter web test:integration:prepare
   if ($LASTEXITCODE -ne 0) { throw "Integration migration prepare failed" }
 
-  pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t "reconciles multiple real recipients while suppressing before submission" --reporter=verbose
+  pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t "reconciles accepted, deferred, and bounced real recipients" --reporter=verbose
   if ($LASTEXITCODE -ne 0) { throw "SEND-004 outbox worker test failed" }
 
   $messages = @(Read-ControlledMxMessages)
@@ -103,8 +103,8 @@ try {
   $recipients = @($captured.envelope.rcptTo)
   if ($captured.result -ne "accepted") { throw "controlled MX result was not accepted" }
   if ($captured.envelope.mailFrom -notmatch "@") { throw "controlled MX did not capture an envelope sender" }
-  if (-not ($recipients -contains "inbox@example.test") -or -not ($recipients -contains "second@example.test")) {
-    throw "controlled MX did not capture the expected submitted recipients"
+  if (-not ($recipients -contains "accepted@example.test") -or $recipients.Count -ne 1) {
+    throw "controlled MX did not capture only the accepted submitted recipient"
   }
 
   $evidence = [ordered]@{
@@ -117,6 +117,10 @@ try {
       messageId = $captured.message.messageId
     }
     capturedTransactions = $messages.Count
+    expectedRejectedAtRcpt = @{
+      deferred = "deferred@example.test"
+      bounced = "bounced@example.test"
+    }
     controlledMx = "no external relay; Docker mta-egress only"
   }
   Write-Output ("EVIDENCE: " + ($evidence | ConvertTo-Json -Compress -Depth 6))

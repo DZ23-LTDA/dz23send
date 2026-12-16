@@ -381,8 +381,7 @@ describeRealMta("durable outbox against real Postfix", () => {
     });
     const transportMessageId = delivery.transportMessageId;
     expect(transportMessageId).toEqual(expect.any(String));
-    if (!transportMessageId)
-      throw new Error("SMTP message ID was not persisted");
+    if (!transportMessageId) throw new Error("SMTP message ID was not persisted");
     const messageId = await waitFor<RegExpMatchArray | null>(
       async () => {
         const log = readPostfixLog(process.env.DZ23_POSTFIX_CONTAINER!);
@@ -403,9 +402,7 @@ describeRealMta("durable outbox against real Postfix", () => {
           line.includes(`${queueId}:`) &&
           (line.includes("postfix/cleanup[") || line.includes("postfix/smtp[")),
       );
-    expect(
-      logLines.filter((line) => line.includes("postfix/cleanup[")).length,
-    ).toBe(1);
+    expect(logLines.filter((line) => line.includes("postfix/cleanup[")).length).toBe(1);
     expect(
       logLines.filter((line) => line.includes("postfix/smtp[")).length,
     ).toBe(1);
@@ -499,7 +496,8 @@ describeRealMta("durable outbox against real Postfix", () => {
     ]);
     const transportMessageId = recipients[0]?.transportMessageId;
     expect(transportMessageId).toEqual(expect.any(String));
-    if (!transportMessageId) throw new Error("SMTP message ID was not persisted");
+    if (!transportMessageId)
+      throw new Error("SMTP message ID was not persisted");
 
     const cleanupLine = await waitFor<string | null>(
       async () =>
@@ -524,7 +522,9 @@ describeRealMta("durable outbox against real Postfix", () => {
           line.includes(`${queueId}:`) &&
           (line.includes("postfix/cleanup[") || line.includes("postfix/smtp[")),
       );
-    expect(logLines.filter((line) => line.includes("postfix/cleanup[")).length).toBe(1);
+    expect(
+      logLines.filter((line) => line.includes("postfix/cleanup[")).length,
+    ).toBe(1);
     const smtpLines = logLines.filter((line) => line.includes("postfix/smtp["));
     // Postfix logs one smtp delivery line per envelope, not necessarily one
     // line per RCPT TO command. Recipient cardinality is verified from the
@@ -556,6 +556,134 @@ describeRealMta("durable outbox against real Postfix", () => {
     console.log(
       `EVIDENCE_C06 queueId=${queueId} submittedRecipients=2 suppressedWithoutQueueId=1 ` +
         `deliveryRows=${reconciliation.deliveryRows} replayResolved=${replay.resolved}`,
+    );
+  }, 180_000);
+
+  it("reconciles accepted, deferred, and bounced real recipients", async () => {
+    const mutableEnv = env as unknown as Record<string, unknown>;
+    mutableEnv.DZ23_MAIL_TRANSPORT = "smtp";
+    mutableEnv.SMTP_HOST = "127.0.0.1";
+    mutableEnv.SMTP_PORT = REAL_MTA_SMTP_PORT;
+    mutableEnv.SMTP_SECURE = false;
+    mutableEnv.SMTP_IGNORE_TLS = true;
+    mutableEnv.AWS_DEFAULT_REGION = REAL_MTA_REGION;
+
+    const team = await createTeam({
+      name: "Real Postfix mixed outcome fixture",
+      plan: "BASIC",
+      freePlanAllowed: true,
+    });
+    await db.domain.create({
+      data: {
+        name: "mixed-outcome.example.test",
+        teamId: team.id,
+        status: DomainStatus.SUCCESS,
+        publicKey: "mixed-outcome-public-key",
+        region: REAL_MTA_REGION,
+      },
+    });
+
+    const email = await sendEmail({
+      teamId: team.id,
+      from: "sender@mixed-outcome.example.test",
+      to: [
+        "accepted@example.test",
+        "deferred@example.test",
+        "bounced@example.test",
+      ],
+      subject: "real Postfix mixed outcomes",
+      text: "real Postfix C06 mixed recipient outcomes",
+      mailboxSendKey: "real-postfix-c06-mixed-outcomes",
+    });
+
+    const transportMessageId = await waitFor<string | null>(
+      async () =>
+        (
+          await db.deliveryRecipient.findFirst({
+            where: { emailId: email.id },
+            select: { transportMessageId: true },
+          })
+        )?.transportMessageId ?? null,
+      (value) => Boolean(value),
+    );
+    expect(transportMessageId).toEqual(expect.any(String));
+
+    const cleanupLine = await waitFor<string | null>(
+      async () => {
+        return (
+          readPostfixLog(process.env.DZ23_POSTFIX_CONTAINER!)
+            .split(/\r?\n/)
+            .find(
+              (line) =>
+                line.includes("postfix/cleanup[") &&
+                line.includes(`message-id=${transportMessageId}`),
+            ) ?? null
+        );
+      },
+      (line) => Boolean(line),
+    );
+    const queueMatch = cleanupLine?.match(
+      /postfix\/cleanup\[\d+\]: ([A-Z0-9]+):/,
+    );
+    if (!queueMatch) throw new Error("Postfix mixed-outcome queue-ID was not observed");
+    const queueId = queueMatch[1]!;
+    const logLines = await waitFor<string[]>(
+      async () =>
+        readPostfixLog(process.env.DZ23_POSTFIX_CONTAINER!)
+          .split(/\r?\n/)
+          .filter(
+            (line) =>
+              line.includes(`${queueId}:`) &&
+              (line.includes("postfix/cleanup[") ||
+                line.includes("postfix/smtp[")),
+          ),
+      (lines) =>
+        lines.some(
+          (line) =>
+            line.includes("to=<accepted@example.test>") &&
+            line.includes("status=sent"),
+        ) &&
+        lines.some(
+          (line) =>
+            line.includes("to=<deferred@example.test>") &&
+            line.includes("status=deferred"),
+        ) &&
+        lines.some(
+          (line) =>
+            line.includes("to=<bounced@example.test>") &&
+            line.includes("status=bounced"),
+        ),
+    );
+
+    const reconciliation = await reconcilePostfixChunk(db, logLines, {
+      attempt: 1,
+    });
+    expect(reconciliation.deliveryRows).toBe(3);
+    await expect(
+      db.deliveryRecipient.findMany({
+        where: { emailId: email.id },
+        orderBy: { address: "asc" },
+        select: { address: true, queueId: true, status: true },
+      }),
+    ).resolves.toEqual([
+      {
+        address: "accepted@example.test",
+        queueId: expect.any(String),
+        status: "ACCEPTED",
+      },
+      {
+        address: "bounced@example.test",
+        queueId: expect.any(String),
+        status: "BOUNCED",
+      },
+      {
+        address: "deferred@example.test",
+        queueId: expect.any(String),
+        status: "DEFERRED",
+      },
+    ]);
+    console.log(
+      `EVIDENCE_C06 mixedOutcomes=accepted,deferred,bounced deliveryRows=${reconciliation.deliveryRows}`,
     );
   }, 180_000);
 

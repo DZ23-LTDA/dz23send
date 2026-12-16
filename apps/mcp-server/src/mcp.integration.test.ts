@@ -12,8 +12,20 @@ const keys = {
 };
 
 const tenantData = {
-  tenantA: [{ id: 101, name: "a.example.test", status: "VERIFIED" }],
-  tenantB: [{ id: 202, name: "b.example.test", status: "VERIFIED" }],
+  tenantA: {
+    domains: [{ id: 101, name: "a.example.test", status: "VERIFIED" }],
+    domain: { id: 101, name: "a.example.test", status: "VERIFIED" },
+    email: { id: "ema-101", status: "DELIVERED", body: "<script>untrusted tenant A content</script>" },
+    usage: { tenant: "tenantA", sent: 3 },
+    emails: [{ id: "ema-101", status: "DELIVERED" }],
+  },
+  tenantB: {
+    domains: [{ id: 202, name: "b.example.test", status: "VERIFIED" }],
+    domain: { id: 202, name: "b.example.test", status: "VERIFIED" },
+    email: { id: "emb-202", status: "DELIVERED", body: "tenant B content" },
+    usage: { tenant: "tenantB", sent: 7 },
+    emails: [{ id: "emb-202", status: "DELIVERED" }],
+  },
 };
 
 let apiFixture: Server | undefined;
@@ -47,7 +59,7 @@ afterEach(async () => {
 });
 
 describe("DZ23 MCP protocol and tenant isolation", () => {
-  it("serves only the authenticated tenant and rejects revoked or unscoped keys", async () => {
+  it("lists only the read-only tools and isolates every tool by tenant", async () => {
     apiFixture = createServer((request, response) => {
       const authorization = request.headers.authorization;
       const key = authorization?.replace(/^Bearer\s+/i, "");
@@ -58,8 +70,22 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         return;
       }
 
-      if (request.url === "/api/v1/domains") {
-        response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(tenantData[tenant]));
+      const data = tenantData[tenant];
+      const requestUrl = new URL(request.url ?? "/", "http://fixture");
+      let payload: unknown;
+      if (requestUrl.pathname === "/api/v1/domains") payload = data.domains;
+      if (requestUrl.pathname === "/api/v1/domains/101" && tenant === "tenantA") payload = data.domain;
+      if (requestUrl.pathname === "/api/v1/domains/202" && tenant === "tenantB") payload = data.domain;
+      if (requestUrl.pathname === "/api/v1/emails/ema-101" && tenant === "tenantA") payload = data.email;
+      if (requestUrl.pathname === "/api/v1/emails/emb-202" && tenant === "tenantB") payload = data.email;
+      if (requestUrl.pathname === "/api/v1/analytics/email-time-series") payload = data.usage;
+      if (requestUrl.pathname === "/api/v1/emails") payload = data.emails;
+      if (requestUrl.pathname === "/api/v1/emails/error") {
+        response.writeHead(500, { "content-type": "application/json" }).end(JSON.stringify({ error: "secret upstream diagnostic" }));
+        return;
+      }
+      if (payload !== undefined) {
+        response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(payload));
         return;
       }
 
@@ -72,6 +98,15 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
     const tenantAClient = await connectClient(mcpUrl, keys.tenantA);
     const tenantBClient = await connectClient(mcpUrl, keys.tenantB);
     try {
+      const listedTools = await tenantAClient.client.listTools();
+      expect(listedTools.tools.map((tool) => tool.name).sort()).toEqual([
+        "get_domain_status",
+        "get_email_status",
+        "get_usage",
+        "list_domains",
+        "list_emails",
+      ]);
+
       const [tenantA, tenantB] = await Promise.all([
         tenantAClient.client.callTool({ name: "list_domains", arguments: {} }),
         tenantBClient.client.callTool({ name: "list_domains", arguments: {} }),
@@ -81,6 +116,26 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       expect(JSON.stringify(tenantA)).not.toContain("b.example.test");
       expect(JSON.stringify(tenantB)).toContain("b.example.test");
       expect(JSON.stringify(tenantB)).not.toContain("a.example.test");
+
+      const tenantATools = await Promise.all([
+        tenantAClient.client.callTool({ name: "get_domain_status", arguments: { domainId: 101 } }),
+        tenantAClient.client.callTool({ name: "get_email_status", arguments: { emailId: "ema-101" } }),
+        tenantAClient.client.callTool({ name: "get_usage", arguments: { days: "30" } }),
+        tenantAClient.client.callTool({ name: "list_emails", arguments: { page: 1, limit: 20 } }),
+      ]);
+      const tenantBTools = await Promise.all([
+        tenantBClient.client.callTool({ name: "get_domain_status", arguments: { domainId: 202 } }),
+        tenantBClient.client.callTool({ name: "get_email_status", arguments: { emailId: "emb-202" } }),
+        tenantBClient.client.callTool({ name: "get_usage", arguments: { days: "30" } }),
+        tenantBClient.client.callTool({ name: "list_emails", arguments: { page: 1, limit: 20 } }),
+      ]);
+      const tenantAText = JSON.stringify(tenantATools);
+      const tenantBText = JSON.stringify(tenantBTools);
+      expect(tenantAText).toContain("tenantA");
+      expect(tenantAText).not.toContain("tenantB");
+      expect(tenantAText).toContain("untrustedContent");
+      expect(tenantBText).toContain("tenantB");
+      expect(tenantBText).not.toContain("tenantA");
     } finally {
       await tenantAClient.transport.close();
       await tenantBClient.transport.close();
@@ -98,6 +153,36 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       await expect(noScopeClient.client.callTool({ name: "list_domains", arguments: {} })).resolves.toMatchObject({ isError: true });
     } finally {
       await noScopeClient.transport.close();
+    }
+  });
+
+  it("marks message content as untrusted and sanitizes upstream errors", async () => {
+    apiFixture = createServer((request, response) => {
+      const key = request.headers.authorization?.replace(/^Bearer\s+/i, "");
+      if (key !== keys.tenantA) {
+        response.writeHead(403).end(JSON.stringify({ error: "forbidden" }));
+        return;
+      }
+      if (request.url === "/api/v1/emails/error") {
+        response.writeHead(502, { "content-type": "application/json" }).end(JSON.stringify({ error: "secret upstream diagnostic" }));
+        return;
+      }
+      response.writeHead(200, { "content-type": "application/json" }).end(JSON.stringify(tenantData.tenantA.email));
+    });
+    const apiUrl = await listen(apiFixture);
+    mcpFixture = createMcpHttpServer(apiUrl);
+    const mcpUrl = await listen(mcpFixture);
+    const client = await connectClient(mcpUrl, keys.tenantA);
+    try {
+      const message = await client.client.callTool({ name: "get_email_status", arguments: { emailId: "ema-101" } });
+      expect(JSON.stringify(message)).toContain("untrustedContent");
+      expect(JSON.stringify(message)).toContain("untrusted tenant A content");
+
+      const error = await client.client.callTool({ name: "get_email_status", arguments: { emailId: "error" } });
+      expect(error).toMatchObject({ isError: true });
+      expect(JSON.stringify(error)).not.toContain("secret upstream diagnostic");
+    } finally {
+      await client.transport.close();
     }
   });
 });

@@ -298,3 +298,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - A fixture remove o `ForwardingDestination` pelo serviço equivalente de revogação e coleta `routeDb.before/after`.
 - Execução limpa: exit 0; alias e mailbox compartilharam `inbox@example.test`, o destino verificado foi removido, não houve entrega pós-revogação ao sink (`matchingRows=0`) e o INBOX manteve exatamente uma mensagem válida.
 - ARC-005 permanece aceito apenas para o cenário local versionado; FWD-003 ainda não cobre ARC/DKIM/retorno SRS e SEND-004 ainda não cobre MX remoto TCP/25.
+
+### Bloco 2026-12-16 — C06/MX controlado com estados mistos
+
+- Commit publicado: `245b494`; push e Pull Request no mesmo SHA terminaram verdes (`49782704372` e `49782715446`).
+- O receptor SMTP controlado responde `450`/`550` por destinatário; o Postfix real correlacionou `accepted`, `deferred` e `bounced` em três `DeliveryRecipient` com o mesmo queue-ID.
+- Probe final `probe-send-mx-e2e.ps1` terminou exit 0; somente `accepted@example.test` atravessou o DATA final para o receptor TCP/25 controlado; teardown não deixou containers dos projetos descartáveis.
+- C06/SEND-004 continuam sem promoção para produção: não há prova de DNS MX, TCP/25 externo, remote-accepted, PTR/rDNS, DSN/backscatter real ou homologação de provedores externos.

@@ -52,12 +52,16 @@ try {
   $fixture = $fixtureOutput | ConvertFrom-Json
   if (-not $fixture.teamId) { throw "forwarding fixture did not return a teamId" }
   $fixtureTeamId = [string]$fixture.teamId
+  $fixtureDestinationId = [string]$fixture.destinationId
+  if ([string]::IsNullOrWhiteSpace($fixtureDestinationId)) { throw "forwarding fixture did not return a destinationId" }
   Start-Sleep -Seconds 8
 
   $first = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" | ConvertTo-Json -Compress
   if ($LASTEXITCODE -ne 0) { throw "first forwarding SMTP probe failed" }
   $second = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" | ConvertTo-Json -Compress
   if ($LASTEXITCODE -ne 0) { throw "retry forwarding SMTP probe failed" }
+  $invalidRecipient = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "missing@example.test" -ExpectRecipientRejected | ConvertTo-Json -Compress
+  if ($LASTEXITCODE -ne 0 -or $invalidRecipient -notmatch "550|5\.1\.1") { throw "invalid forwarding recipient was not rejected: $invalidRecipient" }
 
   $sink = $null
   for ($attempt = 0; $attempt -lt 30; $attempt++) {
@@ -69,14 +73,47 @@ try {
   if (-not $sink.exactlyOneMatchingRow) { throw "forwarding sink did not contain exactly one matching message: $($sink | ConvertTo-Json -Compress)" }
   if (-not $sink.exactlyOneSrsEnvelope) { throw "forwarding sink did not contain exactly one tenant-bound SRS envelope: $($sink | ConvertTo-Json -Compress)" }
 
-  $mailboxOutput = Invoke-Compose @("run", "--rm", "mail-web", "node", "/app/apps/web/scripts/verify-forwarding-mailbox-e2e.mjs") | Select-Object -Last 1
-  $mailbox = $mailboxOutput | ConvertFrom-Json
-  if (-not $mailbox.exactlyOneMatchingMessage) { throw "Stalwart INBOX did not contain exactly one matching message" }
+  $revokeScript = "const {PrismaClient}=require('@prisma/client'); const db=new PrismaClient(); (async()=>{const before={alias:await db.alias.findFirst({where:{teamId:$fixtureTeamId,address:'inbox@example.test'},select:{address:true,enabled:true,destinations:{select:{destinationId:true}}}}),mailbox:await db.mailbox.findFirst({where:{teamId:$fixtureTeamId,address:'inbox@example.test'},select:{id:true,address:true,enabled:true}}),destination:await db.forwardingDestination.findUnique({where:{id:'$fixtureDestinationId'},select:{id:true,email:true,verifiedAt:true}})}; await db.forwardingDestination.delete({where:{id:'$fixtureDestinationId'}}); const after={destinationExists:Boolean(await db.forwardingDestination.findUnique({where:{id:'$fixtureDestinationId'},select:{id:true}})),aliasDestinationCount:await db.aliasDestination.count({where:{destinationId:'$fixtureDestinationId'}})}; console.log(JSON.stringify({revokedDestinationId:'$fixtureDestinationId',before,after}));})().finally(()=>db.`$disconnect());"
+  $revokeOutput = Invoke-Compose @("run", "--rm", "mail-web", "node", "-e", $revokeScript) | Select-Object -Last 1
+  $revoked = $revokeOutput | ConvertFrom-Json
+  if ($revoked.revokedDestinationId -ne $fixtureDestinationId) { throw "forwarding destination revocation did not complete" }
+  Start-Sleep -Seconds 3
+  $revokedMessageId = "<dz23-forwarding-revoked@fixture.test>"
+  $revokedProbe = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -MessageId $revokedMessageId | ConvertTo-Json -Compress
+  if ($LASTEXITCODE -ne 0) { throw "revoked forwarding SMTP probe failed" }
+  $revokedSinkJson = Invoke-Compose @("exec", "-T", "forwarding-sink", "node", "-e", "const fs=require('fs'); const p='/var/lib/dz23-sink/messages.jsonl'; const rows=fs.existsSync(p)?fs.readFileSync(p,'utf8').trim().split(/\n/).filter(Boolean).map(JSON.parse):[]; const matching=rows.filter(r=>/message-id:\s*<dz23-forwarding-revoked@fixture.test>/i.test(r.message)); console.log(JSON.stringify({matchingRows:matching.length,noDeliveryAfterRevocation:matching.length===0}));") | Select-Object -Last 1
+  $revokedSink = $revokedSinkJson | ConvertFrom-Json
+  if (-not $revokedSink.noDeliveryAfterRevocation) { throw "revoked forwarding destination still received a message: $($revokedSink | ConvertTo-Json -Compress)" }
+
+  $mailbox = $null
+  $mailboxLastError = $null
+  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    try {
+      $mailboxOutput = Invoke-Compose @("run", "--rm", "mail-web", "node", "/app/apps/web/scripts/verify-forwarding-mailbox-e2e.mjs") | Select-Object -Last 1
+      $candidate = $mailboxOutput | ConvertFrom-Json
+      if ($candidate.matchingMessages -gt 1) {
+        throw "Stalwart INBOX contained duplicate matching messages: $($candidate | ConvertTo-Json -Compress)"
+      }
+      if ($candidate.exactlyOneMatchingMessage) {
+        $mailbox = $candidate
+        break
+      }
+      $mailboxLastError = "mailbox not populated yet: $($candidate | ConvertTo-Json -Compress)"
+    } catch {
+      $mailboxLastError = $_.Exception.Message
+    }
+    Start-Sleep -Seconds 1
+  }
+  if (-not $mailbox) { throw "Stalwart INBOX did not contain exactly one matching message within the bounded wait: $mailboxLastError" }
 
   [pscustomobject]@{
     status = "PASS"
     smtpFirstProbe = $first
     smtpRetryProbe = $second
+    invalidRecipientProbe = $invalidRecipient
+    revocationProbe = $revokedProbe
+    revocation = $revokedSink
+    routeDb = $revoked
     forwarding = $sink
     mailbox = $mailbox
   } | ConvertTo-Json -Depth 8 -Compress

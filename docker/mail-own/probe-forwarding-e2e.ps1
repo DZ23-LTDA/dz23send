@@ -1,7 +1,9 @@
 param(
   [string]$HostName = "127.0.0.1",
   [int]$Port = 11025,
-  [string]$Recipient = "inbox@example.test"
+  [string]$Recipient = "inbox@example.test",
+  [string]$MessageId = "<dz23-forwarding-e2e@fixture.test>",
+  [switch]$ExpectRecipientRejected
 )
 
 $client = [System.Net.Sockets.TcpClient]::new($HostName, $Port)
@@ -28,10 +30,27 @@ $responses += Read-SmtpResponse
 $writer.WriteLine("MAIL FROM:<sender@origin.test>")
 $responses += Read-SmtpResponse
 $writer.WriteLine("RCPT TO:<$Recipient>")
-$responses += Read-SmtpResponse
+$recipientResponse = Read-SmtpResponse
+$responses += $recipientResponse
+if ($ExpectRecipientRejected) {
+  if ($recipientResponse -notmatch "\b550\b|5\.1\.1") {
+    throw "Expected SMTP recipient rejection for $Recipient, got: $recipientResponse"
+  }
+  $writer.WriteLine("QUIT")
+  $responses += Read-SmtpResponse
+  $client.Dispose()
+  [pscustomobject]@{
+    greeting = $responses[0]
+    recipientResponse = $recipientResponse
+    recipientRejected = $true
+    recipient = $Recipient
+    quit = $responses[4]
+  }
+  return
+}
 $writer.WriteLine("DATA")
 $responses += Read-SmtpResponse
-$writer.Write("From: sender@origin.test`r`nTo: $Recipient`r`nSubject: DZ23 forwarding E2E`r`nMessage-ID: <dz23-forwarding-e2e@fixture.test>`r`n`r`nfixture forwarding body`r`n.`r`n")
+$writer.Write("From: sender@origin.test`r`nTo: $Recipient`r`nSubject: DZ23 forwarding E2E`r`nMessage-ID: $MessageId`r`n`r`nfixture forwarding body`r`n.`r`n")
 $responses += Read-SmtpResponse
 $writer.WriteLine("QUIT")
 $responses += Read-SmtpResponse

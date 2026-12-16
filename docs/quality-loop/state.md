@@ -277,3 +277,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Postfix aceitou duas tentativas com queue-IDs distintos; o sink encontrou exatamente uma mensagem correspondente e exatamente um envelope SRS tenant-bound.
 - A verificação JMAP encontrou exatamente uma mensagem correspondente no INBOX Stalwart.
 - Teardown `docker compose ... down -v --remove-orphans` removeu containers, redes e volumes do projeto; nenhuma promoção de FWD-003/SEND-004 foi feita.
+
+### Bloco 2026-12-16 — ARC-005 local ampliado
+
+- O probe agora exige RCPT inválido rejeitado com `550 5.1.1` antes de DATA.
+- A fixture remove o `ForwardingDestination` pelo serviço equivalente de revogação e coleta `routeDb.before/after`.
+- Execução limpa: exit 0; alias e mailbox compartilharam `inbox@example.test`, o destino verificado foi removido, não houve entrega pós-revogação ao sink (`matchingRows=0`) e o INBOX manteve exatamente uma mensagem válida.
+- ARC-005 permanece aceito apenas para o cenário local versionado; FWD-003 ainda não cobre ARC/DKIM/retorno SRS e SEND-004 ainda não cobre MX remoto TCP/25.

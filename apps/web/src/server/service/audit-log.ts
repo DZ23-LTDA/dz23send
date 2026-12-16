@@ -11,6 +11,7 @@ export type AuditLogInput = {
   details?: Prisma.InputJsonValue;
   before?: Prisma.InputJsonValue | null;
   after?: Prisma.InputJsonValue | null;
+  createdAt?: Date;
 };
 
 type AuditDb = Prisma.TransactionClient;
@@ -388,7 +389,7 @@ export async function appendAuditLog(db: AuditDb, input: AuditLogInput) {
     select: { hash: true, sequence: true },
   });
   const sequence = (previous?.sequence ?? 0n) + 1n;
-  const createdAt = new Date();
+  const createdAt = input.createdAt ?? new Date();
   const actorUserId = input.actorUserId ?? null;
   const resourceId = input.resourceId ?? null;
   const details = input.details ?? null;

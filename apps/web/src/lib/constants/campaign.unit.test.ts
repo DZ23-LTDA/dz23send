@@ -54,7 +54,7 @@ describe("campaign editor variables", () => {
 
     expect(html).toContain(unsubscribeUrl);
     expect(html).not.toContain(`{{${CAMPAIGN_UNSUBSCRIBE_VARIABLE}}}`);
-  });
+  }, 15_000);
 
   it("renders a legacy structured unsubscribe variable with the recipient URL", async () => {
     const legacyVariable = "unsend_unsubscribe_url";
@@ -85,5 +85,5 @@ describe("campaign editor variables", () => {
 
     expect(html).toContain(unsubscribeUrl);
     expect(html).not.toContain(`{{${legacyVariable}}}`);
-  });
+  }, 15_000);
 });

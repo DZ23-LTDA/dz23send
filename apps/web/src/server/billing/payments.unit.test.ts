@@ -12,11 +12,13 @@ const { envState, dbState, stripeState, teamServiceState } = vi.hoisted(() => ({
     NEXTAUTH_URL: "http://localhost:3000",
   },
   dbState: {
+    subscription: {
+      findUnique: vi.fn(),
+      upsert: vi.fn(),
+    },
     team: {
       findUnique: vi.fn(),
-    },
-    subscription: {
-      upsert: vi.fn(),
+      update: vi.fn(),
     },
     teamModuleEntitlement: {
       upsert: vi.fn(),
@@ -33,6 +35,7 @@ const { envState, dbState, stripeState, teamServiceState } = vi.hoisted(() => ({
   },
   teamServiceState: {
     updateTeam: vi.fn(),
+    refreshTeamCache: vi.fn(),
   },
 }));
 
@@ -69,6 +72,9 @@ describe("createCheckoutSessionForTeam", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     envState.STRIPE_FORWARD_PRICE_ID = "price_forward";
+    dbState.$transaction.mockImplementation(async (operation: unknown) =>
+      typeof operation === "function" ? operation(dbState) : Promise.all(operation as Promise<unknown>[]),
+    );
   });
 
   it("creates independent Forward checkout without Send usage", async () => {
@@ -159,9 +165,14 @@ describe("createCheckoutSessionForTeam", () => {
       isActive: true,
       plan: "BASIC",
     });
+    dbState.subscription.findUnique.mockResolvedValue({
+      status: "active",
+      priceIds: ["price_send", "price_forward"],
+      currentPeriodEnd: new Date("2027-01-01T00:00:00.000Z"),
+    });
     dbState.subscription.upsert.mockResolvedValue({});
+    dbState.team.update.mockResolvedValue({});
     dbState.teamModuleEntitlement.upsert.mockResolvedValue({});
-    dbState.$transaction.mockResolvedValue([]);
     stripeState.subscriptionsList.mockResolvedValue({
       data: [
         {

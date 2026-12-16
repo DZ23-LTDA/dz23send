@@ -149,5 +149,24 @@ describeIntegration("manual billing contingency", () => {
       plan: Plan.FREE,
     });
     await expect(db.auditLog.count({ where: { teamId: team.id } })).resolves.toBe(6);
+    const auditRows = await db.auditLog.findMany({
+      where: { teamId: team.id },
+      orderBy: { sequence: "asc" },
+      select: { action: true, createdAt: true, before: true, after: true },
+    });
+    expect(auditRows.map((row) => row.action)).toEqual([
+      "MANUAL_PAYMENT_CONFIRMED",
+      "MANUAL_BILLING_GRACE",
+      "MANUAL_BILLING_SUSPENDED",
+      "MANUAL_PAYMENT_CONFIRMED",
+      "MANUAL_BILLING_ACTIVE",
+      "MANUAL_PAYMENT_REFUNDED",
+    ]);
+    expect(auditRows.filter((row) => row.action.startsWith("MANUAL_BILLING_")).every((row) => row.before && row.after)).toBe(true);
+    expect(auditRows.find((row) => row.action === "MANUAL_PAYMENT_REFUNDED")).toMatchObject({
+      createdAt: new Date("2026-02-03T00:00:00.000Z"),
+      before: { status: "CONFIRMED", refundedAt: null },
+      after: { status: "REFUNDED", refundedAt: "2026-02-03T00:00:00.000Z" },
+    });
   });
 });

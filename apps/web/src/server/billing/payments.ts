@@ -8,6 +8,7 @@ import { logger } from "../logger/log";
 import { resolveEnabledModules } from "./module-entitlements";
 import { getCurrentCatalog } from "./plan-catalog";
 import { deriveBillingLifecycle } from "./billing-lifecycle";
+import { appendAuditLog } from "../service/audit-log";
 
 export function getStripe() {
   if (!env.STRIPE_SECRET_KEY) {
@@ -163,6 +164,8 @@ export async function syncStripeData(customerId: string) {
     return;
   }
 
+  const primaryItem = subscription.items.data[0];
+
   const priceIds = subscription.items.data
     .map((item) => item.price?.id)
     .filter((id): id is string => Boolean(id));
@@ -188,66 +191,89 @@ export async function syncStripeData(customerId: string) {
     modulePrices,
   );
 
-  await db.subscription.upsert({
+  const previousSubscription = await db.subscription.findUnique({
     where: { id: subscription.id },
-    update: {
-      status: subscription.status,
-      priceId: subscription.items.data[0]?.price?.id || "",
-      priceIds: priceIds,
-      currentPeriodEnd: new Date(
-        subscription.items.data[0]?.current_period_end * 1000,
-      ),
-      currentPeriodStart: new Date(
-        subscription.items.data[0]?.current_period_start * 1000,
-      ),
-      cancelAtPeriodEnd: subscription.cancel_at
-        ? new Date(subscription.cancel_at * 1000)
-        : null,
-      paymentMethod: JSON.stringify(subscription.default_payment_method),
-      teamId: team.id,
-    },
-    create: {
-      id: subscription.id,
-      status: subscription.status,
-      priceId: subscription.items.data[0]?.price?.id || "",
-      priceIds: priceIds,
-      currentPeriodEnd: new Date(
-        subscription.items.data[0]?.current_period_end * 1000,
-      ),
-      currentPeriodStart: new Date(
-        subscription.items.data[0]?.current_period_start * 1000,
-      ),
-      cancelAtPeriodEnd: subscription.cancel_at
-        ? new Date(subscription.cancel_at * 1000)
-        : null,
-      paymentMethod: JSON.stringify(subscription.default_payment_method),
-      teamId: team.id,
-      catalogVersionId: currentCatalog?.id,
-    },
+    select: { status: true, priceIds: true, currentPeriodEnd: true },
   });
+  const billingTransitionChanged =
+    previousSubscription?.status !== subscription.status ||
+    team.plan !== nextPlan ||
+    team.isActive !== isEntitled;
 
-  await TeamService.updateTeam(team.id, {
-    plan: subscription.status === "canceled" ? "FREE" : nextPlan,
-    isActive: isEntitled,
-  });
+  await db.$transaction(async (tx) => {
+    await tx.subscription.upsert({
+      where: { id: subscription.id },
+      update: {
+        status: subscription.status,
+        priceId: primaryItem.price?.id || "",
+        priceIds,
+        currentPeriodEnd: new Date(primaryItem.current_period_end * 1000),
+        currentPeriodStart: new Date(primaryItem.current_period_start * 1000),
+        cancelAtPeriodEnd: subscription.cancel_at ? new Date(subscription.cancel_at * 1000) : null,
+        paymentMethod: JSON.stringify(subscription.default_payment_method),
+        teamId: team.id,
+      },
+      create: {
+        id: subscription.id,
+        status: subscription.status,
+        priceId: primaryItem.price?.id || "",
+        priceIds,
+        currentPeriodEnd: new Date(primaryItem.current_period_end * 1000),
+        currentPeriodStart: new Date(primaryItem.current_period_start * 1000),
+        cancelAtPeriodEnd: subscription.cancel_at ? new Date(subscription.cancel_at * 1000) : null,
+        paymentMethod: JSON.stringify(subscription.default_payment_method),
+        teamId: team.id,
+        catalogVersionId: currentCatalog?.id,
+      },
+    });
 
-  await db.$transaction(
-    Object.values(ProductModule).map((module) =>
-      db.teamModuleEntitlement.upsert({
-        where: { teamId_module: { teamId: team.id, module } },
+    await tx.team.update({
+      where: { id: team.id },
+      data: {
+        plan: subscription.status === "canceled" ? "FREE" : nextPlan,
+        isActive: isEntitled,
+      },
+    });
+
+    for (const productModule of Object.values(ProductModule)) {
+      await tx.teamModuleEntitlement.upsert({
+        where: { teamId_module: { teamId: team.id, module: productModule } },
         update: {
-          enabled: enabledModules.has(module),
-          stripePriceId: modulePrices[module] ?? null,
+          enabled: enabledModules.has(productModule),
+          stripePriceId: modulePrices[productModule] ?? null,
         },
         create: {
           teamId: team.id,
-          module,
-          enabled: enabledModules.has(module),
-          stripePriceId: modulePrices[module] ?? null,
+          module: productModule,
+          enabled: enabledModules.has(productModule),
+          stripePriceId: modulePrices[productModule] ?? null,
         },
-      }),
-    ),
-  );
+      });
+    }
+
+    if (billingTransitionChanged) {
+      await appendAuditLog(tx, {
+        teamId: team.id,
+        action: `STRIPE_BILLING_${lifecycle.phase}`,
+        resourceType: "Subscription",
+        resourceId: subscription.id,
+        createdAt: new Date(),
+        before: {
+          status: previousSubscription?.status ?? null,
+          plan: team.plan,
+          entitled: team.isActive,
+        },
+        after: {
+          status: subscription.status,
+          plan: subscription.status === "canceled" ? "FREE" : nextPlan,
+          phase: lifecycle.phase,
+          entitled: isEntitled,
+        },
+        details: { customerId, priceIds } as const,
+      });
+    }
+  });
+  await TeamService.refreshTeamCache(team.id);
 
   if (shouldSendSubscriptionConfirmation) {
     try {

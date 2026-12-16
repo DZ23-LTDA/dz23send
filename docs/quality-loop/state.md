@@ -360,3 +360,38 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Evidência: durante a falha controlada do store, `spoolAfterForward` preservou o registro com o destino de forwarding marcado; após a recuperação, o forwarding teve `matchingRows=1`/`exactlyOneMatchingRow=true`, a mailbox teve `matchingMessages=1`/`exactlyOneMatchingMessage=true` e `finalSpool.remaining=0`.
 - A matriz foi promovida de `12 PASS / 66 PARTIAL / 42 NOT_TESTED` para `13 PASS / 65 PARTIAL / 42 NOT_TESTED` em 120 requisitos: progresso oficial `10,83%`.
 - Limite: a prova é local/descartável; não promove FWD-003, C06 ou homologação de produção/MX externo.
+
+### Bloco 2026-12-16 — BIL-003: auditoria do ciclo manual com relógio controlado
+
+- `appendAuditLog` passou a aceitar `createdAt` opcional; o ciclo manual usa o mesmo `now` injetado na reconciliação/estorno.
+- Transições manuais agora persistem snapshots `before/after` sanitizados para estado, plano, entitlement e refund; o teste integrado valida a sequência das seis ações e o timestamp do estorno.
+- Fixture Postgres/Valkey descartável aplicou 83 migrations e `manual-payment.integration.test.ts` passou `2/2` em duas execuções independentes; a segunda execução confirmou snapshots e timestamps controlados. Containers e rede foram removidos no `finally`.
+- Testes unitários de lifecycle/audit passaram `12/12`; typecheck web, ESLint direcionado e `git diff --check` passaram.
+- Revisões independentes mantêm BIL-003 como `PARTIAL`: o fluxo manual está localmente verificado, mas renovação/grace/suspensão/reativação/estorno via Stripe, auditoria dessas transições no fluxo Stripe, assinatura/replay real do webhook, concorrência do claim Stripe, ledger compensatório e reconciliação automática ainda não foram homologados.
+- Nenhuma alteração foi commitada ou enviada ao GitHub neste bloco; percentual oficial permanece `10,83%` (`13 PASS / 65 PARTIAL / 42 NOT_TESTED`).
+
+### Bloco 2026-12-16 — BIL-003: sincronização Stripe transacional local
+
+- `syncStripeData` passou a atualizar `Subscription`, `Team` e `TeamModuleEntitlement` dentro de uma única transação; a auditoria `STRIPE_BILLING_<phase>` usa snapshots sanitizados e só é gravada quando há mudança de estado, plano ou entitlement.
+- A atualização de cache da equipe ocorre após o commit; o teste unitário foi ajustado para executar o callback transacional real no mock.
+- Gates locais: billing/lifecycle/audit unitários `17/17`; webhook Stripe API `5/5`; typecheck web, ESLint direcionado e `git diff --check` passaram.
+- Este bloco não prova Stripe real, assinatura criptográfica, replay/concorrência de webhook, refund Stripe, job automático nem ledger financeiro; BIL-003 permanece `PARTIAL` e não houve commit/push.
+
+### Bloco 2026-12-16 — estabilidade da suíte unitária sob carga
+
+- A suíte completa inicialmente terminou `710/712`, com dois timeouts de 5s em renderizações assíncronas (`email-renderer.unit.test.ts` e `campaign.unit.test.ts`) enquanto 97 arquivos executavam em paralelo.
+- A reprodução isolada passou; os quatro testes de renderização receberam timeout explícito de 15s, mantendo as mesmas asserções e comportamento.
+- Reexecução final: `pnpm --filter=web test:unit` → `97/97` arquivos e `712/712` testes aprovados, exit 0.
+
+### Bloco 2026-12-16 — integração completa com harness Compose correto
+
+- A primeira execução local da integração teve `33/37` arquivos por conflito de porta: o projeto externo usava `dz23-ci-integration-current`, enquanto o teste de caos inicia/paralisa o projeto Compose nomeado `unsend-test`.
+- A reprodução isolada do caos no projeto esperado passou `2/2`, incluindo parada/reinício de Valkey e recuperação de lease.
+- Reexecução integral com o projeto `unsend-test`, Postgres em `15433` e Valkey em `16385`: `34/37` arquivos, `84/96` testes, `12` testes skipped declarados pelo conjunto, zero falhas, exit 0.
+- Cleanup final removeu containers, volumes e rede da fixture.
+
+### Bloco 2026-12-16 — build de produção local
+
+- `pnpm build:editor` passou e `pnpm build:web` com as variáveis de teste versionadas terminou `exit 0`; o build produziu as rotas Next e executou type/lint checks internos.
+- A primeira tentativa sem variáveis obrigatórias falhou fechado em `src/env.js` (`DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `REDIS_URL` ausentes); nenhuma alteração de código foi feita para contornar a validação.
+- A execução com Redis desmontado emitiu `ECONNREFUSED` durante a geração de páginas e warnings conhecidos do `jsx-email`; isso é limitação do ambiente local e permanece registrado, não é tratado como ausência de warnings de runtime.

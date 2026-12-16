@@ -102,6 +102,18 @@ export async function reconcileManualPaymentLifecycle(input: {
         action: `MANUAL_BILLING_${lifecycle.phase}`,
         resourceType: "ManualPayment",
         resourceId: payment.id,
+        createdAt: now,
+        before: {
+          status: payment.status,
+          plan: payment.plan,
+          entitled: payment.status === "CONFIRMED",
+        } as Prisma.InputJsonValue,
+        after: {
+          status: nextStatus,
+          phase: lifecycle.phase,
+          plan: lifecycle.entitled ? payment.plan : Plan.FREE,
+          entitled: lifecycle.entitled,
+        } as Prisma.InputJsonValue,
         details: {
           reference: payment.reference,
           phase: lifecycle.phase,
@@ -154,6 +166,15 @@ export async function refundManualPayment(input: {
       action: "MANUAL_PAYMENT_REFUNDED",
       resourceType: "ManualPayment",
       resourceId: locked.id,
+      createdAt: now,
+      before: {
+        status: locked.status,
+        refundedAt: locked.refundedAt?.toISOString() ?? null,
+      } as Prisma.InputJsonValue,
+      after: {
+        status: "REFUNDED",
+        refundedAt: now.toISOString(),
+      } as Prisma.InputJsonValue,
       details: { reference: locked.reference, reason, refundedAt: now.toISOString() } as Prisma.InputJsonValue,
     });
     return refunded;

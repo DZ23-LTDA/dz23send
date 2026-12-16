@@ -339,3 +339,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - A inspeção controlada, porém, encontrou `inbound-spool.json=[]`; portanto não foi provado o estado exigido de forwarding já marcado e mailbox pendente.
 - A alteração experimental foi removida sem commit e os recursos/volumes do projeto foram destruídos; nenhum resultado foi promovido para PASS.
 - FWD-007/C06 continuam PARTIAL. O próximo ensaio deve sincronizar a falha depois de garantir a entrada durável no spool.
+
+### Bloco NOT_VERIFIED — investigação adicional do harness (2026-12-16)
+
+- A imagem web construída a partir do estado atual terminou, mas o ensaio revelou falhas de fixture independentes: imagem stale com `P2002` em `Mailbox.storeAccountId`, Valkey read-only sem `/data` gravável (`MISCONF`) e, após volumes explícitos novos, ausência de mensagem no sink com falha do worker inbound.
+- O seed e os volumes foram isolados/limpos; alterações experimentais de `tmpfs`, skip de validação e atraso do sink foram removidas sem commit.
+- FWD-007/C06 continuam PARTIAL; não há evidência ponta a ponta válida para promover o requisito.

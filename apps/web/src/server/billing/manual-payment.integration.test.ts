@@ -53,6 +53,18 @@ describeIntegration("manual billing contingency", () => {
     );
     await expect(db.auditLog.count({ where: { teamId: team.id } })).resolves.toBe(1);
 
+    const concurrentInput = {
+      ...input,
+      reference: "DZ23-PIX-20261216-002",
+    };
+    const concurrent = await Promise.all([
+      confirmManualPayment(concurrentInput),
+      confirmManualPayment(concurrentInput),
+    ]);
+    expect(concurrent[0].id).toBe(concurrent[1].id);
+    await expect(db.manualPayment.count()).resolves.toBe(2);
+    await expect(db.auditLog.count({ where: { teamId: team.id } })).resolves.toBe(2);
+
     await expect(
       confirmManualPayment({ ...input, amountCents: 1501 }),
     ).rejects.toThrow("MANUAL_PAYMENT_REFERENCE_CONFLICT");

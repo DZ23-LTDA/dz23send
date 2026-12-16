@@ -28,6 +28,39 @@ function assertInput(input: ConfirmManualPaymentInput) {
     throw new Error("MANUAL_PAYMENT_PERIOD_INVALID");
 }
 
+function assertReplayMatches(
+  existing: {
+    teamId: number;
+    amountCents: number;
+    plan: Plan;
+    modules: ProductModule[];
+    periodStart: Date;
+    periodEnd: Date;
+  },
+  input: ConfirmManualPaymentInput,
+) {
+  if (
+    existing.teamId !== input.teamId ||
+    existing.amountCents !== input.amountCents ||
+    existing.plan !== input.plan ||
+    existing.periodStart.getTime() !== input.periodStart.getTime() ||
+    existing.periodEnd.getTime() !== input.periodEnd.getTime() ||
+    existing.modules.length !== input.modules.length ||
+    existing.modules.some((module) => !input.modules.includes(module))
+  ) {
+    throw new Error("MANUAL_PAYMENT_REFERENCE_CONFLICT");
+  }
+}
+
+function isUniqueViolation(error: unknown) {
+  return Boolean(
+    error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "P2002",
+  );
+}
+
 /**
  * Confirms an operator-recorded payment in one transaction. Replaying the
  * same reference returns the original row and never activates twice.
@@ -40,15 +73,7 @@ export async function confirmManualPayment(input: ConfirmManualPaymentInput) {
       where: { reference: input.reference },
     });
     if (existing) {
-      if (
-        existing.teamId !== input.teamId ||
-        existing.amountCents !== input.amountCents ||
-        existing.plan !== input.plan ||
-        existing.periodStart.getTime() !== input.periodStart.getTime() ||
-        existing.periodEnd.getTime() !== input.periodEnd.getTime()
-      ) {
-        throw new Error("MANUAL_PAYMENT_REFERENCE_CONFLICT");
-      }
+      assertReplayMatches(existing, input);
       return existing;
     }
 
@@ -131,5 +156,15 @@ export async function confirmManualPayment(input: ConfirmManualPaymentInput) {
     });
 
     return payment;
+  }).catch(async (error) => {
+    // A concurrent confirmation may win the unique reference race. Resolve
+    // that replay outside the aborted transaction instead of leaking P2002.
+    if (!isUniqueViolation(error)) throw error;
+    const existing = await db.manualPayment.findUnique({
+      where: { reference: input.reference },
+    });
+    if (!existing) throw error;
+    assertReplayMatches(existing, input);
+    return existing;
   });
 }

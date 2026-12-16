@@ -64,6 +64,10 @@ async function deliverDestination(destinationId: string, message: InboundMessage
     signal: AbortSignal.timeout(Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000)),
   });
   if (!response.ok) throw new Error(`INBOUND_DELIVERY_HTTP_${response.status}`);
+  const result = (await response.json().catch(() => null)) as { status?: unknown } | null;
+  if (result?.status !== "DELIVERED" && result?.status !== "ALREADY_DELIVERED") {
+    throw new Error(`INBOUND_DELIVERY_NOT_CONFIRMED_${String(result?.status ?? "UNKNOWN")}`);
+  }
 }
 
 async function reconcileDeliveries() {
@@ -152,6 +156,10 @@ if (worker) {
     running = true;
     try {
       await reconcileDeliveries();
+    } catch {
+      console.error("DZ23 inbound delivery reconciliation failed; continuing with the last valid delivery state");
+    }
+    try {
       await worker.runOnce();
     } catch {
       console.error("DZ23 inbound delivery worker failed; retaining spool record");

@@ -42,4 +42,24 @@ describe("private inbound delivery endpoint", () => {
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({ status: "DELIVERED" });
   });
+
+  it("reports an active delivery lease as retryable BUSY", async () => {
+    state.result = { status: "BUSY" };
+    const response = await POST(new Request("http://localhost/internal", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${state.DZ23_INBOUND_SYNC_TOKEN}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        messageId: "message-busy",
+        teamId: 7,
+        destinationId: "destination-1",
+        raw: "Subject: test\r\n\r\nbody",
+      }),
+    }));
+    expect(response.status).toBe(202);
+    await expect(response.json()).resolves.toMatchObject({ status: "BUSY" });
+    state.result = { status: "DELIVERED", transportId: "<transport-1>" };
+  });
 });

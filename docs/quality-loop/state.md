@@ -352,3 +352,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `docker/mail-own/probe-dual-route-e2e.ps1 -ProjectName dz23-e2e-clean-exit -NoBuild` terminou `status=PASS` e `E2E_EXIT_CODE=0`; containers e volumes restantes foram `0/0`.
 - Evidência funcional: SMTP inicial e retry aceitos; destinatário inválido rejeitado com `550 5.1.1`; revogação sem entrega (`matchingRows=0`); exatamente uma entrega no sink com SRS, ARC, From, Reply-To, DKIM e corpo preservados; exatamente uma mensagem correspondente no INBOX.
 - A correção do cleanup em `probe-dual-route-e2e.ps1` removeu o falso exit 1 causado por stderr nativo do Docker. FWD-003 permanece PARTIAL por retorno SMTP real via SRS, DSN/backscatter e MX público; FWD-007 permanece PARTIAL sem o ensaio de falha parcial combinado; C06 permanece PARTIAL fora da homologação externa.
+
+### Bloco 2026-12-16 — FWD-007 aprovado em caos combinado mailbox + forwarding
+
+- Correções verificadas: o ciclo do inbound mantém a reconciliação antes da entrega, mas isola a falha de reconciliação para não bloquear o worker; respostas de forwarding só são confirmadas quando `DELIVERED` ou `ALREADY_DELIVERED`, nunca `202 BUSY`.
+- `docker/mail-own/probe-dual-route-e2e.ps1 -ProjectName dz23-fwd-chaos-networked -NoBuild -ChaosMailboxFailure` terminou com `status=PASS` e exit code `0` após cleanup.
+- Evidência: durante a falha controlada do store, `spoolAfterForward` preservou o registro com o destino de forwarding marcado; após a recuperação, o forwarding teve `matchingRows=1`/`exactlyOneMatchingRow=true`, a mailbox teve `matchingMessages=1`/`exactlyOneMatchingMessage=true` e `finalSpool.remaining=0`.
+- A matriz foi promovida de `12 PASS / 66 PARTIAL / 42 NOT_TESTED` para `13 PASS / 65 PARTIAL / 42 NOT_TESTED` em 120 requisitos: progresso oficial `10,83%`.
+- Limite: a prova é local/descartável; não promove FWD-003, C06 ou homologação de produção/MX externo.

@@ -95,6 +95,8 @@ try {
     Start-Sleep -Seconds 1
   }
   if (-not $routeReady) { throw "inbound route snapshot did not expose forwarding and mailbox IDs within bounded wait: $routeLast" }
+  Wait-TcpPort -Port 11025
+  Start-Sleep -Seconds 3
 
   if ($ChaosMailboxFailure) {
     $chaosMessageId = "<dz23-forwarding-chaos@fixture.test>"

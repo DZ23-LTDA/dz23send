@@ -15,8 +15,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 223059,
-      "sha256": "f591d1a5b4ba71f3f208c6a6862fdcce723d0a67d5166392e3e420cc68d3518c"
+      "bytes": 223885,
+      "sha256": "61f4cb6c6cd197dc0a3742c7ddac1257b80bbe9383dad7a31907cf5345c21024"
     },
     {
       "path": "docs/dz23/EVIDENCE-MANIFEST.schema.json",
@@ -30,8 +30,8 @@
     },
     {
       "path": "docs/dz23/INBOUND-SPOOL.md",
-      "bytes": 8298,
-      "sha256": "b2e4772a0b4331740c2de91f2bdca7804187353e98a94589a479a7199a92b7ba"
+      "bytes": 8861,
+      "sha256": "21627f6b1513c903ca616e7a19eb479821f8738d6b7ed70f7f3c637a22b791b2"
     },
     {
       "path": "docs/dz23/RESPONSIBLE-DISCLOSURE.md",
@@ -45,8 +45,8 @@
     },
     {
       "path": "docs/quality-loop/state.md",
-      "bytes": 40025,
-      "sha256": "f1ab0908a5019f96cf9c2b8fab649d12320cae4d84da3acbd2c5706691960c35"
+      "bytes": 41123,
+      "sha256": "cf269f55a3dc5e1c073cc163139edd01296c5e515cd10d39619c2bf4ec9b8a5c"
     }
   ]
 }

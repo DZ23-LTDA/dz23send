@@ -250,3 +250,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `docker/mail-own/probe-dual-route-e2e.ps1 -ProjectName dz23-dual-route-20261216 -NoBuild` foi executado com credenciais efêmeras para tentar provar forwarding + mailbox + SRS.
 - O bootstrap/runtime Stalwart não apresentou conectividade observável nas portas locais 18082/18444/18445 durante a janela operacional; o processo terminou por interrupção controlada com exit 1.
 - Verificação posterior não encontrou containers, volumes ou alteração no worktree. FWD-003, ARC-005 e SEND-004 permanecem sem promoção; a pendência é externa à lógica já testada.
+
+### 2026-12-16 — suíte unitária serializada
+
+- A execução completa paralela apresentou duas falhas de timeout no arquivo `own-smtp.unit.test.ts`, enquanto a execução focada do mesmo arquivo passou 3/3.
+- Reensaio controlado com `vitest --pool=forks --maxWorkers=1 --no-file-parallelism` passou 97 arquivos/710 testes em 241,70s, exit 0, sem aumento de timeout e sem alteração de código.
+- O registro de F0-S0 foi corrigido para declarar 5/7 hashes upstream iguais e 2 arquivos adaptados por mudanças DZ23 posteriores; o gate continua PARTIAL até a reprodução comparável do baseline histórico.

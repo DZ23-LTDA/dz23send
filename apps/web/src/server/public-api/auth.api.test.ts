@@ -78,4 +78,24 @@ describe("public API auth middleware", () => {
 
     expect(response.status).toBe(403);
   });
+
+  it.each([
+    "Basic us_unknownclient_token",
+    "Digest us_unknownclient_token",
+    "Token us_unknownclient_token",
+    `Bearer us_unknownclient_${"a".repeat(32)} extra`,
+  ])("rejects a non-canonical authorization header: %s", async (authorization) => {
+    const app = getApp();
+    app.get("/v1/ping", (c) => c.json({ ok: true }));
+
+    const response = await app.request("http://localhost/api/v1/ping", {
+      headers: { Authorization: authorization },
+    });
+
+    expect(response.status).toBe(401);
+    await expect(response.json()).resolves.toEqual({
+      error: { code: "UNAUTHORIZED", message: "No Authorization header provided" },
+    });
+    expect(mockDb.apiKey.findUnique).not.toHaveBeenCalled();
+  });
 });

@@ -22,7 +22,8 @@ export const getTeamFromToken = async (c: Context) => {
     });
   }
 
-  const token = authHeader.split(" ")[1];
+  const match = authHeader.match(/^Bearer\s+(\S+)$/i);
+  const token = match?.[1];
 
   if (!token) {
     throw new UnsendApiError({

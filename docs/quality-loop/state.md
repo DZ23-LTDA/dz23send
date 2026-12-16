@@ -204,6 +204,16 @@ EVIDENCE: API keys UI + `pnpm --filter web typecheck` + ESLint direcionado + `pn
 
 EVIDENCE: `api-key-security.trpc.test.ts` -> 3/3; membro é bloqueado antes de criar chave, admin cria `MCP_READ` e exclusão passa `teamId` ao service.
 
+## UX e segurança da API pública — 2026-12-16
+
+- ✅ Auditoria real do `/mailbox` em quatro viewports confirmou ausência de overflow, landmark principal único e nomes acessíveis para botões/campos.
+- ✅ Axe-core 4.12.1 com WCAG 2.0 A/AA e WCAG 2.2 AA passou após correção das cores `muted-foreground` e `destructive`.
+- ⚠️ LCP/FCP em Next dev não é evidência de orçamento de produção; teclado completo ficou não verificado por interferência do Next DevTools.
+- ✅ API pública agora aceita somente o esquema canônico `Bearer <token>` e tem regressão para esquemas/campos extras.
+
+EVIDENCE: browser real `http://127.0.0.1:3007/mailbox` -> 390x844, 768x1024, 1280x720 e 1440x900 sem overflow; axe 4.12.1 `wcag2a/wcag2aa/wcag22aa` -> 23 passes, 1 incomplete, 0 violations após correção; console -> 0 errors.
+EVIDENCE: `pnpm --filter=web exec vitest run -c vitest.api.config.ts src/server/public-api/auth.api.test.ts` -> 1 arquivo/6 testes; `pnpm --filter=web exec tsc --noEmit`, `pnpm --filter=web lint` e `git diff --check` -> exit 0.
+
 ## Mailbox Gmail-like — 2026-12-13
 
 - ✅ Compositor de novo rascunho agora coleta destinatários e preserva validação server-side.

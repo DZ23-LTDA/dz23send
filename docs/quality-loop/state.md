@@ -317,3 +317,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `apps/web` passou a usar `zod@4.6.6`; `@hono/zod-openapi@1.6.4` e `@hookform/resolvers@7.0.21` foram atualizados para os contratos Zod 4.
 - Schemas/formulários e routers que dependem da API legada usam `zod/v3`, subpath fornecido pelo próprio pacote Zod 4; schemas OpenAPI usam o adaptador Zod 4 e mantêm erros de validação com `name`/`issues` no hook padrão.
 - Typecheck web e lint passaram; testes direcionados da API pública passaram 51/51. `pnpm audit --prod` agora reporta 0 high e 2 moderate transitivos de `semver`; SEC-001 permanece PARTIAL.
+
+### Bloco 2026-12-16 — correção dos advisories transitivos semver
+
+- `pnpm-workspace.yaml` adicionou overrides para `semver` 6.x → `6.3.2` e 7.x → `7.8.6`; `pnpm-lock.yaml` foi regenerado pelo pnpm.
+- `pnpm audit --prod --json` reportou 0 moderate, 0 high e 0 critical.
+- Typecheck web, lint web, API pública (5 arquivos/51 testes), manifesto, supply-chain e `git diff --check` passaram.
+- A correção resolve os advisories conhecidos, mas não promove SEC-001: audit de dependências não substitui checklist ASVS L2, revisão independente e testes de runtime.

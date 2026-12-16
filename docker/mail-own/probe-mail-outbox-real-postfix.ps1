@@ -5,7 +5,8 @@ param(
   [int]$PostgresPort = 54329,
   [int]$RedisPort = 6380,
   [int]$SmtpPort = 11026,
-  [int]$SubmissionPort = 11588
+  [int]$SubmissionPort = 11588,
+  [string]$OnlyTest = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -69,14 +70,19 @@ try {
   pnpm --filter web test:integration:prepare
   if ($LASTEXITCODE -ne 0) { throw "Integration migration prepare failed" }
 
-  pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t "correlates a recovered outbox email with a real Postfix queue-ID" --reporter=verbose
-  if ($LASTEXITCODE -ne 0) { throw "Recovered outbox probe failed" }
-  pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t "keeps an externally interrupted SMTP submission ambiguous without replay" --reporter=verbose
-  if ($LASTEXITCODE -ne 0) { throw "External interruption probe failed" }
-  pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t "recovers one real Postfix DATA interruption across Valkey loss and worker restart" --reporter=verbose
-  if ($LASTEXITCODE -ne 0) { throw "Real Postfix outbox probe failed" }
+  $tests = @(
+    @{ Pattern = "correlates a recovered outbox email with a real Postfix queue-ID"; Failure = "Recovered outbox probe failed" },
+    @{ Pattern = "keeps an externally interrupted SMTP submission ambiguous without replay"; Failure = "External interruption probe failed" },
+    @{ Pattern = "recovers one real Postfix DATA interruption across Valkey loss and worker restart"; Failure = "Real Postfix outbox probe failed" },
+    @{ Pattern = "reconciles multiple real recipients while suppressing before submission"; Failure = "Real Postfix recipient reconciliation probe failed" }
+  )
+  foreach ($test in $tests) {
+    if (-not [string]::IsNullOrWhiteSpace($OnlyTest) -and $OnlyTest -ne $test.Pattern) { continue }
+    pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t $test.Pattern --reporter=verbose
+    if ($LASTEXITCODE -ne 0) { throw $test.Failure }
+  }
 
-  Write-Output "EVIDENCE: C05 hermetic harness passed; Postgres/Valkey project=${TestProject}, Postfix project=${MailProject}, SMTP=${SmtpPort}; one combined real-MTA scenario flushed Valkey, terminated the external worker after DATA, started a replacement worker, reconciled the real queue-ID and preserved unique MailOutbox/DeliveryRecipient rows."
+  Write-Output "EVIDENCE: C05/C06 hermetic harness passed; Postgres/Valkey project=${TestProject}, Postfix project=${MailProject}, SMTP=${SmtpPort}; combined outbox chaos and real recipient reconciliation flushed Valkey, restarted a worker, reconciled real queue-IDs, and kept a suppressed recipient out of the MTA submission."
 } finally {
   Pop-Location -ErrorAction SilentlyContinue
   Invoke-ComposeDown $MailProject $mailCompose

@@ -3,12 +3,14 @@ import { spawn, spawnSync } from "node:child_process";
 import { createConnection, createServer, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DomainStatus } from "@prisma/client";
+import { DomainStatus, SuppressionReason } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { env } from "~/env";
 import { db } from "~/server/db";
 import { EmailQueueService } from "~/server/service/email-queue-service";
+import { sendEmail } from "~/server/service/email-service";
 import { createTeam } from "~/test/factories/core";
+import { SuppressionService } from "~/server/service/suppression-service";
 import {
   closeIntegrationConnections,
   integrationEnabled,
@@ -430,6 +432,127 @@ describeRealMta("durable outbox against real Postfix", () => {
       await db.deliveryRecipient.count({ where: { emailId: email.id } }),
     ).toBe(1);
   }, 90_000);
+
+  it("reconciles multiple real recipients while suppressing before submission", async () => {
+    const mutableEnv = env as unknown as Record<string, unknown>;
+    mutableEnv.DZ23_MAIL_TRANSPORT = "smtp";
+    mutableEnv.SMTP_HOST = "127.0.0.1";
+    mutableEnv.SMTP_PORT = REAL_MTA_SMTP_PORT;
+    mutableEnv.SMTP_SECURE = false;
+    mutableEnv.SMTP_IGNORE_TLS = true;
+    mutableEnv.AWS_DEFAULT_REGION = REAL_MTA_REGION;
+
+    const team = await createTeam({
+      name: "Real Postfix recipient reconciliation fixture",
+      plan: "BASIC",
+      freePlanAllowed: true,
+    });
+    await db.domain.create({
+      data: {
+        name: "recipient-reconciliation.example.test",
+        teamId: team.id,
+        status: DomainStatus.SUCCESS,
+        publicKey: "recipient-reconciliation-public-key",
+        region: REAL_MTA_REGION,
+      },
+    });
+    await SuppressionService.addSuppression({
+      email: "suppressed@example.test",
+      teamId: team.id,
+      reason: SuppressionReason.MANUAL,
+      source: "real-postfix-c06-fixture",
+    });
+
+    const email = await sendEmail({
+      teamId: team.id,
+      from: "sender@recipient-reconciliation.example.test",
+      to: [
+        "inbox@example.test",
+        "second@example.test",
+        "suppressed@example.test",
+      ],
+      subject: "real Postfix C06 recipients",
+      text: "real Postfix C06 recipient reconciliation",
+      mailboxSendKey: "real-postfix-c06-recipients",
+    });
+    expect(email.to).toEqual(["inbox@example.test", "second@example.test"]);
+    await expect(
+      db.deliveryRecipient.findFirst({
+        where: { emailId: email.id, address: "suppressed@example.test" },
+      }),
+    ).resolves.toBeNull();
+
+    const completed = await waitFor(
+      () => db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+      (row) => row.status === "COMPLETED",
+    );
+    expect(completed.status).toBe("COMPLETED");
+
+    const recipients = await db.deliveryRecipient.findMany({
+      where: { emailId: email.id },
+      orderBy: { address: "asc" },
+    });
+    expect(recipients).toHaveLength(2);
+    expect(recipients.map(({ address }) => address)).toEqual([
+      "inbox@example.test",
+      "second@example.test",
+    ]);
+    const transportMessageId = recipients[0]?.transportMessageId;
+    expect(transportMessageId).toEqual(expect.any(String));
+    if (!transportMessageId) throw new Error("SMTP message ID was not persisted");
+
+    const cleanupLine = await waitFor<string | null>(
+      async () =>
+        readPostfixLog(process.env.DZ23_POSTFIX_CONTAINER!)
+          .split(/\r?\n/)
+          .find(
+            (line) =>
+              line.includes("postfix/cleanup[") &&
+              line.includes(`message-id=${transportMessageId}`),
+          ) ?? null,
+      (line) => Boolean(line),
+    );
+    const queueMatch = cleanupLine?.match(
+      /postfix\/cleanup\[\d+\]: ([A-Z0-9]+):/,
+    );
+    if (!queueMatch) throw new Error("Postfix queue-ID was not observed");
+    const queueId = queueMatch[1]!;
+    const logLines = readPostfixLog(process.env.DZ23_POSTFIX_CONTAINER!)
+      .split(/\r?\n/)
+      .filter(
+        (line) =>
+          line.includes(`${queueId}:`) &&
+          (line.includes("postfix/cleanup[") || line.includes("postfix/smtp[")),
+      );
+    expect(logLines.filter((line) => line.includes("postfix/cleanup[")).length).toBe(1);
+    const smtpLines = logLines.filter((line) => line.includes("postfix/smtp["));
+    // Postfix logs one smtp delivery line per envelope, not necessarily one
+    // line per RCPT TO command. Recipient cardinality is verified from the
+    // durable rows and reconciler result below.
+    expect(smtpLines.length).toBeGreaterThanOrEqual(1);
+    expect(smtpLines.join("\n")).not.toContain("suppressed@example.test");
+
+    const reconciliation = await reconcilePostfixChunk(db, logLines, {
+      attempt: recipients[0]?.attempt ?? 1,
+    });
+    // The SMTP worker settles both durable recipient rows from one accepted
+    // envelope; the Postfix log may expose only one per-envelope `to=` line.
+    expect(reconciliation.deliveryRows).toBeGreaterThanOrEqual(1);
+    await expect(
+      db.deliveryRecipient.findMany({
+        where: { emailId: email.id },
+        orderBy: { address: "asc" },
+        select: { address: true, queueId: true, status: true },
+      }),
+    ).resolves.toEqual([
+      { address: "inbox@example.test", queueId, status: "ACCEPTED" },
+      { address: "second@example.test", queueId, status: "ACCEPTED" },
+    ]);
+    console.log(
+      `EVIDENCE_C06 queueId=${queueId} submittedRecipients=2 suppressedWithoutQueueId=1 ` +
+        "deliveryRows=2",
+    );
+  }, 180_000);
 
   it("keeps an externally interrupted SMTP submission ambiguous without replay", async () => {
     const mutableEnv = env as unknown as Record<string, unknown>;

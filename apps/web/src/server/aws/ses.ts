@@ -23,6 +23,10 @@ import { logger } from "../logger/log";
 import { buildHeaders } from "~/server/utils/email-headers";
 import { parseFromAddress } from "~/server/utils/from-address";
 
+function booleanEnv(value: boolean | string | undefined) {
+  return value === true || value === "true";
+}
+
 let accountId: string | undefined = undefined;
 
 async function getAccountId(region: string) {
@@ -301,11 +305,14 @@ export async function sendRawEmail({
     const smtpTransport = nodemailer.createTransport({
       host: env.SMTP_HOST,
       port: env.SMTP_PORT,
-      secure: env.SMTP_SECURE,
+      secure: booleanEnv(env.SMTP_SECURE as boolean | string | undefined),
       ...(env.SMTP_PASSWORD
         ? { auth: { user: env.SMTP_USER, pass: env.SMTP_PASSWORD } }
         : {}),
-      ignoreTLS: env.NODE_ENV !== "production" && !env.SMTP_SECURE,
+      ignoreTLS:
+        booleanEnv(env.SMTP_IGNORE_TLS as boolean | string | undefined) ||
+        (env.NODE_ENV !== "production" &&
+          !booleanEnv(env.SMTP_SECURE as boolean | string | undefined)),
       tls: { rejectUnauthorized: env.NODE_ENV === "production" },
     });
 

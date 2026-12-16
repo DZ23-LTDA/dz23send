@@ -10,8 +10,9 @@ vi.mock("~/env", () => ({
     DZ23_MAIL_TRANSPORT: "smtp",
     SMTP_HOST: "127.0.0.1",
     SMTP_PORT: 11025,
-    SMTP_SECURE: false,
-    SMTP_IGNORE_TLS: false,
+    // Exercise the runtime shape produced when SKIP_ENV_VALIDATION is enabled.
+    SMTP_SECURE: "false",
+    SMTP_IGNORE_TLS: "true",
     SMTP_USER: "usesend",
     SMTP_PASSWORD: undefined,
   },

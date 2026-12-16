@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { ProductModule } from "@prisma/client";
 import { createTRPCRouter, teamModuleAdminProcedure, teamModuleProcedure } from "~/server/api/trpc";
 import {

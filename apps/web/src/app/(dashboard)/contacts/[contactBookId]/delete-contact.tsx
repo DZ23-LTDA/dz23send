@@ -6,7 +6,7 @@ import { api } from "~/trpc/react";
 import { Contact } from "@prisma/client";
 import { toast } from "@usesend/ui/src/toaster";
 import { Trash2 } from "lucide-react";
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export const DeleteContact: React.FC<{
   contact: Partial<Contact> & { id: string; contactBookId: string };

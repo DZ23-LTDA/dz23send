@@ -15,6 +15,9 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
 
+minimumReleaseAgeExclude:
+  - '@hookform/resolvers@7.0.21'
+
 # pnpm 10+ reads overrides from the workspace configuration. Keep this in sync
 # with package.json for deployment environments that still use pnpm 9.
 overrides:

@@ -11,7 +11,7 @@ import {
   FormMessage,
 } from "@usesend/ui/src/form";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { api } from "~/trpc/react";
 import { Input } from "@usesend/ui/src/input";
 import { Button } from "@usesend/ui/src/button";

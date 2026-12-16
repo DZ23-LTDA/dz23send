@@ -78,7 +78,7 @@ function getContactBook(app: PublicAPIApp) {
     return c.json({
       ...contactBook,
       properties: contactBook.properties as Record<string, string>,
-    });
+    }, 200);
   });
 }
 

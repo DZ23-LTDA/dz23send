@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { TRPCError } from "@trpc/server";
 import { EmailRenderer } from "@usesend/email-editor/src/renderer";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { env } from "~/env";
 import {
   teamProcedure,

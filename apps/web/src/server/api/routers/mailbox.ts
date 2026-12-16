@@ -6,7 +6,7 @@ import {
 } from "@prisma/client";
 import { randomUUID } from "node:crypto";
 import { TRPCError } from "@trpc/server";
-import { z } from "zod";
+import { z } from "zod/v3";
 import {
   createTRPCRouter,
   teamModuleAdminProcedure,

@@ -14,7 +14,7 @@ import { api } from "~/trpc/react";
 import React, { useState } from "react";
 import { toast } from "@usesend/ui/src/toaster";
 import { Trash2 } from "lucide-react";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {

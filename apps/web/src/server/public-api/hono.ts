@@ -22,7 +22,21 @@ export type AppEnv = {
 };
 
 export function getApp() {
-  const app = new OpenAPIHono<AppEnv>().basePath("/api");
+  const app = new OpenAPIHono<AppEnv>({
+    defaultHook: (result, c) => {
+      if (!result.success) {
+        return c.json(
+          {
+            error: {
+              name: result.error.name,
+              issues: result.error.issues,
+            },
+          },
+          400,
+        );
+      }
+    },
+  }).basePath("/api");
 
   // Bound request memory before authentication and schema parsing. Email API
   // attachments are capped below this envelope; oversized requests must fail

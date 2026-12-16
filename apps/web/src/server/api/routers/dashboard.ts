@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 import { createTRPCRouter, teamProcedure } from "~/server/api/trpc";
 import { emailTimeSeries, reputationMetricsData } from "~/server/service/dashboard-service";
 import { getOutboundUsage } from "~/server/service/dz23-usage-service";

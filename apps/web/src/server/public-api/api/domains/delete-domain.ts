@@ -87,7 +87,7 @@ function deleteDomain(app: PublicAPIApp) {
       id: deletedDomain.id,
       success: true,
       message: "Domain deleted successfully",
-    });
+    }, 200);
   });
 }
 

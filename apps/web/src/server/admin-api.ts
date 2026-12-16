@@ -1,4 +1,4 @@
-import { ZodError } from "zod";
+import { ZodError } from "zod/v3";
 import { ZodError as Zod4Error } from "zod4";
 
 import { env } from "~/env";

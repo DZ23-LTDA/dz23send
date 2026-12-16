@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 import { ProductModule } from "@prisma/client";
 import { getThisMonthUsage } from "~/server/service/usage-service";
 

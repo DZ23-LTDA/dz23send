@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export const WAITLIST_EMAIL_TYPES = ["transactional", "marketing"] as const;
 

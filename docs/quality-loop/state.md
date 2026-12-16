@@ -311,3 +311,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - A fixture mail-own passou a configurar explicitamente `queue_run_delay=300s`, `minimal_backoff_time=30m`, `maximal_backoff_time=4h`, `maximal_queue_lifetime=5d` e `bounce_queue_lifetime=5d` por variáveis de ambiente com defaults versionados.
 - O probe hermético `dz23-send-mx-test-6/dz23-send-mx-mail-6` consultou os valores efetivos com `postconf -h`, executou o teste real de estados mistos 1/1 e terminou com teardown limpo.
 - SEND-005 permanece NOT_TESTED: configuração local não prova múltiplos intervalos observados nem expiração de 4–5 dias em MX de teste.
+
+### Bloco 2026-12-16 — migração de Zod sem dependência vulnerável direta
+
+- `apps/web` passou a usar `zod@4.6.6`; `@hono/zod-openapi@1.6.4` e `@hookform/resolvers@7.0.21` foram atualizados para os contratos Zod 4.
+- Schemas/formulários e routers que dependem da API legada usam `zod/v3`, subpath fornecido pelo próprio pacote Zod 4; schemas OpenAPI usam o adaptador Zod 4 e mantêm erros de validação com `name`/`issues` no hook padrão.
+- Typecheck web e lint passaram; testes direcionados da API pública passaram 51/51. `pnpm audit --prod` agora reporta 0 high e 2 moderate transitivos de `semver`; SEC-001 permanece PARTIAL.

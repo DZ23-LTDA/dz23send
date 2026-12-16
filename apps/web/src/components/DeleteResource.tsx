@@ -22,7 +22,7 @@ import {
 
 import { Copy, Check } from "lucide-react";
 import React, { useState, type ReactNode } from "react";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { useForm, type FieldPath } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 

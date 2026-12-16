@@ -1,5 +1,5 @@
 import { TRPCError } from "@trpc/server";
-import { z } from "zod";
+import { z } from "zod/v3";
 
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { LimitService } from "~/server/service/limit-service";

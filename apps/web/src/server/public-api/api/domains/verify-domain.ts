@@ -94,7 +94,7 @@ function verifyDomain(app: PublicAPIApp) {
 
     return c.json({
       message: "Domain verification started",
-    });
+    }, 200);
   });
 }
 

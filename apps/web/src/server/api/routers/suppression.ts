@@ -1,5 +1,5 @@
 import { SuppressionReason } from "@prisma/client";
-import { z } from "zod";
+import { z } from "zod/v3";
 
 import { createTRPCRouter, teamProcedure } from "~/server/api/trpc";
 import { SuppressionService } from "~/server/service/suppression-service";

@@ -6,7 +6,7 @@ import { api } from "~/trpc/react";
 import { Domain } from "@prisma/client";
 import { useRouter } from "next/navigation";
 import { toast } from "@usesend/ui/src/toaster";
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export const DeleteDomain: React.FC<{ domain: Domain }> = ({ domain }) => {
   const deleteDomainMutation = api.domain.deleteDomain.useMutation();

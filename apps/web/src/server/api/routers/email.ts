@@ -1,5 +1,5 @@
 import { Email, EmailStatus, Prisma } from "@prisma/client";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { DEFAULT_QUERY_LIMIT } from "~/lib/constants";
 import { BOUNCE_ERROR_MESSAGES } from "@usesend/lib/src";
 import type { SesBounce } from "~/types/aws-types";

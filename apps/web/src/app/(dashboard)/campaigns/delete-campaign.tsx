@@ -6,7 +6,7 @@ import { api } from "~/trpc/react";
 import { Campaign } from "@prisma/client";
 import { toast } from "@usesend/ui/src/toaster";
 import { Trash2 } from "lucide-react";
-import { z } from "zod";
+import { z } from "zod/v3";
 
 export const DeleteCampaign: React.FC<{
   campaign: Partial<Campaign> & { id: string };

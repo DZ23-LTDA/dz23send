@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Button } from "@usesend/ui/src/button";
 import { Input } from "@usesend/ui/src/input";

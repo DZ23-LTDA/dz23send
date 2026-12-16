@@ -1,5 +1,5 @@
 import { Prisma, ProductModule, type Plan } from "@prisma/client";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { env } from "~/env";
 
 import { createTRPCRouter, adminProcedure } from "~/server/api/trpc";

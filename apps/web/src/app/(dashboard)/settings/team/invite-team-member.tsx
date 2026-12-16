@@ -20,7 +20,7 @@ import { Input } from "@usesend/ui/src/input";
 import { useForm } from "react-hook-form";
 import { api } from "~/trpc/react";
 import { toast } from "@usesend/ui/src/toaster";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   Form,

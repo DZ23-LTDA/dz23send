@@ -9,7 +9,7 @@
 
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
-import { z, ZodError } from "zod";
+import { z, ZodError } from "zod/v3";
 
 import { getServerAuthSession } from "~/server/auth";
 import { db } from "~/server/db";

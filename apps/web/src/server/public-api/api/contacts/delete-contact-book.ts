@@ -66,7 +66,7 @@ function deleteContactBook(app: PublicAPIApp) {
 			id: deletedContactBook.id,
 			success: true,
 			message: "Contact book deleted successfully",
-		});
+		}, 200);
 	});
 }
 

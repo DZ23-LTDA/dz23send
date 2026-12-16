@@ -1,6 +1,6 @@
 import { createHash } from "crypto";
 import { WaitlistStatus, type Prisma } from "@prisma/client";
-import { z } from "zod";
+import { z } from "zod/v3";
 
 import { env } from "~/env";
 import { db } from "~/server/db";

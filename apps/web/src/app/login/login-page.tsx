@@ -2,7 +2,7 @@
 
 import { Button } from "@usesend/ui/src/button";
 import Image from "next/image";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { useState } from "react";

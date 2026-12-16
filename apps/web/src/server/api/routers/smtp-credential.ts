@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 
 import { createTRPCRouter, teamAdminProcedure } from "~/server/api/trpc";
 import { appendAuditLog } from "~/server/service/audit-log";

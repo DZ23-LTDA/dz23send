@@ -5,7 +5,7 @@ import { DeleteResource } from "~/components/DeleteResource";
 import { api } from "~/trpc/react";
 import { type Webhook } from "@prisma/client";
 import { toast } from "@usesend/ui/src/toaster";
-import { z } from "zod";
+import { z } from "zod/v3";
 import { Trash2 } from "lucide-react";
 
 export const DeleteWebhook: React.FC<{

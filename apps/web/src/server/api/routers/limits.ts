@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "zod/v3";
 import { createTRPCRouter, teamProcedure } from "~/server/api/trpc";
 import { LimitService } from "~/server/service/limit-service";
 import { LimitReason } from "~/lib/constants/plans";

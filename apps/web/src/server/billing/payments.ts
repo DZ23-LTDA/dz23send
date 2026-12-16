@@ -9,6 +9,7 @@ import { resolveEnabledModules } from "./module-entitlements";
 import { getCurrentCatalog } from "./plan-catalog";
 import { deriveBillingLifecycle } from "./billing-lifecycle";
 import { appendAuditLog } from "../service/audit-log";
+import { recordBillingConfirmation } from "./billing-ledger";
 
 export function getStripe() {
   if (!env.STRIPE_SECRET_KEY) {
@@ -18,9 +19,23 @@ export function getStripe() {
   return new Stripe(env.STRIPE_SECRET_KEY);
 }
 
-async function createCustomerForTeam(teamId: number) {
+type CheckoutOptions = {
+  idempotencyKey?: string;
+};
+
+function resolveIdempotencyKey(teamId: number, modules: ProductModule[], input?: string) {
+  const trimmed = input?.trim();
+  if (trimmed) return trimmed;
+
+  return `checkout-team-${teamId}-${modules.join("-").toLowerCase()}-${Date.now()}`;
+}
+
+async function createCustomerForTeam(teamId: number, idempotencyKey: string) {
   const stripe = getStripe();
-  const customer = await stripe.customers.create({ metadata: { teamId } });
+  const customer = await stripe.customers.create(
+    { metadata: { teamId } },
+    { idempotencyKey: `customer-${idempotencyKey}` },
+  );
 
   await TeamService.updateTeam(teamId, {
     billingEmail: customer.email,
@@ -33,6 +48,7 @@ async function createCustomerForTeam(teamId: number) {
 export async function createCheckoutSessionForTeam(
   teamId: number,
   requestedModules: ProductModule[] = [ProductModule.SEND],
+  options: CheckoutOptions = {},
 ) {
   const team = await db.team.findUnique({
     where: { id: teamId },
@@ -48,6 +64,11 @@ export async function createCheckoutSessionForTeam(
 
   const modules = [...new Set(requestedModules)];
   if (modules.length === 0) throw new Error("At least one module is required");
+  const idempotencyKey = resolveIdempotencyKey(
+    teamId,
+    modules,
+    options.idempotencyKey,
+  );
 
   const modulePrices: Record<ProductModule, string | undefined> = {
     [ProductModule.SEND]: env.STRIPE_SEND_PRICE_ID ?? env.STRIPE_BASIC_PRICE_ID,
@@ -74,7 +95,7 @@ export async function createCheckoutSessionForTeam(
   let customerId = team.stripeCustomerId;
 
   if (!customerId) {
-    const customer = await createCustomerForTeam(teamId);
+    const customer = await createCustomerForTeam(teamId, idempotencyKey);
     customerId = customer.id;
   }
 
@@ -82,18 +103,21 @@ export async function createCheckoutSessionForTeam(
     throw new Error("Stripe customer is not set");
   }
 
-  const session = await stripe.checkout.sessions.create({
-    mode: "subscription",
-    customer: customerId,
-    line_items: lineItems,
-    success_url: `${env.NEXTAUTH_URL}/payments?success=true&session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${env.NEXTAUTH_URL}/settings/billing`,
-    metadata: {
-      teamId,
-      modules: modules.join(","),
+  const session = await stripe.checkout.sessions.create(
+    {
+      mode: "subscription",
+      customer: customerId,
+      line_items: lineItems,
+      success_url: `${env.NEXTAUTH_URL}/payments?success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `${env.NEXTAUTH_URL}/settings/billing`,
+      metadata: {
+        teamId,
+        modules: modules.join(","),
+      },
+      client_reference_id: teamId.toString(),
     },
-    client_reference_id: teamId.toString(),
-  });
+    { idempotencyKey },
+  );
 
   return session;
 }
@@ -134,7 +158,18 @@ export async function getManageSessionUrl(teamId: number) {
   return subscriptions.url;
 }
 
-export async function syncStripeData(customerId: string) {
+export type StripeBillingEvent = {
+  eventId: string;
+  eventType: string;
+  sourceId: string;
+  amountCents: number;
+  currency: string;
+};
+
+export async function syncStripeData(
+  customerId: string,
+  billingEvent?: StripeBillingEvent,
+) {
   const stripe = getStripe();
 
   const team = await db.team.findUnique({
@@ -248,6 +283,18 @@ export async function syncStripeData(customerId: string) {
           enabled: enabledModules.has(productModule),
           stripePriceId: modulePrices[productModule] ?? null,
         },
+      });
+    }
+
+    if (billingEvent) {
+      await recordBillingConfirmation(tx, {
+        teamId: team.id,
+        source: "STRIPE",
+        sourceId: billingEvent.sourceId,
+        idempotencyKey: `stripe:${billingEvent.eventId}`,
+        amountCents: billingEvent.amountCents,
+        currency: billingEvent.currency,
+        metadata: { eventId: billingEvent.eventId, eventType: billingEvent.eventType },
       });
     }
 

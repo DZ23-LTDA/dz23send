@@ -45,6 +45,12 @@ describeIntegration("manual billing contingency", () => {
     const replay = await confirmManualPayment(input);
     expect(replay.id).toBe(first.id);
     await expect(db.manualPayment.count()).resolves.toBe(1);
+    await expect(
+      db.billingLedgerEntry.count({ where: { teamId: team.id } }),
+    ).resolves.toBe(1);
+    await expect(
+      db.outboxEvent.count({ where: { teamId: team.id, kind: "billing.payment_confirmed" } }),
+    ).resolves.toBe(1);
     await expect(db.subscription.count({ where: { teamId: team.id } })).resolves.toBe(1);
     await expect(
       db.teamModuleEntitlement.findMany({ where: { teamId: team.id }, orderBy: { module: "asc" } }),
@@ -67,6 +73,12 @@ describeIntegration("manual billing contingency", () => {
     ]);
     expect(concurrent[0].id).toBe(concurrent[1].id);
     await expect(db.manualPayment.count()).resolves.toBe(2);
+    await expect(
+      db.billingLedgerEntry.count({ where: { teamId: team.id } }),
+    ).resolves.toBe(2);
+    await expect(
+      db.outboxEvent.count({ where: { teamId: team.id, kind: "billing.payment_confirmed" } }),
+    ).resolves.toBe(2);
     await expect(db.auditLog.count({ where: { teamId: team.id } })).resolves.toBe(2);
 
     await expect(

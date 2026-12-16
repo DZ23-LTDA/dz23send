@@ -7,7 +7,14 @@ const { state } = vi.hoisted(() => ({
     constructedEvent: null as {
       id: string;
       type: string;
-      data: { object: { customer: string } };
+      data: {
+        object: {
+          customer: string;
+          id?: string;
+          amount_paid?: number;
+          currency?: string;
+        };
+      };
     } | null,
     claimed: true,
   },
@@ -111,7 +118,14 @@ describe("stripe webhook route", () => {
     state.constructedEvent = {
       id: "evt_supported",
       type: "invoice.payment_succeeded",
-      data: { object: { customer: "cus_test" } },
+      data: {
+        object: {
+          customer: "cus_test",
+          id: "in_test",
+          amount_paid: 1500,
+          currency: "brl",
+        },
+      },
     };
 
     const response = await POST(
@@ -120,7 +134,13 @@ describe("stripe webhook route", () => {
 
     expect(response.status).toBe(200);
     await expect(response.text()).resolves.toBe("OK");
-    expect(syncStripeData).toHaveBeenCalledWith("cus_test");
+    expect(syncStripeData).toHaveBeenCalledWith("cus_test", {
+      eventId: "evt_supported",
+      eventType: "invoice.payment_succeeded",
+      sourceId: "in_test",
+      amountCents: 1500,
+      currency: "brl",
+    });
     expect(claimStripeEvent).toHaveBeenCalledWith({
       eventId: "evt_supported",
       eventType: "invoice.payment_succeeded",

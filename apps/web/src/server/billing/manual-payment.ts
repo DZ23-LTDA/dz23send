@@ -1,6 +1,7 @@
 import { Plan, ProductModule, type Prisma } from "@prisma/client";
 import { db } from "~/server/db";
 import { appendAuditLog } from "~/server/service/audit-log";
+import { recordBillingConfirmation } from "./billing-ledger";
 
 const ACTIVE = "ACTIVE";
 
@@ -101,6 +102,16 @@ export async function confirmManualPayment(input: ConfirmManualPaymentInput) {
         confirmedAt: new Date(),
         createdByUserId: input.actorUserId,
       },
+    });
+
+    await recordBillingConfirmation(tx, {
+      teamId: input.teamId,
+      source: "MANUAL",
+      sourceId: input.reference,
+      idempotencyKey: `manual:${input.reference}`,
+      amountCents: input.amountCents,
+      currency: "BRL",
+      metadata: { plan: input.plan, modules: input.modules },
     });
 
     await tx.subscription.upsert({

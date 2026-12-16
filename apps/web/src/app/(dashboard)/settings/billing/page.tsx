@@ -50,7 +50,10 @@ export default function SettingsPage() {
   };
 
   const purchaseModule = async (module: "SEND" | "FORWARD" | "MAILBOX") => {
-    const url = await checkoutMutation.mutateAsync({ modules: [module] });
+    const url = await checkoutMutation.mutateAsync({
+      modules: [module],
+      idempotencyKey: `checkout-${module.toLowerCase()}-${crypto.randomUUID()}`,
+    });
     if (url) window.location.href = url;
   };
 

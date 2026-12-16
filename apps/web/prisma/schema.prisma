@@ -184,6 +184,7 @@ model Team {
   auditLogs              AuditLog[]
   smtpCredentials        SmtpCredential[]
   manualPayments         ManualPayment[]
+  billingLedgerEntries    BillingLedgerEntry[]
 }
 
 /// Durable Stripe webhook delivery state. The event id is the provider's
@@ -227,6 +228,27 @@ model ManualPayment {
   team              Team            @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@index([teamId, status, periodEnd])
+  @@index([teamId, createdAt])
+}
+
+/// Immutable monetary confirmation used by Stripe and manual contingency.
+/// The source tuple prevents one provider payment from becoming two ledger
+/// entries when Stripe delivers related events more than once.
+model BillingLedgerEntry {
+  id             String   @id @default(cuid())
+  teamId         Int
+  source         String
+  sourceId       String
+  kind           String
+  idempotencyKey String
+  amountCents    Int
+  currency       String   @default("BRL")
+  metadata       Json?
+  createdAt      DateTime @default(now())
+  team           Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, idempotencyKey])
+  @@unique([teamId, source, sourceId, kind])
   @@index([teamId, createdAt])
 }
 

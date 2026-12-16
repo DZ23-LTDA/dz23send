@@ -13,7 +13,9 @@ export const UpgradeButton = ({ className }: { className?: string }) => {
     currentTeam?.freePlanAllowed === false ? PAY_AS_YOU_GO.cta : "Upgrade";
 
   const onClick = async () => {
-    const url = await checkoutMutation.mutateAsync();
+    const url = await checkoutMutation.mutateAsync({
+      idempotencyKey: `checkout-${crypto.randomUUID()}`,
+    });
     if (url) {
       window.location.href = url;
     }

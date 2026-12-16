@@ -395,3 +395,12 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `pnpm build:editor` passou e `pnpm build:web` com as variáveis de teste versionadas terminou `exit 0`; o build produziu as rotas Next e executou type/lint checks internos.
 - A primeira tentativa sem variáveis obrigatórias falhou fechado em `src/env.js` (`DATABASE_URL`, `NEXTAUTH_SECRET`, `NEXTAUTH_URL`, `REDIS_URL` ausentes); nenhuma alteração de código foi feita para contornar a validação.
 - A execução com Redis desmontado emitiu `ECONNREFUSED` durante a geração de páginas e warnings conhecidos do `jsx-email`; isso é limitação do ambiente local e permanece registrado, não é tratado como ausência de warnings de runtime.
+
+### Bloco 2026-12-16 — BIL-002: ledger financeiro e outbox idempotentes
+
+- `BillingLedgerEntry` e a migration `20261216193000_billing_ledger_outbox` foram adicionados para persistir confirmação monetária por tenant, origem, valor, moeda e chave idempotente; a unicidade também impede duplicação do mesmo pagamento por `source/sourceId/kind`.
+- `recordBillingConfirmation` grava ledger e `OutboxEvent` `billing.payment_confirmed` na mesma transação. `confirmManualPayment` passou a usar essa autoridade; replay e corrida da mesma referência não criam novo lançamento nem outbox.
+- Webhook Stripe extrai valor conhecido de `invoice.paid`, `invoice.payment_succeeded`, `checkout.session.completed` e `payment_intent.succeeded`; `syncStripeData` grava a confirmação Stripe na transação de entitlement quando o evento fornece valor. Eventos sem valor continuam atualizando a assinatura sem inventar lançamento financeiro.
+- Checkout passou a aceitar `idempotencyKey`, encaminhá-la ao Stripe e a interface gera uma chave por tentativa do usuário.
+- Fixture Postgres/Valkey descartável em portas `15435/16385`: 84 migrations aplicadas; `manual-payment.integration.test.ts` passou `2/2`, com replay/concorrência e contagens de ledger/outbox; teardown removeu containers, volumes e rede.
+- Regressão: billing unitário `10/10`, webhook API `5/5`, typecheck web, ESLint direcionado e Prisma Client gerado passaram. BIL-002/BIL-006 permanecem `PARTIAL`: falta Stripe CLI real, reconciliação financeira completa, reembolso e prova de eventos fora de ordem/egress.

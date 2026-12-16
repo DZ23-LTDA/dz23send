@@ -30,6 +30,43 @@ const allowedEvents: Stripe.Event.Type[] = [
   "payment_intent.canceled",
 ];
 
+function extractBillingEvent(event: Stripe.Event) {
+  if (
+    event.type !== "invoice.paid" &&
+    event.type !== "invoice.payment_succeeded" &&
+    event.type !== "checkout.session.completed" &&
+    event.type !== "payment_intent.succeeded"
+  ) {
+    return undefined;
+  }
+
+  const object = event.data.object as unknown as Record<string, unknown>;
+  const amountKey = event.type === "checkout.session.completed"
+    ? "amount_total"
+    : event.type === "payment_intent.succeeded"
+      ? "amount_received"
+      : "amount_paid";
+  const amount = object[amountKey];
+  const sourceId = object.id;
+  if (
+    typeof amount !== "number" ||
+    !Number.isSafeInteger(amount) ||
+    amount < 0 ||
+    typeof sourceId !== "string" ||
+    sourceId.length === 0
+  ) {
+    return undefined;
+  }
+
+  return {
+    eventId: event.id,
+    eventType: event.type,
+    sourceId,
+    amountCents: amount,
+    currency: typeof object.currency === "string" ? object.currency : "BRL",
+  };
+}
+
 export async function POST(req: Request) {
   const body = await req.text();
   const signature = (await headers()).get("Stripe-Signature");
@@ -83,7 +120,12 @@ export async function POST(req: Request) {
     }
 
     try {
-      await syncStripeData(customerId);
+      const billingEvent = extractBillingEvent(event);
+      if (billingEvent) {
+        await syncStripeData(customerId, billingEvent);
+      } else {
+        await syncStripeData(customerId);
+      }
       await completeStripeEvent(event.id);
     } catch (error) {
       await failStripeEvent(event.id, error);

@@ -95,6 +95,28 @@ describe("createCheckoutSessionForTeam", () => {
         line_items: [{ price: "price_forward", quantity: 1 }],
         metadata: { teamId: 23, modules: "FORWARD" },
       }),
+      expect.objectContaining({ idempotencyKey: expect.stringContaining("checkout-team-23-forward-") }),
+    );
+  });
+
+  it("passes the caller idempotency key to Stripe checkout", async () => {
+    dbState.team.findUnique.mockResolvedValue({
+      id: 23,
+      isActive: false,
+      plan: "FREE",
+      stripeCustomerId: "cus_test",
+    });
+    stripeState.sessionsCreate.mockResolvedValue({ id: "cs_retryable" });
+
+    await createCheckoutSessionForTeam(
+      23,
+      [ProductModule.FORWARD],
+      { idempotencyKey: "checkout-request-123" },
+    );
+
+    expect(stripeState.sessionsCreate).toHaveBeenCalledWith(
+      expect.any(Object),
+      { idempotencyKey: "checkout-request-123" },
     );
   });
 
@@ -122,6 +144,7 @@ describe("createCheckoutSessionForTeam", () => {
         ],
         metadata: { teamId: 23, modules: "SEND,MAILBOX" },
       }),
+      expect.objectContaining({ idempotencyKey: expect.stringContaining("checkout-team-23-send-mailbox-") }),
     );
   });
 

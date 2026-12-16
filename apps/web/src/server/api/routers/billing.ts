@@ -19,12 +19,17 @@ export const billingRouter = createTRPCRouter({
   createCheckoutSession: teamAdminProcedure
     .input(
       z
-        .object({ modules: z.array(z.nativeEnum(ProductModule)).min(1) })
+        .object({
+          modules: z.array(z.nativeEnum(ProductModule)).min(1).optional(),
+          idempotencyKey: z.string().trim().min(1).max(255).optional(),
+        })
         .optional(),
     )
     .mutation(async ({ ctx, input }) => {
       return (
-        await createCheckoutSessionForTeam(ctx.team.id, input?.modules)
+        await createCheckoutSessionForTeam(ctx.team.id, input?.modules, {
+          idempotencyKey: input?.idempotencyKey,
+        })
       ).url;
     }),
 

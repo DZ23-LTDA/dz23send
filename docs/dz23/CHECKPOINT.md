@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`EVIDENCE: 2026-12-16 probe-dual-route-e2e.ps1 -ProjectName dz23-dual-route-e2e -NoBuild -KeepResources -> exit 0; status=PASS, smtpFirstProbe queue-id=EC79A1F72A5, smtpRetryProbe queue-id=EC81F1F72C1, forwarding capturedBytes=779 matchingRows=1 exactlyOneMatchingRow=True srsEnvelopeRows=1 exactlyOneSrsEnvelope=True, mailbox inboxPresent=True matchingMessages=1 exactlyOneMatchingMessage=True subject='DZ23 forwarding E2E', mailFrom=SRS0=1=1797407401=fixture-current=...@forward.test. Projeto e volumes efêmeros removidos após a execução.`
+
 `EVIDENCE: 2026-12-16 probe-stalwart-provision.ps1 -SearchCount 1 -> exit 0; search_count=1, tls12=True, tls13=True, session_https=True, user_session_https=True, domain_created=True, accounts_created=True, mailbox_read=True, email_created=True, quota_enforced=True, fts_ptbr=True, isolation_cross_account=True, runtime_read_only=True, restart_recovered=True, restore_read_only=True, restore_user_session_and_fts=True, imap_tls_login_select=True, managesieve_tls_auth_list=True. O harness recebeu timeout bounded no curl/TCP e retries TLS.`
 
 `FAIL: 2026-12-16 probe-dual-route-e2e.ps1 -ProjectName dz23-dual-route-20261216c -NoBuild -> exit 1 após interrupção controlada; o compose não criou containers antes de exceder vários minutos na construção implícita de imagens ausentes. Não houve JSON status=PASS, nem promoção de FWD-003/ARC-005/SEND-004. Recursos efêmeros do probe foram removidos.`

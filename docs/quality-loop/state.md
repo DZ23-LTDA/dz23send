@@ -270,3 +270,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Melhoria local em `docker/mail-own/probe-stalwart-provision.ps1`: curl com `--connect-timeout`/`--max-time`, TCP bounded via `TcpClient` e retry de handshake TLS.
 - `probe-dual-route-e2e.ps1`: FAIL/NOT_VERIFIED, exit 1 após interrupção controlada na construção implícita de imagens ausentes; nenhum requisito dual-route promovido.
 - Recursos efêmeros do probe removidos; não há autorização para tratar o E2E como aprovado.
+
+### Bloco 2026-12-16 — E2E dual-route em fixture limpa
+
+- Execução com projeto `dz23-dual-route-e2e`, imagens já construídas e volumes novos: exit 0, `status=PASS`.
+- Postfix aceitou duas tentativas com queue-IDs distintos; o sink encontrou exatamente uma mensagem correspondente e exatamente um envelope SRS tenant-bound.
+- A verificação JMAP encontrou exatamente uma mensagem correspondente no INBOX Stalwart.
+- Teardown `docker compose ... down -v --remove-orphans` removeu containers, redes e volumes do projeto; nenhuma promoção de FWD-003/SEND-004 foi feita.

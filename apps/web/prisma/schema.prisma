@@ -527,6 +527,7 @@ model ForwardingDelivery {
   attempts      Int                    @default(0)
   availableAt   DateTime               @default(now())
   lockedAt      DateTime?
+  leaseToken    String?
   processedAt   DateTime?
   transportId   String?
   lastError     String?

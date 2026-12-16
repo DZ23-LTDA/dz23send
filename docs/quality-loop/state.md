@@ -324,3 +324,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `pnpm audit --prod --json` reportou 0 moderate, 0 high e 0 critical.
 - Typecheck web, lint web, API pública (5 arquivos/51 testes), manifesto, supply-chain e `git diff --check` passaram.
 - A correção resolve os advisories conhecidos, mas não promove SEC-001: audit de dependências não substitui checklist ASVS L2, revisão independente e testes de runtime.
+
+### Bloco 2026-12-16 — fencing de lease no forwarding
+
+- `ForwardingDelivery` passou a persistir `leaseToken`; claim gera UUID novo e conclusões de sucesso/erro exigem `id + status + leaseToken`.
+- Worker antigo que termina depois de um novo claim recebe `FORWARDING_LEASE_LOST` e não pode sobrescrever `transportId`, estado ou erro da tentativa atual.
+- Migration `20261216170000_forwarding_delivery_lease_token` aplicada em fixture Postgres descartável; integração `forwarding-delivery.integration.test.ts` passou 3/3.
+- Regressão unitária de fencing passou; typecheck, lint, Prisma validate/format passaram.
+- FWD-007/C06 permanecem PARTIAL: falta o ensaio combinado real de falha mailbox + forwarding e prova de operação externa.

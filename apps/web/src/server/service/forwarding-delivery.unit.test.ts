@@ -5,6 +5,7 @@ function fakeDb() {
   const row = {
     id: "delivery-1",
     status: "PENDING",
+    leaseToken: null as string | null,
     transportId: null as string | null,
   };
   return {
@@ -65,6 +66,25 @@ describe("forwarding delivery effect", () => {
     expect(fake.row.status).toBe("FAILED");
     await expect(deliverForwardingMessage(db, input, sendRaw, new Date(firstNow.getTime() + 5_001)))
       .resolves.toMatchObject({ status: "DELIVERED" });
+  });
+
+  it("does not let a stale worker complete a lease claimed by a newer worker", async () => {
+    const fake = fakeDb();
+    const db = fake as unknown as Parameters<typeof deliverForwardingMessage>[0];
+    fake.forwardingDelivery.updateMany
+      .mockResolvedValueOnce({ count: 1 })
+      .mockResolvedValueOnce({ count: 0 });
+
+    await expect(deliverForwardingMessage(db, {
+      messageId: "message-stale",
+      teamId: 7,
+      destinationId: "destination-1",
+      raw: "Subject: test\r\n\r\nbody",
+    }, vi.fn(async () => "<transport-stale>"))).rejects.toThrow("FORWARDING_LEASE_LOST");
+
+    const completionWhere = fake.forwardingDelivery.updateMany.mock.calls[1]?.[0]?.where as Record<string, unknown>;
+    expect(completionWhere).toMatchObject({ id: "delivery-1", status: "PROCESSING" });
+    expect(completionWhere.leaseToken).toEqual(expect.any(String));
   });
 
   it("rejects an unverified or cross-tenant destination before claiming", async () => {

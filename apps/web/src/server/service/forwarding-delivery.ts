@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 
 export type ForwardingDeliveryInput = {
@@ -82,6 +83,7 @@ export async function deliverForwardingMessage(
   }
 
   const cutoff = new Date(now.getTime() - leaseMs);
+  const leaseToken = randomUUID();
   const claimed = await db.forwardingDelivery.updateMany({
     where: {
       id: existing.id,
@@ -91,7 +93,13 @@ export async function deliverForwardingMessage(
         { status: "PROCESSING", lockedAt: { lt: cutoff } },
       ],
     },
-    data: { status: "PROCESSING", attempts: { increment: 1 }, lockedAt: now, lastError: null },
+    data: {
+      status: "PROCESSING",
+      attempts: { increment: 1 },
+      lockedAt: now,
+      leaseToken,
+      lastError: null,
+    },
   });
   if (claimed.count !== 1) return { status: "BUSY" };
 
@@ -102,23 +110,26 @@ export async function deliverForwardingMessage(
       to: [destination.email],
       emailId: input.messageId,
     });
-    await db.forwardingDelivery.updateMany({
-      where: { id: existing.id, status: "PROCESSING" },
-      data: { status: "COMPLETED", processedAt: now, lockedAt: null, transportId, lastError: null },
+    const completed = await db.forwardingDelivery.updateMany({
+      where: { id: existing.id, status: "PROCESSING", leaseToken },
+      data: { status: "COMPLETED", processedAt: now, lockedAt: null, leaseToken: null, transportId, lastError: null },
     });
+    if (completed.count !== 1) throw new Error("FORWARDING_LEASE_LOST");
     return { status: "DELIVERED", transportId };
   } catch (error) {
     const attempts = existing.attempts + 1;
     const exhausted = attempts >= MAX_FORWARDING_ATTEMPTS;
-    await db.forwardingDelivery.updateMany({
-      where: { id: existing.id, status: "PROCESSING" },
+    const failed = await db.forwardingDelivery.updateMany({
+      where: { id: existing.id, status: "PROCESSING", leaseToken },
       data: {
         status: exhausted ? "EXHAUSTED" : "FAILED",
         availableAt: new Date(now.getTime() + forwardingBackoffMs(attempts)),
         lockedAt: null,
+        leaseToken: null,
         lastError: error instanceof Error ? error.message.slice(0, 500) : String(error).slice(0, 500),
       },
     });
+    if (failed.count !== 1) throw new Error("FORWARDING_LEASE_LOST");
     throw error;
   }
 }
@@ -134,18 +145,19 @@ export async function reconcileForwardingDeliveries(
     where: { status: "PROCESSING", lockedAt: { lt: leaseCutoff } },
     orderBy: { lockedAt: "asc" },
     take: input.limit ?? 100,
-    select: { id: true, attempts: true, lockedAt: true },
+    select: { id: true, attempts: true, lockedAt: true, leaseToken: true },
   });
   let released = 0;
   let exhausted = 0;
   for (const row of rows) {
     const terminal = row.attempts >= MAX_FORWARDING_ATTEMPTS;
     const result = await db.forwardingDelivery.updateMany({
-      where: { id: row.id, status: "PROCESSING", lockedAt: row.lockedAt },
+      where: { id: row.id, status: "PROCESSING", lockedAt: row.lockedAt, leaseToken: row.leaseToken },
       data: {
         status: terminal ? "EXHAUSTED" : "FAILED",
         availableAt: new Date(now.getTime() + forwardingBackoffMs(row.attempts)),
         lockedAt: null,
+        leaseToken: null,
         lastError: "FORWARDING_PROCESSING_LEASE_EXPIRED",
       },
     });

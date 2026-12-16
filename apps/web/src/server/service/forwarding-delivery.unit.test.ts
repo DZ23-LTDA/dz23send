@@ -15,7 +15,7 @@ function fakeDb() {
     },
     forwardingDelivery: {
       upsert: vi.fn(async () => row),
-      updateMany: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+      updateMany: vi.fn(async ({ data }: { data: Record<string, unknown>; where?: Record<string, unknown> }) => {
         Object.assign(row, data);
         return { count: 1 };
       }),

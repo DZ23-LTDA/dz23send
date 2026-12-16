@@ -4,6 +4,7 @@ param(
   [string]$UserPassword = $env:DZ23_STALWART_USER_PASSWORD,
   [string]$ProjectName = "dz23-dual-route-e2e",
   [switch]$NoBuild,
+  [switch]$ChaosMailboxFailure,
   [switch]$KeepResources
 )
 
@@ -58,13 +59,18 @@ try {
   $env:FORWARDING_DB_NAME = "usesend"
   $env:FORWARDING_NEXTAUTH_SECRET = "dual-route-e2e-secret"
   $env:FORWARDING_SYNC_TOKEN = "dual-route-e2e-sync-token-20261213-0123456789"
-  $env:FORWARDING_STALWART_URL = "https://host.docker.internal:18445"
+  # Attach the provisioned read-only store to the private Compose network. This
+  # avoids a flaky Docker Desktop host-gateway hop while keeping the same real
+  # Stalwart runtime and its externally provisioned data/config volumes.
+  $env:FORWARDING_STALWART_URL = "https://dz23-stalwart-probe-restore"
   $env:FORWARDING_STALWART_ADMIN_USER = $adminParts[0]
   $env:FORWARDING_STALWART_ADMIN_PASSWORD = $adminParts[1]
 
   $upArguments = @("up", "-d", "--wait")
   if (-not $NoBuild) { $upArguments = @("up", "-d", "--build", "--wait") }
   Invoke-Compose $upArguments | Out-Null
+  & docker network connect "${ProjectName}_mail" "dz23-stalwart-probe-restore" | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "could not attach the provisioned Stalwart to the Compose mail network" }
   $fixtureOutput = Invoke-Compose @("run", "--rm", "mail-web", "node", "/app/apps/web/scripts/seed-forwarding-fixture.mjs") | Select-Object -Last 1
   $fixture = $fixtureOutput | ConvertFrom-Json
   if (-not $fixture.teamId) { throw "forwarding fixture did not return a teamId" }
@@ -89,6 +95,83 @@ try {
     Start-Sleep -Seconds 1
   }
   if (-not $routeReady) { throw "inbound route snapshot did not expose forwarding and mailbox IDs within bounded wait: $routeLast" }
+
+  if ($ChaosMailboxFailure) {
+    $chaosMessageId = "<dz23-forwarding-chaos@fixture.test>"
+    # mail-web talks to the provisioned runtime on the private Compose network,
+    # not to the compose Stalwart service used by the base fixture.
+    $stalwartContainer = "dz23-stalwart-probe-restore"
+    $inboundContainer = "$ProjectName-inbound-1"
+    $sinkContainer = "$ProjectName-forwarding-sink-1"
+    $mailWebContainer = "$ProjectName-mail-web-1"
+    & docker pause $stalwartContainer | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "chaos could not pause only the Stalwart container" }
+    $chaosProbe = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -MessageId $chaosMessageId | ConvertTo-Json -Compress
+    if ($LASTEXITCODE -ne 0) { throw "chaos forwarding SMTP probe failed" }
+
+    $spoolState = $null
+    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+      $spoolJson = & docker exec $inboundContainer sh -c "if [ -f /var/lib/dz23/inbound-spool.json ]; then cat /var/lib/dz23/inbound-spool.json; else printf '[]'; fi" | Select-Object -Last 1
+      try { $candidate = $spoolJson | ConvertFrom-Json } catch { $candidate = @() }
+      $spoolState = @($candidate)
+      $partial = @($spoolState | Where-Object { $_.id -and (@($_.deliveredDestinationIds) -contains $fixtureDestinationId) })
+      if ($partial.Count -eq 1) { break }
+      Start-Sleep -Seconds 1
+    }
+    $partial = @($spoolState | Where-Object { $_.id -and (@($_.deliveredDestinationIds) -contains $fixtureDestinationId) })
+    if ($partial.Count -ne 1) { throw "chaos probe did not persist exactly one spool record after forwarding success: $($spoolState | ConvertTo-Json -Compress)" }
+
+    $chaosSinkCount = & docker exec $sinkContainer sh -c "grep -i -c 'message-id: <dz23-forwarding-chaos@fixture.test>' /var/lib/dz23-sink/messages.jsonl 2>/dev/null || true" | Select-Object -Last 1
+    $chaosSink = [pscustomobject]@{ matchingRows = [int]$chaosSinkCount; exactlyOneMatchingRow = ([int]$chaosSinkCount -eq 1) }
+    if (-not $chaosSink.exactlyOneMatchingRow) { throw "chaos forwarding was not delivered exactly once before mailbox recovery: $($chaosSink | ConvertTo-Json -Compress)" }
+
+    & docker unpause $stalwartContainer | Out-Null
+    if ($LASTEXITCODE -ne 0) { throw "chaos could not unpause the Stalwart container" }
+    $stalwartReady = $false
+    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+      $state = docker inspect --format '{{.State.Status}}' $stalwartContainer 2>$null
+      if ($state -eq "running") {
+        try { Wait-TcpPort -Port 18445; $stalwartReady = $true; break } catch { }
+      }
+      Start-Sleep -Seconds 1
+    }
+    if (-not $stalwartReady) { throw "Stalwart did not become healthy after chaos recovery" }
+    $chaosMailbox = $null
+    $chaosMailboxLastError = $null
+    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+      try {
+        $mailboxOutput = & docker exec -e "E2E_MESSAGE_ID=$chaosMessageId" $mailWebContainer node /app/apps/web/scripts/verify-forwarding-mailbox-e2e.mjs | Select-Object -Last 1
+        if ($LASTEXITCODE -ne 0) { throw "mailbox verification command failed" }
+        $candidate = $mailboxOutput | ConvertFrom-Json
+        if ($candidate.matchingMessages -gt 1) { throw "chaos mailbox contained duplicate matching messages: $($candidate | ConvertTo-Json -Compress)" }
+        if ($candidate.exactlyOneMatchingMessage) { $chaosMailbox = $candidate; break }
+        $chaosMailboxLastError = "chaos mailbox not populated yet: $($candidate | ConvertTo-Json -Compress)"
+      } catch { $chaosMailboxLastError = $_.Exception.Message }
+      Start-Sleep -Seconds 1
+    }
+    if (-not $chaosMailbox) { throw "chaos mailbox did not recover with exactly one message: $chaosMailboxLastError" }
+
+    $finalSpoolRows = @()
+    for ($attempt = 0; $attempt -lt 120; $attempt++) {
+      $finalSpoolJson = & docker exec $inboundContainer sh -c "if [ -f /var/lib/dz23/inbound-spool.json ]; then cat /var/lib/dz23/inbound-spool.json; else printf '[]'; fi" | Select-Object -Last 1
+      $finalSpoolRows = @($finalSpoolJson | ConvertFrom-Json)
+      if ($finalSpoolRows.Count -eq 0) { break }
+      Start-Sleep -Seconds 1
+    }
+    $finalSpool = [pscustomobject]@{ remaining = $finalSpoolRows.Count }
+    if ($finalSpool.remaining -ne 0) { throw "chaos spool was not drained after mailbox recovery: $($finalSpool | ConvertTo-Json -Compress)" }
+
+    [pscustomobject]@{
+      status = "PASS"
+      chaosMailboxFailure = $true
+      smtpProbe = $chaosProbe
+      spoolAfterForward = $spoolState
+      forwarding = $chaosSink
+      mailbox = $chaosMailbox
+      finalSpool = $finalSpool
+    } | ConvertTo-Json -Depth 8 -Compress
+    return
+  }
 
   $first = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -IncludeSignedHeaders | ConvertTo-Json -Compress
   if ($LASTEXITCODE -ne 0) { throw "first forwarding SMTP probe failed" }

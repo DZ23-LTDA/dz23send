@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 
 const { mockDb, mockClient, mockDecrypt, mockMethodResult } = vi.hoisted(() => ({
-  mockDb: { mailbox: { findFirst: vi.fn() } },
+  mockDb: {
+    mailbox: { findFirst: vi.fn() },
+    inboundMailboxDelivery: { upsert: vi.fn(), update: vi.fn(), updateMany: vi.fn(), findUnique: vi.fn() },
+  },
   mockClient: {
     session: vi.fn(),
     call: vi.fn(),
@@ -50,6 +53,9 @@ describe("inbound mailbox delivery", () => {
     mockClient.findEmailByMessageId.mockResolvedValueOnce(null).mockResolvedValueOnce("store-email-1");
     mockClient.uploadBlob.mockResolvedValue("blob-1");
     mockClient.importEmail.mockResolvedValue({ created: { importedEmail: { id: "store-email-1" } } });
+    mockDb.inboundMailboxDelivery.upsert.mockResolvedValueOnce({ status: "PENDING", storeEmailId: null }).mockResolvedValueOnce({ status: "COMPLETED", storeEmailId: "store-email-1" });
+    mockDb.inboundMailboxDelivery.update.mockResolvedValue({});
+    mockDb.inboundMailboxDelivery.updateMany.mockResolvedValue({ count: 1 });
 
     await expect(deliverInboundMailbox(mockDb as never, input, "http://stalwart.test"))
       .resolves.toMatchObject({ status: "DELIVERED", storeEmailId: "store-email-1" });
@@ -69,6 +75,7 @@ describe("inbound mailbox delivery", () => {
     await expect(deliverInboundMailbox(mockDb as never, input, "http://stalwart.test"))
       .resolves.toEqual({ status: "ALREADY_DELIVERED", storeEmailId: "store-email-1" });
     expect(mockClient.uploadBlob).toHaveBeenCalledTimes(1);
+    expect(mockDb.inboundMailboxDelivery.update).toHaveBeenCalledWith(expect.objectContaining({ data: { status: "COMPLETED", storeEmailId: "store-email-1" } }));
   });
 
   it("fails closed for an unprovisioned or oversized mailbox message", async () => {

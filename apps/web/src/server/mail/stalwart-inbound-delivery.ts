@@ -4,6 +4,9 @@ import { decryptMailboxCredential } from "./mailbox-store-crypto";
 import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
 
 export const MAX_INBOUND_MAILBOX_BYTES = 25 * 1024 * 1024;
+const INBOUND_DELIVERY_LEASE_MS = 30_000;
+const INBOUND_DELIVERY_WAIT_MS = 100;
+const INBOUND_DELIVERY_WAIT_ATTEMPTS = 300;
 
 export type InboundMailboxInput = {
   teamId: number;
@@ -18,6 +21,10 @@ function stableMessageId(input: InboundMailboxInput) {
   if (normalized) return normalized;
   const digest = createHash("sha256").update(input.raw).digest("hex");
   return `<${digest}@dz23.local>`;
+}
+
+function waitForInboundDelivery(ms: number) {
+  return new Promise<void>((resolve) => setTimeout(resolve, ms));
 }
 
 /** Imports one inbound RFC822 message into the provisioned mailbox account. */
@@ -41,37 +48,112 @@ export async function deliverInboundMailbox(
     throw new Error("MAILBOX_STORE_NOT_CONFIGURED");
   }
 
-  const client = new StalwartJmapClient(
-    decryptMailboxCredential(mailbox.storeCredentialCiphertext),
-    baseUrl,
-  );
-  const session = await client.session();
-  const accountId = session.primaryAccounts?.["urn:ietf:params:jmap:mail"] as string | undefined;
-  if (!accountId || accountId !== mailbox.storeAccountId) {
-    throw new Error("MAILBOX_STORE_IDENTITY_MISMATCH");
+  const messageId = stableMessageId(input);
+  let delivery: {
+    status: string;
+    storeEmailId: string | null;
+    updatedAt: Date;
+  } | null = await db.inboundMailboxDelivery.upsert({
+    where: {
+      mailboxId_messageId: {
+        mailboxId: mailbox.id,
+        messageId,
+      },
+    },
+    create: {
+      mailboxId: mailbox.id,
+      messageId,
+      status: "PENDING",
+    },
+    update: {},
+    select: { status: true, storeEmailId: true, updatedAt: true },
+  });
+  if (delivery.status === "COMPLETED" && delivery.storeEmailId) {
+    return { status: "ALREADY_DELIVERED" as const, storeEmailId: delivery.storeEmailId };
   }
 
-  const mailboxes = jmapMethodResult(
-    await client.call(["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"], [[
-      "Mailbox/get",
-      { accountId, ids: null, properties: ["id", "role"] },
+  let claimed = false;
+  for (let attempt = 0; attempt < INBOUND_DELIVERY_WAIT_ATTEMPTS; attempt += 1) {
+    const staleBefore = new Date(Date.now() - INBOUND_DELIVERY_LEASE_MS);
+    const claim = await db.inboundMailboxDelivery.updateMany({
+      where: {
+        mailboxId: mailbox.id,
+        messageId,
+        OR: [
+          { status: "PENDING" },
+          { status: "PROCESSING", updatedAt: { lt: staleBefore } },
+        ],
+      },
+      data: { status: "PROCESSING" },
+    });
+    if (claim.count === 1) {
+      claimed = true;
+      break;
+    }
+    delivery = await db.inboundMailboxDelivery.findUnique({
+      where: { mailboxId_messageId: { mailboxId: mailbox.id, messageId } },
+      select: { status: true, storeEmailId: true, updatedAt: true },
+    });
+    if (delivery?.status === "COMPLETED" && delivery.storeEmailId) {
+      return { status: "ALREADY_DELIVERED" as const, storeEmailId: delivery.storeEmailId };
+    }
+    await waitForInboundDelivery(INBOUND_DELIVERY_WAIT_MS);
+  }
+  if (!claimed) throw new Error("MAILBOX_DELIVERY_IN_PROGRESS");
+
+  try {
+    const client = new StalwartJmapClient(
+      decryptMailboxCredential(mailbox.storeCredentialCiphertext),
+      baseUrl,
+    );
+    const session = await client.session();
+    const accountId = session.primaryAccounts?.["urn:ietf:params:jmap:mail"] as string | undefined;
+    if (!accountId || accountId !== mailbox.storeAccountId) {
+      throw new Error("MAILBOX_STORE_IDENTITY_MISMATCH");
+    }
+
+    const mailboxes = jmapMethodResult(
+      await client.call(["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"], [[
+        "Mailbox/get",
+        { accountId, ids: null, properties: ["id", "role"] },
+        "inbound-mailboxes",
+      ]]),
       "inbound-mailboxes",
-    ]]),
-    "inbound-mailboxes",
-  ).list as Array<{ id: string; role?: string }> | undefined;
-  const inbox = mailboxes?.find((candidate) => candidate.role === "inbox");
-  if (!inbox) throw new Error("MAILBOX_INBOX_NOT_FOUND");
+    ).list as Array<{ id: string; role?: string }> | undefined;
+    const inbox = mailboxes?.find((candidate) => candidate.role === "inbox");
+    if (!inbox) throw new Error("MAILBOX_INBOX_NOT_FOUND");
 
-  const messageId = stableMessageId(input);
-  const existing = await client.findEmailByMessageId(accountId, inbox.id, messageId);
-  if (existing) return { status: "ALREADY_DELIVERED" as const, storeEmailId: existing };
+    const existing = await client.findEmailByMessageId(accountId, inbox.id, messageId);
+    if (existing) {
+      await db.inboundMailboxDelivery.update({
+        where: { mailboxId_messageId: { mailboxId: mailbox.id, messageId } },
+        data: { status: "COMPLETED", storeEmailId: existing },
+      });
+      return { status: "ALREADY_DELIVERED" as const, storeEmailId: existing };
+    }
 
-  const blobId = await client.uploadBlob(
-    accountId,
-    Buffer.from(input.raw, "utf8"),
-    "message/rfc822",
-  );
-  const imported = await client.importEmail(accountId, blobId, { [inbox.id]: true });
-  const created = (imported.created as Record<string, { id?: string }> | undefined)?.importedEmail;
-  return { status: "DELIVERED" as const, storeEmailId: created?.id ?? null, mailboxId: mailbox.id };
+    const blobId = await client.uploadBlob(
+      accountId,
+      Buffer.from(input.raw, "utf8"),
+      "message/rfc822",
+    );
+    const imported = await client.importEmail(accountId, blobId, { [inbox.id]: true });
+    const created = (imported.created as Record<string, { id?: string }> | undefined)?.importedEmail;
+    if (!created?.id) throw new Error("MAILBOX_STORE_IMPORT_MISSING_ID");
+    await db.inboundMailboxDelivery.update({
+      where: { mailboxId_messageId: { mailboxId: mailbox.id, messageId } },
+      data: { status: "COMPLETED", storeEmailId: created.id },
+    });
+    return { status: "DELIVERED" as const, storeEmailId: created.id, mailboxId: mailbox.id };
+  } catch (error) {
+    await db.inboundMailboxDelivery.updateMany({
+      where: {
+        mailboxId: mailbox.id,
+        messageId,
+        status: "PROCESSING",
+      },
+      data: { status: "PENDING" },
+    });
+    throw error;
+  }
 }

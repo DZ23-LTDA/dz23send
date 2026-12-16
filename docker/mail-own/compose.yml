@@ -89,6 +89,9 @@ services:
     platform: ${MAIL_PLATFORM:-linux/amd64}
     security_opt:
       - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /tmp
     ports:
       - "18080:8080"
       - "11993:993"

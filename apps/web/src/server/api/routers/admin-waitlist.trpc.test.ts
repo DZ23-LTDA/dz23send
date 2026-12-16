@@ -1,6 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockDb, mockSendMail, mockConfirmManualPayment } = vi.hoisted(() => {
+const {
+  mockDb,
+  mockSendMail,
+  mockConfirmManualPayment,
+  mockReconcileManualBilling,
+  mockRefundManualPayment,
+} = vi.hoisted(() => {
   const mockDb = {
     $transaction: vi.fn(),
     $queryRaw: vi.fn(),
@@ -21,6 +27,8 @@ const { mockDb, mockSendMail, mockConfirmManualPayment } = vi.hoisted(() => {
     mockDb,
     mockSendMail: vi.fn(),
     mockConfirmManualPayment: vi.fn(),
+    mockReconcileManualBilling: vi.fn(),
+    mockRefundManualPayment: vi.fn(),
   };
 });
 
@@ -56,6 +64,10 @@ vi.mock("~/server/service/guard-service", () => ({
 }));
 vi.mock("~/server/billing/manual-payment", () => ({
   confirmManualPayment: mockConfirmManualPayment,
+}));
+vi.mock("~/server/billing/manual-billing-lifecycle", () => ({
+  reconcileManualPaymentLifecycle: mockReconcileManualBilling,
+  refundManualPayment: mockRefundManualPayment,
 }));
 
 import { createCallerFactory } from "~/server/api/trpc";
@@ -94,6 +106,8 @@ beforeEach(() => {
   mockSendMail.mockReset();
   mockSendMail.mockResolvedValue(undefined);
   mockConfirmManualPayment.mockReset();
+  mockReconcileManualBilling.mockReset();
+  mockRefundManualPayment.mockReset();
   mockDb.user.findUnique.mockResolvedValue(waitlisted);
 });
 
@@ -288,6 +302,40 @@ describe("manual payment administration", () => {
       modules: ["SEND", "MAILBOX"],
       periodStart: new Date("2026-12-16T00:00:00.000Z"),
       periodEnd: new Date("2027-01-16T00:00:00.000Z"),
+      actorUserId: 1,
+    });
+  });
+
+  it("passes the authenticated operator to lifecycle and refund actions", async () => {
+    mockReconcileManualBilling.mockResolvedValue({
+      phase: "GRACE",
+      entitled: true,
+      gracePeriodEndsAt: new Date("2027-01-23T00:00:00.000Z"),
+      payment: { id: "payment_1", status: "GRACE" },
+    });
+    mockRefundManualPayment.mockResolvedValue({
+      id: "payment_1",
+      teamId: 42,
+      reference: "DZ23-PIX-001",
+      status: "REFUNDED",
+      refundedAt: new Date("2026-12-17T00:00:00.000Z"),
+    });
+
+    await expect(caller.reconcileManualBilling({ teamId: 42 })).resolves.toMatchObject({
+      phase: "GRACE",
+      entitled: true,
+    });
+    await expect(
+      caller.refundManualPayment({ reference: "DZ23-PIX-001", reason: "Teste" }),
+    ).resolves.toMatchObject({ id: "payment_1", status: "REFUNDED" });
+    expect(mockReconcileManualBilling).toHaveBeenCalledWith({
+      teamId: 42,
+      now: undefined,
+      actorUserId: 1,
+    });
+    expect(mockRefundManualPayment).toHaveBeenCalledWith({
+      reference: "DZ23-PIX-001",
+      reason: "Teste",
       actorUserId: 1,
     });
   });

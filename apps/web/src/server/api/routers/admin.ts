@@ -22,6 +22,10 @@ import {
 } from "~/server/service/guard-service";
 import { TRPCError } from "@trpc/server";
 import { confirmManualPayment } from "~/server/billing/manual-payment";
+import {
+  reconcileManualPaymentLifecycle,
+  refundManualPayment as refundManualPaymentService,
+} from "~/server/billing/manual-billing-lifecycle";
 
 /** Applications shown per filter on the admin waitlist page, newest first. */
 const PENDING_PAGE = 100;
@@ -146,6 +150,42 @@ export const adminRouter = createTRPCRouter({
         periodStart: payment.periodStart,
         periodEnd: payment.periodEnd,
         confirmedAt: payment.confirmedAt,
+      };
+    }),
+
+  reconcileManualBilling: adminProcedure
+    .input(
+      z.object({
+        teamId: z.number().int().positive(),
+        now: z.coerce.date().optional(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) =>
+      reconcileManualPaymentLifecycle({
+        teamId: input.teamId,
+        now: input.now,
+        actorUserId: ctx.session.user.id,
+      }),
+    ),
+
+  refundManualPayment: adminProcedure
+    .input(
+      z.object({
+        reference: z.string().trim().min(6).max(64),
+        reason: z.string().trim().min(3).max(500),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const payment = await refundManualPaymentService({
+        ...input,
+        actorUserId: ctx.session.user.id,
+      });
+      return {
+        id: payment.id,
+        teamId: payment.teamId,
+        reference: payment.reference,
+        status: payment.status,
+        refundedAt: payment.refundedAt,
       };
     }),
 

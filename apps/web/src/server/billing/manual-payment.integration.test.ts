@@ -3,6 +3,10 @@ import { afterAll, describe, expect, it } from "vitest";
 import { db } from "~/server/db";
 import { createCatalogVersion } from "./plan-catalog";
 import { confirmManualPayment } from "./manual-payment";
+import {
+  reconcileManualPaymentLifecycle,
+  refundManualPayment,
+} from "./manual-billing-lifecycle";
 import { createTeam } from "~/test/factories/core";
 import {
   closeIntegrationConnections,
@@ -68,5 +72,82 @@ describeIntegration("manual billing contingency", () => {
     await expect(
       confirmManualPayment({ ...input, amountCents: 1501 }),
     ).rejects.toThrow("MANUAL_PAYMENT_REFERENCE_CONFLICT");
+  });
+
+  it("keeps grace access, suspends after seven days, renews, reactivates, and refunds", async () => {
+    await resetDatabase();
+    await createCatalogVersion(
+      [
+        { plan: Plan.FREE, monthlyPriceCents: 0, includedUnits: 3_000, unitPriceCents: 0 },
+        { plan: Plan.BASIC, monthlyPriceCents: 1_500, includedUnits: 50_000, unitPriceCents: 1 },
+      ],
+      new Date("2026-01-01T00:00:00.000Z"),
+    );
+    const team = await createTeam({ name: "Manual lifecycle team" });
+    await confirmManualPayment({
+      teamId: team.id,
+      reference: "DZ23-PIX-LIFE-001",
+      amountCents: 1500,
+      plan: Plan.BASIC,
+      modules: [ProductModule.SEND],
+      periodStart: new Date("2026-01-01T00:00:00.000Z"),
+      periodEnd: new Date("2026-01-10T00:00:00.000Z"),
+    });
+
+    await expect(
+      reconcileManualPaymentLifecycle({
+        teamId: team.id,
+        now: new Date("2026-01-15T00:00:00.000Z"),
+      }),
+    ).resolves.toMatchObject({ phase: "GRACE", entitled: true });
+    await expect(db.team.findUnique({ where: { id: team.id } })).resolves.toMatchObject({
+      isActive: true,
+      plan: Plan.BASIC,
+    });
+
+    await expect(
+      reconcileManualPaymentLifecycle({
+        teamId: team.id,
+        now: new Date("2026-01-18T00:00:00.000Z"),
+      }),
+    ).resolves.toMatchObject({ phase: "SUSPENDED", entitled: false });
+    await expect(db.team.findUnique({ where: { id: team.id } })).resolves.toMatchObject({
+      isActive: false,
+      plan: Plan.FREE,
+    });
+    await expect(
+      db.teamModuleEntitlement.findUnique({
+        where: { teamId_module: { teamId: team.id, module: ProductModule.SEND } },
+      }),
+    ).resolves.toMatchObject({ enabled: false });
+
+    await confirmManualPayment({
+      teamId: team.id,
+      reference: "DZ23-PIX-LIFE-002",
+      amountCents: 1500,
+      plan: Plan.BASIC,
+      modules: [ProductModule.SEND],
+      periodStart: new Date("2026-02-01T00:00:00.000Z"),
+      periodEnd: new Date("2026-03-01T00:00:00.000Z"),
+    });
+    await expect(
+      reconcileManualPaymentLifecycle({
+        teamId: team.id,
+        now: new Date("2026-02-02T00:00:00.000Z"),
+      }),
+    ).resolves.toMatchObject({ phase: "ACTIVE", entitled: true });
+
+    await expect(
+      refundManualPayment({
+        reference: "DZ23-PIX-LIFE-002",
+        reason: "Pagamento compensatório de teste",
+        now: new Date("2026-02-03T00:00:00.000Z"),
+      }),
+    ).resolves.toMatchObject({ status: "REFUNDED" });
+    await expect(db.team.findUnique({ where: { id: team.id } })).resolves.toMatchObject({
+      isActive: false,
+      plan: Plan.FREE,
+    });
+    await expect(db.auditLog.count({ where: { teamId: team.id } })).resolves.toBe(6);
   });
 });

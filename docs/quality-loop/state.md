@@ -332,3 +332,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Migration `20261216170000_forwarding_delivery_lease_token` aplicada em fixture Postgres descartável; integração `forwarding-delivery.integration.test.ts` passou 3/3.
 - Regressão unitária de fencing passou; typecheck, lint, Prisma validate/format passaram.
 - FWD-007/C06 permanecem PARTIAL: falta o ensaio combinado real de falha mailbox + forwarding e prova de operação externa.
+
+### Bloco NOT_VERIFIED — caos combinado mailbox + forwarding (2026-12-16)
+
+- O probe experimental `-ChaosMailboxFailure` iniciou a fixture descartável `dz23-dual-route-chaos-20261216` e o inbound registrou falha de entrega mantendo spool.
+- A inspeção controlada, porém, encontrou `inbound-spool.json=[]`; portanto não foi provado o estado exigido de forwarding já marcado e mailbox pendente.
+- A alteração experimental foi removida sem commit e os recursos/volumes do projeto foram destruídos; nenhum resultado foi promovido para PASS.
+- FWD-007/C06 continuam PARTIAL. O próximo ensaio deve sincronizar a falha depois de garantir a entrada durável no spool.

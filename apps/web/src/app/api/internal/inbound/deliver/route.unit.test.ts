@@ -44,7 +44,7 @@ describe("private inbound delivery endpoint", () => {
   });
 
   it("reports an active delivery lease as retryable BUSY", async () => {
-    state.result = { status: "BUSY" };
+    state.result = { status: "BUSY", transportId: "" };
     const response = await POST(new Request("http://localhost/internal", {
       method: "POST",
       headers: {

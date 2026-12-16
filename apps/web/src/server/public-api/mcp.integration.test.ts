@@ -21,7 +21,8 @@ let mcpFixture: Server | undefined;
 async function listen(server: Server): Promise<string> {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
-  if (!address || typeof address === "string") throw new Error("fixture did not bind");
+  if (!address || typeof address === "string")
+    throw new Error("fixture did not bind");
   return `http://127.0.0.1:${address.port}`;
 }
 
@@ -47,7 +48,12 @@ async function mcpRequest(
       Accept: "application/json, text/event-stream",
       "Content-Type": "application/json",
     },
-    body: JSON.stringify({ jsonrpc: "2.0", ...(id === undefined ? {} : { id }), method, params }),
+    body: JSON.stringify({
+      jsonrpc: "2.0",
+      ...(id === undefined ? {} : { id }),
+      method,
+      params,
+    }),
   });
   expect(response.status).toBeLessThan(300);
   const text = await response.text();
@@ -63,7 +69,13 @@ async function mcpRequest(
   return JSON.parse(data) as { result?: unknown; error?: unknown };
 }
 
-async function callTool(url: string, apiKey: string, id: number) {
+async function callTool(
+  url: string,
+  apiKey: string,
+  id: number,
+  name: string,
+  args: Record<string, unknown> = {},
+) {
   const initialized = await mcpRequest(url, apiKey, id, "initialize", {
     protocolVersion: "2025-06-18",
     capabilities: {},
@@ -72,8 +84,8 @@ async function callTool(url: string, apiKey: string, id: number) {
   expect(initialized.error).toBeUndefined();
   await mcpRequest(url, apiKey, undefined, "notifications/initialized", {});
   return mcpRequest(url, apiKey, id + 100, "tools/call", {
-    name: "list_domains",
-    arguments: {},
+    name,
+    arguments: args,
   });
 }
 
@@ -90,13 +102,58 @@ describeIntegration("MCP against the real DZ23 public API", () => {
   });
 
   it("keeps two persisted API-key tenants isolated and rejects a revoked key", async () => {
-    const teamA = await createTeam({ name: "MCP API tenant A", apiRateLimit: 100 });
-    const teamB = await createTeam({ name: "MCP API tenant B", apiRateLimit: 100 });
+    const teamA = await createTeam({
+      name: "MCP API tenant A",
+      apiRateLimit: 100,
+    });
+    const teamB = await createTeam({
+      name: "MCP API tenant B",
+      apiRateLimit: 100,
+    });
     const domainA = await db.domain.create({
-      data: { teamId: teamA.id, name: "mcp-a.example.test", publicKey: "fixture-a" },
+      data: {
+        teamId: teamA.id,
+        name: "mcp-a.example.test",
+        publicKey: "fixture-a",
+      },
     });
     await db.domain.create({
-      data: { teamId: teamB.id, name: "mcp-b.example.test", publicKey: "fixture-b" },
+      data: {
+        teamId: teamB.id,
+        name: "mcp-b.example.test",
+        publicKey: "fixture-b",
+      },
+    });
+    const emailA = await db.email.create({
+      data: {
+        teamId: teamA.id,
+        domainId: domainA.id,
+        mailboxSendKey: "mcp-api-email-a",
+        from: "sender@mcp-a.example.test",
+        to: ["recipient@example.test"],
+        replyTo: [],
+        cc: [],
+        bcc: [],
+        subject: "MCP API tenant A",
+        text: "tenant A message",
+      },
+    });
+    const domainB = await db.domain.findFirstOrThrow({
+      where: { teamId: teamB.id },
+    });
+    const emailB = await db.email.create({
+      data: {
+        teamId: teamB.id,
+        domainId: domainB.id,
+        mailboxSendKey: "mcp-api-email-b",
+        from: "sender@mcp-b.example.test",
+        to: ["recipient@example.test"],
+        replyTo: [],
+        cc: [],
+        bcc: [],
+        subject: "MCP API tenant B",
+        text: "tenant B message",
+      },
     });
     const keyA = await addApiKey({
       name: "mcp-a",
@@ -121,20 +178,24 @@ describeIntegration("MCP against the real DZ23 public API", () => {
 
     apiFixture = createServer(async (request, response) => {
       const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
-      const body = request.method === "GET" || request.method === "HEAD"
-        ? undefined
-        : await new Promise<Buffer>((resolve, reject) => {
-            const chunks: Buffer[] = [];
-            request.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
-            request.on("end", () => resolve(Buffer.concat(chunks)));
-            request.on("error", reject);
-          });
+      const body =
+        request.method === "GET" || request.method === "HEAD"
+          ? undefined
+          : await new Promise<Buffer>((resolve, reject) => {
+              const chunks: Buffer[] = [];
+              request.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+              request.on("end", () => resolve(Buffer.concat(chunks)));
+              request.on("error", reject);
+            });
       const upstream = await app.fetch(
-        new Request(`http://127.0.0.1${requestUrl.pathname}${requestUrl.search}`, {
-          method: request.method,
-          headers: new Headers(request.headers as Record<string, string>),
-          body: body?.length ? new Uint8Array(body) : undefined,
-        }),
+        new Request(
+          `http://127.0.0.1${requestUrl.pathname}${requestUrl.search}`,
+          {
+            method: request.method,
+            headers: new Headers(request.headers as Record<string, string>),
+            body: body?.length ? new Uint8Array(body) : undefined,
+          },
+        ),
       );
       response.writeHead(upstream.status, Object.fromEntries(upstream.headers));
       response.end(Buffer.from(await upstream.arrayBuffer()));
@@ -144,15 +205,59 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const mcpUrl = await listen(mcpFixture);
 
     const [resultA, resultB] = await Promise.all([
-      callTool(mcpUrl, keyA, 1),
-      callTool(mcpUrl, keyB, 2),
+      callTool(mcpUrl, keyA, 1, "list_domains"),
+      callTool(mcpUrl, keyB, 2, "list_domains"),
     ]);
     expect(JSON.stringify(resultA)).toContain("mcp-a.example.test");
     expect(JSON.stringify(resultA)).not.toContain("mcp-b.example.test");
     expect(JSON.stringify(resultB)).toContain("mcp-b.example.test");
     expect(JSON.stringify(resultB)).not.toContain("mcp-a.example.test");
 
-    const readOnlyResult = await callTool(mcpUrl, mcpReadKey, 4);
+    const domainStatusA = await callTool(mcpUrl, keyA, 4, "get_domain_status", {
+      domainId: domainA.id,
+    });
+    const emailStatusA = await callTool(mcpUrl, keyA, 5, "get_email_status", {
+      emailId: emailA.id,
+    });
+    const usageA = await callTool(mcpUrl, keyA, 6, "get_usage", { days: "7" });
+    const emailsA = await callTool(mcpUrl, keyA, 7, "list_emails", {
+      page: 1,
+      limit: 20,
+    });
+    const domainStatusB = await callTool(mcpUrl, keyB, 8, "get_domain_status", {
+      domainId: domainB.id,
+    });
+    const emailStatusB = await callTool(mcpUrl, keyB, 9, "get_email_status", {
+      emailId: emailB.id,
+    });
+    const emailsB = await callTool(mcpUrl, keyB, 10, "list_emails", {
+      page: 1,
+      limit: 20,
+    });
+
+    expect(JSON.stringify(domainStatusA)).toContain(String(domainA.id));
+    expect(JSON.stringify(domainStatusA)).toContain("mcp-a.example.test");
+    expect(JSON.stringify(domainStatusA)).not.toContain("mcp-b.example.test");
+    expect(JSON.stringify(emailStatusA)).toContain(emailA.id);
+    expect(JSON.stringify(emailStatusA)).toContain("tenant A message");
+    expect(JSON.stringify(emailStatusA)).not.toContain("tenant B message");
+    expect(JSON.stringify(usageA)).toContain("totalCounts");
+    expect(JSON.stringify(emailsA)).toContain(emailA.id);
+    expect(JSON.stringify(emailsA)).not.toContain(emailB.id);
+    expect(JSON.stringify(domainStatusB)).toContain(String(domainB.id));
+    expect(JSON.stringify(domainStatusB)).toContain("mcp-b.example.test");
+    expect(JSON.stringify(domainStatusB)).not.toContain("mcp-a.example.test");
+    expect(JSON.stringify(emailStatusB)).toContain(emailB.id);
+    expect(JSON.stringify(emailStatusB)).not.toContain("tenant A message");
+    expect(JSON.stringify(emailsB)).toContain(emailB.id);
+    expect(JSON.stringify(emailsB)).not.toContain(emailA.id);
+
+    const readOnlyResult = await callTool(
+      mcpUrl,
+      mcpReadKey,
+      11,
+      "list_domains",
+    );
     expect(JSON.stringify(readOnlyResult)).toContain("mcp-a.example.test");
 
     const mutationAttempt = await fetch(`${apiUrl}/api/v1/emails`, {
@@ -169,8 +274,10 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     });
 
     await db.apiKey.delete({ where: { clientId: revokedKey.split("_")[1] } });
-    const revokedResult = await callTool(mcpUrl, revokedKey, 3);
-    expect(JSON.stringify(revokedResult)).toContain("DZ23 API request failed with status 403");
+    const revokedResult = await callTool(mcpUrl, revokedKey, 3, "list_domains");
+    expect(JSON.stringify(revokedResult)).toContain(
+      "DZ23 API request failed with status 403",
+    );
 
     expect(domainA.teamId).toBe(teamA.id);
   });

@@ -280,6 +280,13 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 
 ### Bloco 2026-12-16 — ARC-005 local ampliado
 
+### Bloco 2026-12-16 — FWD-003 preservação MIME no dual-route
+
+- `probe-forwarding-e2e.ps1` ganhou o modo `-IncludeSignedHeaders`, enviando `Reply-To` e `DKIM-Signature` determinísticos para a fixture.
+- `probe-dual-route-e2e.ps1` agora verifica no sink `From`, `Reply-To`, `DKIM-Signature` e corpo sem alteração, além do envelope SRS; o retry usa Message-ID separado para manter o critério de unicidade da mailbox determinístico.
+- Execução limpa do dual-route: exit 0/status PASS; `allSignedContentPreserved=true`, `exactlyOneSrsEnvelope=true`, recipient inválido rejeitado, revogação sem entrega e mailbox com `exactlyOneMatchingMessage=true`.
+- FWD-003 permanece PARTIAL: a prova é local e determinística; ARC sealing/verification, retorno SMTP real via SRS, DSN/backscatter e MX público ainda não foram implementados ou verificados.
+
 - O probe agora exige RCPT inválido rejeitado com `550 5.1.1` antes de DATA.
 - A fixture remove o `ForwardingDestination` pelo serviço equivalente de revogação e coleta `routeDb.before/after`.
 - Execução limpa: exit 0; alias e mailbox compartilharam `inbox@example.test`, o destino verificado foi removido, não houve entrega pós-revogação ao sink (`matchingRows=0`) e o INBOX manteve exatamente uma mensagem válida.

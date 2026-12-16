@@ -3,6 +3,7 @@ param(
   [int]$Port = 11025,
   [string]$Recipient = "inbox@example.test",
   [string]$MessageId = "<dz23-forwarding-e2e@fixture.test>",
+  [switch]$IncludeSignedHeaders,
   [switch]$ExpectRecipientRejected
 )
 
@@ -50,7 +51,11 @@ if ($ExpectRecipientRejected) {
 }
 $writer.WriteLine("DATA")
 $responses += Read-SmtpResponse
-$writer.Write("From: sender@origin.test`r`nTo: $Recipient`r`nSubject: DZ23 forwarding E2E`r`nMessage-ID: $MessageId`r`n`r`nfixture forwarding body`r`n.`r`n")
+$signedHeaders = ""
+if ($IncludeSignedHeaders) {
+  $signedHeaders = "Reply-To: replies@origin.test`r`nDKIM-Signature: v=1; d=origin.test; s=fixture; bh=fixture-body`r`n"
+}
+$writer.Write("From: sender@origin.test`r`nTo: $Recipient`r`n${signedHeaders}Subject: DZ23 forwarding E2E`r`nMessage-ID: $MessageId`r`n`r`nfixture forwarding body`r`n.`r`n")
 $responses += Read-SmtpResponse
 $writer.WriteLine("QUIT")
 $responses += Read-SmtpResponse

@@ -38,6 +38,7 @@ services:
       dockerfile: docker/Dockerfile
     environment:
       NODE_ENV: test
+      SKIP_ENV_VALIDATION: "true"
       HOSTNAME: 0.0.0.0
       PORT: 3000
       DATABASE_URL: postgresql://${FORWARDING_DB_USER:?set FORWARDING_DB_USER}:${FORWARDING_DB_PASSWORD:?set FORWARDING_DB_PASSWORD}@collector-db:5432/${FORWARDING_DB_NAME:?set FORWARDING_DB_NAME}

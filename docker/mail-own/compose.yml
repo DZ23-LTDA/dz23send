@@ -11,6 +11,7 @@ services:
       - ALL
     tmpfs:
       - /tmp
+      - /data
     environment:
       DZ23_INBOUND_HOST: 0.0.0.0
       DZ23_INBOUND_PORT: 10025
@@ -106,6 +107,7 @@ services:
   mail-cache:
     image: valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
     platform: ${MAIL_PLATFORM:-linux/amd64}
+    command: ["valkey-server", "--save", "", "--appendonly", "no"]
     security_opt:
       - no-new-privileges:true
     read_only: true

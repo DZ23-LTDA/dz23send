@@ -44,6 +44,7 @@ try {
   $env:DZ23_STALWART_USER_PASSWORD = $UserPassword
   . (Join-Path $PSScriptRoot "probe-stalwart-provision.ps1") -SearchCount 1 -KeepResources | Out-Null
   if (-not $adminCredential) { throw "Stalwart admin credential was not retained in dot-sourced scope" }
+  Wait-TcpPort -Port 18445
   $adminParts = $adminCredential.Split(":", 2)
 
   $env:FORWARDING_DB_USER = "usesend"
@@ -63,8 +64,25 @@ try {
   if (-not $fixture.teamId) { throw "forwarding fixture did not return a teamId" }
   $fixtureTeamId = [string]$fixture.teamId
   $fixtureDestinationId = [string]$fixture.destinationId
+  $fixtureMailboxId = [string]$fixture.mailboxId
   if ([string]::IsNullOrWhiteSpace($fixtureDestinationId)) { throw "forwarding fixture did not return a destinationId" }
-  Start-Sleep -Seconds 8
+  if ([string]::IsNullOrWhiteSpace($fixtureMailboxId)) { throw "forwarding fixture did not return a mailboxId" }
+  # The inbound service starts before the fixture creates its routes. Restart it
+  # after seeding so its initial signed snapshot is the fixture snapshot; the
+  # bounded route check below then verifies the control-plane view as well.
+  Invoke-Compose @("restart", "inbound") | Out-Null
+  Invoke-Compose @("up", "-d", "--wait", "inbound") | Out-Null
+  $routeReady = $false
+  $routeLast = $null
+  for ($attempt = 0; $attempt -lt 60; $attempt++) {
+    $routeLast = Invoke-Compose @("exec", "-T", "inbound", "node", "-e", "fetch('http://mail-web:3000/api/internal/inbound/routes',{headers:{Authorization:'Bearer '+process.env.DZ23_INBOUND_SYNC_TOKEN}}).then(async r=>console.log(JSON.stringify({status:r.status,body:await r.text()}))).catch(error=>console.log(JSON.stringify({status:0,error:String(error)})))") | Select-Object -Last 1
+    if ($routeLast -match [regex]::Escape($fixtureDestinationId) -and $routeLast -match [regex]::Escape($fixtureMailboxId)) {
+      $routeReady = $true
+      break
+    }
+    Start-Sleep -Seconds 1
+  }
+  if (-not $routeReady) { throw "inbound route snapshot did not expose forwarding and mailbox IDs within bounded wait: $routeLast" }
 
   $first = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -IncludeSignedHeaders | ConvertTo-Json -Compress
   if ($LASTEXITCODE -ne 0) { throw "first forwarding SMTP probe failed" }

@@ -1,5 +1,9 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`EVIDENCE: 2026-12-16 probe-stalwart-provision.ps1 -SearchCount 1 -> exit 0; search_count=1, tls12=True, tls13=True, session_https=True, user_session_https=True, domain_created=True, accounts_created=True, mailbox_read=True, email_created=True, quota_enforced=True, fts_ptbr=True, isolation_cross_account=True, runtime_read_only=True, restart_recovered=True, restore_read_only=True, restore_user_session_and_fts=True, imap_tls_login_select=True, managesieve_tls_auth_list=True. O harness recebeu timeout bounded no curl/TCP e retries TLS.`
+
+`FAIL: 2026-12-16 probe-dual-route-e2e.ps1 -ProjectName dz23-dual-route-20261216c -NoBuild -> exit 1 após interrupção controlada; o compose não criou containers antes de exceder vários minutos na construção implícita de imagens ausentes. Não houve JSON status=PASS, nem promoção de FWD-003/ARC-005/SEND-004. Recursos efêmeros do probe foram removidos.`
+
 Estado: `SESSION_LIMIT_REACHED` para esta fatia; objetivo permanece ativo.
 
 `EVIDENCE: apps/web/src/app/(dashboard)/dasboard-layout.tsx -> removido o <main> interno redundante; SidebarInset permanece como único <main>. pnpm --filter web typecheck, ESLint direcionado e git diff --check passaram. Playwright havia encontrado mainCount=2 no mailbox em 390px antes da correção. O build chegou a Prisma/Next.js, mas o Next.js exigiu DATABASE_URL, NEXTAUTH_SECRET, NEXTAUTH_URL e REDIS_URL ausentes neste shell; build completo não foi certificado.`

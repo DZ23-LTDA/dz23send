@@ -34,7 +34,7 @@ function Invoke-Jmap {
     [switch]$Get
   )
 
-  $curlArgs = @("-sS", "-u", $Credential)
+  $curlArgs = @("-sS", "--connect-timeout", "5", "--max-time", "20", "-u", $Credential)
   if (-not $Get) { $curlArgs += @("-H", "Content-Type: application/json", "--data-binary", "@-") }
   if ($Tls) { $curlArgs = @("-k") + $curlArgs }
   $response = if ($Get) { & curl.exe @curlArgs $Url } else { $Body | & curl.exe @curlArgs $Url }
@@ -47,8 +47,18 @@ function Invoke-Jmap {
 function Wait-TcpPort {
   param([int]$Port)
   for ($attempt = 0; $attempt -lt 45; $attempt++) {
-    if ((Test-NetConnection 127.0.0.1 -Port $Port -WarningAction SilentlyContinue).TcpTestSucceeded) {
-      return
+    $tcp = New-Object System.Net.Sockets.TcpClient
+    $async = $null
+    try {
+      $async = $tcp.BeginConnect("127.0.0.1", $Port, $null, $null)
+      if ($async.AsyncWaitHandle.WaitOne(1000) -and $tcp.Connected) {
+        $tcp.EndConnect($async)
+        return
+      }
+    } catch {
+      # The port is not ready yet; retry within the bounded probe window.
+    } finally {
+      if ($tcp) { $tcp.Close() }
     }
     Start-Sleep -Seconds 1
   }
@@ -144,21 +154,25 @@ function Invoke-SieveProbe {
 function Test-TlsProtocol {
   param([int]$Port, [System.Security.Authentication.SslProtocols]$Protocol)
 
-  $tcp = New-Object System.Net.Sockets.TcpClient
-  $ssl = $null
-  try {
-    $tcp.ReceiveTimeout = 5000
-    $tcp.SendTimeout = 5000
-    $tcp.Connect("127.0.0.1", $Port)
-    $ssl = New-Object System.Net.Security.SslStream($tcp.GetStream(), $false, ({ param($sender, $certificate, $chain, $errors); return $true }))
-    $ssl.AuthenticateAsClient("localhost", $null, $Protocol, $false)
-    return $ssl.IsAuthenticated
-  } catch {
-    return $false
-  } finally {
-    if ($ssl) { $ssl.Dispose() }
-    if ($tcp) { $tcp.Dispose() }
+  for ($attempt = 0; $attempt -lt 10; $attempt++) {
+    $tcp = New-Object System.Net.Sockets.TcpClient
+    $ssl = $null
+    try {
+      $tcp.ReceiveTimeout = 5000
+      $tcp.SendTimeout = 5000
+      $tcp.Connect("127.0.0.1", $Port)
+      $ssl = New-Object System.Net.Security.SslStream($tcp.GetStream(), $false, ({ param($sender, $certificate, $chain, $errors); return $true }))
+      $ssl.AuthenticateAsClient("localhost", $null, $Protocol, $false)
+      if ($ssl.IsAuthenticated) { return $true }
+    } catch {
+      # TLS listeners can accept TCP before the certificate/configuration is ready.
+    } finally {
+      if ($ssl) { $ssl.Dispose() }
+      if ($tcp) { $tcp.Dispose() }
+    }
+    Start-Sleep -Seconds 1
   }
+  return $false
 }
 
 function Remove-ProbeResources {

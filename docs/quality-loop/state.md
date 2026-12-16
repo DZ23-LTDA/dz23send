@@ -263,3 +263,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Sequência serializada: typecheck exit 0; API 12 arquivos/88 testes; tRPC 7/35; SMTP 3/20; unitários 48/528; integração com Postgres/Redis isolados 51 migrações, 7 arquivos/25 testes.
 - Teardown da fixture terminou sem containers ou volumes remanescentes. O estado atual `fa40343` tem 97/710 unitários serializados e CI push/PR verdes.
 - A evidência de baseline comparável está concluída; a promoção administrativa de F0-S0 na matriz externa ainda deve ser refletida sem promover requisitos independentes de infraestrutura/produção.
+### Bloco 2026-12-16 — harness Stalwart e E2E dual-route
+
+- Progresso oficial da matriz: `10,00%` (`12 PASS`, `66 PARTIAL`, `42 NOT_TESTED` em 120 requisitos).
+- `probe-stalwart-provision.ps1 -SearchCount 1`: PASS, exit 0; TLS 1.2/1.3 e demais invariantes do probe confirmados.
+- Melhoria local em `docker/mail-own/probe-stalwart-provision.ps1`: curl com `--connect-timeout`/`--max-time`, TCP bounded via `TcpClient` e retry de handshake TLS.
+- `probe-dual-route-e2e.ps1`: FAIL/NOT_VERIFIED, exit 1 após interrupção controlada na construção implícita de imagens ausentes; nenhum requisito dual-route promovido.
+- Recursos efêmeros do probe removidos; não há autorização para tratar o E2E como aprovado.

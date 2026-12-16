@@ -57,7 +57,9 @@ jobs:
       RUN_INTEGRATION: "true"
     services:
       postgres:
-        image: postgres:16
+        # Use Google's public Docker Hub mirror to avoid CI-wide Docker Hub
+        # auth rate limits while keeping the upstream PostgreSQL major version.
+        image: mirror.gcr.io/library/postgres:16
         env:
           POSTGRES_USER: usesend
           POSTGRES_PASSWORD: password
@@ -70,7 +72,8 @@ jobs:
           --health-timeout 5s
           --health-retries 20
       redis:
-        image: redis:7
+        # Same upstream Redis major version through the public mirror.
+        image: mirror.gcr.io/library/redis:7
         ports:
           - 6379:6379
         options: >-

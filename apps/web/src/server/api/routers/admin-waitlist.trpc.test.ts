@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockDb, mockSendMail } = vi.hoisted(() => {
+const { mockDb, mockSendMail, mockConfirmManualPayment } = vi.hoisted(() => {
   const mockDb = {
     $transaction: vi.fn(),
     $queryRaw: vi.fn(),
@@ -17,7 +17,11 @@ const { mockDb, mockSendMail } = vi.hoisted(() => {
       updateMany: vi.fn(),
     },
   };
-  return { mockDb, mockSendMail: vi.fn() };
+  return {
+    mockDb,
+    mockSendMail: vi.fn(),
+    mockConfirmManualPayment: vi.fn(),
+  };
 });
 
 vi.mock("~/env", () => ({
@@ -49,6 +53,9 @@ vi.mock("~/server/service/campaign-service", () => ({}));
 vi.mock("~/server/service/guard-service", () => ({
   GuardConflictError: class extends Error {},
   GuardNotFoundError: class extends Error {},
+}));
+vi.mock("~/server/billing/manual-payment", () => ({
+  confirmManualPayment: mockConfirmManualPayment,
 }));
 
 import { createCallerFactory } from "~/server/api/trpc";
@@ -86,6 +93,7 @@ beforeEach(() => {
   mockDb.$transaction.mockImplementation(async (fn: any) => fn(mockDb));
   mockSendMail.mockReset();
   mockSendMail.mockResolvedValue(undefined);
+  mockConfirmManualPayment.mockReset();
   mockDb.user.findUnique.mockResolvedValue(waitlisted);
 });
 
@@ -240,5 +248,47 @@ describe("pendingApplications", () => {
         where: expect.objectContaining({ guardVerdict: "approve" }),
       }),
     );
+  });
+});
+
+describe("manual payment administration", () => {
+  it("passes the authenticated platform operator to the payment service", async () => {
+    const confirmed = {
+      id: "payment_1",
+      teamId: 42,
+      reference: "DZ23-PIX-001",
+      amountCents: 1500,
+      currency: "BRL",
+      plan: "BASIC",
+      modules: ["SEND", "MAILBOX"],
+      status: "CONFIRMED",
+      periodStart: new Date("2026-12-16T00:00:00.000Z"),
+      periodEnd: new Date("2027-01-16T00:00:00.000Z"),
+      confirmedAt: new Date("2026-12-16T00:00:00.000Z"),
+    };
+    mockConfirmManualPayment.mockResolvedValue(confirmed);
+
+    await expect(
+      caller.confirmManualPayment({
+        teamId: 42,
+        reference: "DZ23-PIX-001",
+        amountCents: 1500,
+        plan: "BASIC",
+        modules: ["SEND", "MAILBOX"],
+        periodStart: new Date("2026-12-16T00:00:00.000Z"),
+        periodEnd: new Date("2027-01-16T00:00:00.000Z"),
+      }),
+    ).resolves.toMatchObject({ id: "payment_1", teamId: 42 });
+
+    expect(mockConfirmManualPayment).toHaveBeenCalledWith({
+      teamId: 42,
+      reference: "DZ23-PIX-001",
+      amountCents: 1500,
+      plan: "BASIC",
+      modules: ["SEND", "MAILBOX"],
+      periodStart: new Date("2026-12-16T00:00:00.000Z"),
+      periodEnd: new Date("2027-01-16T00:00:00.000Z"),
+      actorUserId: 1,
+    });
   });
 });

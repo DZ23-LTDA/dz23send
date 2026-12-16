@@ -242,3 +242,4 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Teste real em Postgres/Valkey descartáveis: 80 migrations, 1/1 teste aprovado; replay não duplica pagamento, assinatura ou auditoria; referência com payload divergente é rejeitada.
 - Ainda não existe endpoint administrativo/UI nem fluxo de renovação, estorno ou reconciliação manual completo; os requisitos de billing permanecem PARTIAL/NOT_TESTED conforme checkpoint.
 - Revisão adversarial corrigiu e testou corrida concorrente da mesma referência: o vencedor é reutilizado fora da transação abortada por unicidade, e replay compara também módulos e vigência.
+- Criado `admin.confirmManualPayment` no `adminRouter`, protegido por `adminProcedure`, com validação Zod e actor da sessão; teste tRPC passou 10/10. A UI administrativa ainda não existe.

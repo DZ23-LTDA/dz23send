@@ -1,4 +1,4 @@
-import { Prisma, type Plan } from "@prisma/client";
+import { Prisma, ProductModule, type Plan } from "@prisma/client";
 import { z } from "zod";
 import { env } from "~/env";
 
@@ -21,6 +21,7 @@ import {
   GuardNotFoundError,
 } from "~/server/service/guard-service";
 import { TRPCError } from "@trpc/server";
+import { confirmManualPayment } from "~/server/billing/manual-payment";
 
 /** Applications shown per filter on the admin waitlist page, newest first. */
 const PENDING_PAGE = 100;
@@ -114,6 +115,40 @@ const teamAdminSelection = {
 } as const;
 
 export const adminRouter = createTRPCRouter({
+  confirmManualPayment: adminProcedure
+    .input(
+      z.object({
+        teamId: z.number().int().positive(),
+        reference: z.string().trim().min(6).max(64),
+        amountCents: z.number().int().nonnegative(),
+        plan: z.enum(["FREE", "BASIC"]),
+        modules: z.array(z.nativeEnum(ProductModule)).min(1),
+        periodStart: z.coerce.date(),
+        periodEnd: z.coerce.date(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const payment = await confirmManualPayment({
+        ...input,
+        actorUserId: ctx.session.user.id,
+        plan: input.plan as Plan,
+      });
+
+      return {
+        id: payment.id,
+        teamId: payment.teamId,
+        reference: payment.reference,
+        amountCents: payment.amountCents,
+        currency: payment.currency,
+        plan: payment.plan,
+        modules: payment.modules,
+        status: payment.status,
+        periodStart: payment.periodStart,
+        periodEnd: payment.periodEnd,
+        confirmedAt: payment.confirmedAt,
+      };
+    }),
+
   getSesSettings: adminProcedure.query(async () => {
     return SesSettingsService.getAllSettings();
   }),

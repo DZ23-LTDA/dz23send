@@ -1,0 +1,32 @@
+services:
+  controlled-mx:
+    image: node:24.22.3-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+    security_opt:
+      - no-new-privileges:true
+    command: ["node", "/opt/controlled-mx.mjs"]
+    environment:
+      CONTROLLED_MX_PORT: 25
+      CONTROLLED_MX_OUTPUT: /var/lib/dz23-controlled-mx/messages.jsonl
+      CONTROLLED_MX_HOSTNAME: controlled-mx.fixture
+    volumes:
+      - ./controlled-mx.mjs:/opt/controlled-mx.mjs:ro
+      - controlled-mx-data:/var/lib/dz23-controlled-mx
+    networks: [mta-egress]
+    healthcheck:
+      test: ["CMD", "node", "-e", "const s=require('net').connect(25,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  postfix:
+    environment:
+      POSTFIX_INBOUND_TRANSPORT_DOMAIN: example.test
+      POSTFIX_INBOUND_HOST: controlled-mx
+      POSTFIX_INBOUND_PORT: 25
+      POSTFIX_INBOUND_RECIPIENTS: inbox@example.test,second@example.test,postmaster@example.test,abuse@example.test
+
+volumes:
+  controlled-mx-data:
+
+networks:
+  mta-egress:

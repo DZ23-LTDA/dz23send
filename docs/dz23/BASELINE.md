@@ -4,6 +4,25 @@ Data: 2026-12-12 · ambiente local Windows · branch `dz23/main` · Plano/GOAL V
 
 Este documento registra somente verificações executadas nesta revisão. Os requisitos V5/V6 e a matriz CSV continuam sendo a fonte de aceite; uma fixture local não equivale a homologação Oracle.
 
+## Reprodução comparável do commit-base F0-S0 — 2026-12-16
+
+Em um worktree descartável no commit `ab76204`, com `pnpm install --frozen-lockfile`, Prisma Client gerado normalmente e fixtures PostgreSQL/Redis isoladas (`15429/16380`), a sequência serializada terminou assim:
+
+| Verificação no base `ab76204` | Resultado |
+|---|---|
+| `pnpm --filter web db:generate` | ✅ exit 0 |
+| `pnpm --filter web typecheck` | ✅ exit 0 |
+| `pnpm test:web:api` | ✅ 12 arquivos / 88 testes |
+| `pnpm test:web:trpc` | ✅ 7 arquivos / 35 testes |
+| `pnpm --filter smtp-server test` | ✅ 3 arquivos / 20 testes |
+| `pnpm test:web:unit` | ✅ 48 arquivos / 528 testes |
+| `pnpm --filter web test:integration:prepare:local` | ✅ 51 migrações |
+| `pnpm --filter web test:integration` | ✅ 7 arquivos / 25 testes |
+
+O compose isolado foi desmontado com `down -v`; não restaram containers ou volumes do ensaio. A primeira tentativa usando o compose histórico foi descartada por conflito externo na porta `6380`; a tentativa seguinte com Prisma `engine=none` também foi descartada por não permitir runtime. Nenhuma dessas tentativas inválidas é contada como evidência de produto.
+
+O estado atual (`fa40343b9712a5d2d10069f083f76a3eab7ff553`) tem evidência posterior de suíte unitária serializada com `97 arquivos / 710 testes`, além dos gates API, tRPC, integração, build e segurança aprovados pelo CI do mesmo SHA. A evolução de contagem de testes é informativa; não transforma, por si só, requisitos externos em PASS.
+
 ## Resultado verificável
 
 | Gate/checagem | Comando | Resultado |

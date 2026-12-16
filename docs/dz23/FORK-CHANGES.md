@@ -159,3 +159,7 @@ EVIDENCE: `git rev-list --left-right --count dz23/main...upstream/main` antes/de
 
 EVIDENCE: `git rev-parse HEAD:<arquivo>` versus `git rev-parse upstream/main:<arquivo>` para os 7 arquivos de #549/#550 -> 5/7 hashes iguais; `apps/web/src/server/email-signin-attempts.ts` e `apps/web/src/app/api/auth/[...nextauth]/route.ts` diferem por adaptações DZ23 posteriores, preservando o hardening de tentativas e sessão. `git merge-base --is-ancestor 5c04786 HEAD` -> verdadeiro; nenhum cherry-pick redundante aplicado. A equivalência byte-a-byte não é afirmada para os arquivos adaptados.
 EVIDENCE: `pnpm --filter smtp-server test` -> 4 arquivos / 23 testes aprovados; `pnpm --filter web exec vitest run -c vitest.config.ts src/server/service/email-queue-service.unit.test.ts src/server/logger/log.unit.test.ts src/server/service/ses-hook-parser.unit.test.ts` -> 3 arquivos / 31 testes aprovados.
+
+## Reprodução comparável do baseline — 2026-12-16
+
+Em worktree isolado apontando para `ab76204`, a instalação congelada, geração normal do Prisma e a sequência serializada reproduziram typecheck, API, tRPC, SMTP, unitários e integração: `typecheck exit 0; API 12/88; tRPC 7/35; SMTP 3/20; unitários 48/528; integração 7/25; 51 migrações`. O estado publicado `fa40343` possui evidência posterior de `97/710` unitários serializados e CI verde nos gates atuais. O ensaio comparável remove a pendência de reprodução do baseline; requisitos de Oracle, produção, ARM64 e homologação externa continuam fora do escopo de F0-S0.

@@ -255,4 +255,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 
 - A execução completa paralela apresentou duas falhas de timeout no arquivo `own-smtp.unit.test.ts`, enquanto a execução focada do mesmo arquivo passou 3/3.
 - Reensaio controlado com `vitest --pool=forks --maxWorkers=1 --no-file-parallelism` passou 97 arquivos/710 testes em 241,70s, exit 0, sem aumento de timeout e sem alteração de código.
-- O registro de F0-S0 foi corrigido para declarar 5/7 hashes upstream iguais e 2 arquivos adaptados por mudanças DZ23 posteriores; o gate continua PARTIAL até a reprodução comparável do baseline histórico.
+- O registro de F0-S0 foi corrigido para declarar 5/7 hashes upstream iguais e 2 arquivos adaptados por mudanças DZ23 posteriores; naquele checkpoint o gate aguardava a reprodução comparável do baseline histórico.
+
+### 2026-12-16 — F0-S0: baseline reproduzido
+
+- Worktree isolado em `ab76204`, `pnpm install --frozen-lockfile` e Prisma Client normal concluíram sem erro.
+- Sequência serializada: typecheck exit 0; API 12 arquivos/88 testes; tRPC 7/35; SMTP 3/20; unitários 48/528; integração com Postgres/Redis isolados 51 migrações, 7 arquivos/25 testes.
+- Teardown da fixture terminou sem containers ou volumes remanescentes. O estado atual `fa40343` tem 97/710 unitários serializados e CI push/PR verdes.
+- A evidência de baseline comparável está concluída; a promoção administrativa de F0-S0 na matriz externa ainda deve ser refletida sem promover requisitos independentes de infraestrutura/produção.

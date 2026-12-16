@@ -76,10 +76,15 @@ try {
     @{ Pattern = "recovers one real Postfix DATA interruption across Valkey loss and worker restart"; Failure = "Real Postfix outbox probe failed" },
     @{ Pattern = "reconciles multiple real recipients while suppressing before submission"; Failure = "Real Postfix recipient reconciliation probe failed" }
   )
+  $executedTests = 0
   foreach ($test in $tests) {
     if (-not [string]::IsNullOrWhiteSpace($OnlyTest) -and $OnlyTest -ne $test.Pattern) { continue }
+    $executedTests++
     pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/mail/mail-outbox-real-postfix.integration.test.ts -t $test.Pattern --reporter=verbose
     if ($LASTEXITCODE -ne 0) { throw $test.Failure }
+  }
+  if (-not [string]::IsNullOrWhiteSpace($OnlyTest) -and $executedTests -eq 0) {
+    throw "OnlyTest did not match a registered real Postfix probe: $OnlyTest"
   }
 
   Write-Output "EVIDENCE: C05/C06 hermetic harness passed; Postgres/Valkey project=${TestProject}, Postfix project=${MailProject}, SMTP=${SmtpPort}; combined outbox chaos and real recipient reconciliation flushed Valkey, restarted a worker, reconciled real queue-IDs, and kept a suppressed recipient out of the MTA submission."

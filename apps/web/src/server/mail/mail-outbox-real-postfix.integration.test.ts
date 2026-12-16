@@ -548,9 +548,14 @@ describeRealMta("durable outbox against real Postfix", () => {
       { address: "inbox@example.test", queueId, status: "ACCEPTED" },
       { address: "second@example.test", queueId, status: "ACCEPTED" },
     ]);
+    const replay = await reconcilePostfixChunk(db, logLines, {
+      attempt: recipients[0]?.attempt ?? 1,
+    });
+    expect(replay.deliveryRows).toBeGreaterThanOrEqual(1);
+    expect(replay.resolved).toBe(0);
     console.log(
       `EVIDENCE_C06 queueId=${queueId} submittedRecipients=2 suppressedWithoutQueueId=1 ` +
-        "deliveryRows=2",
+        `deliveryRows=${reconciliation.deliveryRows} replayResolved=${replay.resolved}`,
     );
   }, 180_000);
 

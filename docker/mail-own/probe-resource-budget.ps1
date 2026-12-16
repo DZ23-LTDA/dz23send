@@ -2,7 +2,9 @@
 param(
   [int]$Samples = 5,
   [int]$SampleSeconds = 1,
-  [int]$BudgetGiB = 12
+  [int]$BudgetGiB = 12,
+  [int]$SmtpPort = 11026,
+  [int]$SubmissionPort = 11588
 )
 
 $ErrorActionPreference = "Stop"
@@ -43,7 +45,10 @@ function Remove-Resources {
 
 try {
   Remove-Resources
+  $env:POSTFIX_SMTP_PORT = "$SmtpPort"
+  $env:POSTFIX_SUBMISSION_PORT = "$SubmissionPort"
   docker compose -p $project -f $composeFile up -d --wait | Out-Null
+  if ($LASTEXITCODE -ne 0) { throw "Resource budget compose failed" }
   $maxTotalBytes = [int64]0
   $maxByService = @{}
   for ($sample = 0; $sample -lt $Samples; $sample++) {
@@ -60,6 +65,10 @@ try {
     if ($totalBytes -gt $maxTotalBytes) { $maxTotalBytes = $totalBytes }
     if ($sample -lt ($Samples - 1)) { Start-Sleep -Seconds $SampleSeconds }
   }
+  $missingServices = @($services | Where-Object { -not $maxByService.ContainsKey($_) })
+  if ($missingServices.Count -gt 0) {
+    throw "Resource budget probe did not observe services: $($missingServices -join ', ')"
+  }
 
   $volumeRows = @()
   foreach ($volume in @("mail-own_stalwart-data", "mail-own_stalwart-config", "mail-own_rspamd-data", "mail-own_postfix-logs")) {
@@ -74,4 +83,6 @@ try {
   if (-not $withinBudget) { throw "Mail fixture exceeded resource budget" }
 } finally {
   Remove-Resources
+  Remove-Item Env:POSTFIX_SMTP_PORT -ErrorAction SilentlyContinue
+  Remove-Item Env:POSTFIX_SUBMISSION_PORT -ErrorAction SilentlyContinue
 }

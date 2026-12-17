@@ -558,6 +558,12 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Resultado: `max_total_rss=0.311GiB`, `within_budget=True`; Rspamd `0.282GiB`, Stalwart `0.022GiB`, Postfix `0.004GiB`, mail-cache `0.004GiB`; volumes observados e teardown concluído.
 - A evidência é local e não comprova carga-alvo, swap, alertas, shape Oracle, custo ou produção.
 
+### NOT_VERIFIED 2026-12-17 — TST-003 dual-route chaos retry
+
+- `probe-dual-route-e2e.ps1 -ProjectName dz23-chaos-dual-20261217 -NoBuild -ChaosMailboxFailure` não produziu status PASS: imagens locais ausentes dispararam build implícito sem progresso observável e o processo foi interrompido.
+- Cleanup explícito com variáveis sintéticas removeu o projeto; verificação final: `containers=0 volumes=0`.
+- A tentativa não é contada como falha do produto nem como PASS; o próximo ensaio deve pré-construir imagens e validar a cadeia de forwarding antes da injeção.
+
 ### Evidência complementar 2026-12-17 — TST-003 e egress
 
 - `docker/mail-own/probe-egress-policy.ps1` terminou exit 0 em redes Docker descartáveis: `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`, `web_to_external_blocked=True`, `mta_network_internal=True`, `egress_internal=False`, `web_network_internal=True`.

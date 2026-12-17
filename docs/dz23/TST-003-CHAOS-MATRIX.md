@@ -45,4 +45,6 @@ Executar apenas em Compose efêmero, com tenants/endereço sintéticos, sem DNS/
 
 `probe-egress-policy.ps1` terminou exit 0 em redes Docker descartáveis: MTA→MX25 permitido; web→MX25 e web→externo bloqueados; flags de rede interna conforme esperado; containers e redes removidos.
 
+Tentativa `probe-dual-route-e2e.ps1 -ProjectName dz23-chaos-dual-20261217 -NoBuild -ChaosMailboxFailure` ficou `NOT_VERIFIED` porque imagens locais ausentes acionaram build implícito sem progresso; o processo foi interrompido e cleanup confirmou zero containers/volumes. Não é evidência de PASS.
+
 Network partition, clock skew, DNS failure, certificate expiry negativo e todos os cenários combinados ainda precisam de execução com log completo. Esta matriz não autoriza testes externos nem declara disponibilidade/segurança de produção.

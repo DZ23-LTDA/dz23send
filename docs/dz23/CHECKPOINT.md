@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`NOT_VERIFIED: 2026-12-17, probe-dual-route-e2e.ps1 -ProjectName dz23-chaos-dual-20261217 -NoBuild -ChaosMailboxFailure não produziu status PASS; imagens ausentes dispararam build implícito sem progresso e a tentativa foi interrompida. Cleanup explícito confirmou containers=0/volumes=0. Não contado como falha do produto nem PASS.`
+
 `EVIDENCE/PARTIAL: 2026-12-17, probe-resource-budget.ps1 com 3 amostras, portas 11049/11611 e teto 12 GiB -> max_total_rss=0.311GiB, within_budget=True; Rspamd=0.282GiB, Stalwart=0.022GiB, Postfix=0.004GiB, mail-cache=0.004GiB; volumes observados e teardown concluído. Não prova Oracle/carga/produção.`
 
 `EVIDENCE/PARTIAL: 2026-12-17, docker/mail-own/probe-egress-policy.ps1 -> exit 0; MTA alcançou MX25, web não alcançou MX25 nem externo, redes internas conforme política e cleanup concluído. A evidência cobre segmentação Docker local, não network partition/DNS público/produção.`

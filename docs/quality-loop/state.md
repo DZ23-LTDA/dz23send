@@ -564,6 +564,12 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Cleanup explícito com variáveis sintéticas removeu o projeto; verificação final: `containers=0 volumes=0`.
 - A tentativa não é contada como falha do produto nem como PASS; o próximo ensaio deve pré-construir imagens e validar a cadeia de forwarding antes da injeção.
 
+### Correção e PASS local 2026-12-17 — TST-003 CHAOS-11
+
+- A falha `remaining=1` era do harness: `ConvertFrom-Json` retornava `$null` para `[]` e `@($null)` inflava a contagem. O probe agora normaliza `null` como coleção vazia.
+- Reteste com imagens pré-construídas e `-NoBuild -ChaosMailboxFailure`: `exit 0`, `status=PASS`, forwarding com exatamente uma mensagem, mailbox com exatamente uma mensagem e `finalSpool.remaining=0`.
+- Teardown verificado: `containers=0 volumes=0`. CHAOS-11/FWD-007 ficam PASS no escopo local; TST-003 segue PARTIAL porque a execução única de todos os cenários ainda não foi realizada.
+
 ### Evidência complementar 2026-12-17 — TST-003 e egress
 
 - `docker/mail-own/probe-egress-policy.ps1` terminou exit 0 em redes Docker descartáveis: `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`, `web_to_external_blocked=True`, `mta_network_internal=True`, `egress_internal=False`, `web_network_internal=True`.

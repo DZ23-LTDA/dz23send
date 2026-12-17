@@ -156,7 +156,8 @@ try {
     $finalSpoolRows = @()
     for ($attempt = 0; $attempt -lt 120; $attempt++) {
       $finalSpoolJson = & docker exec $inboundContainer sh -c "if [ -f /var/lib/dz23/inbound-spool.json ]; then cat /var/lib/dz23/inbound-spool.json; else printf '[]'; fi" | Select-Object -Last 1
-      $finalSpoolRows = @($finalSpoolJson | ConvertFrom-Json)
+      $parsedFinalSpool = $finalSpoolJson | ConvertFrom-Json
+      $finalSpoolRows = if ($null -eq $parsedFinalSpool) { @() } else { @($parsedFinalSpool) }
       if ($finalSpoolRows.Count -eq 0) { break }
       Start-Sleep -Seconds 1
     }

@@ -2,9 +2,9 @@
 
 Este overlay conecta o serviço `usesend` ao Postfix e ao Rspamd operados pela
 DZ23. Ele não publica o controller do Rspamd e não introduz relay externo.
-O overlay também constrói o Dockerfile local com `pull_policy: build`; isso é
-obrigatório para não usar a imagem remota antiga que executava `pnpx` durante o
-startup e baixava dependências do registry.
+O overlay produtivo exige uma imagem publicada pela DZ23 e nunca compila a
+aplicação no host Oracle. O build local fica somente no overlay controlado de
+build.
 
 ## Composição autorizada
 
@@ -20,10 +20,25 @@ O mesmo conjunto de arquivos deve ser usado no `up`. O projeto Compose precisa
 ser único para que `usesend`, `postfix` e `rspamd` compartilhem a rede interna
 `mail` e o volume nomeado `rspamd-data`.
 
-Defina `SMTP_HOST=postfix` no ambiente de produção antes de executar o
-comando. O compose base exige esse valor e o overlay não remove essa proteção.
-O build deve ocorrer em CI/host controlado antes do `up` da Oracle; o runtime
-não deve receber acesso de saída ao registry de pacotes.
+Defina `DZ23_USESEND_IMAGE` com uma referência imutável, preferencialmente um
+digest de imagem GHCR publicado pelo workflow da DZ23. Defina também
+`SMTP_HOST=postfix` antes de executar o comando. O compose base exige esse
+valor e o overlay não remove essa proteção. O runtime não deve receber acesso
+de saída ao registry de pacotes; com `pull_policy: never`, a imagem deve ser
+pré-carregada no host antes de restringir o egress.
+
+Para construir uma fixture local ou uma imagem controlada antes da publicação,
+adicione o overlay separado:
+
+```powershell
+$env:DZ23_USESEND_IMAGE = 'dz23send/usesend-owned:fixture'
+docker compose `
+  -f docker/mail-own/compose.yml `
+  -f docker/prod/compose.yml `
+  -f docker/prod/compose.mail-own.yml `
+  -f docker/prod/compose.mail-own-build.yml `
+  build usesend
+```
 
 ## Fronteiras
 
@@ -51,6 +66,7 @@ $env:FROM_EMAIL = 'no-reply@example.invalid'
 $env:RUSTFS_ACCESS_KEY = 'fixture-access'
 $env:RUSTFS_SECRET_KEY = 'fixture-secret'
 $env:SMTP_HOST = 'postfix'
+$env:DZ23_USESEND_IMAGE = 'ghcr.io/dz23-ltda/dz23send-web@sha256:REPLACE_WITH_PUBLISHED_DIGEST'
 
 docker compose `
   -f docker/mail-own/compose.yml `

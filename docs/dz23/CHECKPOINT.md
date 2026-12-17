@@ -1150,3 +1150,17 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 --docker` sofreu timeout externo ao baixar `next@15.5.29` do registry. A
   evidência de runtime usa a imagem local existente; o build reproduzível em
   ambiente de CI/Oracle ainda precisa ser executado com registry disponível.
+
+## Bloco atual — imagem própria e separação build/runtime
+
+- O overlay produtivo agora exige `DZ23_USESEND_IMAGE` e usa
+  `pull_policy: never`; ele não contém `build`, evitando compilação e download
+  npm no host Oracle.
+- `docker/prod/compose.mail-own-build.yml` concentra o build controlado de
+  fixture/CI e recebe `DZ23_APP_VERSION`/`DZ23_GIT_SHA` explicitamente.
+- `.github/workflows/publish-dz23-image.yml` publica a imagem web própria
+  `ghcr.io/dz23-ltda/dz23send-web` por SHA do checkout solicitado, usando cache
+  BuildKit. O workflow foi criado, mas ainda não foi executado/publicado.
+- `docker compose config --quiet` passou nos dois modos: produção com imagem
+  imutável sintética e build controlado com tag local. A imagem GHCR, digest
+  real e execução do workflow permanecem pendentes.

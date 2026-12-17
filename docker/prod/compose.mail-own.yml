@@ -7,17 +7,12 @@
 
 services:
   usesend:
-    # Build the repository's production image for this owned-mail topology.
-    # The pinned upstream image in compose.yml predates the local start.sh
-    # boundary and still invokes pnpx at runtime.
-    image: dz23send/usesend-owned:fixture
-    pull_policy: build
-    build:
-      context: ../..
-      dockerfile: docker/Dockerfile
-      args:
-        APP_VERSION: owned-mail-fixture
-        GIT_SHA: local
+    # Production must consume an image built and published from this fork.
+    # The host must never compile the app or download npm packages at runtime.
+    image: ${DZ23_USESEND_IMAGE:?set DZ23_USESEND_IMAGE to a DZ23-owned image digest}
+    # Pull/publish happens before deployment; the runtime host must have the
+    # exact digest locally before egress is restricted.
+    pull_policy: never
     environment:
       # SMTP_HOST remains required by the base production compose file. Set
       # SMTP_HOST=postfix when these three files are composed together.

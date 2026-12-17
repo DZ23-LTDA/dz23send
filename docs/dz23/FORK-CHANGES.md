@@ -1,8 +1,11 @@
 # Alterações do fork DZ23SEND — estado V7
 
-- `docker/prod/compose.mail-own.yml` e `docs/dz23/PROD-MAIL-INTEGRATION.md`:
-  overlay de produção para o Postfix/Rspamd operado pela DZ23. O overlay é
-  composto com `docker/prod/compose.yml` e `docker/mail-own/compose.yml`,
+- `docker/prod/compose.mail-own.yml`, `docker/prod/compose.mail-own-build.yml`,
+  `.github/workflows/publish-dz23-image.yml` e
+  `docs/dz23/PROD-MAIL-INTEGRATION.md`: overlay de produção para o
+  Postfix/Rspamd operado pela DZ23, separado do overlay controlado de build. A
+  produção exige uma imagem própria publicada por referência imutável; o host
+  Oracle não compila nem baixa dependências npm durante o boot. O overlay
   mantém o controller Rspamd interno e conecta o web app ao volume de mapas
   DKIM compartilhado.
 

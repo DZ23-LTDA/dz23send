@@ -1,0 +1,13 @@
+# Local/CI image-build overlay for the owned-mail production topology.
+# Compose this after compose.mail-own.yml only in a controlled build fixture.
+
+services:
+  usesend:
+    image: ${DZ23_USESEND_IMAGE:?set DZ23_USESEND_IMAGE to the local build tag}
+    pull_policy: build
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+      args:
+        APP_VERSION: ${DZ23_APP_VERSION:-owned-mail-fixture}
+        GIT_SHA: ${DZ23_GIT_SHA:-local}

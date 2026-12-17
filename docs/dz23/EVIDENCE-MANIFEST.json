@@ -20,8 +20,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 266305,
-      "sha256": "dba54e3cf55ec532622554569e9fae588a59540ef913c351f9ecd9fd90106f9e"
+      "bytes": 267125,
+      "sha256": "fcb238fc0bd453f5ac619b7f06e7952f2323a070e2aa9151d2a2ff7bb12f195c"
     },
     {
       "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
@@ -50,8 +50,8 @@
     },
     {
       "path": "docs/dz23/PROD-MAIL-INTEGRATION.md",
-      "bytes": 2537,
-      "sha256": "9b478a86687dad1b8f3d403ab932b58e85cf0f2beb90d8bd339bd6b39ef8f484"
+      "bytes": 3107,
+      "sha256": "d570c0f3edfc270afeb58f2a9e84f87ebd8b3aecace20506e0d81fb0efb66e09"
     },
     {
       "path": "docs/dz23/RESPONSIBLE-DISCLOSURE.md",
@@ -100,8 +100,8 @@
     },
     {
       "path": "docs/quality-loop/state.md",
-      "bytes": 93354,
-      "sha256": "310b259303284b61a4fb24d2f9dd2a38d0b7f9ed2613543ee96537499d868f32"
+      "bytes": 93799,
+      "sha256": "30254d73d81c5e2d22b48d577afb15b5df16e5abb3511a05237cb2b47c8508c9"
     }
   ]
 }

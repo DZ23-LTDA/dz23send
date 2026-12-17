@@ -533,6 +533,13 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - SEC-006 foi promovido de `NOT_TESTED` para `PARTIAL`; ainda falta uma execução integrada em fixture isolada, especialmente para XSS, CSRF/session fixation, SSRF avançado e downgrade TLS.
 - Contagem permanece `13 PASS / 76 PARTIAL / 31 NOT_TESTED`; percentual estrito permanece `10,83%`.
 
+### Bloco 2026-12-17 — OPS-012: segurança de migrations
+
+- `docs/dz23/OPS-012-MIGRATION-SAFETY.md` inventariou migrations aditivas, alterações de coluna, `DROP INDEX`, `DROP CONSTRAINT` e cascatas, sem classificar operações destrutivas como seguras.
+- O procedimento expand/backfill/converge/contract e rollback compensatório foi definido, com backup, restore, RTO/RPO e isolamento de duas tenants como critérios.
+- OPS-012 foi promovido de `NOT_TESTED` para `PARTIAL`; ainda falta executar o ensaio completo expand/contract/restore e obter aprovação SRE/owner.
+- Contagem permanece `13 PASS / 77 PARTIAL / 30 NOT_TESTED`; percentual estrito permanece `10,83%`.
+
 ### Evidência complementar 2026-12-17 — SEC-006 fixture autorizada
 
 - `apps/web/src/test/setup/setup-env.ts` passou a fornecer `FROM_EMAIL=no-reply@example.test` sintético, permitindo execução local reproduzível sem alterar OAuth.

@@ -1,4 +1,5 @@
 CREATE TYPE "MxCutoverState" AS ENUM ('PLANNED', 'PARALLEL', 'ACTIVE', 'ROLLED_BACK');
+CREATE TYPE "MxCutoverDnsState" AS ENUM ('RESOLVED', 'NOT_FOUND', 'ERROR');
 
 CREATE TABLE "MxCutoverPlan" (
     "id" TEXT NOT NULL,
@@ -7,6 +8,9 @@ CREATE TABLE "MxCutoverPlan" (
     "previousMx" JSONB NOT NULL,
     "candidateMx" JSONB NOT NULL,
     "state" "MxCutoverState" NOT NULL DEFAULT 'PLANNED',
+    "dnsState" "MxCutoverDnsState",
+    "observedMx" JSONB,
+    "dnsCheckedAt" TIMESTAMP(3),
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
 

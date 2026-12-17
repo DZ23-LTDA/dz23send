@@ -8,6 +8,7 @@ const { mockDb } = vi.hoisted(() => ({
       findMany: vi.fn(),
       create: vi.fn(),
       updateMany: vi.fn(),
+      update: vi.fn(),
       findFirst: vi.fn(),
       findFirstOrThrow: vi.fn(),
     },
@@ -27,6 +28,7 @@ import {
   listMxCutoverPlans,
   inspectMxCutoverPlan,
   rollbackMxCutover,
+  verifyMxCutoverPlan,
 } from "./mx-cutover-service";
 
 const plan = {
@@ -51,6 +53,12 @@ describe("MX cutover service", () => {
     mockDb.mxCutoverPlan.findMany.mockResolvedValue([plan]);
     mockDb.mxCutoverPlan.findFirst.mockResolvedValue(plan);
     mockDb.mxCutoverPlan.updateMany.mockResolvedValue({ count: 1 });
+    mockDb.mxCutoverPlan.update.mockResolvedValue({
+      ...plan,
+      dnsState: "RESOLVED",
+      observedMx: [{ exchange: "mx.example.test", priority: 10 }],
+      dnsCheckedAt: new Date("2026-12-17T00:00:00.000Z"),
+    });
     mockDb.mxCutoverPlan.findFirstOrThrow.mockResolvedValue(plan);
     mockResolveMx.mockResolvedValue([
       { exchange: "mx.example.test.", priority: 10 },
@@ -100,6 +108,15 @@ describe("MX cutover service", () => {
   });
 
   it("enforces the ordered state machine and tenant in every mutation", async () => {
+    mockDb.mxCutoverPlan.findFirst
+      .mockResolvedValueOnce(plan)
+      .mockResolvedValueOnce({
+        ...plan,
+        state: "PARALLEL",
+        dnsState: "RESOLVED",
+        observedMx: [{ exchange: "mx.example.test", priority: 10 }],
+      })
+      .mockResolvedValue(plan);
     await beginMxCutoverParallel(42, plan.id);
     await activateMxCutover(42, plan.id);
     await rollbackMxCutover(42, plan.id);
@@ -183,5 +200,31 @@ describe("MX cutover service", () => {
       previousMatches: false,
       candidateMatches: false,
     });
+  });
+
+  it("persists DNS verification before activation can be allowed", async () => {
+    await expect(verifyMxCutoverPlan(42, plan.id)).resolves.toMatchObject({
+      status: "RESOLVED",
+      candidateMatches: true,
+      plan: { dnsState: "RESOLVED" },
+    });
+    expect(mockDb.mxCutoverPlan.update).toHaveBeenCalledWith({
+      where: { id: plan.id },
+      data: expect.objectContaining({
+        dnsState: "RESOLVED",
+        observedMx: [{ exchange: "mx.example.test", priority: 10 }],
+      }),
+    });
+    expect(appendAuditLog).toHaveBeenCalledWith(
+      mockDb,
+      expect.objectContaining({ action: "MX_CUTOVER_DNS_VERIFIED" }),
+    );
+  });
+
+  it("fails closed when activation has no matching persisted candidate DNS", async () => {
+    await expect(activateMxCutover(42, plan.id)).rejects.toThrow(
+      "MX_CUTOVER_DNS_NOT_VERIFIED",
+    );
+    expect(mockDb.mxCutoverPlan.updateMany).not.toHaveBeenCalled();
   });
 });

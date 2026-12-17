@@ -8,6 +8,7 @@ const {
   mockBeginMxCutoverParallel,
   mockActivateMxCutover,
   mockRollbackMxCutover,
+  mockVerifyMxCutoverPlan,
 } = vi.hoisted(() => ({
   mockDb: {
     teamUser: { findFirst: vi.fn() },
@@ -19,6 +20,7 @@ const {
   mockBeginMxCutoverParallel: vi.fn(),
   mockActivateMxCutover: vi.fn(),
   mockRollbackMxCutover: vi.fn(),
+  mockVerifyMxCutoverPlan: vi.fn(),
 }));
 
 vi.mock("~/server/db", () => ({ db: mockDb }));
@@ -39,6 +41,7 @@ vi.mock("~/server/service/mx-cutover-service", () => ({
   createMxCutoverPlan: mockCreateMxCutoverPlan,
   listMxCutoverPlans: mockListMxCutoverPlans,
   rollbackMxCutover: mockRollbackMxCutover,
+  verifyMxCutoverPlan: mockVerifyMxCutoverPlan,
 }));
 
 import { createCallerFactory } from "~/server/api/trpc";
@@ -73,6 +76,7 @@ describe("aliasesRouter destination authorization", () => {
     mockBeginMxCutoverParallel.mockReset();
     mockActivateMxCutover.mockReset();
     mockRollbackMxCutover.mockReset();
+    mockVerifyMxCutoverPlan.mockReset();
     mockDb.teamUser.findFirst.mockResolvedValue({
       teamId: 42,
       userId: 7,
@@ -95,6 +99,7 @@ describe("aliasesRouter destination authorization", () => {
       state: "PLANNED",
     });
     mockListMxCutoverPlans.mockResolvedValue([]);
+    mockVerifyMxCutoverPlan.mockResolvedValue({ status: "RESOLVED" });
   });
 
   it("passes the authenticated team scope to destination creation", async () => {
@@ -200,5 +205,15 @@ describe("aliasesRouter destination authorization", () => {
       }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(mockRollbackMxCutover).not.toHaveBeenCalled();
+  });
+
+  it("passes the authenticated team scope to persisted DNS verification", async () => {
+    await createCaller(getContext()).verifyMxCutoverPlan({
+      id: "cmxplan000000000000000001",
+    });
+    expect(mockVerifyMxCutoverPlan).toHaveBeenCalledWith(
+      42,
+      "cmxplan000000000000000001",
+    );
   });
 });

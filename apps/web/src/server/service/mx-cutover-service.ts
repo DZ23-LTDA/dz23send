@@ -1,6 +1,6 @@
 import { db } from "~/server/db";
 import { appendAuditLog } from "~/server/service/audit-log";
-import { MxCutoverState } from "@prisma/client";
+import { MxCutoverDnsState, MxCutoverState } from "@prisma/client";
 import { resolveMx } from "node:dns/promises";
 
 const MAX_MX_HOSTS = 10;
@@ -33,13 +33,25 @@ function auditSnapshot(plan: {
   previousMx: unknown;
   candidateMx: unknown;
   state: MxCutoverState | string;
+  dnsState?: MxCutoverDnsState | string | null;
+  observedMx?: unknown;
+  dnsCheckedAt?: Date | null;
 }) {
-  return {
+  const snapshot = {
     domain: plan.domain,
     previousMx: readHosts(plan.previousMx),
     candidateMx: readHosts(plan.candidateMx),
     state: plan.state,
   };
+  if (plan.dnsState != null || plan.observedMx != null || plan.dnsCheckedAt) {
+    return {
+      ...snapshot,
+      dnsState: plan.dnsState ?? null,
+      observedMx: plan.observedMx ?? null,
+      dnsCheckedAt: plan.dnsCheckedAt?.toISOString() ?? null,
+    };
+  }
+  return snapshot;
 }
 
 function normalizeHost(value: string): string {
@@ -76,6 +88,25 @@ function sameHostSet(left: string[], right: string[]) {
   return a.length === b.length && a.every((host, index) => host === b[index]);
 }
 
+type ObservedMxRecord = { exchange: string; priority: number };
+
+function readObservedHosts(value: unknown): string[] {
+  if (
+    !Array.isArray(value) ||
+    value.some(
+      (record) =>
+        typeof record !== "object" ||
+        record === null ||
+        typeof (record as { exchange?: unknown }).exchange !== "string",
+    )
+  ) {
+    throw new Error("INVALID_MX_DNS_OBSERVATION");
+  }
+  return value.map((record) =>
+    normalizeHost((record as { exchange: string }).exchange),
+  );
+}
+
 function normalizeInput(input: MxCutoverInput) {
   return {
     domain: normalizeHost(input.domain),
@@ -92,13 +123,15 @@ export async function listMxCutoverPlans(teamId: number) {
   return plans.map(viewPlan);
 }
 
-export async function inspectMxCutoverPlan(teamId: number, id: string) {
-  const plan = await db.mxCutoverPlan.findFirst({ where: { id, teamId } });
-  if (!plan) throw new Error("MX_CUTOVER_NOT_FOUND");
-
+async function resolveMxObservation(plan: {
+  domain: string;
+  previousMx: unknown;
+  candidateMx: unknown;
+}) {
+  const checkedAt = new Date();
   try {
     const records = await resolveMx(plan.domain);
-    const observedMx = records
+    const observedMx: ObservedMxRecord[] = records
       .map((record) => ({
         exchange: normalizeHost(record.exchange),
         priority: record.priority,
@@ -110,36 +143,79 @@ export async function inspectMxCutoverPlan(teamId: number, id: string) {
       );
     const observedHosts = observedMx.map((record) => record.exchange);
     return {
-      plan: viewPlan(plan),
-      status: "RESOLVED" as const,
+      status: MxCutoverDnsState.RESOLVED,
       observedMx,
       previousMatches: sameHostSet(observedHosts, readHosts(plan.previousMx)),
       candidateMatches: sameHostSet(observedHosts, readHosts(plan.candidateMx)),
-      checkedAt: new Date(),
+      checkedAt,
     };
   } catch (error) {
     const code =
       error instanceof Error && "code" in error ? error.code : undefined;
     if (code === "ENODATA" || code === "ENOTFOUND") {
       return {
-        plan: viewPlan(plan),
-        status: "NOT_FOUND" as const,
-        observedMx: [],
+        status: MxCutoverDnsState.NOT_FOUND,
+        observedMx: [] as ObservedMxRecord[],
         previousMatches: false,
         candidateMatches: false,
-        checkedAt: new Date(),
+        checkedAt,
       };
     }
     return {
-      plan: viewPlan(plan),
-      status: "ERROR" as const,
-      observedMx: [],
+      status: MxCutoverDnsState.ERROR,
+      observedMx: [] as ObservedMxRecord[],
       previousMatches: false,
       candidateMatches: false,
       errorCode: typeof code === "string" ? code : "DNS_LOOKUP_FAILED",
-      checkedAt: new Date(),
+      checkedAt,
     };
   }
+}
+
+export async function inspectMxCutoverPlan(teamId: number, id: string) {
+  const plan = await db.mxCutoverPlan.findFirst({ where: { id, teamId } });
+  if (!plan) throw new Error("MX_CUTOVER_NOT_FOUND");
+  return {
+    plan: viewPlan(plan),
+    ...(await resolveMxObservation(plan)),
+  };
+}
+
+export async function verifyMxCutoverPlan(teamId: number, id: string) {
+  const plan = await db.mxCutoverPlan.findFirst({ where: { id, teamId } });
+  if (!plan) throw new Error("MX_CUTOVER_NOT_FOUND");
+  const observation = await resolveMxObservation(plan);
+
+  return db.$transaction(async (tx) => {
+    const current = await tx.mxCutoverPlan.findFirst({ where: { id, teamId } });
+    if (!current) throw new Error("MX_CUTOVER_NOT_FOUND");
+    const updated = await tx.mxCutoverPlan.update({
+      where: { id },
+      data: {
+        dnsState: observation.status,
+        observedMx: observation.observedMx,
+        dnsCheckedAt: observation.checkedAt,
+      },
+    });
+    await appendAuditLog(tx, {
+      teamId,
+      action: "MX_CUTOVER_DNS_VERIFIED",
+      resourceType: "MxCutoverPlan",
+      resourceId: id,
+      details: {
+        status: observation.status,
+        previousMatches: observation.previousMatches,
+        candidateMatches: observation.candidateMatches,
+        errorCode: observation.errorCode ?? null,
+      },
+      before: auditSnapshot(current),
+      after: auditSnapshot(updated),
+    });
+    return {
+      plan: viewPlan(updated),
+      ...observation,
+    };
+  });
 }
 
 export async function createMxCutoverPlan(
@@ -213,12 +289,43 @@ export function beginMxCutoverParallel(teamId: number, id: string) {
 }
 
 export function activateMxCutover(teamId: number, id: string) {
-  return transition(
-    teamId,
-    id,
-    [MxCutoverState.PARALLEL],
-    MxCutoverState.ACTIVE,
-  );
+  return db.$transaction(async (tx) => {
+    const before = await tx.mxCutoverPlan.findFirst({ where: { id, teamId } });
+    const candidateMatches =
+      before && Array.isArray(before.observedMx)
+        ? sameHostSet(
+            readObservedHosts(before.observedMx),
+            readHosts(before.candidateMx),
+          )
+        : false;
+    if (
+      !before ||
+      before.state !== MxCutoverState.PARALLEL ||
+      before.dnsState !== MxCutoverDnsState.RESOLVED ||
+      !candidateMatches
+    ) {
+      throw new Error("MX_CUTOVER_DNS_NOT_VERIFIED");
+    }
+    const updated = await tx.mxCutoverPlan.updateMany({
+      where: { id, teamId, state: { in: [MxCutoverState.PARALLEL] } },
+      data: { state: MxCutoverState.ACTIVE },
+    });
+    if (updated.count !== 1) {
+      throw new Error("INVALID_MX_CUTOVER_TRANSITION");
+    }
+    const plan = await tx.mxCutoverPlan.findFirstOrThrow({
+      where: { id, teamId },
+    });
+    await appendAuditLog(tx, {
+      teamId,
+      action: "MX_CUTOVER_ACTIVE",
+      resourceType: "MxCutoverPlan",
+      resourceId: id,
+      before: auditSnapshot(before),
+      after: auditSnapshot(plan),
+    });
+    return viewPlan(plan);
+  });
 }
 
 export function rollbackMxCutover(teamId: number, id: string) {

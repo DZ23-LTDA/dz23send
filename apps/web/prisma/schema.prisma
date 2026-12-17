@@ -184,8 +184,8 @@ model Team {
   auditLogs              AuditLog[]
   smtpCredentials        SmtpCredential[]
   manualPayments         ManualPayment[]
-  billingLedgerEntries    BillingLedgerEntry[]
-  mxCutoverPlans          MxCutoverPlan[]
+  billingLedgerEntries   BillingLedgerEntry[]
+  mxCutoverPlans         MxCutoverPlan[]
 }
 
 /// Durable Stripe webhook delivery state. The event id is the provider's
@@ -545,19 +545,28 @@ enum MxCutoverState {
   ROLLED_BACK
 }
 
+enum MxCutoverDnsState {
+  RESOLVED
+  NOT_FOUND
+  ERROR
+}
+
 /// Tenant-scoped operational plan for moving a domain's MX records.
 /// DZ23 records and controls the plan; DNS is changed only by an authorized
 /// operator after the plan reaches the appropriate state.
 model MxCutoverPlan {
-  id         String         @id @default(cuid())
-  teamId     Int
-  domain     String
-  previousMx Json
-  candidateMx Json
-  state      MxCutoverState @default(PLANNED)
-  createdAt  DateTime       @default(now())
-  updatedAt  DateTime       @updatedAt
-  team       Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  id           String             @id @default(cuid())
+  teamId       Int
+  domain       String
+  previousMx   Json
+  candidateMx  Json
+  state        MxCutoverState     @default(PLANNED)
+  dnsState     MxCutoverDnsState?
+  observedMx   Json?
+  dnsCheckedAt DateTime?
+  createdAt    DateTime           @default(now())
+  updatedAt    DateTime           @updatedAt
+  team         Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@index([teamId, state])
   @@index([teamId, domain])

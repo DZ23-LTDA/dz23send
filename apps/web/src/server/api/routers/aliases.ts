@@ -24,6 +24,7 @@ import {
   inspectMxCutoverPlan,
   listMxCutoverPlans,
   rollbackMxCutover,
+  verifyMxCutoverPlan,
 } from "~/server/service/mx-cutover-service";
 
 const forwardingProcedure = teamModuleProcedure(ProductModule.FORWARD);
@@ -173,6 +174,9 @@ export const aliasesRouter = createTRPCRouter({
   inspectMxCutoverPlan: forwardingProcedure
     .input(z.object({ id: z.string().cuid() }))
     .query(({ ctx, input }) => inspectMxCutoverPlan(ctx.team.id, input.id)),
+  verifyMxCutoverPlan: forwardingAdminProcedure
+    .input(z.object({ id: z.string().cuid() }))
+    .mutation(({ ctx, input }) => verifyMxCutoverPlan(ctx.team.id, input.id)),
   createMxCutoverPlan: forwardingAdminProcedure
     .input(
       z.object({

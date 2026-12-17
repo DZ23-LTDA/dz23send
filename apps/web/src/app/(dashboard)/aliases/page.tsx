@@ -43,6 +43,16 @@ export default function AliasesPage() {
       { id: inspectionId ?? "" },
       { enabled: Boolean(inspectionId) },
     );
+  const verifyMx = api.aliases.verifyMxCutoverPlan.useMutation({
+    onSuccess: (result) => {
+      void utils.aliases.listMxCutoverPlans.invalidate();
+      setMessage(
+        result.status === "RESOLVED"
+          ? "DNS verificado e resultado persistido no plano."
+          : "A verificação DNS foi persistida sem correspondência do candidato.",
+      );
+    },
+  });
   const createCutoverPlan = api.aliases.createMxCutoverPlan.useMutation({
     onSuccess: () => {
       void utils.aliases.listMxCutoverPlans.invalidate();
@@ -333,12 +343,19 @@ export default function AliasesPage() {
                 <div className="flex flex-wrap gap-2">
                   <Button
                     variant="outline"
-                    disabled={mxInspectionLoading}
+                    disabled={mxInspectionLoading || verifyMx.isPending}
                     onClick={() => setInspectionId(plan.id)}
                   >
                     {mxInspectionLoading && inspectionId === plan.id
                       ? "Verificando…"
                       : "Verificar DNS"}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={verifyMx.isPending}
+                    onClick={() => void verifyMx.mutateAsync({ id: plan.id })}
+                  >
+                    {verifyMx.isPending ? "Salvando…" : "Salvar verificação"}
                   </Button>
                   {plan.state === "PLANNED" ? (
                     <Button

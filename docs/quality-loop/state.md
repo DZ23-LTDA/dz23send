@@ -654,3 +654,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - O router e a página de aliases exibem a verificação como leitura; não há alteração automática de DNS nem transição automática de estado.
 - Regressões: serviços e router, 2 arquivos/15 testes; typecheck, ESLint, Prettier e diff-check passaram.
 - FWD-008 continua `PARTIAL`: consulta DNS local não equivale a Oracle, domínio autorizado, TCP25, provedores públicos, propagação, rollback operacional ou revisão independente.
+
+### Bloco 2026-12-17 — gate local para ativação MX
+
+- `MxCutoverPlan` agora persiste `dnsState`, `observedMx` e `dnsCheckedAt`.
+- `verifyMxCutoverPlan` salva e audita o resultado DNS; `activateMxCutover` exige estado `RESOLVED` e correspondência do conjunto candidato, falhando fechado nos demais casos.
+- Migration `20261217100000_mx_cutover_plans` ampliada; regressões de serviço/router: 18 testes aprovados; Prisma format/validate, typecheck, ESLint, Prettier e diff-check passaram.
+- FWD-008 segue `PARTIAL`: o gate é local e não comprova DNS público, propagação, Oracle, TCP25, entrega externa, rollback operacional ou revisão independente.

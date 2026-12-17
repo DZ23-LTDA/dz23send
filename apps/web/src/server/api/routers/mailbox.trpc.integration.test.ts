@@ -46,7 +46,7 @@ const createCaller = createCallerFactory(mailboxRouter);
 
 describeIntegration("mailbox authenticated send retry", () => {
   let userId: number;
-  let teamId: string;
+  let teamId: number;
   let mailboxId: string;
   let draftId: string;
 

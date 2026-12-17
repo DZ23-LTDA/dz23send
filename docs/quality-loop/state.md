@@ -1,5 +1,7 @@
 # Quality loop state — DZ23SEND
 
+- Evidência 2026-12-17: suítes `inbound` 5 arquivos/46 testes, `smtp-server` 7 arquivos/31 testes e testes focais de `forwarding-router` + `mailbox-search` 2 arquivos/6 testes passaram. Escopo local aprovado; requisitos externos continuam PARTIAL/NOT_TESTED conforme matriz.
+
 - Atualização 2026-12-17 — commit `93c4a63`: `createDraft` passou a persistir a projeção normalizada `MailboxMessage.searchText`; regressão integrada cria rascunho com `Ação` e consulta `acao`. Typecheck, lint, unitário 3/3 e CI push/PR passaram. F0-S10 segue `PARTIAL` por stemming amplo, corpus/revisão independente e ARM64 pendentes.
 
 - Data: 2026-12-13

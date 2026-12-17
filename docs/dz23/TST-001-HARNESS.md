@@ -1,0 +1,62 @@
+# TST-001 — Fixture local de desenvolvimento
+
+## Uso
+
+Na raiz do repositório:
+
+```powershell
+pnpm bootstrap:test
+```
+
+O comando sobe `docker/testing/compose.yml`, espera Postgres 16 e Valkey
+8.1, aplica as migrations e executa
+`apps/web/scripts/seed-search-fixture.mjs`. O seed cria dois tenants
+sintéticos, um mailbox por tenant e 10.000 mensagens por mailbox (20.000 no
+total), com conteúdo determinístico para busca pt-BR. Nenhum endereço real,
+segredo ou serviço SaaS é usado.
+
+Para evitar conflito com outra fixture, as portas podem ser substituídas sem
+alterar o repositório:
+
+```powershell
+$env:POSTGRES_HOST_PORT="55429"
+$env:REDIS_HOST_PORT="56380"
+$env:DATABASE_URL="postgresql://usesend:password@127.0.0.1:55429/usesend_test"
+$env:REDIS_URL="redis://127.0.0.1:56380/15"
+pnpm bootstrap:test
+```
+
+Ao terminar:
+
+```powershell
+pnpm bootstrap:test:down
+```
+
+O teardown remove somente a rede e os volumes do projeto Compose de teste.
+
+## Versões e limites
+
+- Node e pnpm: versões declaradas em `.nvmrc` e `packageManager`.
+- Postgres: imagem `postgres:16` no Compose de teste.
+- Valkey: imagem `valkey/valkey:8.1-alpine` pinada por digest.
+- Stalwart, Postfix e Rspamd não fazem parte do bootstrap unitário; as probes
+  `docker/mail-own/` sobem esses serviços em fixtures próprias.
+- A fixture é compatível com x86/amd64. ARM64 depende da disponibilidade da
+  imagem Postgres/Valkey e deve ser validado no job de smoke ARM64 do CI.
+- O bootstrap prova preparação sintética local, não isolamento em Oracle,
+  restore, entrega MX, carga de produção ou homologação externa.
+
+## Evidência registrada
+
+Execução em 17/12/2026 com portas descartáveis `55429/56380`:
+
+```text
+pnpm bootstrap:test
+84 migrations already applied
+2 tenants; 10,000 messages per mailbox; totalMessages=20000; syntheticOnly=true
+pnpm bootstrap:test:down -> containers/network/volumes removed
+```
+
+As portas padrão `54329/6380` estavam ocupadas por outra fixture; a falha foi
+registrada e a mesma execução foi repetida com portas alternativas, sem
+derrubar a fixture concorrente.

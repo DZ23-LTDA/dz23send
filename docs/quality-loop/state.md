@@ -503,3 +503,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Revisão independente encontrou e foi incorporada para corrigir: caminhos SMTP fora do worker, reabertura de outbox terminal e jobs agendados sem recovery. O bloco continua `PARTIAL`: ainda faltam ensaio real Postgres/Redis/restart contra MTA, canário por tenant, rollout persistido, rollback auditado, telemetria e CI do novo SHA.
 - Contagem da matriz permanece `13 PASS / 72 PARTIAL / 35 NOT_TESTED`; percentual estrito permanece `10,83%`.
 - CI do commit `f764ac4`: push `49973653095` e Pull Request `49973658066` concluíram `success`; os gates remotos passaram. O aviso de Node.js 20 pertence às actions existentes e não falhou o workflow.
+
+### Bloco 2026-12-17 — TST-001: bootstrap local com dois tenants e 20.000 mensagens
+
+- `pnpm bootstrap:test` foi adicionado como harness de uma chamada: sobe Postgres 16 + Valkey 8.1 pinado, aplica migrations e executa seed determinístico.
+- O seed cria dois tenants sintéticos, um mailbox por tenant e 10.000 mensagens por mailbox, com conteúdo de busca pt-BR; `pnpm bootstrap:test:down` removeu a rede, containers e volumes da fixture.
+- Execução real: portas padrão `54329/6380` estavam ocupadas; a repetição isolada em `55429/56380` aplicou 84 migrations, criou `totalMessages=20000` e terminou com `syntheticOnly=true`; teardown exit 0.
+- Arquivo de uso e limitações: `docs/dz23/TST-001-HARNESS.md`. O requisito foi promovido de `NOT_TESTED` para `PARTIAL`; Stalwart/Postfix/Rspamd, ARM64, máquina limpa e homologação externa permanecem pendentes.
+- Contagem da matriz agora: `13 PASS / 73 PARTIAL / 34 NOT_TESTED`; percentual estrito permanece `10,83%`.

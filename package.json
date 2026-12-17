@@ -20,6 +20,8 @@
     "test:web:integration:full": "node scripts/run-integration.mjs",
     "test:infra:up": "docker compose -f docker/testing/compose.yml up -d --wait",
     "test:infra:down": "docker compose -f docker/testing/compose.yml down -v",
+    "bootstrap:test": "node scripts/bootstrap-test-fixture.mjs",
+    "bootstrap:test:down": "node scripts/bootstrap-test-fixture.mjs --down",
     "dev:docs": "cd apps/docs && pnpm dlx mintlify@4.2.1125 dev",
     "dev:marketing": "cd apps/marketing && turbo dev",
     "lint": "turbo lint",

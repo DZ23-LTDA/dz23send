@@ -4,11 +4,9 @@ import { db } from "~/server/db";
 import { logger } from "~/server/logger/log";
 import { createRspamdDkimControllerBoundary } from "~/server/mail/rspamd-dkim-controller";
 import { reconcileAllActiveDkimKeys } from "~/server/mail/rspamd-dkim-reconciliation";
+import { scheduleDkimReconciliation } from "~/server/jobs/rspamd-dkim-reconciliation-schedule";
 import { getRedis, BULL_PREFIX } from "~/server/redis";
-import {
-  DEFAULT_QUEUE_OPTIONS,
-  RSPAMD_DKIM_RECONCILIATION_QUEUE,
-} from "~/server/queue/queue-constants";
+import { RSPAMD_DKIM_RECONCILIATION_QUEUE } from "~/server/queue/queue-constants";
 
 if (
   !env.DZ23_DKIM_MASTER_KEY ||
@@ -58,16 +56,7 @@ const worker = new Worker(
   },
 );
 
-await queue.upsertJobScheduler(
-  "rspamd-dkim-reconciliation",
-  { every: 60_000 },
-  { opts: { ...DEFAULT_QUEUE_OPTIONS } },
-);
-
-// Reconcile immediately on process startup so a newly provisioned owned
-// domain does not wait for the first 60-second scheduler tick. The scheduler
-// remains the durable recovery path for later rotations and restarts.
-await queue.add("startup-reconciliation", {}, { ...DEFAULT_QUEUE_OPTIONS });
+await scheduleDkimReconciliation(queue);
 
 worker.on("failed", (job, error) => {
   logger.error(

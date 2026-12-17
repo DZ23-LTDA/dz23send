@@ -56,6 +56,17 @@ const worker = new Worker(
   },
 );
 
+// Export the live handles so integration harnesses and graceful shutdown code
+// can close the same BullMQ resources created by this module. The production
+// startup path remains side-effectful through the module import below.
+export const rspamdDkimReconciliationQueue = queue;
+export const rspamdDkimReconciliationWorker = worker;
+
+export async function closeRspamdDkimReconciliationJob() {
+  await worker.close();
+  await queue.close();
+}
+
 await scheduleDkimReconciliation(queue);
 
 worker.on("failed", (job, error) => {

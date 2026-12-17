@@ -661,3 +661,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `verifyMxCutoverPlan` salva e audita o resultado DNS; `activateMxCutover` exige estado `RESOLVED` e correspondência do conjunto candidato, falhando fechado nos demais casos.
 - Migration `20261217100000_mx_cutover_plans` ampliada; regressões de serviço/router: 18 testes aprovados; Prisma format/validate, typecheck, ESLint, Prettier e diff-check passaram.
 - FWD-008 segue `PARTIAL`: o gate é local e não comprova DNS público, propagação, Oracle, TCP25, entrega externa, rollback operacional ou revisão independente.
+
+### Evidência de integração 2026-12-17 — cutover MX persistido
+
+- Fixture Docker isolada `dz23-mx-integration` em Postgres/Valkey nas portas 55431/56382 aplicou 85 migrations.
+- `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/service/mx-cutover-service.integration.test.ts` executou 2/2 testes em 23,89s: observação antiga bloqueou `ACTIVE`; observação candidata permitiu uma ativação e rejeitou replay; quatro ações de auditoria foram conferidas no banco real.
+- Teardown confirmou remoção de containers, volumes e rede da fixture. O resolver DNS foi mockado de forma explícita para isolar o banco; a prova não cobre DNS público, Oracle, propagação, TCP25 ou provedores externos.

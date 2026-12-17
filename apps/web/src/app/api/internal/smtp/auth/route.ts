@@ -8,6 +8,10 @@ import {
   readLimitedJson,
   RequestBodyTooLargeError,
 } from "~/server/http/read-limited-json";
+import {
+  allowSmtpAuthAttempt,
+  clearSmtpAuthFailures,
+} from "~/server/smtp-auth-rate-limit";
 
 export const dynamic = "force-dynamic";
 
@@ -17,6 +21,8 @@ export async function POST(request: Request) {
   if (!isAdminAuthorized(request.headers.get("authorization"), sharedSecret)) {
     return new Response("Unauthorized", { status: 401 });
   }
+  const source = request.headers.get("x-dz23-smtp-source")?.trim() ?? "";
+  if (!source) return new Response("Missing SMTP source", { status: 400 });
 
   let body: unknown;
   try {
@@ -37,10 +43,30 @@ export async function POST(request: Request) {
   }
 
   const { username, secret } = body as { username: string; secret: string };
+  let allowed: boolean;
+  try {
+    allowed = await allowSmtpAuthAttempt(source, username);
+  } catch {
+    return new Response("Authentication temporarily unavailable", {
+      status: 503,
+      headers: { "Retry-After": "5" },
+    });
+  }
+  if (!allowed) {
+    return new Response("Too many authentication attempts", {
+      status: 429,
+      headers: { "Retry-After": String(env.SMTP_AUTH_LOCKOUT_SECONDS) },
+    });
+  }
   const identity = await authenticateSmtpCredential(username, secret);
   if (!identity) return new Response("Invalid credentials", { status: 401 });
 
-  return Response.json({ token: encodeSmtpCredentialToken(username, secret) }, {
-    headers: { "Cache-Control": "no-store" },
-  });
+  await clearSmtpAuthFailures(source, username);
+
+  return Response.json(
+    { token: encodeSmtpCredentialToken(username, secret) },
+    {
+      headers: { "Cache-Control": "no-store" },
+    },
+  );
 }

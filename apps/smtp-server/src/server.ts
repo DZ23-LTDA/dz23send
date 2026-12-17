@@ -15,10 +15,12 @@ const BASE_URL =
 const SMTP_AUTH_TOKEN = process.env.DZ23_SMTP_AUTH_TOKEN;
 const SSL_KEY_PATH =
   process.env.DZ23_API_KEY_PATH ??
-  process.env.USESEND_API_KEY_PATH ?? process.env.UNSEND_API_KEY_PATH;
+  process.env.USESEND_API_KEY_PATH ??
+  process.env.UNSEND_API_KEY_PATH;
 const SSL_CERT_PATH =
   process.env.DZ23_API_CERT_PATH ??
-  process.env.USESEND_API_CERT_PATH ?? process.env.UNSEND_API_CERT_PATH;
+  process.env.USESEND_API_CERT_PATH ??
+  process.env.UNSEND_API_CERT_PATH;
 
 function loadCertificates(): { key?: Buffer; cert?: Buffer } {
   return {
@@ -29,7 +31,11 @@ function loadCertificates(): { key?: Buffer; cert?: Buffer } {
 
 const initialCerts = loadCertificates();
 
-async function verifyCredentials(username: string, password: string) {
+async function verifyCredentials(
+  username: string,
+  password: string,
+  source: string,
+) {
   if (!SMTP_AUTH_TOKEN) return null;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 2_000);
@@ -39,6 +45,7 @@ async function verifyCredentials(username: string, password: string) {
       headers: {
         Authorization: `Bearer ${SMTP_AUTH_TOKEN}`,
         "Content-Type": "application/json",
+        "X-DZ23-SMTP-Source": source,
       },
       body: JSON.stringify({ username, secret: password }),
       signal: controller.signal,
@@ -82,9 +89,7 @@ function startServers() {
     [465, 2465].forEach((port) => {
       const server = new SMTPServer({ ...submissionOptions, secure: true });
 
-      server.listen(port, () => {
-      });
-
+      server.listen(port, () => {});
 
       servers.push(server);
     });
@@ -94,8 +99,7 @@ function startServers() {
   [25].forEach((port) => {
     const server = new SMTPServer(mxOptions);
 
-    server.listen(port, () => {
-    });
+    server.listen(port, () => {});
 
     servers.push(server);
   });
@@ -103,19 +107,12 @@ function startServers() {
   [587, 2587].forEach((port) => {
     const server = new SMTPServer(submissionOptions);
 
-    server.listen(port, () => {
-    });
-
+    server.listen(port, () => {});
 
     servers.push(server);
   });
 
-  if (
-    SSL_KEY_PATH &&
-    SSL_CERT_PATH &&
-    initialCerts.key &&
-    initialCerts.cert
-  ) {
+  if (SSL_KEY_PATH && SSL_CERT_PATH && initialCerts.key && initialCerts.cert) {
     // Poll instead of fs.watch: certbot swaps symlinks on renewal, which
     // inotify does not see. updateSecureContext() rebuilds the context used by
     // both implicit TLS and STARTTLS upgrades, so new connections pick it up.

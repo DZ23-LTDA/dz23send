@@ -464,3 +464,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Redis indisponível ou timeout não libera envio: o worker retorna `EMAIL_RECIPIENT_RATE_LIMITED` e registra o bloqueio. A mensagem da UI diferencia limitação temporária de upgrade de plano.
 - `limit-service.unit.test.ts`: `16/16` testes aprovados no alvo isolado; suíte unitária completa: `97/97` arquivos e `716/716` testes, exit 0. Typecheck e ESLint dos arquivos alterados terminaram exit 0.
 - SEND-007 permanece `PARTIAL`: ainda faltam scan de conteúdo com decisão manual operacional, ensaio externo/produção, revisão independente e homologação dos limites com tráfego real.
+
+### Bloco 2026-12-17 — SEC-005: lockout SMTP distribuído
+
+- O SMTP edge agora envia a origem da sessão ao endpoint privado de autenticação. O control-plane aplica uma decisão atômica Redis por hash de `origem + usuário`, com limite padrão de 5 falhas em janela/lockout de 900 segundos, e limpa a chave após autenticação válida.
+- Falha do Redis no caminho de autenticação retorna 503 fail-closed; tentativa bloqueada retorna 429 com `Retry-After`. A origem e o usuário não aparecem na chave Redis nem na resposta.
+- Evidência local: limiter distribuído `3/3` testes, SMTP `3 arquivos/8 testes`, build SMTP CJS/DTS exit 0, typecheck web exit 0 e ESLint direcionado exit 0. O ensaio de integração do lockout fica coberto no CI com Postgres/Redis.
+- SEC-005 promovido de `NOT_TESTED` para `PARTIAL`; fail2ban/CrowdSec, tarpit específico de SMTP AUTH, alertas operacionais, brute force em portas públicas e homologação Oracle continuam pendentes.

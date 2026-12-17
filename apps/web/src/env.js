@@ -68,6 +68,16 @@ export const env = createEnv({
       .string()
       .default("0")
       .transform((str) => parseInt(str, 10)),
+    SMTP_AUTH_RATE_LIMIT: z
+      .string()
+      .default("5")
+      .transform((str) => parseInt(str, 10))
+      .refine((value) => value > 0, "SMTP auth rate limit must be positive"),
+    SMTP_AUTH_LOCKOUT_SECONDS: z
+      .string()
+      .default("900")
+      .transform((str) => parseInt(str, 10))
+      .refine((value) => value > 0, "SMTP auth lockout must be positive"),
     /** Per-tenant recipient throughput window for outbound abuse control. */
     EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE: z
       .string()
@@ -217,6 +227,8 @@ export const env = createEnv({
     SNS_SIGNATURE_VERIFICATION: process.env.SNS_SIGNATURE_VERIFICATION,
     API_RATE_LIMIT: process.env.API_RATE_LIMIT,
     AUTH_EMAIL_RATE_LIMIT: process.env.AUTH_EMAIL_RATE_LIMIT,
+    SMTP_AUTH_RATE_LIMIT: process.env.SMTP_AUTH_RATE_LIMIT,
+    SMTP_AUTH_LOCKOUT_SECONDS: process.env.SMTP_AUTH_LOCKOUT_SECONDS,
     EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE:
       process.env.EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE,
     EMAIL_RECIPIENT_BURST_LIMIT: process.env.EMAIL_RECIPIENT_BURST_LIMIT,

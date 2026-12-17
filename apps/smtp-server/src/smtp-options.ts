@@ -12,7 +12,11 @@ export interface SmtpServerConfig {
   /** AUTH is permitted only on authenticated submission listeners (587/465). */
   allowAuth: boolean;
   /** Validates tenant-scoped credentials at the control plane. */
-  verifyCredentials?: (username: string, password: string) => Promise<string | null>;
+  verifyCredentials?: (
+    username: string,
+    password: string,
+    source: string,
+  ) => Promise<string | null>;
   authFailureLimiter?: SmtpAuthFailureLimiter;
   key?: Buffer;
   cert?: Buffer;
@@ -21,10 +25,15 @@ export interface SmtpServerConfig {
 export function createSmtpServerOptions(
   config: SmtpServerConfig,
 ): SMTPServerOptions {
-  const authFailureLimiter = config.authFailureLimiter ?? new SmtpAuthFailureLimiter();
+  const authFailureLimiter =
+    config.authFailureLimiter ?? new SmtpAuthFailureLimiter();
   const authOptions: Pick<SMTPServerOptions, "onAuth"> = config.allowAuth
     ? {
-        onAuth(auth, session: any, callback: (error?: Error, user?: any) => void) {
+        onAuth(
+          auth,
+          session: any,
+          callback: (error?: Error, user?: any) => void,
+        ) {
           if (!session.secure) {
             callback(new Error("SMTP authentication requires TLS"));
             return;
@@ -33,7 +42,10 @@ export function createSmtpServerOptions(
             callback(new Error("Invalid username or password"));
             return;
           }
-          const source = typeof session.remoteAddress === "string" ? session.remoteAddress : "unknown";
+          const source =
+            typeof session.remoteAddress === "string"
+              ? session.remoteAddress
+              : "unknown";
           const key = `${source.toLowerCase()}:${auth.username.toLowerCase()}`;
           void authFailureLimiter.beforeAttempt(key).then((allowed) => {
             if (!allowed) {
@@ -47,7 +59,8 @@ export function createSmtpServerOptions(
             };
 
             if (config.verifyCredentials) {
-              config.verifyCredentials(auth.username, auth.password)
+              config
+                .verifyCredentials(auth.username, auth.password, source)
                 .then((token) => {
                   if (token) {
                     authFailureLimiter.recordSuccess(key);
@@ -56,7 +69,9 @@ export function createSmtpServerOptions(
                     rejectInvalid();
                   }
                 })
-                .catch(() => callback(new Error("SMTP authentication unavailable")));
+                .catch(() =>
+                  callback(new Error("SMTP authentication unavailable")),
+                );
               return;
             }
             if (auth.username === config.authUsername) {

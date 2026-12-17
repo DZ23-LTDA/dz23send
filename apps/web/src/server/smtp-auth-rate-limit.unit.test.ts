@@ -1,0 +1,63 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const { mockEval, mockDel } = vi.hoisted(() => ({
+  mockEval: vi.fn(),
+  mockDel: vi.fn(),
+}));
+
+vi.mock("~/env", () => ({
+  env: { SMTP_AUTH_RATE_LIMIT: 5, SMTP_AUTH_LOCKOUT_SECONDS: 900 },
+}));
+vi.mock("~/server/redis", () => ({
+  getRedis: () => ({ eval: mockEval, del: mockDel }),
+  redisKey: (key: string) => key,
+}));
+
+import {
+  allowSmtpAuthAttempt,
+  clearSmtpAuthFailures,
+} from "~/server/smtp-auth-rate-limit";
+
+describe("distributed SMTP AUTH failure limiter", () => {
+  beforeEach(() => {
+    mockEval.mockReset();
+    mockDel.mockReset();
+  });
+
+  it("uses the Redis atomic decision and never exposes the source in the key", async () => {
+    mockEval.mockResolvedValue(1);
+
+    await expect(
+      allowSmtpAuthAttempt("192.0.2.10", "user@example.test"),
+    ).resolves.toBe(true);
+
+    expect(mockEval).toHaveBeenCalledWith(
+      expect.stringContaining("redis.call('INCR'"),
+      1,
+      expect.stringMatching(/^smtp-auth-failure:[0-9a-f]{64}$/),
+      "5",
+      "900",
+    );
+    const redisKey = String((mockEval.mock.calls[0] as unknown[])[2]);
+    expect(redisKey).not.toContain("192.0.2.10");
+    expect(redisKey).not.toContain("user@example.test");
+  });
+
+  it("rejects a locked source/user pair", async () => {
+    mockEval.mockResolvedValue(0);
+
+    await expect(
+      allowSmtpAuthAttempt("192.0.2.10", "user@example.test"),
+    ).resolves.toBe(false);
+  });
+
+  it("clears failures after a successful authentication", async () => {
+    mockDel.mockResolvedValue(1);
+
+    await clearSmtpAuthFailures("192.0.2.10", "user@example.test");
+
+    expect(mockDel).toHaveBeenCalledWith(
+      expect.stringMatching(/^smtp-auth-failure:[0-9a-f]{64}$/),
+    );
+  });
+});

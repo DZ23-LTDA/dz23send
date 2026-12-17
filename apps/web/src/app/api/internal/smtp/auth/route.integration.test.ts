@@ -46,6 +46,7 @@ describeIntegration("SMTP auth control-plane integration", () => {
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
+          "X-DZ23-SMTP-Source": "127.0.0.1",
         },
         body: JSON.stringify({
           username: created.credential.username,
@@ -66,7 +67,12 @@ describeIntegration("SMTP auth control-plane integration", () => {
     expect(authorizedTeam.apiKey.permission).toBe("SENDING");
 
     expect(
-      (await revokeSmtpCredential({ id: created.credential.id, teamId: team.id })).count,
+      (
+        await revokeSmtpCredential({
+          id: created.credential.id,
+          teamId: team.id,
+        })
+      ).count,
     ).toBe(1);
     const revoked = await POST(
       new Request("http://localhost/api/internal/smtp/auth", {
@@ -74,6 +80,7 @@ describeIntegration("SMTP auth control-plane integration", () => {
         headers: {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
+          "X-DZ23-SMTP-Source": "127.0.0.1",
         },
         body: JSON.stringify({
           username: created.credential.username,
@@ -93,11 +100,43 @@ describeIntegration("SMTP auth control-plane integration", () => {
           Authorization: `Bearer ${token}`,
           "Content-Type": "application/json",
           "Content-Length": "65537",
+          "X-DZ23-SMTP-Source": "127.0.0.1",
         },
         body: JSON.stringify({ username: "u", secret: "s" }),
       }),
     );
 
     expect(response.status).toBe(413);
+  });
+
+  it("locks out repeated invalid credentials per source and username", async () => {
+    const team = await createTeam({ name: "SMTP auth lockout integration" });
+    const created = await createSmtpCredential({
+      teamId: team.id,
+      name: "Lockout submission",
+    });
+    const { POST } = await import("./route");
+    const request = () =>
+      POST(
+        new Request("http://localhost/api/internal/smtp/auth", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            "X-DZ23-SMTP-Source": "192.0.2.10",
+          },
+          body: JSON.stringify({
+            username: created.credential.username,
+            secret: "wrong-secret",
+          }),
+        }),
+      );
+
+    for (let attempt = 0; attempt < 5; attempt++) {
+      expect((await request()).status).toBe(401);
+    }
+    const locked = await request();
+    expect(locked.status).toBe(429);
+    expect(locked.headers.get("Retry-After")).toBeTruthy();
   });
 });

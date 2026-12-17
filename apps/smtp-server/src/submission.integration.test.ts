@@ -29,9 +29,10 @@ afterEach(async () => {
   );
   await Promise.all(
     httpServers.splice(0).map(
-      (server) => new Promise<void>((resolve, reject) => {
-        server.close((error) => error ? reject(error) : resolve());
-      }),
+      (server) =>
+        new Promise<void>((resolve, reject) => {
+          server.close((error) => (error ? reject(error) : resolve()));
+        }),
     ),
   );
 });
@@ -141,7 +142,9 @@ describe("SMTP submission boundary", () => {
   });
 
   it("delegates tenant credential validation and keeps the returned token for relay", async () => {
-    const verifyCredentials = vi.fn().mockResolvedValue("dz23smtp.session-token");
+    const verifyCredentials = vi
+      .fn()
+      .mockResolvedValue("dz23smtp.session-token");
     const server = new SMTPServer({
       ...createSmtpServerOptions({
         authUsername: "unused-when-delegated",
@@ -155,25 +158,40 @@ describe("SMTP submission boundary", () => {
     const socket = await listen(server, true);
 
     await command(socket, "EHLO localhost");
-    const authenticated = await command(socket, authLine("dz23_7_user", "smtp-secret"));
+    const authenticated = await command(
+      socket,
+      authLine("dz23_7_user", "smtp-secret"),
+    );
     expect(authenticated).toMatch(/^235\s/m);
-    expect(verifyCredentials).toHaveBeenCalledWith("dz23_7_user", "smtp-secret");
+    expect(verifyCredentials).toHaveBeenCalledWith(
+      "dz23_7_user",
+      "smtp-secret",
+      "::1",
+    );
   });
 
   it("authenticates through the real control-plane HTTP boundary", async () => {
     let requestBody = "";
     const controlPlane = createHttpServer((request, response) => {
-      request.on("data", (chunk: Buffer) => { requestBody += chunk.toString("utf8"); });
+      request.on("data", (chunk: Buffer) => {
+        requestBody += chunk.toString("utf8");
+      });
       request.on("end", () => {
         expect(request.method).toBe("POST");
         expect(request.url).toBe("/api/internal/smtp/auth");
-        expect(request.headers.authorization).toBe("Bearer control-plane-test-token");
+        expect(request.headers.authorization).toBe(
+          "Bearer control-plane-test-token",
+        );
         response.writeHead(200, { "content-type": "application/json" });
-        response.end(JSON.stringify({ token: "dz23smtp.control-plane-session" }));
+        response.end(
+          JSON.stringify({ token: "dz23smtp.control-plane-session" }),
+        );
       });
     });
     httpServers.push(controlPlane);
-    await new Promise<void>((resolve) => controlPlane.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      controlPlane.listen(0, "127.0.0.1", resolve),
+    );
     const controlPlaneAddress = controlPlane.address() as AddressInfo;
     const baseUrl = `http://127.0.0.1:${controlPlaneAddress.port}`;
 
@@ -183,16 +201,19 @@ describe("SMTP submission boundary", () => {
         baseUrl,
         allowAuth: true,
         verifyCredentials: async (username, password) => {
-          const response = await fetch(new URL("/api/internal/smtp/auth", baseUrl), {
-            method: "POST",
-            headers: {
-              Authorization: "Bearer control-plane-test-token",
-              "Content-Type": "application/json",
+          const response = await fetch(
+            new URL("/api/internal/smtp/auth", baseUrl),
+            {
+              method: "POST",
+              headers: {
+                Authorization: "Bearer control-plane-test-token",
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ username, secret: password }),
             },
-            body: JSON.stringify({ username, secret: password }),
-          });
+          );
           if (!response.ok) return null;
-          const body = await response.json() as { token?: unknown };
+          const body = (await response.json()) as { token?: unknown };
           return typeof body.token === "string" ? body.token : null;
         },
         ...tlsPair,
@@ -202,18 +223,26 @@ describe("SMTP submission boundary", () => {
     const socket = await listen(server, true);
 
     await command(socket, "EHLO localhost");
-    const authenticated = await command(socket, authLine("dz23_7_user", "smtp-secret"));
+    const authenticated = await command(
+      socket,
+      authLine("dz23_7_user", "smtp-secret"),
+    );
     expect(authenticated).toMatch(/^235\s/m);
-    expect(JSON.parse(requestBody)).toEqual({ username: "dz23_7_user", secret: "smtp-secret" });
+    expect(JSON.parse(requestBody)).toEqual({
+      username: "dz23_7_user",
+      secret: "smtp-secret",
+    });
   });
 
   it("does not advertise or accept AUTH on the MX listener", async () => {
-    const server = new SMTPServer(createSmtpServerOptions({
-      authUsername: "dz23",
-      baseUrl: "https://app.example.test",
-      allowAuth: false,
-      ...tlsPair,
-    }));
+    const server = new SMTPServer(
+      createSmtpServerOptions({
+        authUsername: "dz23",
+        baseUrl: "https://app.example.test",
+        allowAuth: false,
+        ...tlsPair,
+      }),
+    );
     const socket = await listen(server, false);
 
     const ehlo = await command(socket, "EHLO localhost");

@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`BLOCKED_BY_EXTERNAL_DEPENDENCY: 2026-12-17, probe-dual-route-e2e.ps1 -ProjectName dz23-demo-forward -NoBuild -> imagens locais ausentes acionaram build de inbound/mail-web/postfix; após mais de dois minutos sem progresso observável, a tentativa foi interrompida. Não houve JSON status=PASS nem serviço do projeto; limpeza explícita confirmou zero containers/volumes dz23-demo-forward e removeu os recursos Stalwart temporários. O Gate 3 Forward permanece NOT_VERIFIED; não é falha funcional comprovada.`
+
 `CORRECTION/EVIDENCE: 2026-12-17, apps/web/scripts/seed-search-fixture.mjs -> a limpeza passou a remover usuários órfãos somente pelo prefixo da fixture, tornando o bootstrap idempotente. Com POSTGRES_HOST_PORT=15460, REDIS_HOST_PORT=6410 e DZ23_FIXTURE_TAG=tst007, duas execuções consecutivas criaram 2 tenants e 20.000 mensagens (10.000 por caixa), syntheticOnly=true; 84 migrations aplicadas. Inbound 46/46, smtp-server 31/31 e web kill-switch/forwarding/outbox 32/32 passaram. `pnpm bootstrap:test:down` removeu containers/rede/volumes e as portas 15460/6410 ficaram fechadas. TST-001/TST-007 permanecem PARTIAL/NOT_TESTED por faltarem os fluxos completos e homologação externa.`
 
 `CORRECTION/PARTIAL: 2026-12-17, docs/dz23/TST-007-DEMO.md -> roteiro único de demonstração para dois tenants e módulos Send/Forward/Mailbox, com gates estático, bootstrap sintético, probes reais, recusas, replay, kill switches, teardown e limitações. O roteiro ainda não foi executado em sessão única; TST-007 permanece NOT_TESTED.`

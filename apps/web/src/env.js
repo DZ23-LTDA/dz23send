@@ -50,6 +50,10 @@ export const env = createEnv({
     AWS_SECRET_ACCESS_KEY: z.string().optional(),
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
+    OAUTH_ENABLED: z
+      .string()
+      .default("false")
+      .transform((str) => str === "true"),
     AWS_SES_ENDPOINT: z.string().optional(),
     AWS_SNS_ENDPOINT: z.string().optional(),
     SNS_SIGNATURE_VERIFICATION: z
@@ -221,6 +225,7 @@ export const env = createEnv({
       process.env.AWS_SECRET_ACCESS_KEY || process.env.AWS_SECRET_KEY,
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
+    OAUTH_ENABLED: process.env.OAUTH_ENABLED,
     AWS_DEFAULT_REGION: process.env.AWS_DEFAULT_REGION,
     AWS_SES_ENDPOINT: process.env.AWS_SES_ENDPOINT,
     AWS_SNS_ENDPOINT: process.env.AWS_SNS_ENDPOINT,

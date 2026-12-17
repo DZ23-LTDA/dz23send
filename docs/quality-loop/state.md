@@ -472,3 +472,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Evidência local: limiter distribuído `3/3` testes, SMTP `3 arquivos/8 testes`, build SMTP CJS/DTS exit 0, typecheck web exit 0 e ESLint direcionado exit 0. O ensaio de integração do lockout fica coberto no CI com Postgres/Redis.
 - SEC-005 promovido de `NOT_TESTED` para `PARTIAL`; fail2ban/CrowdSec, tarpit específico de SMTP AUTH, alertas operacionais, brute force em portas públicas e homologação Oracle continuam pendentes.
 - CI do commit `c579ccb`: GitHub Actions push `49961608905` e Pull Request `49961615187` concluíram `success`; typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, migrations, unitários, tRPC, API e integração passaram. O aviso de depreciação Node.js 20 pertence às actions existentes e não falhou o workflow.
+
+### Bloco 2026-12-17 — SEC-004: OAuth externo opt-in
+
+- `OAUTH_ENABLED=false` passou a ser o default validado no ambiente; GitHub/Google só entram no `authOptions` quando a flag é explicitamente `true` e o par completo de credenciais existe.
+- `getProviders()` ganhou teste de regressão que confirma que, com OAuth desligado, somente o provider local de e-mail fica disponível. Exemplos de ambiente e `turbo.json` foram atualizados.
+- SEC-004 promovido de `NOT_TESTED` para `PARTIAL`; TOTP obrigatório para administradores, recovery codes offline, break-glass independente de e-mail e prova de egress continuam pendentes.

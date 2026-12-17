@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => {
     GITHUB_SECRET: "github-client-secret",
     GOOGLE_CLIENT_ID: "google-client-id",
     GOOGLE_CLIENT_SECRET: "google-client-secret",
+    OAUTH_ENABLED: true,
+    FROM_EMAIL: "no-reply@example.test",
     NEXT_PUBLIC_IS_CLOUD: true,
   };
 
@@ -92,6 +94,7 @@ vi.mock("~/env", () => ({ env: mocks.env }));
 import {
   authOptions,
   canRegisterSelfHostedUser,
+  getProviders,
   SelfHostedRegistrationError,
 } from "~/server/auth";
 
@@ -115,6 +118,7 @@ describe("authOptions", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mocks.env.NEXT_PUBLIC_IS_CLOUD = true;
+    mocks.env.OAUTH_ENABLED = true;
     mocks.accountFindUnique.mockResolvedValue(null);
     mocks.userFindUnique.mockResolvedValue(null);
     mocks.userFindFirst.mockResolvedValue(null);
@@ -147,6 +151,14 @@ describe("authOptions", () => {
     expect(googleProvider?.options).not.toHaveProperty(
       "allowDangerousEmailAccountLinking",
     );
+  });
+
+  it("keeps external OAuth disabled unless explicitly enabled", () => {
+    mocks.env.OAUTH_ENABLED = false;
+
+    const providers = getProviders();
+
+    expect(providers.map((provider) => provider.id)).toEqual(["email"]);
   });
 
   describe("self-hosted registration policy", () => {

@@ -125,10 +125,10 @@ declare module "next-auth" {
  * Auth providers
  */
 
-function getProviders() {
+export function getProviders() {
   const providers: Provider[] = [];
 
-  if (env.GITHUB_ID && env.GITHUB_SECRET) {
+  if (env.OAUTH_ENABLED && env.GITHUB_ID && env.GITHUB_SECRET) {
     providers.push(
       GitHubProvider({
         clientId: env.GITHUB_ID,
@@ -144,7 +144,7 @@ function getProviders() {
     );
   }
 
-  if (env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
+  if (env.OAUTH_ENABLED && env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET) {
     providers.push(
       GoogleProvider({
         clientId: env.GOOGLE_CLIENT_ID,

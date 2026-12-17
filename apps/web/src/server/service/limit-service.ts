@@ -31,8 +31,22 @@ redis.call('EXPIRE', KEYS[1], tonumber(ARGV[4]))
 return 1
 `;
 
+/** Atomically reserves a tenant's recipient rate window for one email. */
+const RESERVE_RECIPIENT_RATE_SLOT = `
+if redis.call('HEXISTS', KEYS[1], ARGV[1]) == 1 then return 1 end
+local total = tonumber(redis.call('HGET', KEYS[1], '__total') or '0')
+local wanted = tonumber(ARGV[2])
+if wanted > tonumber(ARGV[4]) then return 0 end
+if total + wanted > tonumber(ARGV[3]) then return 0 end
+redis.call('HSET', KEYS[1], ARGV[1], wanted)
+redis.call('HINCRBY', KEYS[1], '__total', wanted)
+redis.call('EXPIRE', KEYS[1], tonumber(ARGV[5]))
+return 1
+`;
+
 /** How long the new-account check may take before sending goes ahead without it. */
 const NEW_SENDER_CHECK_TIMEOUT_MS = 2_000;
+const RECIPIENT_RATE_CHECK_TIMEOUT_MS = 2_000;
 
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -252,6 +266,30 @@ export class LimitService {
     return Number(claimed) === 1;
   }
 
+  /**
+   * Atomically reserves a tenant's recipient rate window. Retries of the same
+   * email are idempotent so queue retries cannot consume the window twice.
+   */
+  static async reserveRecipientRateSlot(
+    teamId: number,
+    emailId: string,
+    recipients: number,
+    now = new Date(),
+  ) {
+    const minute = Math.floor(now.getTime() / 60_000);
+    const claimed = await getRedis().eval(
+      RESERVE_RECIPIENT_RATE_SLOT,
+      1,
+      redisKey(`recipient-rate:${teamId}:${minute}`),
+      emailId,
+      String(Math.max(1, recipients)),
+      String(env.EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE),
+      String(env.EMAIL_RECIPIENT_BURST_LIMIT),
+      "120",
+    );
+    return Number(claimed) === 1;
+  }
+
   /** Tells the team once a day that it reached its new-account limit. */
   static async notifyNewSenderLimit(
     teamId: number,
@@ -400,6 +438,36 @@ export class LimitService {
           isLimitReached: true,
           limit: rampLimit,
           reason: LimitReason.EMAIL_DAILY_LIMIT_REACHED,
+          available: 0,
+        };
+      }
+    }
+
+    // A separate recipient limiter protects paid tenants from high-volume
+    // bursts even when their daily plan quota is still available. Redis is
+    // the serialization point; if it cannot be checked, fail closed.
+    if (email) {
+      let allowed = false;
+      try {
+        allowed = await withTimeout(
+          LimitService.reserveRecipientRateSlot(
+            teamId,
+            email.id,
+            email.recipients,
+          ),
+          RECIPIENT_RATE_CHECK_TIMEOUT_MS,
+        );
+      } catch (error) {
+        logger.error(
+          { err: error, teamId, emailId: email.id },
+          "[LimitService]: Recipient rate check failed; sending blocked",
+        );
+      }
+      if (!allowed) {
+        return {
+          isLimitReached: true,
+          limit: env.EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE,
+          reason: LimitReason.EMAIL_RECIPIENT_RATE_LIMITED,
           available: 0,
         };
       }

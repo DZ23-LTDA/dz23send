@@ -456,3 +456,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `guard-service` foi reexecutado: `32/32` testes aprovados. A revisão usa hash de conteúdo, hold de 10 minutos para campanhas de tenants novos enquanto o Guard está vivo, amostra conteúdo/assunto com destinatários reduzidos a domínios, exige `emailIds` do próprio tenant para uma pausa com abuso e envia instrução de apelação sem vazar links/domínios nos assuntos citados.
 - `hono.api.test.ts`: `8/8` testes aprovados, incluindo headers `X-RateLimit-*`, resposta `429` quando a cota por tenant é excedida e `503` fail-closed quando Redis fica indisponível. Isso comprova rate/burst de requisições da API, não ainda um token bucket de destinatários para SMTP/worker.
 - SEND-007 continua `PARTIAL`: scan de conteúdo é revisão Guard assistida, e o rate limit de destinatários por transporte, revisão manual operacional e homologação externa ainda precisam de fechamento.
+
+### Bloco 2026-12-17 — SEND-007: rate/burst de destinatários no worker
+
+- `LimitService` passou a reservar atomicamente, por tenant e minuto UTC, o número de destinatários de cada `emailId`; retry do mesmo email reutiliza a reserva e não consome a janela duas vezes.
+- O script Redis rejeita tanto burst acima de `EMAIL_RECIPIENT_BURST_LIMIT` quanto volume acumulado acima de `EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE`; defaults documentados são `200` por email e `1000` por minuto, configuráveis por ambiente.
+- Redis indisponível ou timeout não libera envio: o worker retorna `EMAIL_RECIPIENT_RATE_LIMITED` e registra o bloqueio. A mensagem da UI diferencia limitação temporária de upgrade de plano.
+- `limit-service.unit.test.ts`: `16/16` testes aprovados no alvo isolado; suíte unitária completa: `97/97` arquivos e `716/716` testes, exit 0. Typecheck e ESLint dos arquivos alterados terminaram exit 0.
+- SEND-007 permanece `PARTIAL`: ainda faltam scan de conteúdo com decisão manual operacional, ensaio externo/produção, revisão independente e homologação dos limites com tráfego real.

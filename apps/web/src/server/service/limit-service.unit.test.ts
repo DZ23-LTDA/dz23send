@@ -12,6 +12,8 @@ const {
   mockEnv: {
     NEXT_PUBLIC_IS_CLOUD: true,
     NEXTAUTH_URL: "https://app.usesend.com",
+    EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE: 1000,
+    EMAIL_RECIPIENT_BURST_LIMIT: 200,
   },
   mockGetTeamCached: vi.fn(),
   mockTeamUsers: vi.fn(),
@@ -69,6 +71,8 @@ function team(overrides: Record<string, unknown>) {
 describe("LimitService.checkEmailLimit paid-only signups", () => {
   beforeEach(() => {
     mockEnv.NEXT_PUBLIC_IS_CLOUD = true;
+    mockEnv.EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE = 1000;
+    mockEnv.EMAIL_RECIPIENT_BURST_LIMIT = 200;
     mockGetTeamCached.mockReset();
     mockTeamUsers.mockResolvedValue([
       { user: { email: "Sam@acme.com" } },
@@ -204,12 +208,16 @@ describe("LimitService.checkEmailLimit new-account limit", () => {
         id: string,
         recipients: string,
         limit: string,
+        burst: string,
       ) => {
         const claims = slots.get(key) ?? new Map<string, number>();
         slots.set(key, claims);
         if (claims.has(id)) return 1;
         const total = [...claims.values()].reduce((a, b) => a + b, 0);
-        if (total + Number(recipients) > Number(limit)) return 0;
+        const max = key.startsWith("recipient-rate:")
+          ? Math.min(Number(limit), Number(burst))
+          : Number(limit);
+        if (total + Number(recipients) > Number(max)) return 0;
         claims.set(id, Number(recipients));
         return 1;
       },
@@ -268,24 +276,51 @@ describe("LimitService.checkEmailLimit new-account limit", () => {
     ).resolves.toMatchObject({ isLimitReached: true });
   });
 
-  it("keeps sending if the check itself fails", async () => {
+  it("enforces the tenant recipient window and keeps retries idempotent", async () => {
+    mockGetTeamCached.mockResolvedValue(paid(14));
+    mockEnv.EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE = 3;
+    mockEnv.EMAIL_RECIPIENT_BURST_LIMIT = 2;
+
+    await expect(
+      LimitService.checkEmailLimit(1, [], { id: "burst", recipients: 3 }),
+    ).resolves.toMatchObject({
+      isLimitReached: true,
+      reason: LimitReason.EMAIL_RECIPIENT_RATE_LIMITED,
+    });
+    await expect(
+      LimitService.checkEmailLimit(1, [], { id: "a", recipients: 2 }),
+    ).resolves.toMatchObject({ isLimitReached: false });
+    await expect(
+      LimitService.checkEmailLimit(1, [], { id: "a", recipients: 2 }),
+    ).resolves.toMatchObject({ isLimitReached: false });
+    await expect(
+      LimitService.checkEmailLimit(1, [], { id: "b", recipients: 2 }),
+    ).resolves.toMatchObject({
+      isLimitReached: true,
+      reason: LimitReason.EMAIL_RECIPIENT_RATE_LIMITED,
+    });
+  });
+
+  it("blocks when the recipient abuse check cannot be verified", async () => {
     mockGetTeamCached.mockResolvedValue(paid(0));
     mockRedisEval.mockRejectedValue(new Error("redis down"));
     await expect(
       LimitService.checkEmailLimit(1, [], { id: "e1", recipients: 1 }),
     ).resolves.toMatchObject({
-      isLimitReached: false,
+      isLimitReached: true,
+      reason: LimitReason.EMAIL_RECIPIENT_RATE_LIMITED,
     });
   });
 
-  it("keeps sending if Redis hangs instead of failing", async () => {
+  it("blocks if Redis hangs instead of bypassing the recipient check", async () => {
     mockGetTeamCached.mockResolvedValue(paid(0));
     mockRedisEval.mockReturnValue(new Promise(() => {})); // never settles
     const started = performance.now();
     await expect(
       LimitService.checkEmailLimit(1, [], { id: "e1", recipients: 1 }),
     ).resolves.toMatchObject({
-      isLimitReached: false,
+      isLimitReached: true,
+      reason: LimitReason.EMAIL_RECIPIENT_RATE_LIMITED,
     });
     expect(performance.now() - started).toBeLessThan(5_000);
   });
@@ -309,6 +344,6 @@ describe("LimitService.checkEmailLimit new-account limit", () => {
       });
     }
     expect(mockUsageAggregate).not.toHaveBeenCalled();
-    expect(mockRedisEval).not.toHaveBeenCalled();
+    expect(mockRedisEval).toHaveBeenCalled();
   });
 });

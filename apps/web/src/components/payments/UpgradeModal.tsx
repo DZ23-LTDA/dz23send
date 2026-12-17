@@ -48,10 +48,14 @@ export const UpgradeModal = () => {
                   "You've reached the email sending limit for your current plan.",
                 [LimitReason.EMAIL_FREE_PLAN_MONTHLY_LIMIT_REACHED]:
                   "You've reached the email sending limit for your current plan.",
+                [LimitReason.EMAIL_RECIPIENT_RATE_LIMITED]:
+                  "Your sending rate is temporarily limited. Please wait before retrying.",
               };
-              return reason
-                ? `${messages[reason] ?? ""} Upgrade to unlock this feature and more.`
-                : "Unlock more features with our Basic plan.";
+              if (!reason) return "Unlock more features with our Basic plan.";
+              const message = messages[reason] ?? "";
+              return reason === LimitReason.EMAIL_RECIPIENT_RATE_LIMITED
+                ? message
+                : `${message} Upgrade to unlock this feature and more.`;
             })()}
           </DialogDescription>
         </DialogHeader>

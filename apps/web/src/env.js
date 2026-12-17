@@ -68,6 +68,18 @@ export const env = createEnv({
       .string()
       .default("0")
       .transform((str) => parseInt(str, 10)),
+    /** Per-tenant recipient throughput window for outbound abuse control. */
+    EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE: z
+      .string()
+      .default("1000")
+      .transform((str) => parseInt(str, 10))
+      .refine((value) => value > 0, "Recipient rate limit must be positive"),
+    /** Maximum recipients accepted by a single outbound email. */
+    EMAIL_RECIPIENT_BURST_LIMIT: z
+      .string()
+      .default("200")
+      .transform((str) => parseInt(str, 10))
+      .refine((value) => value > 0, "Recipient burst limit must be positive"),
     FROM_EMAIL: z.string().optional(),
     ADMIN_EMAIL: z.string().optional(),
     FOUNDER_EMAIL: z.string().optional(),
@@ -80,7 +92,10 @@ export const env = createEnv({
     DZ23_SMTP_AUTH_TOKEN: z.string().min(32).optional(),
     /** Private SRS envelope configuration projected only into the signed inbound snapshot. */
     DZ23_FORWARDING_DOMAIN: z.string().optional(),
-    DZ23_SRS_SECRET_ID: z.string().regex(/^[A-Za-z0-9_-]{1,32}$/).default("current"),
+    DZ23_SRS_SECRET_ID: z
+      .string()
+      .regex(/^[A-Za-z0-9_-]{1,32}$/)
+      .default("current"),
     DZ23_SRS_SECRET: z.string().min(16).optional(),
     // Bounce/complaint rules (cloud only). "alert" (the default) only posts to
     // Discord; "enforce" pauses or blocks teams and emails them; "off" disables.
@@ -155,9 +170,9 @@ export const env = createEnv({
       .default(process.env.NEXT_PUBLIC_IS_CLOUD === "true" ? "false" : "true")
       .transform((str) => str === "true"),
     EMAIL_CLEANUP_DAYS: z
-        .string()
-        .optional()
-        .transform((str) => (str ? parseInt(str, 10) : undefined)),
+      .string()
+      .optional()
+      .transform((str) => (str ? parseInt(str, 10) : undefined)),
   },
 
   /**
@@ -190,8 +205,10 @@ export const env = createEnv({
     DZ23_MODULE_MAILBOX_ENABLED: process.env.DZ23_MODULE_MAILBOX_ENABLED,
     GITHUB_ID: process.env.GITHUB_ID,
     GITHUB_SECRET: process.env.GITHUB_SECRET,
-    AWS_ACCESS_KEY_ID: process.env.AWS_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY,
-    AWS_SECRET_ACCESS_KEY: process.env.AWS_SECRET_ACCESS_KEY || process.env.AWS_SECRET_KEY,
+    AWS_ACCESS_KEY_ID:
+      process.env.AWS_ACCESS_KEY_ID || process.env.AWS_ACCESS_KEY,
+    AWS_SECRET_ACCESS_KEY:
+      process.env.AWS_SECRET_ACCESS_KEY || process.env.AWS_SECRET_KEY,
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID,
     GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET,
     AWS_DEFAULT_REGION: process.env.AWS_DEFAULT_REGION,
@@ -200,6 +217,9 @@ export const env = createEnv({
     SNS_SIGNATURE_VERIFICATION: process.env.SNS_SIGNATURE_VERIFICATION,
     API_RATE_LIMIT: process.env.API_RATE_LIMIT,
     AUTH_EMAIL_RATE_LIMIT: process.env.AUTH_EMAIL_RATE_LIMIT,
+    EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE:
+      process.env.EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE,
+    EMAIL_RECIPIENT_BURST_LIMIT: process.env.EMAIL_RECIPIENT_BURST_LIMIT,
     NEXT_PUBLIC_IS_CLOUD: process.env.NEXT_PUBLIC_IS_CLOUD,
     NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION,
     NEXT_PUBLIC_GIT_SHA: process.env.NEXT_PUBLIC_GIT_SHA,
@@ -245,8 +265,7 @@ export const env = createEnv({
     DZ23_POSTFIX_LOG_PATH: process.env.DZ23_POSTFIX_LOG_PATH,
     DZ23_POSTFIX_LOG_SOURCE: process.env.DZ23_POSTFIX_LOG_SOURCE,
     CONTACT_BOOK_ID: process.env.CONTACT_BOOK_ID,
-    WEBHOOK_ALLOW_PRIVATE_URLS:
-      process.env.WEBHOOK_ALLOW_PRIVATE_URLS,
+    WEBHOOK_ALLOW_PRIVATE_URLS: process.env.WEBHOOK_ALLOW_PRIVATE_URLS,
     EMAIL_CLEANUP_DAYS: process.env.EMAIL_CLEANUP_DAYS,
   },
   /**

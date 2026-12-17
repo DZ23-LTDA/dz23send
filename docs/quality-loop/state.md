@@ -2,6 +2,8 @@
 
 - Bloqueio externo 2026-12-17 — Gate 3 Forward: `probe-dual-route-e2e.ps1 -ProjectName dz23-demo-forward -NoBuild` acionou build de imagens ausentes e ficou sem progresso observável; tentativa interrompida e cleanup confirmou zero recursos do projeto/Stalwart temporário. Não contar como PASS/FAIL funcional; repetir com imagens pré-construídas ou BuildKit/registry responsivo.
 
+- Evidência parcial 2026-12-17 — Gate 3 Forward: o probe foi corrigido para usar `docker compose up --no-build` quando recebe `-NoBuild`. Com tags locais de inbound/postfix/mail-web, o fluxo retornou `status=PASS`, com SRS/ARC, preservação de conteúdo assinado, revogação sem entrega, mailbox Stalwart exatamente uma mensagem e cleanup zero. Artefato sanitizado: `docs/dz23/FWD-E2E-2026-12-17.md`; o bloqueio de imagem ausente foi resolvido localmente, mas FWD-006, homologação externa e revisor independente continuam pendentes.
+
 - Evidência parcial 2026-12-17 — Gate 2 Send: `probe-send-mx-e2e.ps1` executou outbox → worker → Postfix → MX controlado, com 1 transação capturada e outcomes accepted/deferred/bounced. Política SEND-005 observada: queue_run_delay=300s, minimal_backoff=30m, maximal_backoff=4h, maximal_queue_lifetime=5d e bounce_queue_lifetime=5d. Cleanup validado; Send permanece PARTIAL até homologação externa/Oracle e execução completa de TST-007.
 
 - Evidência 2026-12-17 — bootstrap TST-007/TST-001 em portas descartáveis: duas execuções idempotentes criaram 2 tenants e 20.000 mensagens, com 84 migrations; inbound 46/46, smtp-server 31/31 e web kill-switch/forwarding/outbox 32/32 passaram. Teardown confirmou zero containers/volumes e portas fechadas. O harness foi corrigido para remover usuários órfãos da própria tag; o demo completo continua pendente.

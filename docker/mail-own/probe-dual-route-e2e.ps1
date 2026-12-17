@@ -66,8 +66,14 @@ try {
   $env:FORWARDING_STALWART_ADMIN_USER = $adminParts[0]
   $env:FORWARDING_STALWART_ADMIN_PASSWORD = $adminParts[1]
 
-  $upArguments = @("up", "-d", "--wait")
-  if (-not $NoBuild) { $upArguments = @("up", "-d", "--build", "--wait") }
+  if ($NoBuild) {
+    # Compose still builds an image declared with `build:` when it is absent
+    # unless --no-build is explicit. Keep the probe's NoBuild contract real so
+    # missing local artifacts fail fast instead of hanging in a Docker build.
+    $upArguments = @("up", "-d", "--no-build", "--wait")
+  } else {
+    $upArguments = @("up", "-d", "--build", "--wait")
+  }
   Invoke-Compose $upArguments | Out-Null
   & docker network connect "${ProjectName}_mail" "dz23-stalwart-probe-restore" | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "could not attach the provisioned Stalwart to the Compose mail network" }

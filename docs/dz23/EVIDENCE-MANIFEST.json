@@ -15,13 +15,18 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 243805,
-      "sha256": "da166680c57722493fec70f181dec9348f54c12d5171f77cae26ae417a58df92"
+      "bytes": 244489,
+      "sha256": "114f78e1a1b811439e81162e12b456cc26914c2efc34d438a9a92197a80c0a25"
     },
     {
       "path": "docs/dz23/EVIDENCE-MANIFEST.schema.json",
       "bytes": 817,
       "sha256": "2bbdac92256b0741b71d196029d6c16a8c30848e5162aa8a3c5e1d45c5e75a6a"
+    },
+    {
+      "path": "docs/dz23/FWD-E2E-2026-12-17.md",
+      "bytes": 2115,
+      "sha256": "97e3f2a5973ecb5a236256b787072685605c5e2bfdec6db08c8d551b13288793"
     },
     {
       "path": "docs/dz23/FWD-ROUTING.md",
@@ -50,8 +55,8 @@
     },
     {
       "path": "docs/quality-loop/state.md",
-      "bytes": 72119,
-      "sha256": "eedd9d6e9a25fef26512cd1a50aa15c1f21fb5bd55188ed57b6be3664c7f4938"
+      "bytes": 72660,
+      "sha256": "6d0d7fd6ffeb0234516a6eaabd5c6a74c746e0103f5c09c69410cef381bde510"
     }
   ]
 }

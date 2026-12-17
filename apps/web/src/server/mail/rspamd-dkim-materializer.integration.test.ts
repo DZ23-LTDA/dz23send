@@ -1,7 +1,7 @@
 import { mkdtemp, readFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { db } from "~/server/db";
 import { createTeam } from "~/test/factories/core";
 import {
@@ -15,6 +15,7 @@ import {
   reconcilePersistedDkimKeys,
   type PersistedDkimKey,
 } from "./rspamd-dkim-materializer";
+import { reconcileAndVerifyTeamDkimKeys } from "./rspamd-dkim-reloader";
 import { reconcileTeamDkimKeys } from "./rspamd-dkim-runtime";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
@@ -75,7 +76,10 @@ describeIntegration("persisted DKIM materializer with Postgres", () => {
         version: first.version,
         state: "ACTIVE",
         publicKey: first.publicKeyBase64,
-        privateKeyCiphertext: encryptDkimPrivateKey(first.privateKeyPem, masterKey),
+        privateKeyCiphertext: encryptDkimPrivateKey(
+          first.privateKeyPem,
+          masterKey,
+        ),
         activatedAt: new Date(),
       },
     });
@@ -110,7 +114,10 @@ describeIntegration("persisted DKIM materializer with Postgres", () => {
         version: next.version,
         state: "ACTIVE",
         publicKey: next.publicKeyBase64,
-        privateKeyCiphertext: encryptDkimPrivateKey(next.privateKeyPem, masterKey),
+        privateKeyCiphertext: encryptDkimPrivateKey(
+          next.privateKeyPem,
+          masterKey,
+        ),
         activatedAt: new Date(),
       },
     });
@@ -121,7 +128,12 @@ describeIntegration("persisted DKIM materializer with Postgres", () => {
     expect(overlapMap).not.toContain("integration.example.test dz23-old");
     await expect(
       readFile(
-        join(root, "dkim", String(team.id), "integration.example.test.dz23-old.key"),
+        join(
+          root,
+          "dkim",
+          String(team.id),
+          "integration.example.test.dz23-old.key",
+        ),
         "utf8",
       ),
     ).resolves.toContain("BEGIN PRIVATE KEY");
@@ -181,8 +193,105 @@ describeIntegration("persisted DKIM materializer with Postgres", () => {
     }
 
     await reconcileTeamDkimKeys(db, root, team.id, masterKey);
-    const selectorMap = await readFile(join(root, "dkim_selectors.map"), "utf8");
+    const selectorMap = await readFile(
+      join(root, "dkim_selectors.map"),
+      "utf8",
+    );
     expect(selectorMap).toContain("tenant-a.example.test dz23");
     expect(selectorMap).not.toContain("tenant-b.example.test");
+  });
+
+  it("proves refresh and healthcheck after a persisted key rotation", async () => {
+    const root = await fixtureRoot();
+    const team = await createTeam({
+      name: "DKIM refresh rotation integration",
+    });
+    const domain = await db.domain.create({
+      data: {
+        teamId: team.id,
+        name: "refresh.example.test",
+        publicKey: "fixture-domain-public-key-refresh",
+      },
+    });
+    const first = createDkimKeyMaterial({
+      tenantId: team.id,
+      domain: domain.name,
+      selector: "refresh-old",
+      version: 1,
+      state: "ACTIVE",
+    });
+    const firstRow = await db.dkimKey.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        selector: first.selector,
+        version: first.version,
+        state: "ACTIVE",
+        publicKey: first.publicKeyBase64,
+        privateKeyCiphertext: encryptDkimPrivateKey(
+          first.privateKeyPem,
+          masterKey,
+        ),
+        activatedAt: new Date(),
+      },
+    });
+    const reloader = {
+      refresh: vi.fn().mockResolvedValue(undefined),
+      healthcheck: vi.fn().mockResolvedValue(true),
+    };
+
+    await reconcileAndVerifyTeamDkimKeys(
+      db,
+      root,
+      team.id,
+      masterKey,
+      reloader,
+    );
+    const next = createDkimKeyMaterial({
+      tenantId: team.id,
+      domain: domain.name,
+      selector: "refresh-new",
+      version: 2,
+      state: "ACTIVE",
+    });
+    await db.dkimKey.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        selector: next.selector,
+        version: next.version,
+        state: "ACTIVE",
+        publicKey: next.publicKeyBase64,
+        privateKeyCiphertext: encryptDkimPrivateKey(
+          next.privateKeyPem,
+          masterKey,
+        ),
+        activatedAt: new Date(),
+      },
+    });
+    await db.dkimKey.update({
+      where: { id: firstRow.id },
+      data: { state: "RETIRED", retiredAt: new Date() },
+    });
+
+    const result = await reconcileAndVerifyTeamDkimKeys(
+      db,
+      root,
+      team.id,
+      masterKey,
+      reloader,
+    );
+
+    expect(result.refreshed).toBe(true);
+    expect(reloader.refresh).toHaveBeenCalledTimes(2);
+    expect(reloader.healthcheck).toHaveBeenCalledTimes(2);
+    const selectorMap = await readFile(
+      join(root, "dkim_selectors.map"),
+      "utf8",
+    );
+    const pathMap = await readFile(join(root, "dkim_paths.map"), "utf8");
+    expect(selectorMap).toContain("refresh.example.test refresh-new");
+    expect(selectorMap).not.toContain("refresh.example.test refresh-old");
+    expect(pathMap).toContain("refresh.example.test.refresh-new.key");
   });
 });

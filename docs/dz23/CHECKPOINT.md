@@ -1089,3 +1089,11 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - `rspamd-dkim-reconciliation-job.ts` foi conectado ao startup quando `DZ23_DKIM_MASTER_KEY`, `DZ23_RSPAMD_DKIM_ROOT` e `DZ23_RSPAMD_CONTROLLER_URL` estão presentes; o job enumera equipes com chaves ACTIVE e reconcilia cada uma por tenant a cada 60s. Teste novo confirma a consulta distinta e o boundary por equipe.
 - `docker/mail-own/compose.yml` deixou de publicar a porta administrativa 11334 no host. O adapter rejeita HTTP para hosts externos, URLs com credenciais e timeouts fora de 100–60000 ms.
 - Regressão local: 107 arquivos/753 testes unitários; typecheck, lint, Prettier dos arquivos alterados e diff-check passaram. O fixture Docker anterior continua a única prova de assinatura observada; a topologia de produção ainda precisa montar o root compartilhado e fornecer os secrets/configuração autorizados.
+
+## Bloco 2026-12-17 — rollback e rotação DKIM no boundary
+
+- `rspamd-dkim-reloader.ts` passou a preservar snapshot dos mapas/chaves, remover arquivos criados durante uma aplicação falha e restaurar o estado anterior quando `reconcile`, `refresh` ou `healthcheck` falham.
+- `rspamd-dkim-reloader.unit.test.ts`: 3/3 testes aprovados, incluindo restauração dos mapas antigos e remoção da chave nova após healthcheck negativo.
+- `rspamd-dkim-materializer.integration.test.ts` recebeu cenário de rotação persistida com Postgres que exige dois refreshes/healthchecks e confirma que o mapa final contém somente `refresh-new`.
+- Typecheck web, ESLint, Prettier e `git diff --check` passaram. A integração Postgres foi `SKIP` local sem `RUN_INTEGRATION`; o gate CI deve executar a prova com banco.
+- RSPAMD-005 foi corrigido no escopo local; RSPAMD-004 permanece `PARTIAL` até assinatura real observada após cada rotação. Oracle, DNS público, produção e revisão independente permanecem pendentes.

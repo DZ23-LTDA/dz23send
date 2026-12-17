@@ -135,9 +135,21 @@ async function removePreviousFixture() {
     where: { name: { startsWith: `DZ23 TST-001 ${fixtureTag}-` } },
     select: { id: true },
   });
+  const fixtureUsers = await db.user.findMany({
+    where: { email: { startsWith: `owner-${fixtureTag}-` } },
+    select: { id: true },
+  });
   if (teams.length > 0) {
     await db.team.deleteMany({
       where: { id: { in: teams.map(({ id }) => id) } },
+    });
+  }
+  // TeamUser cascades when a team is removed, but User rows are intentionally
+  // not deleted by that relation. Remove only the fixture's exact user scope
+  // so rerunning the same tag remains idempotent without touching other data.
+  if (fixtureUsers.length > 0) {
+    await db.user.deleteMany({
+      where: { id: { in: fixtureUsers.map(({ id }) => id) } },
     });
   }
 }

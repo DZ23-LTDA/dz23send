@@ -1,5 +1,7 @@
 # Quality loop state — DZ23SEND
 
+- Evidência 2026-12-17 — bootstrap TST-007/TST-001 em portas descartáveis: duas execuções idempotentes criaram 2 tenants e 20.000 mensagens, com 84 migrations; inbound 46/46, smtp-server 31/31 e web kill-switch/forwarding/outbox 32/32 passaram. Teardown confirmou zero containers/volumes e portas fechadas. O harness foi corrigido para remover usuários órfãos da própria tag; o demo completo continua pendente.
+
 - Atualização 2026-12-17 — TST-007: criado `docs/dz23/TST-007-DEMO.md` com roteiro de demonstração único para Send/Forward/Mailbox, dois tenants sintéticos, recusas, replay, kill switches e teardown. O artefato está versionado e no manifesto; execução pelo proprietário ainda pendente, portanto TST-007 permanece NOT_TESTED.
 
 - Evidência 2026-12-17: suítes `inbound` 5 arquivos/46 testes, `smtp-server` 7 arquivos/31 testes e testes focais de `forwarding-router` + `mailbox-search` 2 arquivos/6 testes passaram. Escopo local aprovado; requisitos externos continuam PARTIAL/NOT_TESTED conforme matriz.

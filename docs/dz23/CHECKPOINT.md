@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`CORRECTION/PARTIAL: 2026-12-17, docs/dz23/SEC-001-ASVS-CHECKLIST.md -> baseline ASVS L2 rastreável por categoria, com estados, evidências e lacunas. SEC-001 foi promovido de NOT_TESTED para PARTIAL; nenhuma conformidade foi declarada. Corpus SEC-006, LGPD/SEC-007, egress, execução por controle e revisão independente continuam pendentes.`
+
 `EVIDENCE: 2026-12-16 probe-dual-route-e2e.ps1 com ARC e chave efêmera -> exit 0; o serviço init Node gerou RSA PKCS#1 no volume descartável do Rspamd, sem PEM privado no repositório. O sink confirmou ARC-Seal, ARC-Message-Signature e ARC-Authentication-Results, envelope SRS tenant-bound, DKIM/Reply-To/From/corpo preservados, recipient inválido 550 5.1.1, revogação sem entrega e mailbox com exatamente uma mensagem. FWD-003 permanece PARTIAL: retorno SMTP SRS, DSN/backscatter seguro e MX público ainda não foram verificados.`
 
 `EVIDENCE: 2026-12-16 probe-dual-route-e2e.ps1 após correção do harness -> exit 0; status=PASS. O primeiro envio levou DKIM-Signature, Reply-To, From e corpo ao sink sem alteração (`preserved.from/replyTo/dkim/body=true`), enquanto o MAIL FROM foi SRS0 tenant-bound; RCPT inválido foi rejeitado com 550 5.1.1, revogação teve matchingRows=0 e o JMAP encontrou exatamente uma mensagem no INBOX. A segunda tentativa recebeu Message-ID separado para não conflitar com o critério de unicidade da mailbox. FWD-003 continua PARTIAL: ARC, retorno SMTP real e interoperabilidade externa não foram verificados.`

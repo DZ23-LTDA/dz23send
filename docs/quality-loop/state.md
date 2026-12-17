@@ -512,3 +512,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Arquivo de uso e limitações: `docs/dz23/TST-001-HARNESS.md`. O requisito foi promovido de `NOT_TESTED` para `PARTIAL`; Stalwart/Postfix/Rspamd, ARM64, máquina limpa e homologação externa permanecem pendentes.
 - Contagem da matriz agora: `13 PASS / 73 PARTIAL / 34 NOT_TESTED`; percentual estrito permanece `10,83%`.
 - CI do commit `5efb49b`: push `49976410272` e Pull Request `49976417019` concluíram `success`; os gates remotos passaram. O aviso de Node.js 20 pertence às actions existentes e não falhou o workflow.
+
+### Bloco 2026-12-17 — SEC-001: baseline ASVS rastreável
+
+- `docs/dz23/SEC-001-ASVS-CHECKLIST.md` criou o baseline por categoria, alvo ASVS L2, regra de evidência e lacunas explícitas.
+- O checklist foi mantido como `PARTIAL`: documentação e evidências existentes foram vinculadas, mas o corpus defensivo SEC-006, revisão LGPD, probes de egress e revisão independente ainda não foram executados integralmente.
+- A matriz foi atualizada de `NOT_TESTED` para `PARTIAL`; nenhum PASS foi declarado por documentação estática.
+- Contagem permanece `13 PASS / 74 PARTIAL / 33 NOT_TESTED`; percentual estrito permanece `10,83%`.

@@ -22,6 +22,7 @@
         "VERCEL_URL",
         "VERCEL",
         "SKIP_ENV_VALIDATION",
+        "NEXT_PHASE",
         "DOCKER_OUTPUT",
         "PORT",
         "REDIS_URL",
@@ -108,7 +109,8 @@
         "DZ23_MODULE_FORWARD_ENABLED",
         "DZ23_MODULE_MAILBOX_ENABLED",
         "USESEND_API_KEY",
-        "UNSEND_API_KEY"
+        "UNSEND_API_KEY",
+        "NEXT_PHASE"
       ]
     },
     "dev": {

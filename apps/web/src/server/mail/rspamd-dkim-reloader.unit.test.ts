@@ -1,10 +1,15 @@
-import { mkdtemp, readFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, vi } from "vitest";
 import { encryptDkimPrivateKey } from "./dkim-key-crypto";
 import { createDkimKeyMaterial } from "./owned-dkim-authority";
 import { reconcileAndVerifyTeamDkimKeys } from "./rspamd-dkim-reloader";
+import {
+  rspamdKeyPath,
+  rspamdPathMapPath,
+  rspamdSelectorMapPath,
+} from "./rspamd-dkim-sync";
 
 const masterKey = "fixture-dkim-master-key-with-32-chars";
 
@@ -40,6 +45,7 @@ function dbForFixture() {
   return {
     db: { dkimKey: { findMany } } as never,
     privateKey: material.privateKeyPem,
+    material,
   };
 }
 
@@ -86,6 +92,12 @@ describe("Rspamd DKIM refresh boundary", () => {
   it("fails closed when healthcheck is false", async () => {
     const root = await fixtureRoot();
     const fixture = dbForFixture();
+    await mkdir(join(root, "dkim"), { recursive: true });
+    await writeFile(rspamdSelectorMapPath(root), "previous.example selector\n");
+    await writeFile(
+      rspamdPathMapPath(root),
+      "previous.example /previous.key\n",
+    );
     const reloader = {
       refresh: vi.fn().mockResolvedValue(undefined),
       healthcheck: vi.fn().mockResolvedValue(false),
@@ -96,5 +108,14 @@ describe("Rspamd DKIM refresh boundary", () => {
     ).rejects.toThrow(
       "apply failed closed: Rspamd healthcheck failed after refresh",
     );
+    await expect(readFile(rspamdSelectorMapPath(root), "utf8")).resolves.toBe(
+      "previous.example selector\n",
+    );
+    await expect(readFile(rspamdPathMapPath(root), "utf8")).resolves.toBe(
+      "previous.example /previous.key\n",
+    );
+    await expect(
+      readFile(rspamdKeyPath(root, fixture.material)),
+    ).rejects.toMatchObject({ code: "ENOENT" });
   });
 });

@@ -1,9 +1,20 @@
 import { createServer, type Server, type Socket } from "node:net";
-import { createServer as createHttpServer, type Server as HttpServer } from "node:http";
+import {
+  createServer as createHttpServer,
+  type Server as HttpServer,
+} from "node:http";
 import nodemailer from "nodemailer";
 import { DomainStatus } from "@prisma/client";
 import { format } from "date-fns";
-import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from "vitest";
 
 const { mockAppendStalwartSentMessage } = vi.hoisted(() => ({
   mockAppendStalwartSentMessage: vi.fn(),
@@ -21,7 +32,11 @@ import { env } from "~/env";
 import { addApiKey } from "~/server/service/api-service";
 import { EmailQueueService } from "~/server/service/email-queue-service";
 import { reconcilePostfixChunk } from "~/server/mail/postfix-reconciler";
-import { attachUserToTeam, createTeam, createUser } from "~/test/factories/core";
+import {
+  attachUserToTeam,
+  createTeam,
+  createUser,
+} from "~/test/factories/core";
 import {
   closeIntegrationConnections,
   integrationEnabled,
@@ -33,7 +48,9 @@ import {
 // can schedule tests from one suite concurrently even with a single worker;
 // serialize this suite so one beforeEach cannot truncate another case while
 // its queue job is still in flight.
-const describeIntegration = integrationEnabled ? describe.sequential : describe.skip;
+const describeIntegration = integrationEnabled
+  ? describe.sequential
+  : describe.skip;
 
 /**
  * Redis reset removes BullMQ keys, but it cannot stop a worker that already
@@ -49,10 +66,12 @@ async function resetSharedEmailWorkers() {
     marketingWorker: Map<string, { close: () => Promise<void> }>;
   };
 
-  await Promise.all([
-    ...service.transactionalWorker.values(),
-    ...service.marketingWorker.values(),
-  ].map((worker) => worker.close()));
+  await Promise.all(
+    [
+      ...service.transactionalWorker.values(),
+      ...service.marketingWorker.values(),
+    ].map((worker) => worker.close()),
+  );
 
   service.transactionalWorker.clear();
   service.marketingWorker.clear();
@@ -69,7 +88,8 @@ function listen(server: Server | HttpServer, port = 0) {
   return new Promise<number>((resolve) => {
     server.listen(port, "127.0.0.1", () => {
       const address = server.address();
-      if (!address || typeof address === "string") throw new Error("fixture did not bind");
+      if (!address || typeof address === "string")
+        throw new Error("fixture did not bind");
       resolve(address.port);
     });
   });
@@ -138,7 +158,11 @@ function makeMtaFixture(events: SmtpEvent[]) {
   return server;
 }
 
-function makeSubmissionFixture(apiKey: () => string, baseUrl: () => string, events: SmtpEvent[]) {
+function makeSubmissionFixture(
+  apiKey: () => string,
+  baseUrl: () => string,
+  events: SmtpEvent[],
+) {
   const server = createServer((socket) => {
     let buffer = "";
     let inData = false;
@@ -155,7 +179,8 @@ function makeSubmissionFixture(apiKey: () => string, baseUrl: () => string, even
         message += buffer.slice(0, end.index);
         buffer = buffer.slice(end.index + end[0].length);
         inData = false;
-        if (!authenticated) return reply(socket, "530 5.7.0 authentication required");
+        if (!authenticated)
+          return reply(socket, "530 5.7.0 authentication required");
         events.push({
           kind: "DATA",
           messageId: message.match(/^Message-ID:\s*(\S+)/im)?.[1] ?? null,
@@ -163,21 +188,29 @@ function makeSubmissionFixture(apiKey: () => string, baseUrl: () => string, even
         });
         void fetch(`${baseUrl()}/api/v1/emails`, {
           method: "POST",
-          headers: { Authorization: `Bearer ${apiKey()}`, "Content-Type": "application/json" },
+          headers: {
+            Authorization: `Bearer ${apiKey()}`,
+            "Content-Type": "application/json",
+          },
           body: JSON.stringify({
             to: recipients,
             from: message.match(/^From:\s*(.+)$/im)?.[1]?.trim(),
             subject: message.match(/^Subject:\s*(.+)$/im)?.[1]?.trim(),
-            text: message.split(/\r?\n\r?\n/)[1]?.replace(/^X-DZ23-Queue-ID:.*\r?\n/, "").trim(),
+            text: message
+              .split(/\r?\n\r?\n/)[1]
+              ?.replace(/^X-DZ23-Queue-ID:.*\r?\n/, "")
+              .trim(),
           }),
-        }).then(async (response) => {
-          if (!response.ok) {
-            reply(socket, `550 5.3.0 API rejected ${response.status}`);
-            return;
-          }
-          await response.arrayBuffer();
-          reply(socket, "250 2.0.0 accepted");
-        }).catch(() => reply(socket, "451 4.3.0 API unavailable"));
+        })
+          .then(async (response) => {
+            if (!response.ok) {
+              reply(socket, `550 5.3.0 API rejected ${response.status}`);
+              return;
+            }
+            await response.arrayBuffer();
+            reply(socket, "250 2.0.0 accepted");
+          })
+          .catch(() => reply(socket, "451 4.3.0 API unavailable"));
         return;
       }
 
@@ -187,14 +220,26 @@ function makeSubmissionFixture(apiKey: () => string, baseUrl: () => string, even
         const command = line.toUpperCase();
         events.push({ kind: "COMMAND", command: line });
         if (command.startsWith("EHLO") || command.startsWith("HELO")) {
-          socket.write("250-c04-submission\r\n250-AUTH PLAIN\r\n250 8BITMIME\r\n");
+          socket.write(
+            "250-c04-submission\r\n250-AUTH PLAIN\r\n250 8BITMIME\r\n",
+          );
         } else if (command.startsWith("AUTH PLAIN")) {
           const encoded = line.slice("AUTH PLAIN".length).trim();
           const decoded = Buffer.from(encoded, "base64").toString("utf8");
           authenticated = decoded.split("\0")[2] === apiKey();
-          reply(socket, authenticated ? "235 2.7.0 authenticated" : "535 5.7.8 invalid credentials");
+          reply(
+            socket,
+            authenticated
+              ? "235 2.7.0 authenticated"
+              : "535 5.7.8 invalid credentials",
+          );
         } else if (command.startsWith("MAIL FROM")) {
-          reply(socket, authenticated ? "250 2.1.0 accepted" : "530 5.7.0 authentication required");
+          reply(
+            socket,
+            authenticated
+              ? "250 2.1.0 accepted"
+              : "530 5.7.0 authentication required",
+          );
         } else if (command.startsWith("RCPT TO")) {
           const address = line.match(/<([^>]+)>/)?.[1];
           if (address) recipients.push(address);
@@ -286,17 +331,26 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
 
     mta = makeMtaFixture(events);
     mtaPort = await listen(mta, 25252);
-    submission = makeSubmissionFixture(() => apiKey, () => `http://127.0.0.1:${httpPort}`, events);
+    submission = makeSubmissionFixture(
+      () => apiKey,
+      () => `http://127.0.0.1:${httpPort}`,
+      events,
+    );
     submissionPort = await listen(submission);
     http = createHttpServer(async (request, response) => {
       const chunks: Buffer[] = [];
       for await (const chunk of request) chunks.push(Buffer.from(chunk));
-      const result = await app.fetch(new Request(`http://localhost${request.url}`, {
-        method: request.method,
-        headers: request.headers as HeadersInit,
-        body: chunks.length > 0 ? Buffer.concat(chunks) : undefined,
-      }));
-      response.writeHead(result.status, Object.fromEntries(result.headers.entries()));
+      const result = await app.fetch(
+        new Request(`http://localhost${request.url}`, {
+          method: request.method,
+          headers: request.headers as HeadersInit,
+          body: chunks.length > 0 ? Buffer.concat(chunks) : undefined,
+        }),
+      );
+      response.writeHead(
+        result.status,
+        Object.fromEntries(result.headers.entries()),
+      );
       response.end(Buffer.from(await result.arrayBuffer()));
     });
     httpPort = await listen(http);
@@ -307,17 +361,28 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
     mutableEnv.SMTP_PORT = mtaPort;
     mutableEnv.SMTP_SECURE = false;
     mutableEnv.SMTP_IGNORE_TLS = true;
-    mockAppendStalwartSentMessage.mockResolvedValue({ emailId: "c04-store-email-1" });
+    mockAppendStalwartSentMessage.mockResolvedValue({
+      emailId: "c04-store-email-1",
+    });
   });
 
   afterAll(async () => {
-    const workers = (EmailQueueService as unknown as { transactionalWorker: Map<string, { close: () => Promise<void> }> }).transactionalWorker;
+    const workers = (
+      EmailQueueService as unknown as {
+        transactionalWorker: Map<string, { close: () => Promise<void> }>;
+      }
+    ).transactionalWorker;
     await Promise.all([...workers.values()].map((worker) => worker.close()));
     await closeIntegrationConnections();
   });
 
   afterEach(async () => {
-    await Promise.all([mta, submission, http].map((server) => new Promise<void>((resolve) => server?.close(() => resolve()))));
+    await Promise.all(
+      [mta, submission, http].map(
+        (server) =>
+          new Promise<void>((resolve) => server?.close(() => resolve())),
+      ),
+    );
   });
 
   it("records submission, API acceptance, durable outbox and MTA queue-id", async () => {
@@ -326,7 +391,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
     // another integration fixture cannot make the acceptance assertion flaky.
     await db.team.update({
       where: { id: teamId },
-      data: { plan: "BASIC" },
+      data: { plan: "BASIC", dailyEmailLimit: 100_000 },
     });
 
     const transport = nodemailer.createTransport({
@@ -346,23 +411,45 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
 
     let email = null;
     for (let attempt = 0; attempt < 40; attempt += 1) {
-      email = await db.email.findFirst({ where: { teamId }, include: { mailOutbox: true } });
+      email = await db.email.findFirst({
+        where: { teamId },
+        include: { mailOutbox: true },
+      });
       if (email?.mailOutbox?.status === "COMPLETED") break;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
     expect(email?.mailOutbox?.status).toBe("COMPLETED");
-    expect(events.some((event) => event.kind === "DATA" && event.recipients.includes("recipient@example.test"))).toBe(true);
+    expect(
+      events.some(
+        (event) =>
+          event.kind === "DATA" &&
+          event.recipients.includes("recipient@example.test"),
+      ),
+    ).toBe(true);
 
-    const delivery = await db.deliveryRecipient.findFirstOrThrow({ where: { emailId: email!.id } });
-    const mtaEvent = events.find((event): event is Extract<SmtpEvent, { kind: "DATA" }> => event.kind === "DATA");
+    const delivery = await db.deliveryRecipient.findFirstOrThrow({
+      where: { emailId: email!.id },
+    });
+    const mtaEvent = events.find(
+      (event): event is Extract<SmtpEvent, { kind: "DATA" }> =>
+        event.kind === "DATA",
+    );
     expect(mtaEvent?.messageId).toEqual(expect.any(String));
     const queueId = "C04Q1";
-    const reconciliation = await reconcilePostfixChunk(db, [
-      `postfix/qmgr[1]: ${queueId}: message-id=${delivery.transportMessageId}`,
-      `postfix/smtp[1]: ${queueId}: to=<recipient@example.test>, status=sent (250 2.0.0 queued)`,
-    ], { attempt: 1 });
+    const reconciliation = await reconcilePostfixChunk(
+      db,
+      [
+        `postfix/qmgr[1]: ${queueId}: message-id=${delivery.transportMessageId}`,
+        `postfix/smtp[1]: ${queueId}: to=<recipient@example.test>, status=sent (250 2.0.0 queued)`,
+      ],
+      { attempt: 1 },
+    );
     expect(reconciliation.deliveryRows).toBe(1);
-    expect(await db.deliveryRecipient.findUniqueOrThrow({ where: { id: delivery.id } })).toMatchObject({
+    expect(
+      await db.deliveryRecipient.findUniqueOrThrow({
+        where: { id: delivery.id },
+      }),
+    ).toMatchObject({
       queueId,
       status: "ACCEPTED",
     });
@@ -414,25 +501,47 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       mailOutbox: { status: "COMPLETED" },
       quotaReservation: { status: "COMMITTED", units: 1 },
     });
-    expect(events.some((event) => event.kind === "DATA" && event.recipients.includes("recipient@example.test"))).toBe(true);
+    expect(
+      events.some(
+        (event) =>
+          event.kind === "DATA" &&
+          event.recipients.includes("recipient@example.test"),
+      ),
+    ).toBe(true);
 
-    const delivery = await db.deliveryRecipient.findFirstOrThrow({ where: { emailId: email!.id } });
+    const delivery = await db.deliveryRecipient.findFirstOrThrow({
+      where: { emailId: email!.id },
+    });
     const queueId = "C04Q1";
-    const reconciliation = await reconcilePostfixChunk(db, [
-      `postfix/qmgr[1]: ${queueId}: message-id=${delivery.transportMessageId}`,
-      `postfix/smtp[1]: ${queueId}: to=<recipient@example.test>, status=sent (250 2.0.0 queued)`,
-    ], { attempt: 1 });
+    const reconciliation = await reconcilePostfixChunk(
+      db,
+      [
+        `postfix/qmgr[1]: ${queueId}: message-id=${delivery.transportMessageId}`,
+        `postfix/smtp[1]: ${queueId}: to=<recipient@example.test>, status=sent (250 2.0.0 queued)`,
+      ],
+      { attempt: 1 },
+    );
     expect(reconciliation.deliveryRows).toBe(1);
-    expect(await db.deliveryRecipient.findUniqueOrThrow({ where: { id: delivery.id } })).toMatchObject({
+    expect(
+      await db.deliveryRecipient.findUniqueOrThrow({
+        where: { id: delivery.id },
+      }),
+    ).toMatchObject({
       queueId,
       status: "ACCEPTED",
     });
-    await expect(db.emailQuotaReservation.findUniqueOrThrow({ where: { emailId: email!.id } })).resolves.toMatchObject({
+    await expect(
+      db.emailQuotaReservation.findUniqueOrThrow({
+        where: { emailId: email!.id },
+      }),
+    ).resolves.toMatchObject({
       status: "SETTLED",
       units: 1,
     });
 
-    console.log(`c04_webmail_mta email=${email!.id} outbox=${email!.mailOutbox?.status} quota=SETTLED queue_id=${queueId} delivery=ACCEPTED`);
+    console.log(
+      `c04_webmail_mta email=${email!.id} outbox=${email!.mailOutbox?.status} quota=SETTLED queue_id=${queueId} delivery=ACCEPTED`,
+    );
   });
 
   it("returns the same unverified-sender decision through API and SMTP", async () => {
@@ -442,14 +551,17 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       subject: "C04 sender policy parity",
       text: "sender policy parity",
     };
-    const apiResponse = await fetch(`http://127.0.0.1:${httpPort}/api/v1/emails`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
+    const apiResponse = await fetch(
+      `http://127.0.0.1:${httpPort}/api/v1/emails`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
       },
-      body: JSON.stringify(payload),
-    });
+    );
     expect(apiResponse.ok).toBe(false);
     expect(apiResponse.status).toBeGreaterThanOrEqual(400);
     await apiResponse.arrayBuffer();
@@ -461,9 +573,9 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       auth: { user: "dz23", pass: apiKey },
       ignoreTLS: true,
     });
-    await expect(
-      transport.sendMail(payload),
-    ).rejects.toThrow(/550|API rejected/);
+    await expect(transport.sendMail(payload)).rejects.toThrow(
+      /550|API rejected/,
+    );
     transport.close();
   });
 
@@ -485,14 +597,17 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       subject: "C04 quota policy parity",
       text: "quota policy parity",
     };
-    const apiResponse = await fetch(`http://127.0.0.1:${httpPort}/api/v1/emails`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
+    const apiResponse = await fetch(
+      `http://127.0.0.1:${httpPort}/api/v1/emails`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${apiKey}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(payload),
       },
-      body: JSON.stringify(payload),
-    });
+    );
     expect(apiResponse.ok).toBe(true);
     await apiResponse.arrayBuffer();
 
@@ -506,18 +621,38 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
     await transport.sendMail(payload);
     transport.close();
 
-    let emails = await db.email.findMany({ where: { teamId }, orderBy: { createdAt: "asc" } });
+    let emails = await db.email.findMany({
+      where: { teamId },
+      orderBy: { createdAt: "asc" },
+    });
     for (let attempt = 0; attempt < 40; attempt += 1) {
-      if (emails.length === 2 && emails.every((email) => email.latestStatus === "FAILED")) break;
+      if (
+        emails.length === 2 &&
+        emails.every((email) => email.latestStatus === "FAILED")
+      )
+        break;
       await new Promise((resolve) => setTimeout(resolve, 100));
-      emails = await db.email.findMany({ where: { teamId }, orderBy: { createdAt: "asc" } });
+      emails = await db.email.findMany({
+        where: { teamId },
+        orderBy: { createdAt: "asc" },
+      });
     }
     expect(emails).toHaveLength(2);
-    expect(emails.map((email) => email.latestStatus)).toEqual(["FAILED", "FAILED"]);
+    expect(emails.map((email) => email.latestStatus)).toEqual([
+      "FAILED",
+      "FAILED",
+    ]);
     const eventsForQuota = await db.emailEvent.findMany({
-      where: { emailId: { in: emails.map((email) => email.id) }, status: "FAILED" },
+      where: {
+        emailId: { in: emails.map((email) => email.id) },
+        status: "FAILED",
+      },
     });
     expect(eventsForQuota).toHaveLength(2);
-    expect(eventsForQuota.every((event) => JSON.stringify(event.data).includes("EMAIL_DAILY_LIMIT_REACHED"))).toBe(true);
+    expect(
+      eventsForQuota.every((event) =>
+        JSON.stringify(event.data).includes("EMAIL_DAILY_LIMIT_REACHED"),
+      ),
+    ).toBe(true);
   });
 });

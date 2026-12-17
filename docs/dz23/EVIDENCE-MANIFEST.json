@@ -20,8 +20,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 248106,
-      "sha256": "373476080c3bc15a5c9a8f571ade2c155981cb2c147290a9278540b70c332c8e"
+      "bytes": 248848,
+      "sha256": "ffb9023ca04d0f1a754d8ba06cc7dd234d7fc347e79e9fb6379f6aa417ce01ee"
     },
     {
       "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
@@ -79,6 +79,11 @@
       "sha256": "6bd9b72943dccc722d0a253a205662d459fe5008de41bbb4c3c5a31e8fd6fb3f"
     },
     {
+      "path": "docs/dz23/TST-007-RETRY-2026-12-17.md",
+      "bytes": 3386,
+      "sha256": "ba98c1e298e30706b166b25165131a7c30796cf3b3437c0e4237b1ecc7ba54a9"
+    },
+    {
       "path": "docs/dz23/TST-007-SESSION-2026-12-17.md",
       "bytes": 3353,
       "sha256": "6c0b15e0580c2922638b07fbf7a205d5b7c0df9914341c47440ecba38fa78786"
@@ -90,8 +95,8 @@
     },
     {
       "path": "docs/quality-loop/state.md",
-      "bytes": 76474,
-      "sha256": "ba7bbf7f0891b9ea001b373bb41ee2eda7c0282675e174fa3641f3cfbf1c08e5"
+      "bytes": 76939,
+      "sha256": "3cf5b58f4bf8111905abee871ca8f5f5e1fe8d1824a19b834fed0fa779da849b"
     }
   ]
 }

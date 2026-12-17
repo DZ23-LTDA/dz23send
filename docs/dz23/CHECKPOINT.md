@@ -1043,3 +1043,9 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE/PARTIAL: 2026-12-17, probe-egress-policy.ps1 + pnpm egress:verify -> MTA→MX25 permitido, web→MX25/externo bloqueados, redes internas conforme política, cleanup concluído e violations=0 para dependências proibidas; exit 0. Artefato: docs/dz23/TST-004-AUTONOMY-2026-12-17.md. TST-004 permanece PARTIAL por faltar pcap/nftables/OCI, máquina limpa e produção.`
 
 `EVIDENCE/PARTIAL: 2026-12-17, pnpm --filter web test:coverage -> 121 arquivos/874 testes aprovados, statements=39,85%, branches=35,71%, functions=34,71%, lines=40,24%, exit 0. Mutation score, threshold aprovado e baseline de falhas herdadas permanecem pendentes. Artefato: docs/dz23/TST-008-COVERAGE-2026-12-17.md. TST-008 promovido de NOT_TESTED para PARTIAL.`
+## Bloco 2026-12-17 — reexecução controlada TST-007
+
+- Commit observado: `115d926`.
+- Gates 0, 1, 2 e 4 executados: verificadores estáticos 7/7, 2 tenants e 20.000 mensagens sintéticas, Send accepted/deferred/bounced e Mailbox JMAP/TLS/IMAP/ManageSieve/restore com FTS p95 182,78 ms.
+- Gate 3 não completou: imagem `mail-web` ausente no modo `-NoBuild`; build explícito ficou sem progresso no BuildKit e foi interrompido controladamente. Nenhum recurso descartável residual foi encontrado.
+- Evidência: `docs/dz23/TST-007-RETRY-2026-12-17.md`. TST-007 permanece `PARTIAL`; próximo passo exato: pré-construir/verificar a imagem `mail-web` em ambiente descartável e repetir apenas Gate 3, depois executar Gate 5 na mesma sessão.

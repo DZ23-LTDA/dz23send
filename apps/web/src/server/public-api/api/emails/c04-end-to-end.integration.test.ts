@@ -35,6 +35,32 @@ import {
 // its queue job is still in flight.
 const describeIntegration = integrationEnabled ? describe.sequential : describe.skip;
 
+/**
+ * Redis reset removes BullMQ keys, but it cannot stop a worker that already
+ * claimed an in-flight job. Stop the shared workers before resetting the
+ * fixture so an older suite cannot mutate the next C04 database.
+ */
+async function resetSharedEmailWorkers() {
+  const service = EmailQueueService as unknown as {
+    initialized: boolean;
+    transactionalQueue: Map<string, { close?: () => Promise<void> }>;
+    transactionalWorker: Map<string, { close: () => Promise<void> }>;
+    marketingQueue: Map<string, { close?: () => Promise<void> }>;
+    marketingWorker: Map<string, { close: () => Promise<void> }>;
+  };
+
+  await Promise.all([
+    ...service.transactionalWorker.values(),
+    ...service.marketingWorker.values(),
+  ].map((worker) => worker.close()));
+
+  service.transactionalWorker.clear();
+  service.marketingWorker.clear();
+  service.transactionalQueue.clear();
+  service.marketingQueue.clear();
+  service.initialized = false;
+}
+
 type SmtpEvent =
   | { kind: "COMMAND"; command: string }
   | { kind: "DATA"; messageId: string | null; recipients: string[] };
@@ -203,6 +229,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
   let draftId: string;
 
   beforeEach(async () => {
+    await resetSharedEmailWorkers();
     await resetDatabase();
     await resetRedis();
     events.length = 0;

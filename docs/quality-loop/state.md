@@ -546,6 +546,12 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - SEC-007 foi promovido de `NOT_TESTED` para `PARTIAL`; DPA, base legal, prazos definitivos, decisões do owner e ensaio sintético multi-recurso continuam pendentes.
 - Contagem permanece `13 PASS / 78 PARTIAL / 29 NOT_TESTED`; percentual estrito permanece `10,83%`.
 
+### Bloco 2026-12-17 — TST-003: matriz de caos
+
+- `docs/dz23/TST-003-CHAOS-MATRIX.md` consolidou 13 cenários de caos, probes existentes, estados, critérios de recuperação e cleanup.
+- TST-003 foi promovido de `NOT_TESTED` para `PARTIAL`; network partition, clock skew, DNS fail, cert expiry negativo e execução única da matriz continuam pendentes.
+- Contagem permanece `13 PASS / 79 PARTIAL / 28 NOT_TESTED`; percentual estrito permanece `10,83%`.
+
 ### Evidência complementar 2026-12-17 — OPS-012 restore drill local
 
 - Fixture Postgres descartável na porta 55432 aplicou 84 migrations com `pnpm --filter web test:integration:prepare:local`.

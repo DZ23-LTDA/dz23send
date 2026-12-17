@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`CORRECTION/PARTIAL: 2026-12-17, docs/dz23/TST-003-CHAOS-MATRIX.md -> 13 cenários de caos mapeados a probes, critérios de recuperação e cleanup. TST-003 foi promovido de NOT_TESTED para PARTIAL; partition, clock skew, DNS fail, cert expiry negativo e execução única permanecem pendentes.`
+
 `CORRECTION/PARTIAL: 2026-12-17, docs/dz23/SEC-007-LGPD-DATA-MAP.md -> mapa técnico de dados, papéis provisórios, retenção, direitos, legal hold, incidentes e subprocessadores. SEC-007 foi promovido de NOT_TESTED para PARTIAL; DPA/base legal, decisão do owner e ensaio sintético permanecem pendentes.`
 
 `EVIDENCE/PARTIAL: 2026-12-17, OPS-012 restore drill -> Postgres descartável na porta 55432 aplicou 84 migrations; pg_dump | psql restaurou usesend_test em usesend_restore; catálogo comparado source_migrations=84/restored_migrations=84; banco restaurado e fixture removidos. Prova local não cobre rollback expand/contract, DR offsite ou produção.`

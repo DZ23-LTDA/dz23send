@@ -10,19 +10,31 @@ import { H1 } from "@usesend/ui";
 export default function AliasesPage() {
   const utils = api.useUtils();
   const { data: aliases, isLoading } = api.aliases.list.useQuery();
-  const { data: destinations, isLoading: destinationsLoading } = api.aliases.listDestinations.useQuery();
+  const { data: destinations, isLoading: destinationsLoading } =
+    api.aliases.listDestinations.useQuery();
   const createDestination = api.aliases.createDestination.useMutation();
   const verifyDestination = api.aliases.verifyDestination.useMutation();
-  const rotateDestination = api.aliases.rotateDestinationVerification.useMutation({
-    onSuccess: () => utils.aliases.listDestinations.invalidate(),
-  });
+  const rotateDestination =
+    api.aliases.rotateDestinationVerification.useMutation({
+      onSuccess: () => utils.aliases.listDestinations.invalidate(),
+    });
   const revokeDestination = api.aliases.revokeDestination.useMutation({
     onSuccess: () => {
       void utils.aliases.listDestinations.invalidate();
       void utils.aliases.list.invalidate();
     },
   });
-  const createAlias = api.aliases.create.useMutation({ onSuccess: () => utils.aliases.list.invalidate() });
+  const createAlias = api.aliases.create.useMutation({
+    onSuccess: () => utils.aliases.list.invalidate(),
+  });
+  const importCsv = api.aliases.importCsv.useMutation({
+    onSuccess: (result) => {
+      void utils.aliases.list.invalidate();
+      setMessage(
+        `${result.createdAliases} alias(es) importado(s), ${result.linkedDestinations} destino(s) associado(s).`,
+      );
+    },
+  });
   const [destinationEmail, setDestinationEmail] = useState("");
   const [verification, setVerification] = useState("");
   const [destinationId, setDestinationId] = useState<string>();
@@ -45,12 +57,16 @@ export default function AliasesPage() {
 
   async function addDestination() {
     try {
-      const result = await createDestination.mutateAsync({ email: destinationEmail });
+      const result = await createDestination.mutateAsync({
+        email: destinationEmail,
+      });
       setDestinationId(result.destination.id);
       void utils.aliases.listDestinations.invalidate();
-      setMessage(result.verificationToken
-        ? `Destino criado. Token de teste local: ${result.verificationToken}`
-        : "Destino criado. Verifique o e-mail enviado para concluir a confirmação.");
+      setMessage(
+        result.verificationToken
+          ? `Destino criado. Token de teste local: ${result.verificationToken}`
+          : "Destino criado. Verifique o e-mail enviado para concluir a confirmação.",
+      );
       setDestinationEmail("");
     } catch (error) {
       setMessage(readableError(error));
@@ -60,7 +76,10 @@ export default function AliasesPage() {
   async function verify() {
     if (!destinationId) return;
     try {
-      await verifyDestination.mutateAsync({ id: destinationId, token: verification });
+      await verifyDestination.mutateAsync({
+        id: destinationId,
+        token: verification,
+      });
       void utils.aliases.listDestinations.invalidate();
       setMessage("Destino verificado. Agora ele pode receber um alias.");
       setVerification("");
@@ -72,7 +91,10 @@ export default function AliasesPage() {
   async function addAlias() {
     if (!destinationId) return;
     try {
-      await createAlias.mutateAsync({ address: aliasAddress, destinationIds: [destinationId] });
+      await createAlias.mutateAsync({
+        address: aliasAddress,
+        destinationIds: [destinationId],
+      });
       setAliasAddress("");
       setMessage("Alias criado e associado ao destino verificado.");
     } catch (error) {
@@ -80,17 +102,195 @@ export default function AliasesPage() {
     }
   }
 
+  async function importAliasFile(file: File) {
+    try {
+      await importCsv.mutateAsync({ csv: await file.text() });
+    } catch (error) {
+      setMessage(readableError(error));
+    }
+  }
+
   return (
     <div className="space-y-6">
-      <div><H1>Aliases de entrada</H1><p className="text-sm text-muted-foreground">Configure recebimento e encaminhamento por organização.</p></div>
-      <div className="grid gap-4 md:grid-cols-3">
-        <Card className="space-y-3 p-5"><h2 className="font-semibold">1. Destino</h2><Input aria-label="E-mail de destino" type="email" placeholder="destino@exemplo.com" value={destinationEmail} onChange={(event) => setDestinationEmail(event.target.value)} /><Button disabled={!destinationEmail || createDestination.isPending} onClick={() => void addDestination()}>Adicionar destino</Button></Card>
-        <Card className="space-y-3 p-5"><h2 className="font-semibold">2. Verificação</h2><Input aria-label="Token de verificação" placeholder="Token recebido" value={verification} onChange={(event) => setVerification(event.target.value)} /><Button disabled={!destinationId || !verification || verifyDestination.isPending} onClick={() => void verify()}>Verificar destino</Button></Card>
-        <Card className="space-y-3 p-5"><h2 className="font-semibold">3. Alias</h2><Input aria-label="Endereço do alias" type="email" placeholder="suporte@seu-dominio.com" value={aliasAddress} onChange={(event) => setAliasAddress(event.target.value)} /><Button disabled={!destinationId || !aliasAddress || createAlias.isPending} onClick={() => void addAlias()}>Criar alias</Button></Card>
+      <div>
+        <H1>Aliases de entrada</H1>
+        <p className="text-sm text-muted-foreground">
+          Configure recebimento e encaminhamento por organização.
+        </p>
       </div>
-      {message ? <p role="status" aria-live="polite" className="text-sm text-muted-foreground">{message}</p> : null}
-      <Card className="p-5"><h2 className="mb-4 font-semibold">Aliases configurados</h2>{isLoading ? <p>Carregando…</p> : aliases?.length ? <div className="space-y-3">{aliases.map((alias) => <div key={alias.id} className="rounded border p-3"><div className="font-medium">{alias.address}</div><div className="text-sm text-muted-foreground">{alias.destinations.map(({ destination }) => destination.email).join(", ") || "Sem destino"}</div></div>)}</div> : <p className="text-sm text-muted-foreground">Nenhum alias configurado.</p>}</Card>
-      <Card className="p-5"><h2 className="mb-4 font-semibold">Destinos de encaminhamento</h2>{destinationsLoading ? <p>Carregando…</p> : destinations?.length ? <div className="space-y-3">{destinations.map((destination) => <div key={destination.id} className="flex flex-wrap items-center justify-between gap-3 rounded border p-3"><div><div className="font-medium">{destination.email}</div><div className="text-sm text-muted-foreground">{destination.verifiedAt ? "Verificado" : "Aguardando verificação"}</div></div><div className="flex gap-2">{!destination.verifiedAt ? <Button variant="outline" disabled={rotateDestination.isPending} onClick={() => { setDestinationId(destination.id); void rotateDestination.mutateAsync({ id: destination.id }).then(() => setMessage("Novo token enviado por e-mail."), (error) => setMessage(readableError(error))); }}>Reenviar verificação</Button> : null}<Button variant="outline" disabled={revokeDestination.isPending} onClick={() => { void revokeDestination.mutateAsync({ id: destination.id }).then(() => { if (destination.id === destinationId) setDestinationId(undefined); setMessage("Destino revogado."); }, (error) => setMessage(readableError(error))); }}>Revogar</Button></div></div>)}</div> : <p className="text-sm text-muted-foreground">Nenhum destino cadastrado.</p>}</Card>
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card className="space-y-3 p-5">
+          <h2 className="font-semibold">1. Destino</h2>
+          <Input
+            aria-label="E-mail de destino"
+            type="email"
+            placeholder="destino@exemplo.com"
+            value={destinationEmail}
+            onChange={(event) => setDestinationEmail(event.target.value)}
+          />
+          <Button
+            disabled={!destinationEmail || createDestination.isPending}
+            onClick={() => void addDestination()}
+          >
+            Adicionar destino
+          </Button>
+        </Card>
+        <Card className="space-y-3 p-5">
+          <h2 className="font-semibold">2. Verificação</h2>
+          <Input
+            aria-label="Token de verificação"
+            placeholder="Token recebido"
+            value={verification}
+            onChange={(event) => setVerification(event.target.value)}
+          />
+          <Button
+            disabled={
+              !destinationId || !verification || verifyDestination.isPending
+            }
+            onClick={() => void verify()}
+          >
+            Verificar destino
+          </Button>
+        </Card>
+        <Card className="space-y-3 p-5">
+          <h2 className="font-semibold">3. Alias</h2>
+          <Input
+            aria-label="Endereço do alias"
+            type="email"
+            placeholder="suporte@seu-dominio.com"
+            value={aliasAddress}
+            onChange={(event) => setAliasAddress(event.target.value)}
+          />
+          <Button
+            disabled={!destinationId || !aliasAddress || createAlias.isPending}
+            onClick={() => void addAlias()}
+          >
+            Criar alias
+          </Button>
+        </Card>
+      </div>
+      {message ? (
+        <p
+          role="status"
+          aria-live="polite"
+          className="text-sm text-muted-foreground"
+        >
+          {message}
+        </p>
+      ) : null}
+      <Card className="p-5">
+        <h2 className="mb-4 font-semibold">Aliases configurados</h2>
+        {isLoading ? (
+          <p>Carregando…</p>
+        ) : aliases?.length ? (
+          <div className="space-y-3">
+            {aliases.map((alias) => (
+              <div key={alias.id} className="rounded border p-3">
+                <div className="font-medium">{alias.address}</div>
+                <div className="text-sm text-muted-foreground">
+                  {alias.destinations
+                    .map(({ destination }) => destination.email)
+                    .join(", ") || "Sem destino"}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Nenhum alias configurado.
+          </p>
+        )}
+      </Card>
+      <Card className="space-y-3 p-5">
+        <div>
+          <h2 className="font-semibold">Importar aliases</h2>
+          <p className="text-sm text-muted-foreground">
+            CSV UTF-8 com as colunas <code>alias,destination</code>. Os destinos
+            precisam estar verificados.
+          </p>
+        </div>
+        <Input
+          aria-label="Arquivo CSV de aliases"
+          type="file"
+          accept=".csv,text/csv"
+          disabled={importCsv.isPending}
+          onChange={(event) => {
+            const file = event.target.files?.[0];
+            if (file) void importAliasFile(file);
+            event.currentTarget.value = "";
+          }}
+        />
+        {importCsv.isPending ? (
+          <p role="status" className="text-sm text-muted-foreground">
+            Importando aliases…
+          </p>
+        ) : null}
+      </Card>
+      <Card className="p-5">
+        <h2 className="mb-4 font-semibold">Destinos de encaminhamento</h2>
+        {destinationsLoading ? (
+          <p>Carregando…</p>
+        ) : destinations?.length ? (
+          <div className="space-y-3">
+            {destinations.map((destination) => (
+              <div
+                key={destination.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded border p-3"
+              >
+                <div>
+                  <div className="font-medium">{destination.email}</div>
+                  <div className="text-sm text-muted-foreground">
+                    {destination.verifiedAt
+                      ? "Verificado"
+                      : "Aguardando verificação"}
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  {!destination.verifiedAt ? (
+                    <Button
+                      variant="outline"
+                      disabled={rotateDestination.isPending}
+                      onClick={() => {
+                        setDestinationId(destination.id);
+                        void rotateDestination
+                          .mutateAsync({ id: destination.id })
+                          .then(
+                            () => setMessage("Novo token enviado por e-mail."),
+                            (error) => setMessage(readableError(error)),
+                          );
+                      }}
+                    >
+                      Reenviar verificação
+                    </Button>
+                  ) : null}
+                  <Button
+                    variant="outline"
+                    disabled={revokeDestination.isPending}
+                    onClick={() => {
+                      void revokeDestination
+                        .mutateAsync({ id: destination.id })
+                        .then(
+                          () => {
+                            if (destination.id === destinationId)
+                              setDestinationId(undefined);
+                            setMessage("Destino revogado.");
+                          },
+                          (error) => setMessage(readableError(error)),
+                        );
+                    }}
+                  >
+                    Revogar
+                  </Button>
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Nenhum destino cadastrado.
+          </p>
+        )}
+      </Card>
     </div>
   );
 }

@@ -1,5 +1,12 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-17 — COM-001 benchmark
+
+- Evidência: benchmark datado com 7 referências oficiais, escopo e limitações honestas em `docs/dz23/COM-001-BENCHMARK-2026-12-17.md`.
+- Estado: COM-001 `PARTIAL`; revisão Product/Finance, custo medido na Oracle e aprovação de preço pendentes.
+- Contagem registrada: 13 PASS / 83 PARTIAL / 24 NOT_TESTED; progresso estrito 10,83%.
+- Próximo passo: regenerar manifesto, validar diff, commit/push e confirmar os dois CIs verdes.
+
 ## Reconciliação 2026-12-17 — TST-004
 
 - A matriz agora aponta TST-004 para `docs/dz23/TST-004-AUTONOMY-2026-12-17.md` e status `PARTIAL`.

@@ -34,7 +34,7 @@ function Invoke-Jmap {
     [switch]$Get
   )
 
-  $curlArgs = @("-sS", "--connect-timeout", "5", "--max-time", "20", "-u", $Credential)
+  $curlArgs = @("-sS", "--connect-timeout", "5", "--max-time", "5", "-u", $Credential)
   if (-not $Get) { $curlArgs += @("-H", "Content-Type: application/json", "--data-binary", "@-") }
   if ($Tls) { $curlArgs = @("-k") + $curlArgs }
   $response = if ($Get) { & curl.exe @curlArgs $Url } else { $Body | & curl.exe @curlArgs $Url }
@@ -65,6 +65,19 @@ function Wait-TcpPort {
   throw "Timed out waiting for TCP port $Port"
 }
 
+function Read-LineWithTimeout {
+  param(
+    [System.IO.StreamReader]$Reader,
+    [int]$TimeoutMs = 5000
+  )
+
+  $task = $Reader.ReadLineAsync()
+  if (-not $task.Wait($TimeoutMs)) {
+    throw "Timed out waiting for protocol response after ${TimeoutMs}ms"
+  }
+  return $task.Result
+}
+
 function Invoke-ImapProbe {
   param([string]$Username, [string]$Password, [int]$Port)
 
@@ -79,18 +92,20 @@ function Invoke-ImapProbe {
     $tcp.Connect("127.0.0.1", $Port)
     $ssl = New-Object System.Net.Security.SslStream($tcp.GetStream(), $false, ({ param($sender, $certificate, $chain, $errors); return $true }))
     $ssl.AuthenticateAsClient("localhost")
+    $ssl.ReadTimeout = 5000
+    $ssl.WriteTimeout = 5000
     $reader = New-Object System.IO.StreamReader($ssl, [System.Text.Encoding]::ASCII, $false, 1024, $true)
     $writer = New-Object System.IO.StreamWriter($ssl, [System.Text.Encoding]::ASCII, 1024, $true)
     $writer.AutoFlush = $true
-    $greeting = $reader.ReadLine()
+    $greeting = Read-LineWithTimeout $reader
     if ([string]::IsNullOrWhiteSpace($greeting)) { throw "IMAP greeting missing" }
     $writer.WriteLine("a1 LOGIN $Username $Password")
     $loginLine = ""
-    do { $loginLine = $reader.ReadLine() } while ($loginLine -and $loginLine -notmatch '^a1\s')
+    do { $loginLine = Read-LineWithTimeout $reader } while ($loginLine -and $loginLine -notmatch '^a1\s')
     if ($loginLine -notmatch '^a1\s+OK') { throw "IMAP LOGIN rejected" }
     $writer.WriteLine("a2 SELECT INBOX")
     $selectLine = ""
-    do { $selectLine = $reader.ReadLine() } while ($selectLine -and $selectLine -notmatch '^a2\s')
+    do { $selectLine = Read-LineWithTimeout $reader } while ($selectLine -and $selectLine -notmatch '^a2\s')
     if ($selectLine -notmatch '^a2\s+OK') { throw "IMAP SELECT INBOX rejected" }
     $writer.WriteLine("a3 LOGOUT")
     return $true
@@ -114,32 +129,36 @@ function Invoke-SieveProbe {
   try {
     $tcp.Connect("127.0.0.1", $Port)
     $network = $tcp.GetStream()
+    $network.ReadTimeout = 5000
+    $network.WriteTimeout = 5000
     $reader = New-Object System.IO.StreamReader($network, [System.Text.Encoding]::ASCII, $false, 1024, $true)
     $writer = New-Object System.IO.StreamWriter($network, [System.Text.Encoding]::ASCII, 1024, $true)
     $writer.AutoFlush = $true
     $greeting = ""
-    do { $greeting = $reader.ReadLine() } while ($greeting -and $greeting -notmatch '^OK')
+    do { $greeting = Read-LineWithTimeout $reader } while ($greeting -and $greeting -notmatch '^OK')
     if ($greeting -notmatch '^OK') { throw "ManageSieve greeting missing" }
     $writer.WriteLine("STARTTLS")
-    $startTlsLine = $reader.ReadLine()
+    $startTlsLine = Read-LineWithTimeout $reader
     if ($startTlsLine -notmatch '^OK') { throw "ManageSieve STARTTLS rejected: $startTlsLine" }
     $reader.Dispose()
     $writer.Dispose()
     $ssl = New-Object System.Net.Security.SslStream($network, $false, ({ param($sender, $certificate, $chain, $errors); return $true }))
     $ssl.AuthenticateAsClient("localhost")
+    $ssl.ReadTimeout = 5000
+    $ssl.WriteTimeout = 5000
     $reader = New-Object System.IO.StreamReader($ssl, [System.Text.Encoding]::ASCII, $false, 1024, $true)
     $writer = New-Object System.IO.StreamWriter($ssl, [System.Text.Encoding]::ASCII, 1024, $true)
     $writer.AutoFlush = $true
     $postTlsGreeting = ""
-    do { $postTlsGreeting = $reader.ReadLine() } while ($postTlsGreeting -and $postTlsGreeting -notmatch '^OK')
+    do { $postTlsGreeting = Read-LineWithTimeout $reader } while ($postTlsGreeting -and $postTlsGreeting -notmatch '^OK')
     if ($postTlsGreeting -notmatch '^OK') { throw "ManageSieve post-TLS greeting missing" }
     $plain = [Convert]::ToBase64String([System.Text.Encoding]::UTF8.GetBytes("`0$Username`0$Password"))
     $writer.WriteLine("AUTHENTICATE `"PLAIN`" `"$plain`"")
-    $authLine = $reader.ReadLine()
+    $authLine = Read-LineWithTimeout $reader
     if ($authLine -notmatch '^OK') { throw "ManageSieve authentication rejected: $authLine" }
     $writer.WriteLine("LISTSCRIPTS")
     $listLine = ""
-    do { $listLine = $reader.ReadLine() } while ($listLine -and $listLine -notmatch '^OK')
+    do { $listLine = Read-LineWithTimeout $reader } while ($listLine -and $listLine -notmatch '^OK')
     if ($listLine -notmatch '^OK') { throw "ManageSieve LISTSCRIPTS rejected" }
     $writer.WriteLine("LOGOUT")
     return $true

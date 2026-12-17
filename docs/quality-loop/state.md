@@ -526,3 +526,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Cada procedimento define pré-condições, contenção, verificação, rollback e formato de evidência, sem comandos destrutivos genéricos nem segredos.
 - OPS-009 foi promovido de `NOT_TESTED` para `PARTIAL`; os dez ensaios com métricas, RTO/RPO, ambiente offsite e revisão operacional ainda não foram executados.
 - Contagem permanece `13 PASS / 75 PARTIAL / 32 NOT_TESTED`; percentual estrito permanece `10,83%`.
+
+### Complemento 2026-12-17 — OPS-009: verificação estrutural no CI
+
+- `scripts/verify-ops-runbooks.mjs` e `pnpm ops:runbooks:verify` validam os dez IDs, seções obrigatórias e ausência de padrões de segredos no documento.
+- O workflow `Web Tests` passou a executar essa verificação antes dos gates de infraestrutura. Execução local: `OPS-009 structure verified`, exit 0.
+- Isto protege a integridade do runbook, mas não substitui os dez ensaios operacionais; OPS-009 permanece `PARTIAL`.

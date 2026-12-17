@@ -115,6 +115,9 @@ jobs:
       - name: Verify change control
         run: pnpm change-control:verify
 
+      - name: Verify OPS-009 runbooks
+        run: pnpm ops:runbooks:verify
+
       - name: Verify runtime egress dependencies
         run: pnpm egress:verify
 

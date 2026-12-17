@@ -32,6 +32,7 @@
     "security-txt:verify": "node scripts/verify-security-txt.mjs",
     "supply-chain:verify": "node scripts/verify-supply-chain-policy.mjs",
     "change-control:verify": "node scripts/verify-change-control.mjs",
+    "ops:runbooks:verify": "node scripts/verify-ops-runbooks.mjs",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "db:generate": "pnpm db db:generate",
     "db:push": "pnpm db db:push",

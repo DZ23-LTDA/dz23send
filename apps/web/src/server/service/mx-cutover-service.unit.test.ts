@@ -15,6 +15,8 @@ const { mockDb } = vi.hoisted(() => ({
 }));
 
 vi.mock("~/server/db", () => ({ db: mockDb }));
+const { mockResolveMx } = vi.hoisted(() => ({ mockResolveMx: vi.fn() }));
+vi.mock("node:dns/promises", () => ({ resolveMx: mockResolveMx }));
 const { appendAuditLog } = vi.hoisted(() => ({ appendAuditLog: vi.fn() }));
 vi.mock("~/server/service/audit-log", () => ({ appendAuditLog }));
 
@@ -23,6 +25,7 @@ import {
   beginMxCutoverParallel,
   createMxCutoverPlan,
   listMxCutoverPlans,
+  inspectMxCutoverPlan,
   rollbackMxCutover,
 } from "./mx-cutover-service";
 
@@ -49,6 +52,9 @@ describe("MX cutover service", () => {
     mockDb.mxCutoverPlan.findFirst.mockResolvedValue(plan);
     mockDb.mxCutoverPlan.updateMany.mockResolvedValue({ count: 1 });
     mockDb.mxCutoverPlan.findFirstOrThrow.mockResolvedValue(plan);
+    mockResolveMx.mockResolvedValue([
+      { exchange: "mx.example.test.", priority: 10 },
+    ]);
   });
 
   it("creates and lists a tenant-scoped normalized plan", async () => {
@@ -153,5 +159,29 @@ describe("MX cutover service", () => {
         }),
       }),
     );
+  });
+
+  it("compares observed DNS MX with the recorded previous and candidate sets", async () => {
+    await expect(inspectMxCutoverPlan(42, plan.id)).resolves.toMatchObject({
+      status: "RESOLVED",
+      observedMx: [{ exchange: "mx.example.test", priority: 10 }],
+      previousMatches: false,
+      candidateMatches: true,
+    });
+    expect(mockDb.mxCutoverPlan.findFirst).toHaveBeenCalledWith({
+      where: { id: plan.id, teamId: 42 },
+    });
+  });
+
+  it("does not treat missing DNS MX as a match", async () => {
+    mockResolveMx.mockRejectedValue(
+      Object.assign(new Error("missing"), { code: "ENOTFOUND" }),
+    );
+    await expect(inspectMxCutoverPlan(42, plan.id)).resolves.toMatchObject({
+      status: "NOT_FOUND",
+      observedMx: [],
+      previousMatches: false,
+      candidateMatches: false,
+    });
   });
 });

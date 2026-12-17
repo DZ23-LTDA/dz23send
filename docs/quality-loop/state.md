@@ -647,3 +647,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `aliases.trpc.test.ts` agora verifica que criação e leitura recebem o `teamId` autenticado, que membros não mutam o cutover e que o módulo FORWARD desabilitado bloqueia mutações.
 - Resultado: 8/8 testes tRPC, typecheck, ESLint direcionado, Prettier e diff-check aprovados.
 - A camada tRPC usa mocks de serviço por isolamento; o comportamento transacional e a hash-chain seguem cobertos nos testes do serviço. FWD-008 permanece `PARTIAL` por DNS/MX externo e revisão independente pendentes.
+
+### Bloco 2026-12-17 — observação DNS do cutover MX
+
+- `inspectMxCutoverPlan` adiciona consulta tenant-scoped de MX usando o resolver do runtime, com normalização, prioridade, comparação aos conjuntos anterior/candidato e estados explícitos `RESOLVED`, `NOT_FOUND` e `ERROR`.
+- O router e a página de aliases exibem a verificação como leitura; não há alteração automática de DNS nem transição automática de estado.
+- Regressões: serviços e router, 2 arquivos/15 testes; typecheck, ESLint, Prettier e diff-check passaram.
+- FWD-008 continua `PARTIAL`: consulta DNS local não equivale a Oracle, domínio autorizado, TCP25, provedores públicos, propagação, rollback operacional ou revisão independente.

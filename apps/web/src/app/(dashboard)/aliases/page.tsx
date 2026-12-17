@@ -37,6 +37,12 @@ export default function AliasesPage() {
   });
   const { data: cutoverPlans, isLoading: cutoverPlansLoading } =
     api.aliases.listMxCutoverPlans.useQuery();
+  const [inspectionId, setInspectionId] = useState<string>();
+  const { data: mxInspection, isFetching: mxInspectionLoading } =
+    api.aliases.inspectMxCutoverPlan.useQuery(
+      { id: inspectionId ?? "" },
+      { enabled: Boolean(inspectionId) },
+    );
   const createCutoverPlan = api.aliases.createMxCutoverPlan.useMutation({
     onSuccess: () => {
       void utils.aliases.listMxCutoverPlans.invalidate();
@@ -325,6 +331,15 @@ export default function AliasesPage() {
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
+                  <Button
+                    variant="outline"
+                    disabled={mxInspectionLoading}
+                    onClick={() => setInspectionId(plan.id)}
+                  >
+                    {mxInspectionLoading && inspectionId === plan.id
+                      ? "Verificando…"
+                      : "Verificar DNS"}
+                  </Button>
                   {plan.state === "PLANNED" ? (
                     <Button
                       variant="outline"
@@ -361,6 +376,42 @@ export default function AliasesPage() {
                 </div>
               </div>
             ))}
+            {mxInspection ? (
+              <div
+                role="status"
+                className="rounded border border-dashed p-3 text-sm"
+              >
+                <div className="font-medium">
+                  DNS observado: {mxInspection.status}
+                </div>
+                {mxInspection.status === "RESOLVED" ? (
+                  <>
+                    <div className="text-muted-foreground">
+                      MX atual:{" "}
+                      {mxInspection.previousMatches ? "confere" : "não confere"}{" "}
+                      · candidato:{" "}
+                      {mxInspection.candidateMatches
+                        ? "confere"
+                        : "não confere"}
+                    </div>
+                    <div className="text-muted-foreground">
+                      Registros:{" "}
+                      {mxInspection.observedMx
+                        .map(
+                          (record) =>
+                            record.exchange + " (" + record.priority + ")",
+                        )
+                        .join(", ") || "nenhum"}
+                    </div>
+                  </>
+                ) : (
+                  <div className="text-muted-foreground">
+                    Nenhum registro MX verificável foi encontrado. Isso não
+                    ativa nem altera o plano.
+                  </div>
+                )}
+              </div>
+            ) : null}
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">

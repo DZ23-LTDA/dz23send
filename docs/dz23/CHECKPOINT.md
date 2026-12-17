@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`CORRECTION/PARTIAL: 2026-12-17, docs/dz23/OPS-009-RUNBOOKS.md -> dez runbooks operacionais versionados com pré-condições, contenção, verificação, rollback e registro de ensaio. OPS-009 foi promovido de NOT_TESTED para PARTIAL; execução dos dez ensaios, métricas, RTO/RPO e ambiente externo continuam pendentes.`
+
 `CORRECTION/PARTIAL: 2026-12-17, docs/dz23/SEC-001-ASVS-CHECKLIST.md -> baseline ASVS L2 rastreável por categoria, com estados, evidências e lacunas. SEC-001 foi promovido de NOT_TESTED para PARTIAL; nenhuma conformidade foi declarada. Corpus SEC-006, LGPD/SEC-007, egress, execução por controle e revisão independente continuam pendentes.`
 
 `EVIDENCE: 2026-12-16 probe-dual-route-e2e.ps1 com ARC e chave efêmera -> exit 0; o serviço init Node gerou RSA PKCS#1 no volume descartável do Rspamd, sem PEM privado no repositório. O sink confirmou ARC-Seal, ARC-Message-Signature e ARC-Authentication-Results, envelope SRS tenant-bound, DKIM/Reply-To/From/corpo preservados, recipient inválido 550 5.1.1, revogação sem entrega e mailbox com exatamente uma mensagem. FWD-003 permanece PARTIAL: retorno SMTP SRS, DSN/backscatter seguro e MX público ainda não foram verificados.`

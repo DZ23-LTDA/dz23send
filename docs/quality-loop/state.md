@@ -519,3 +519,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - O checklist foi mantido como `PARTIAL`: documentação e evidências existentes foram vinculadas, mas o corpus defensivo SEC-006, revisão LGPD, probes de egress e revisão independente ainda não foram executados integralmente.
 - A matriz foi atualizada de `NOT_TESTED` para `PARTIAL`; nenhum PASS foi declarado por documentação estática.
 - Contagem permanece `13 PASS / 74 PARTIAL / 33 NOT_TESTED`; percentual estrito permanece `10,83%`.
+
+### Bloco 2026-12-17 — OPS-009: runbooks operacionais
+
+- `docs/dz23/OPS-009-RUNBOOKS.md` criou dez procedimentos versionados: incidente, reputação, fila, disco, restore, DKIM, suspensão de tenant, outage, migração MX e rollback.
+- Cada procedimento define pré-condições, contenção, verificação, rollback e formato de evidência, sem comandos destrutivos genéricos nem segredos.
+- OPS-009 foi promovido de `NOT_TESTED` para `PARTIAL`; os dez ensaios com métricas, RTO/RPO, ambiente offsite e revisão operacional ainda não foram executados.
+- Contagem permanece `13 PASS / 75 PARTIAL / 32 NOT_TESTED`; percentual estrito permanece `10,83%`.

@@ -61,7 +61,7 @@
 - 🌗 Quarentena parcial: armazenamento local atômico/idempotente e take para release/re-scan estão testados; job/UI de moderação, retenção, autoridade compartilhada e integração com motores externos ainda faltam.
 - 🌗 Quarentena parcial: release at-least-once mantém registro em falha e remove após entrega; job/UI de moderação, retenção/expiração, autoridade compartilhada e integração com motores externos ainda faltam.
 - 🌗 Evidência parcial: `scripts/evidence-manifest.mjs` gera/verifica SHA-256 de cinco artefatos documentais sanitizados; manifest de todas as execuções, armazenamento externo e revisor independente ainda faltam.
- - 🌗 Licenças/SBOM parcial: `runtime-components.spdx.json` registra Rspamd, Stalwart e Valkey em SPDX-2.3; notices, corresponding source, dependências completas e revisão jurídica ainda faltam.
+- 🌗 Licenças/SBOM parcial: `runtime-components.spdx.json` registra Rspamd, Stalwart e Valkey em SPDX-2.3; notices, corresponding source, dependências completas e revisão jurídica ainda faltam.
 - 🌗 Compatibilidade de cache/fila parcial: compose testing/dev/prod/mail-own usa Valkey 8.1-alpine fixado por digest, mantendo `REDIS_URL`/protocolo; PONG e testes de aliases/outbox passaram, mas ARM64, carga e produção ainda faltam.
 - 🌗 Integração web: suíte completa contra Postgres + Valkey passou com 12 arquivos/33 testes, 1 skip esperado; a corrida do reconciliador foi tornada determinística nas invariantes, mantendo carga/failover/produção pendentes.
 - 🌗 Outbox/caos: teste real parou Valkey após staging, recuperou a intenção diretamente do Postgres e restaurou o container; perda de Redis durante DATA, worker/MTA e replay ambíguo completo ainda faltam.
@@ -255,6 +255,7 @@ EVIDENCE: produção local `http://127.0.0.1:3008/mailbox`, sessão sintética a
 CORRECTION/EVIDENCE: após manter a reserva de layout também em `1280px`, o novo build de produção terminou exit 0. Playwright autenticado mediu LCP `512/176/136 ms` e CLS `0,006/0,050/0,011` em mobile/tablet/desktop, com scrollWidth `375/753/1265`, main único e console sem erros. Auditoria manual limitada de teclado em mobile percorreu 45 Tab, com 0 controles visíveis sem nome e 44 focos visíveis. Trace MCP não foi preservado no filesystem local; leitor de tela, zoom/reflow e cobertura completa de diálogos permanecem pendentes. UX-001 permanece PARTIAL.
 
 REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REVIEW-UX-001-ADVERSARIAL-20261216-A`) confirmaram PARTIAL. Gaps aceitos: trace não auditável no workspace, axe com `incomplete=1`, ausência de leitor de tela/zoom/reflow e falta de budgets de renderização/busca; não promover WCAG 2.2 AA por axe isolado.
+
 ### 2026-12-16 — contingência de cobrança manual
 
 - Implementado `ManualPayment` com referência global idempotente, valor em centavos, moeda BRL, plano, módulos, vigência e status.
@@ -283,6 +284,7 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Sequência serializada: typecheck exit 0; API 12 arquivos/88 testes; tRPC 7/35; SMTP 3/20; unitários 48/528; integração com Postgres/Redis isolados 51 migrações, 7 arquivos/25 testes.
 - Teardown da fixture terminou sem containers ou volumes remanescentes. O estado atual `fa40343` tem 97/710 unitários serializados e CI push/PR verdes.
 - A evidência de baseline comparável está concluída; a promoção administrativa de F0-S0 na matriz externa ainda deve ser refletida sem promover requisitos independentes de infraestrutura/produção.
+
 ### Bloco 2026-12-16 — harness Stalwart e E2E dual-route
 
 - Progresso oficial da matriz: `10,00%` (`12 PASS`, `66 PARTIAL`, `42 NOT_TESTED` em 120 requisitos).
@@ -702,3 +704,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Hostnames são resolvidos uma vez, todos os endereços privados são rejeitados e o cliente conecta ao IP público validado com SNI do hostname; isso evita DNS rebinding entre a validação SSRF e a conexão.
 - `imap-mailbox-import.unit.test.ts`: 5/5; typecheck, ESLint, Prettier e `git diff --check` aprovados.
 - BOX-009 permanece `PARTIAL`: não houve conexão com servidor IMAP autorizado real nem homologação externa.
+
+### Bloco 2026-12-17 — provisionamento de domínio sem SES no modo próprio
+
+- `provisionOwnedDomainDkim` gera a chave RSA-2048 e devolve somente a pública e o ciphertext; o plaintext é usado apenas no boundary de criptografia.
+- `domain-service.ts` agora ramifica explicitamente por `DZ23_MAIL_TRANSPORT`: SMTP próprio cria `Domain` + `DkimKey` em transação e remove sem chamar SES; o modo legado continua separado.
+- `docker/prod/compose.yml` exige `DZ23_DKIM_MASTER_KEY`; `turbo.json` declara o segredo no ambiente de build/lint sem armazená-lo no Git.
+- Regressões: 27 testes direcionados, typecheck, lint, Prettier e diff-check aprovados.
+- C02/SEND-003 permanecem `PARTIAL`: ainda falta materialização/reload do Rspamd real, DNS próprio verificado, assinatura por mensagem e revisão independente.

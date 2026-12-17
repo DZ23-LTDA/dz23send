@@ -20,6 +20,7 @@ import { withPlanLimitLock } from "./plan-limit-lock";
 import type { DomainDnsRecord } from "~/types/domain";
 import { parseFromAddress } from "~/server/utils/from-address";
 import { WebhookService } from "./webhook-service";
+import { provisionOwnedDomainDkim } from "~/server/mail/owned-domain-provisioning";
 
 const DOMAIN_STATUS_VALUES = new Set(Object.values(DomainStatus));
 export const DOMAIN_UNVERIFIED_RECHECK_MS = 6 * 60 * 60 * 1000;
@@ -66,12 +67,16 @@ function buildDnsRecords(domain: Domain): DomainDnsRecord[] {
   const dmarcStatus = domain.dmarcAdded
     ? DomainStatus.SUCCESS
     : DomainStatus.NOT_STARTED;
+  const usesOwnedTransport = env.DZ23_MAIL_TRANSPORT === "smtp";
+  const ownedMxHostname = `mail.${domain.name}`;
 
   return [
     {
       type: "MX",
       name: mailDomain,
-      value: `feedback-smtp.${domain.region}.amazonses.com`,
+      value: usesOwnedTransport
+        ? ownedMxHostname
+        : `feedback-smtp.${domain.region}.amazonses.com`,
       ttl: "Auto",
       priority: "10",
       status: spfStatus,
@@ -79,14 +84,18 @@ function buildDnsRecords(domain: Domain): DomainDnsRecord[] {
     {
       type: "TXT",
       name: `${dkimSelector}._domainkey${subdomainSuffix}`,
-      value: `p=${domain.publicKey}`,
+      value: usesOwnedTransport
+        ? `v=DKIM1; k=rsa; p=${domain.publicKey}`
+        : `p=${domain.publicKey}`,
       ttl: "Auto",
       status: dkimStatus,
     },
     {
       type: "TXT",
       name: mailDomain,
-      value: "v=spf1 include:amazonses.com ~all",
+      value: usesOwnedTransport
+        ? `v=spf1 a:${ownedMxHostname} mx ~all`
+        : "v=spf1 include:amazonses.com ~all",
       ttl: "Auto",
       status: spfStatus,
     },
@@ -412,10 +421,24 @@ async function createDomainUnlocked(
     throw new Error("Invalid domain");
   }
 
-  const setting = await SesSettingsService.getSetting(region);
+  const usesOwnedTransport = env.DZ23_MAIL_TRANSPORT === "smtp";
+  const ownedDkim = usesOwnedTransport
+    ? provisionOwnedDomainDkim({
+        teamId,
+        domain: name,
+        masterKey:
+          env.DZ23_DKIM_MASTER_KEY ??
+          (() => {
+            throw new Error(
+              "DZ23_DKIM_MASTER_KEY is required for owned SMTP domain provisioning",
+            );
+          })(),
+      })
+    : undefined;
 
-  if (!setting) {
-    throw new Error("Ses setting not found");
+  if (!usesOwnedTransport) {
+    const setting = await SesSettingsService.getSetting(region);
+    if (!setting) throw new Error("Ses setting not found");
   }
 
   const { isLimitReached, reason } =
@@ -429,26 +452,40 @@ async function createDomainUnlocked(
   }
 
   const subdomain = tldts.getSubdomain(name);
-  const dkimSelector = "usesend";
-  const publicKey = await ses.addDomain(
-    name,
-    region,
-    sesTenantId,
-    dkimSelector,
-  );
+  const dkimSelector = ownedDkim?.selector ?? "usesend";
+  const publicKey =
+    ownedDkim?.publicKey ??
+    (await ses.addDomain(name, region, sesTenantId, dkimSelector));
 
-  const domain = await db.domain.create({
-    data: {
-      name,
-      publicKey,
-      teamId,
-      subdomain,
-      region,
-      sesTenantId,
-      dkimSelector,
-      dkimStatus: DomainStatus.NOT_STARTED,
-      spfDetails: DomainStatus.NOT_STARTED,
-    },
+  const domain = await db.$transaction(async (tx) => {
+    const created = await tx.domain.create({
+      data: {
+        name,
+        publicKey,
+        teamId,
+        subdomain,
+        region,
+        sesTenantId: usesOwnedTransport ? null : sesTenantId,
+        dkimSelector,
+        dkimStatus: DomainStatus.NOT_STARTED,
+        spfDetails: DomainStatus.NOT_STARTED,
+      },
+    });
+    if (ownedDkim) {
+      await tx.dkimKey.create({
+        data: {
+          teamId,
+          domainId: created.id,
+          selector: ownedDkim.selector,
+          version: ownedDkim.version,
+          state: "ACTIVE",
+          publicKey: ownedDkim.publicKey,
+          privateKeyCiphertext: ownedDkim.privateKeyCiphertext,
+          activatedAt: new Date(),
+        },
+      });
+    }
+    return created;
   });
 
   await emitDomainEvent(domain, "domain.created");
@@ -629,15 +666,16 @@ export async function deleteDomain(id: number) {
     throw new Error("Domain not found");
   }
 
-  const deleted = await ses.deleteDomain(
-    domain.name,
-    domain.region,
-    domain.sesTenantId ?? undefined,
-  );
+  const deleted =
+    env.DZ23_MAIL_TRANSPORT === "smtp"
+      ? true
+      : await ses.deleteDomain(
+          domain.name,
+          domain.region,
+          domain.sesTenantId ?? undefined,
+        );
 
-  if (!deleted) {
-    throw new Error("Error in deleting domain");
-  }
+  if (!deleted) throw new Error("Error in deleting domain");
 
   // API keys restricted to this domain would otherwise fall back to
   // domainId = null (onDelete: SetNull) and become unrestricted team keys.

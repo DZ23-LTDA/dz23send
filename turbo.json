@@ -39,7 +39,8 @@
         "DZ23_FORWARDING_DOMAIN",
         "DZ23_SRS_SECRET_ID",
         "DZ23_SRS_SECRET",
-        "DZ23_SMTP_AUTH_TOKEN"
+        "DZ23_SMTP_AUTH_TOKEN",
+        "DZ23_DKIM_MASTER_KEY"
       ]
     },
     "lint": {
@@ -63,6 +64,7 @@
         "DZ23_SRS_SECRET_ID",
         "DZ23_SRS_SECRET",
         "DZ23_SMTP_AUTH_TOKEN",
+        "DZ23_DKIM_MASTER_KEY",
         "DZ23_MAILBOX_STORE",
         "DZ23_POSTFIX_LOG_PATH",
         "DZ23_POSTFIX_LOG_SOURCE",

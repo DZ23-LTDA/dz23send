@@ -1,0 +1,40 @@
+import { createDkimKeyMaterial } from "./owned-dkim-authority";
+import { encryptDkimPrivateKey } from "./dkim-key-crypto";
+
+export type OwnedDomainProvisioning = {
+  selector: string;
+  version: number;
+  publicKey: string;
+  privateKeyCiphertext: string;
+};
+
+/**
+ * Generates the tenant-scoped DKIM identity used by the DZ23-operated MTA.
+ * Plaintext private material is returned only long enough for encryption and
+ * is never part of the persistence shape.
+ */
+export function provisionOwnedDomainDkim(input: {
+  teamId: number;
+  domain: string;
+  masterKey: string;
+  selector?: string;
+  version?: number;
+}): OwnedDomainProvisioning {
+  const material = createDkimKeyMaterial({
+    tenantId: input.teamId,
+    domain: input.domain,
+    selector: input.selector ?? "dz23",
+    version: input.version ?? 1,
+    state: "ACTIVE",
+  });
+
+  return {
+    selector: material.selector,
+    version: material.version,
+    publicKey: material.publicKeyBase64,
+    privateKeyCiphertext: encryptDkimPrivateKey(
+      material.privateKeyPem,
+      input.masterKey,
+    ),
+  };
+}

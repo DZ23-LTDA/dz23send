@@ -111,6 +111,8 @@ export const env = createEnv({
       .regex(/^[A-Za-z0-9_-]{1,32}$/)
       .default("current"),
     DZ23_SRS_SECRET: z.string().min(16).optional(),
+    /** Master secret for encrypting DZ23-owned DKIM private keys at rest. */
+    DZ23_DKIM_MASTER_KEY: z.string().min(32).optional(),
     // Bounce/complaint rules (cloud only). "alert" (the default) only posts to
     // Discord; "enforce" pauses or blocks teams and emails them; "off" disables.
     SENDING_RULES_MODE: z.enum(["off", "alert", "enforce"]).default("alert"),
@@ -249,6 +251,7 @@ export const env = createEnv({
     DZ23_FORWARDING_DOMAIN: process.env.DZ23_FORWARDING_DOMAIN || undefined,
     DZ23_SRS_SECRET_ID: process.env.DZ23_SRS_SECRET_ID,
     DZ23_SRS_SECRET: process.env.DZ23_SRS_SECRET || undefined,
+    DZ23_DKIM_MASTER_KEY: process.env.DZ23_DKIM_MASTER_KEY || undefined,
     SENDING_RULES_MODE: process.env.SENDING_RULES_MODE,
     REDIS_URL: process.env.REDIS_URL,
     REDIS_KEY_PREFIX: process.env.REDIS_KEY_PREFIX,

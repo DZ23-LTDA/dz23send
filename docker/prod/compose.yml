@@ -122,6 +122,8 @@ services:
       - AWS_SNS_ENDPOINT=${AWS_SNS_ENDPOINT:-}
       # Production mail is always submitted to the DZ23-operated SMTP boundary.
       - DZ23_MAIL_TRANSPORT=smtp
+      # Required to encrypt tenant DKIM private keys before they reach Postgres.
+      - DZ23_DKIM_MASTER_KEY=${DZ23_DKIM_MASTER_KEY:?set DZ23_DKIM_MASTER_KEY}
       - FROM_EMAIL=${FROM_EMAIL:?set FROM_EMAIL to a DZ23 sender address}
       - GITHUB_ID=${GITHUB_ID:?err}
       - GITHUB_SECRET=${GITHUB_SECRET:?err}

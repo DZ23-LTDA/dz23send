@@ -2,17 +2,21 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockDb } = vi.hoisted(() => ({
   mockDb: {
+    $transaction: vi.fn(),
     domain: { findFirst: vi.fn() },
     mxCutoverPlan: {
       findMany: vi.fn(),
       create: vi.fn(),
       updateMany: vi.fn(),
+      findFirst: vi.fn(),
       findFirstOrThrow: vi.fn(),
     },
   },
 }));
 
 vi.mock("~/server/db", () => ({ db: mockDb }));
+const { appendAuditLog } = vi.hoisted(() => ({ appendAuditLog: vi.fn() }));
+vi.mock("~/server/service/audit-log", () => ({ appendAuditLog }));
 
 import {
   activateMxCutover,
@@ -36,9 +40,13 @@ const plan = {
 describe("MX cutover service", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockDb.$transaction.mockImplementation(
+      async (callback: (tx: typeof mockDb) => unknown) => callback(mockDb),
+    );
     mockDb.domain.findFirst.mockResolvedValue({ id: 1 });
     mockDb.mxCutoverPlan.create.mockResolvedValue(plan);
     mockDb.mxCutoverPlan.findMany.mockResolvedValue([plan]);
+    mockDb.mxCutoverPlan.findFirst.mockResolvedValue(plan);
     mockDb.mxCutoverPlan.updateMany.mockResolvedValue({ count: 1 });
     mockDb.mxCutoverPlan.findFirstOrThrow.mockResolvedValue(plan);
   });
@@ -101,6 +109,18 @@ describe("MX cutover service", () => {
       where: { id: plan.id, teamId: 42, state: { in: ["PARALLEL", "ACTIVE"] } },
       data: { state: "ROLLED_BACK" },
     });
+    expect(appendAuditLog).toHaveBeenCalledTimes(3);
+    expect(appendAuditLog).toHaveBeenNthCalledWith(
+      1,
+      mockDb,
+      expect.objectContaining({
+        teamId: 42,
+        action: "MX_CUTOVER_PARALLEL",
+        resourceType: "MxCutoverPlan",
+        resourceId: plan.id,
+        before: expect.objectContaining({ state: "PLANNED" }),
+      }),
+    );
   });
 
   it("fails closed when a transition races or targets another tenant", async () => {
@@ -112,5 +132,26 @@ describe("MX cutover service", () => {
       where: { id: plan.id, teamId: 99, state: { in: ["PLANNED"] } },
       data: { state: "PARALLEL" },
     });
+    expect(appendAuditLog).not.toHaveBeenCalled();
+  });
+
+  it("audits creation with a tenant-scoped after snapshot", async () => {
+    await createMxCutoverPlan(42, {
+      domain: "example.test",
+      previousMx: ["old.example.test"],
+      candidateMx: ["mx.example.test"],
+    });
+    expect(appendAuditLog).toHaveBeenCalledWith(
+      mockDb,
+      expect.objectContaining({
+        teamId: 42,
+        action: "MX_CUTOVER_PLAN_CREATED",
+        resourceId: plan.id,
+        after: expect.objectContaining({
+          domain: "example.test",
+          state: "PLANNED",
+        }),
+      }),
+    );
   });
 });

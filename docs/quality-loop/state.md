@@ -634,3 +634,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Correção de build-time queue runtime em 2026-12-17: `contact-queue-service.ts` e `webhook-service.ts` agora criam Queue/Worker sob demanda e não conectam ao Redis durante `phase-production-build`; `runtime.unit.test.ts` passou 2/2, typecheck/lint/Prettier/diff-check passaram. Docker build não chegou ao Next por timeout externo no `pnpm install` do `turbo prune`; estado registrado como BLOCKED_BY_EXTERNAL_DEPENDENCY, sem promoção indevida a PASS.
 - FWD-008 — importação de aliases: a página de aliases agora envia CSV UTF-8 para o endpoint tenant-scoped, informa andamento e invalida a lista após sucesso. `alias-csv.unit.test.ts` e `alias-service.unit.test.ts` passaram 5/5; FWD-008 continua PARTIAL porque a execução de cutover MX/DNS e rollback ainda depende de ambiente autorizado.
 - FWD-008 — cutover persistente: `MxCutoverPlan` e a migration `20261217100000_mx_cutover_plans` adicionam plano tenant-scoped no Postgres, validação de domínio/MX e transições condicionais com rollback; aliases page/router expõem o fluxo sem tocar DNS automaticamente. `mx-cutover-service.unit.test.ts` + testes de aliases passaram 9/9; Prisma validate, typecheck e lint direcionado passaram. O ensaio público de DNS/MX permanece pendente.
+
+### Bloco 2026-12-17 — Auditoria transacional do cutover MX
+
+- Criação e transições de `MxCutoverPlan` agora usam transação única com o `AuditLog` hash-chain existente.
+- Cada criação registra `MX_CUTOVER_PLAN_CREATED`; cada transição registra `MX_CUTOVER_<estado>` com snapshots `before` e `after`, sempre sob `teamId`.
+- Regressões: `mx-cutover-service.unit.test.ts` + `audit-log.unit.test.ts`, 2 arquivos/13 testes; typecheck, ESLint direcionado e Prettier passaram.
+- FWD-008 continua `PARTIAL`: a auditoria local não prova DNS/MX real, rollback operacional, Oracle, provedores públicos ou revisão independente.

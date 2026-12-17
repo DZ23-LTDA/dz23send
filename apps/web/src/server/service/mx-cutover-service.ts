@@ -1,4 +1,5 @@
 import { db } from "~/server/db";
+import { appendAuditLog } from "~/server/service/audit-log";
 import { MxCutoverState } from "@prisma/client";
 
 const MAX_MX_HOSTS = 10;
@@ -23,6 +24,20 @@ function viewPlan<T extends { previousMx: unknown; candidateMx: unknown }>(
     ...plan,
     previousMx: readHosts(plan.previousMx),
     candidateMx: readHosts(plan.candidateMx),
+  };
+}
+
+function auditSnapshot(plan: {
+  domain: string;
+  previousMx: unknown;
+  candidateMx: unknown;
+  state: MxCutoverState | string;
+}) {
+  return {
+    domain: plan.domain,
+    previousMx: readHosts(plan.previousMx),
+    candidateMx: readHosts(plan.candidateMx),
+    state: plan.state,
   };
 }
 
@@ -71,19 +86,28 @@ export async function createMxCutoverPlan(
   input: MxCutoverInput,
 ) {
   const normalized = normalizeInput(input);
-  const domain = await db.domain.findFirst({
-    where: { teamId, name: normalized.domain },
-    select: { id: true },
-  });
-  if (!domain) throw new Error("DOMAIN_NOT_FOUND");
+  return db.$transaction(async (tx) => {
+    const domain = await tx.domain.findFirst({
+      where: { teamId, name: normalized.domain },
+      select: { id: true },
+    });
+    if (!domain) throw new Error("DOMAIN_NOT_FOUND");
 
-  const plan = await db.mxCutoverPlan.create({
-    data: {
+    const plan = await tx.mxCutoverPlan.create({
+      data: {
+        teamId,
+        ...normalized,
+      },
+    });
+    await appendAuditLog(tx, {
       teamId,
-      ...normalized,
-    },
+      action: "MX_CUTOVER_PLAN_CREATED",
+      resourceType: "MxCutoverPlan",
+      resourceId: plan.id,
+      after: auditSnapshot(plan),
+    });
+    return viewPlan(plan);
   });
-  return viewPlan(plan);
 }
 
 async function transition(
@@ -92,14 +116,30 @@ async function transition(
   from: MxCutoverState[],
   state: MxCutoverState,
 ) {
-  const updated = await db.mxCutoverPlan.updateMany({
-    where: { id, teamId, state: { in: from } },
-    data: { state },
+  return db.$transaction(async (tx) => {
+    const before = await tx.mxCutoverPlan.findFirst({
+      where: { id, teamId },
+    });
+    const updated = await tx.mxCutoverPlan.updateMany({
+      where: { id, teamId, state: { in: from } },
+      data: { state },
+    });
+    if (updated.count !== 1 || !before) {
+      throw new Error("INVALID_MX_CUTOVER_TRANSITION");
+    }
+    const plan = await tx.mxCutoverPlan.findFirstOrThrow({
+      where: { id, teamId },
+    });
+    await appendAuditLog(tx, {
+      teamId,
+      action: `MX_CUTOVER_${state}`,
+      resourceType: "MxCutoverPlan",
+      resourceId: id,
+      before: auditSnapshot(before),
+      after: auditSnapshot(plan),
+    });
+    return viewPlan(plan);
   });
-  if (updated.count !== 1) throw new Error("INVALID_MX_CUTOVER_TRANSITION");
-  return viewPlan(
-    await db.mxCutoverPlan.findFirstOrThrow({ where: { id, teamId } }),
-  );
 }
 
 export function beginMxCutoverParallel(teamId: number, id: string) {

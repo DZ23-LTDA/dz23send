@@ -1097,3 +1097,10 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - `rspamd-dkim-materializer.integration.test.ts` recebeu cenário de rotação persistida com Postgres que exige dois refreshes/healthchecks e confirma que o mapa final contém somente `refresh-new`.
 - Typecheck web, ESLint, Prettier e `git diff --check` passaram. A integração Postgres foi `SKIP` local sem `RUN_INTEGRATION`; o gate CI deve executar a prova com banco.
 - RSPAMD-005 foi corrigido no escopo local; RSPAMD-004 permanece `PARTIAL` até assinatura real observada após cada rotação. Oracle, DNS público, produção e revisão independente permanecem pendentes.
+
+## Bloco 2026-12-17 — smoke real de rotação DKIM
+
+- Projeto descartável `dz23-dkim-rotation-20261217` iniciou Postfix/Rspamd/inbound com o overlay de assinatura e mapas/chaves efêmeros fora do Git.
+- Mensagem 1: spool observou `d=rotation.example.test; s=old`; log Rspamd observou `DKIM_SIGNED{rotation.example.test:s=old}`.
+- Após substituição dos mapas/chaves e releitura automática dos file maps, mensagem 2: spool observou `d=rotation.example.test; s=new`; log Rspamd observou `DKIM_SIGNED{rotation.example.test:s=new}`.
+- Teardown confirmou remoção dos containers, volumes e redes do projeto. A evidência é local `linux/amd64`; DNS público, verificação externa, Oracle e produção permanecem não verificados.

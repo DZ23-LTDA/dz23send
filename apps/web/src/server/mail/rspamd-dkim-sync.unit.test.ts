@@ -3,10 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { createDkimKeyMaterial } from "./owned-dkim-authority";
-import {
-  reconcileRspamdDkimMap,
-  rspamdKeyPath,
-} from "./rspamd-dkim-sync";
+import { reconcileRspamdDkimMap, rspamdKeyPath } from "./rspamd-dkim-sync";
 
 async function fixtureRoot() {
   return mkdtemp(join(tmpdir(), "dz23-rspamd-dkim-"));
@@ -30,7 +27,7 @@ describe("Rspamd DKIM sync fixture", () => {
 
     expect(selectorMap).toContain("example.test dz23");
     expect(pathMap).toContain("example.test ");
-    expect(pathMap).toContain("$selector.key");
+    expect(pathMap).toContain("example.test.dz23.key");
     expect(selectorMap).not.toContain("BEGIN PRIVATE KEY");
     expect(pathMap).not.toContain("BEGIN PRIVATE KEY");
     expect(privateFile).toBe(key.privateKeyPem);
@@ -67,6 +64,9 @@ describe("Rspamd DKIM sync fixture", () => {
     const rotated = await readFile(join(root, "dkim_selectors.map"), "utf8");
     expect(rotated).toContain("example.test dz23-new");
     expect(rotated).not.toContain("example.test dz23-old");
+    expect(await readFile(join(root, "dkim_paths.map"), "utf8")).toContain(
+      "example.test.dz23-new.key",
+    );
   });
 
   it("rejects unsafe key paths before writing", async () => {

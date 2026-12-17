@@ -35,7 +35,11 @@ function confinedPath(rootDir: string, ...parts: string[]) {
   const root = resolve(rootDir);
   const candidate = resolve(root, ...parts);
   const relativePath = relative(root, candidate);
-  if (relativePath.startsWith(".." + sep) || relativePath === ".." || relativePath.includes(`..${sep}`)) {
+  if (
+    relativePath.startsWith(".." + sep) ||
+    relativePath === ".." ||
+    relativePath.includes(`..${sep}`)
+  ) {
     throw new Error("DKIM path escapes the Rspamd root");
   }
   return candidate;
@@ -70,7 +74,7 @@ export function rspamdPathMapLine(rootDir: string, key: DkimKeyMaterial) {
     rootDir,
     "dkim",
     String(key.tenantId),
-    `${key.domain}.$selector.key`,
+    `${key.domain}.${key.selector}.key`,
   );
   return `${key.domain} ${keyPath}`;
 }

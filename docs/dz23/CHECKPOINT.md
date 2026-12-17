@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`CORRECTION/PARTIAL: 2026-12-17, docs/dz23/SEC-007-LGPD-DATA-MAP.md -> mapa técnico de dados, papéis provisórios, retenção, direitos, legal hold, incidentes e subprocessadores. SEC-007 foi promovido de NOT_TESTED para PARTIAL; DPA/base legal, decisão do owner e ensaio sintético permanecem pendentes.`
+
 `EVIDENCE/PARTIAL: 2026-12-17, OPS-012 restore drill -> Postgres descartável na porta 55432 aplicou 84 migrations; pg_dump | psql restaurou usesend_test em usesend_restore; catálogo comparado source_migrations=84/restored_migrations=84; banco restaurado e fixture removidos. Prova local não cobre rollback expand/contract, DR offsite ou produção.`
 
 `CORRECTION/PARTIAL: 2026-12-17, docs/dz23/OPS-012-MIGRATION-SAFETY.md -> inventário de migrations aditivas e destrutivas, procedimento expand/backfill/converge/contract, backup/restore e rollback compensatório. OPS-012 foi promovido de NOT_TESTED para PARTIAL; ensaio completo e aprovação SRE/owner permanecem pendentes.`

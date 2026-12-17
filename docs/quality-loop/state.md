@@ -540,6 +540,12 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - OPS-012 foi promovido de `NOT_TESTED` para `PARTIAL`; ainda falta executar o ensaio completo expand/contract/restore e obter aprovação SRE/owner.
 - Contagem permanece `13 PASS / 77 PARTIAL / 30 NOT_TESTED`; percentual estrito permanece `10,83%`.
 
+### Bloco 2026-12-17 — SEC-007: mapa de dados LGPD
+
+- `docs/dz23/SEC-007-LGPD-DATA-MAP.md` documentou papéis provisórios, classes de dados, origem/uso/retenção, direitos do titular, legal hold, incidente e subprocessadores/região.
+- SEC-007 foi promovido de `NOT_TESTED` para `PARTIAL`; DPA, base legal, prazos definitivos, decisões do owner e ensaio sintético multi-recurso continuam pendentes.
+- Contagem permanece `13 PASS / 78 PARTIAL / 29 NOT_TESTED`; percentual estrito permanece `10,83%`.
+
 ### Evidência complementar 2026-12-17 — OPS-012 restore drill local
 
 - Fixture Postgres descartável na porta 55432 aplicou 84 migrations com `pnpm --filter web test:integration:prepare:local`.

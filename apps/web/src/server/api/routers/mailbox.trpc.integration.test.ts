@@ -390,6 +390,25 @@ describeIntegration("mailbox authenticated send retry", () => {
     expect(pluralQuery.data.map((message) => message.id)).toContain(draftId);
   });
 
+  it("projects newly created drafts into normalized mailbox search", async () => {
+    const created = await caller().createDraft({
+      mailboxId,
+      to: ["recipient@example.test"],
+      subject: "Ação confirmada",
+      text: "Mensagens úteis",
+    });
+
+    const result = await caller().messages({
+      mailboxId,
+      folder: "DRAFTS",
+      search: "acao",
+      page: 1,
+      limit: 25,
+    });
+
+    expect(result.data.map((message) => message.id)).toContain(created.id);
+  });
+
   it("keeps normalized search p95 below the candidate 800ms budget at 10k messages", async () => {
     const searchText = mailboxSearchText({
       from: "owner@example.test",

@@ -1511,6 +1511,11 @@ export const mailboxRouter = createTRPCRouter({
           bcc: [],
           subject: input.subject,
           text: input.text,
+          searchText: mailboxSearchText({
+            from: mailbox.address,
+            subject: input.subject,
+            text: input.text,
+          }),
           sizeBytes: Buffer.byteLength(input.text),
         },
         select: { id: true, subject: true, folder: true },

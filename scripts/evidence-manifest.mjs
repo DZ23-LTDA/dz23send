@@ -12,6 +12,7 @@ const trackedFiles = [
   "docs/dz23/AUDIT-RETENTION.md",
   "docs/dz23/RESPONSIBLE-DISCLOSURE.md",
   "docs/dz23/INBOUND-SPOOL.md",
+  "docs/dz23/TST-007-DEMO.md",
   "docs/dz23/SRS.md",
   "docs/dz23/FWD-ROUTING.md",
   "docs/quality-loop/state.md",

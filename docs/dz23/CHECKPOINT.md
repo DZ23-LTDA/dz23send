@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`CORRECTION/PARTIAL: 2026-12-17, docs/dz23/TST-007-DEMO.md -> roteiro único de demonstração para dois tenants e módulos Send/Forward/Mailbox, com gates estático, bootstrap sintético, probes reais, recusas, replay, kill switches, teardown e limitações. O roteiro ainda não foi executado em sessão única; TST-007 permanece NOT_TESTED.`
+
 `EVIDENCE: 2026-12-17, suítes locais após affade7 -> pnpm --filter=inbound test: 5 arquivos/46 testes PASS; pnpm --filter=smtp-server test: 7 arquivos/31 testes PASS; pnpm --filter=web exec vitest run -c vitest.unit.config.ts src/server/service/forwarding-router.unit.test.ts src/server/mail/mailbox-search.unit.test.ts: 2 arquivos/6 testes PASS. Evidência cobre núcleos locais de inbound, SMTP, loop/token de forwarding e normalização de busca; não prova listener público, MX/Oracle ou homologação externa.`
 
 `CORRECTION/EVIDENCE: 2026-12-17, commit 93c4a63 -> createDraft passou a persistir MailboxMessage.searchText normalizado via mailboxSearchText; mailbox.trpc.integration.test.ts adicionou regressão criando rascunho com Ação e pesquisando acao. Typecheck, lint, unitário mailbox-search 3/3 e CI push/PR 49995370755/49995375948 terminaram success; integração completa no CI passou. F0-S10 continua PARTIAL porque stemming amplo, corpus linguístico, revisão independente e ARM64 ainda não foram comprovados.`

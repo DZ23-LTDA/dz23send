@@ -360,9 +360,12 @@ try {
   $bulkCreatedCount = 1
   if ($SearchCount -gt 1) {
     $bulkTimer = [System.Diagnostics.Stopwatch]::StartNew()
-    for ($offset = 1; $offset -lt $SearchCount; $offset += 10) {
+    # Keep the request count bounded for the 10k acceptance probe while
+    # staying below the conservative per-call create limit used here.
+    $batchSize = 100
+    for ($offset = 1; $offset -lt $SearchCount; $offset += $batchSize) {
       $bulkCreates = @{}
-      $end = [math]::Min($SearchCount, $offset + 10)
+      $end = [math]::Min($SearchCount, $offset + $batchSize)
       for ($index = $offset; $index -lt $end; $index++) {
         $bulkEmail = $emailCreate.Clone()
         $bulkEmail.subject = "Busca ação pt-BR $index"

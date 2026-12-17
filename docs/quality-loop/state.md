@@ -608,3 +608,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `scripts/verify-ops-runbooks.mjs` e `pnpm ops:runbooks:verify` validam os dez IDs, seções obrigatórias e ausência de padrões de segredos no documento.
 - O workflow `Web Tests` passou a executar essa verificação antes dos gates de infraestrutura. Execução local: `OPS-009 structure verified`, exit 0.
 - Isto protege a integridade do runbook, mas não substitui os dez ensaios operacionais; OPS-009 permanece `PARTIAL`.
+
+### Complemento 2026-12-17 — Gate 4 Stalwart / Mailbox
+
+- `probe-stalwart-provision.ps1 -SearchCount 10000` concluiu com exit 0: 10.000 mensagens sintéticas, FTS p95 local de 802,44 ms, JMAP/TLS 1.2/1.3, quota, isolamento cross-account, runtime read-only, restart/restore, IMAP TLS e ManageSieve aprovados.
+- `fts_unaccent=False` e `fts_stemming=False`; ARM64, licença/edição, Oracle, carga concorrente, revisão independente e demo do dono continuam pendentes.
+- Evidência sanitizada: `docs/dz23/STALWART-E2E-2026-12-17.md`. TST-007 permanece `NOT_TESTED` e a fatia Stalwart permanece `PARTIAL`.

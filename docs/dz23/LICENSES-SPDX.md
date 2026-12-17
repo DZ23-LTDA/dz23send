@@ -2,20 +2,23 @@
 
 Status: inventário em reconciliação; confirmação por SHA, revisão jurídica e decisão do dono ainda pendentes. Não usar este arquivo como autorização de lançamento.
 
-| Componente | Versão/SHA no lab | Hipótese SPDX | Confirmação | Estado |
-|---|---|---|---|---|
-| useSend base | tag `v1.11.0` / SHA local `6d8882699ba8c9ff1f7d5b903f546ab386c9d7a6` | AGPL-3.0 | revisar licença e derivação | NOT_TESTED |
-| Postfix | Debian Bookworm package | confirmar upstream/package | SBOM + notice | NOT_TESTED |
-| Rspamd | `3.11`, image `sha256:116c2e05bb03073f5ff3b41f407fb5f9ac13ae726e8f8d0cd56231e97d49d7b7` | Apache-2.0 | SBOM + notice do image/SHA ainda pendentes | PARTIAL |
-| Stalwart | `v1.2.4`, image `sha256:df7bab393cf4cf35c66358cec777d8329049b523ec0a3846f79741f9136b4518` | Community AGPL-3.0; Enterprise License também existe | decidir Community/Enterprise por recurso e obter notices/corresponding source | PARTIAL |
-| Valkey | `8.1-alpine`, image `sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f` | BSD-3-Clause | notice/SBOM completo e revisão jurídica pendentes | PARTIAL |
-| Postal | candidata T-C | MIT (confirmar no SHA) | spike comparativo | NOT_TESTED |
+| Componente   | Versão/SHA no lab                                                                             | Hipótese SPDX                                        | Confirmação                                                                   | Estado     |
+| ------------ | --------------------------------------------------------------------------------------------- | ---------------------------------------------------- | ----------------------------------------------------------------------------- | ---------- |
+| useSend base | tag `v1.11.0` / SHA local `6d8882699ba8c9ff1f7d5b903f546ab386c9d7a6`                          | AGPL-3.0                                             | revisar licença e derivação                                                   | NOT_TESTED |
+| Postfix      | Debian Bookworm package                                                                       | confirmar upstream/package                           | SBOM + notice                                                                 | NOT_TESTED |
+| Rspamd       | `3.11`, image `sha256:116c2e05bb03073f5ff3b41f407fb5f9ac13ae726e8f8d0cd56231e97d49d7b7`       | Apache-2.0                                           | SBOM + notice do image/SHA ainda pendentes                                    | PARTIAL    |
+| Stalwart     | `v1.2.4`, image `sha256:df7bab393cf4cf35c66358cec777d8329049b523ec0a3846f79741f9136b4518`     | Community AGPL-3.0; Enterprise License também existe | decidir Community/Enterprise por recurso e obter notices/corresponding source | PARTIAL    |
+| Valkey       | `8.1-alpine`, image `sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f` | BSD-3-Clause                                         | notice/SBOM completo e revisão jurídica pendentes                             | PARTIAL    |
+| Postal       | candidata T-C                                                                                 | MIT (confirmar no SHA)                               | spike comparativo                                                             | NOT_TESTED |
 
 ## Dependência AGPL removida do webmail
 
 `ua-parser-js@2.0.10` apareceu no inventário local como `AGPL-3.0-or-later` e era usado somente para exibir navegador/SO em eventos de abertura/clique. O commit de auditoria substitui essa dependência por um parser local mínimo de exibição, remove o pacote e seus tipos de `apps/web/package.json` e do lockfile. A busca posterior não encontra mais `ua-parser-js` no lockfile nem no código do webmail.
 
-Antes de F4: decidir reuso/separação/substituição; publicar `/legal/source` com tag/commit, scripts, notices e download verificável quando a licença exigir oferta de Corresponding Source.
+Antes de F4: decidir reuso/separação/substituição; a página `/legal/source`
+agora identifica tag/commit e aponta para scripts/notices do checkout público.
+Ainda falta publicar/verificar o artefato correspondente e concluir a revisão
+jurídica quando a licença exigir oferta de Corresponding Source.
 
 EVIDENCE: `docker image inspect rspamd/rspamd:3.11 stalwartlabs/stalwart:v1.2.4 valkey/valkey:8.1-alpine --format ...` em 2026-12-13 -> digests locais confirmados e registrados também em `runtime-components.spdx.json`; labels OCI de licença do Stalwart estavam vazios, portanto o SPDX foi confirmado por documentação oficial, não inferido do label.
 

@@ -1164,3 +1164,14 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - `docker compose config --quiet` passou nos dois modos: produção com imagem
   imutável sintética e build controlado com tag local. A imagem GHCR, digest
   real e execução do workflow permanecem pendentes.
+
+## Bloco atual — mecanismo técnico de oferta de fonte
+
+- A rota pública `/legal/source` identifica o repositório DZ23SEND, o
+  `NEXT_PUBLIC_GIT_SHA` servido e o inventário SPDX correspondente, sem exigir
+  sessão e sem fazer claim jurídico.
+- `docs/dz23/SOURCE-OFFER.md` documenta o mecanismo de reprodução e os limites
+  ainda dependentes de Q08, revisão jurídica e publicação do digest.
+- A implementação está `IMPLEMENTED / NOT_HOMOLOGATED`; C10 continua
+  `PARTIAL` até decisão do proprietário, notices completos e verificação do
+  artefato efetivamente publicado.

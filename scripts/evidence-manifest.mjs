@@ -23,6 +23,7 @@ const trackedFiles = [
   "docs/dz23/TST-007-SESSION-2026-12-17.md",
   "docs/dz23/TST-007-RETRY-2026-12-17.md",
   "docs/dz23/PROD-MAIL-INTEGRATION.md",
+  "docs/dz23/SOURCE-OFFER.md",
   "docs/dz23/SRS.md",
   "docs/dz23/FWD-ROUTING.md",
   "docs/quality-loop/state.md",

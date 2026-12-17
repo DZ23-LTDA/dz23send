@@ -420,3 +420,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - A integração comprovou admin habilitando e consultando o hold, auditoria persistida, isolamento cross-tenant e membro sem permissão rejeitado com `UNAUTHORIZED`; typecheck web, ESLint direcionado e `git diff --check` passaram.
 - BOX-008 permanece `PARTIAL` até revisão independente, inspeção visual autenticada e CI verde no SHA publicado; percentual oficial permanece `10,83%` (`13 PASS / 65 PARTIAL / 42 NOT_TESTED`).
 - CI do commit corretivo `6a4d975`: workflow push `49947316275` e Pull Request `49947327765` concluíram `success`; todos os gates remotos passaram. A revisão independente e a inspeção visual autenticada continuam pendentes, portanto BOX-008 segue `PARTIAL`.
+
+### Bloco 2026-12-17 — SEND-004: MX controlado e estados por destinatário
+
+- O probe descartável `docker/mail-own/probe-send-mx-e2e.ps1` criou Postgres/Valkey, inbound, Rspamd, Postfix e MX controlado; aplicou 84 migrations e capturou a política de retry efetiva do Postfix.
+- O teste real `reconciles accepted, deferred, and bounced real recipients` passou `1/1`; três linhas de entrega foram observadas nos estados `accepted`, `deferred` e `bounced`, e o MX controlado recebeu somente o destinatário aceito.
+- Message-ID observado: `<cmxqvld150004r7tki8or931d@dz23.local>`; SHA-256 da mensagem capturada: `228a49b7acdb1bc258edf599f710095398ccd285dd064f738781d7bb5c7b01cf`.
+- Teardown confirmou zero containers/volumes dos projetos `dz23-send-mx-test-7` e `dz23-send-mx-mail-7`. SEND-004 foi atualizado de `NOT_TESTED` para `PARTIAL`; MX/DNS/porta 25 externos, Oracle e revisão independente permanecem pendentes.
+- Contagem da matriz local agora: `13 PASS / 66 PARTIAL / 41 NOT_TESTED`; percentual oficial estrito permanece `10,83%`, pois o requisito foi fortalecido, mas ainda não pode ser promovido a PASS.

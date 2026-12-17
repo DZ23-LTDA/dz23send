@@ -47,6 +47,15 @@ export async function register() {
         await import("~/server/jobs/postfix-log-reconciliation-job");
       }
 
+      if (
+        process.env.DZ23_MAIL_TRANSPORT === "smtp" &&
+        process.env.DZ23_DKIM_MASTER_KEY &&
+        process.env.DZ23_RSPAMD_DKIM_ROOT &&
+        process.env.DZ23_RSPAMD_CONTROLLER_URL
+      ) {
+        await import("~/server/jobs/rspamd-dkim-reconciliation-job");
+      }
+
       if (process.env.DZ23_MAILBOX_STORE === "stalwart") {
         await import("~/server/jobs/mailbox-send-reconciliation-job");
         await import("~/server/jobs/mailbox-provisioning-reconciliation-job");

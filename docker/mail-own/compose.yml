@@ -73,8 +73,8 @@ services:
     platform: ${MAIL_PLATFORM:-linux/amd64}
     security_opt:
       - no-new-privileges:true
-    ports:
-      - "11334:11334"
+    # The controller is internal-only. Do not publish its administrative API
+    # on the host; Postfix and the control plane reach it on the mail network.
     volumes:
       - rspamd-data:/var/lib/rspamd
       - ./rspamd/local.d/dkim_signing.conf:/etc/rspamd/local.d/dkim_signing.conf:ro

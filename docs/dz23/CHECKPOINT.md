@@ -472,7 +472,7 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 
 `EVIDENCE: rspamd-dkim-runtime.ts + rspamd-dkim-runtime.unit.test.ts + docker compose -f docker/testing/compose.yml up -d --wait + 64 migrations + RUN_INTEGRATION=true vitest rspamd-dkim-materializer.integration.test.ts -> boundary consulta DkimKey com where teamId, inclui apenas Domain.name, materializa sem retornar ciphertext/plaintext e isolou dois tenants; 2 testes de integração aprovados, 2 testes unitários aprovados, typecheck/lint exit 0.`
 
-`EVIDENCE: rspamd-dkim-reloader.ts + rspamd-dkim-reloader.unit.test.ts -> executor só retorna reloaded=true após reload e healthcheck verdadeiros; reload recusado ou healthcheck falso falha fechado e não chama/aceita sucesso; 3 testes de boundary aprovados. Implementação concreta de Docker/systemd/Vault permanece fora do escopo até ADR-004 ser aprovado.`
+`EVIDENCE: rspamd-dkim-reloader.ts + rspamd-dkim-reloader.unit.test.ts -> executor só retorna refreshed=true após refresh de mapas e healthcheck verdadeiros; falha de refresh ou healthcheck falso falha fechado e não aceita sucesso. A operação HTTP não é declarada como reload de processo; o job de reconciliação usa o boundary somente quando o runtime próprio fornece root de mapas e controller interno.`
 
 `EVIDENCE: migration 20261213200000_dz23_mail_outbox_submission_boundary + mail-outbox.ts + email-queue-service.ts -> MailOutbox persiste submissionStartedAt antes do SMTP; claim de recuperação reprocessa PENDING/ENQUEUED e DISPATCHING/PROCESSING sem marcador, mas exclui PROCESSING com submissão SMTP iniciada para evitar duplicação em replay ambíguo; migration aplicada em Postgres descartável (65 migrations), unidade 21/21 e integração mail-outbox/chaos 4/4, typecheck/lint exit 0. F0-S5 continua PARTIAL: reconciliação real via log do MTA e perda/morte em ambiente Oracle ainda não foram homologadas.`
 
@@ -1082,3 +1082,10 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - Fixture descartável `dz23-dkim-runtime-20261217` construiu inbound/postfix, iniciou Rspamd saudável, enviou SMTP em `11025` e observou no spool `DKIM-Signature` e no log `DKIM_SIGNED{example.test:s=dz23}` após corrigir newline dos mapas e ownership da chave para UID 11333.
 - Teardown removeu containers, volumes e redes do projeto. C02/SEND-003 continuam `PARTIAL`: DNS público, Oracle, reload de produção, entrega externa e revisão independente permanecem não verificados.
 - `AUTHORITY-MATRIX.md` foi corrigido para refletir essa evidência: DKIM sign/verify agora é `PARTIAL`, não `NOT_TESTED`; assinatura local foi observada, mas verificação pública/produção continua ausente.
+
+## Bloco 2026-12-17 — reconciliação DKIM ligada ao runtime
+
+- O contrato foi corrigido de `reload` para `refresh`: file maps observados pelo Rspamd não são apresentados como comando de reload de processo. `reconcileAndVerifyTeamDkimKeys` agora exige refresh + healthcheck e retorna `refreshed=true`.
+- `rspamd-dkim-reconciliation-job.ts` foi conectado ao startup quando `DZ23_DKIM_MASTER_KEY`, `DZ23_RSPAMD_DKIM_ROOT` e `DZ23_RSPAMD_CONTROLLER_URL` estão presentes; o job enumera equipes com chaves ACTIVE e reconcilia cada uma por tenant a cada 60s. Teste novo confirma a consulta distinta e o boundary por equipe.
+- `docker/mail-own/compose.yml` deixou de publicar a porta administrativa 11334 no host. O adapter rejeita HTTP para hosts externos, URLs com credenciais e timeouts fora de 100–60000 ms.
+- Regressão local: 107 arquivos/753 testes unitários; typecheck, lint, Prettier dos arquivos alterados e diff-check passaram. O fixture Docker anterior continua a única prova de assinatura observada; a topologia de produção ainda precisa montar o root compartilhado e fornecer os secrets/configuração autorizados.

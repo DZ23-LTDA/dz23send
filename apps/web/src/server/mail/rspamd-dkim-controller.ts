@@ -1,9 +1,10 @@
-import type { RspamdReloadBoundary } from "./rspamd-dkim-reloader";
+import type { RspamdRefreshBoundary } from "./rspamd-dkim-reloader";
 
 export type RspamdControllerOptions = {
   baseUrl: string;
   password?: string;
   timeoutMs?: number;
+  allowedHosts?: readonly string[];
   fetchImpl?: typeof fetch;
 };
 
@@ -15,6 +16,14 @@ function assertControllerUrl(value: string) {
   if (url.username || url.password) {
     throw new Error("Rspamd controller URL must not contain credentials");
   }
+  if (
+    url.protocol === "http:" &&
+    !["localhost", "127.0.0.1", "::1", "rspamd"].includes(url.hostname)
+  ) {
+    throw new Error(
+      "Rspamd controller HTTP URL must target a local/internal host",
+    );
+  }
   return url;
 }
 
@@ -23,14 +32,28 @@ function assertControllerUrl(value: string) {
  *
  * DKIM selector/path files are Rspamd file maps. Rspamd watches file maps and
  * refreshes them without a process restart; the post-write controller request
- * is therefore a runtime liveness/acceptance boundary, not a destructive
- * container restart. The caller still performs healthcheck after this step.
+ * is therefore a runtime visibility/acceptance boundary, not a destructive
+ * process reload. The caller still performs healthcheck after this step.
  */
 export function createRspamdDkimControllerBoundary(
   options: RspamdControllerOptions,
-): RspamdReloadBoundary {
+): RspamdRefreshBoundary {
   const baseUrl = assertControllerUrl(options.baseUrl);
   const timeoutMs = options.timeoutMs ?? 5_000;
+  if (!Number.isInteger(timeoutMs) || timeoutMs < 100 || timeoutMs > 60_000) {
+    throw new Error(
+      "Rspamd controller timeout must be an integer between 100 and 60000 ms",
+    );
+  }
+  const allowedHosts = options.allowedHosts ?? [
+    "localhost",
+    "127.0.0.1",
+    "::1",
+    "rspamd",
+  ];
+  if (!allowedHosts.includes(baseUrl.hostname)) {
+    throw new Error("Rspamd controller host is not allowlisted");
+  }
   const fetchImpl = options.fetchImpl ?? fetch;
 
   async function request(path: "/stat" | "/ping") {
@@ -52,7 +75,7 @@ export function createRspamdDkimControllerBoundary(
   }
 
   return {
-    async reload() {
+    async refresh() {
       await request("/stat");
     },
     async healthcheck() {

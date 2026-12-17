@@ -113,6 +113,12 @@ export const env = createEnv({
     DZ23_SRS_SECRET: z.string().min(16).optional(),
     /** Master secret for encrypting DZ23-owned DKIM private keys at rest. */
     DZ23_DKIM_MASTER_KEY: z.string().min(32).optional(),
+    /** Shared DKIM map root mounted by the DZ23 Rspamd runtime. */
+    DZ23_RSPAMD_DKIM_ROOT: z.string().min(1).optional(),
+    /** Internal-only Rspamd controller URL; never expose it to the browser. */
+    DZ23_RSPAMD_CONTROLLER_URL: z.string().url().optional(),
+    /** Optional controller password supplied by the deployment secret boundary. */
+    DZ23_RSPAMD_CONTROLLER_PASSWORD: z.string().min(1).optional(),
     // Bounce/complaint rules (cloud only). "alert" (the default) only posts to
     // Discord; "enforce" pauses or blocks teams and emails them; "off" disables.
     SENDING_RULES_MODE: z.enum(["off", "alert", "enforce"]).default("alert"),
@@ -252,6 +258,11 @@ export const env = createEnv({
     DZ23_SRS_SECRET_ID: process.env.DZ23_SRS_SECRET_ID,
     DZ23_SRS_SECRET: process.env.DZ23_SRS_SECRET || undefined,
     DZ23_DKIM_MASTER_KEY: process.env.DZ23_DKIM_MASTER_KEY || undefined,
+    DZ23_RSPAMD_DKIM_ROOT: process.env.DZ23_RSPAMD_DKIM_ROOT || undefined,
+    DZ23_RSPAMD_CONTROLLER_URL:
+      process.env.DZ23_RSPAMD_CONTROLLER_URL || undefined,
+    DZ23_RSPAMD_CONTROLLER_PASSWORD:
+      process.env.DZ23_RSPAMD_CONTROLLER_PASSWORD || undefined,
     SENDING_RULES_MODE: process.env.SENDING_RULES_MODE,
     REDIS_URL: process.env.REDIS_URL,
     REDIS_KEY_PREFIX: process.env.REDIS_KEY_PREFIX,

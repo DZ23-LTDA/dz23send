@@ -11,6 +11,7 @@ export const MAILBOX_SEND_RECONCILIATION_QUEUE = "mailbox-send-reconciliation";
 export const MAILBOX_PROVISIONING_RECONCILIATION_QUEUE =
   "mailbox-provisioning-reconciliation";
 export const MAILBOX_RETENTION_QUEUE = "mailbox-retention";
+export const RSPAMD_DKIM_RECONCILIATION_QUEUE = "rspamd-dkim-reconciliation";
 
 export const DEFAULT_QUEUE_OPTIONS = {
   removeOnComplete: true,

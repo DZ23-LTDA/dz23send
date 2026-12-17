@@ -17,7 +17,7 @@ describe("Rspamd controller boundary", () => {
       fetchImpl,
     });
 
-    await boundary.reload();
+    await boundary.refresh();
     await expect(boundary.healthcheck()).resolves.toBe(true);
 
     expect(fetchImpl).toHaveBeenNthCalledWith(
@@ -42,12 +42,28 @@ describe("Rspamd controller boundary", () => {
       fetchImpl,
     });
 
-    await expect(boundary.reload()).rejects.toThrow("HTTP 503");
+    await expect(boundary.refresh()).rejects.toThrow("HTTP 503");
     await expect(boundary.healthcheck()).resolves.toBe(false);
     expect(() =>
       createRspamdDkimControllerBoundary({
         baseUrl: "http://user:password@rspamd:11334",
       }),
     ).toThrow("must not contain credentials");
+    expect(() =>
+      createRspamdDkimControllerBoundary({
+        baseUrl: "http://external.example:11334",
+      }),
+    ).toThrow("local/internal");
+    expect(() =>
+      createRspamdDkimControllerBoundary({
+        baseUrl: "https://external.example:11334",
+      }),
+    ).toThrow("not allowlisted");
+    expect(() =>
+      createRspamdDkimControllerBoundary({
+        baseUrl: "http://rspamd:11334",
+        timeoutMs: 99,
+      }),
+    ).toThrow("between 100 and 60000");
   });
 });

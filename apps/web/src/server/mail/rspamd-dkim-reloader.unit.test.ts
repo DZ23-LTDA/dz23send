@@ -43,12 +43,12 @@ function dbForFixture() {
   };
 }
 
-describe("Rspamd DKIM reload boundary", () => {
-  it("returns success only after reload and healthcheck", async () => {
+describe("Rspamd DKIM refresh boundary", () => {
+  it("returns success only after refresh and healthcheck", async () => {
     const root = await fixtureRoot();
     const fixture = dbForFixture();
     const reloader = {
-      reload: vi.fn().mockResolvedValue(undefined),
+      refresh: vi.fn().mockResolvedValue(undefined),
       healthcheck: vi.fn().mockResolvedValue(true),
     };
 
@@ -60,8 +60,8 @@ describe("Rspamd DKIM reload boundary", () => {
       reloader,
     );
 
-    expect(result).toMatchObject({ syncedKeys: 1, reloaded: true });
-    expect(reloader.reload).toHaveBeenCalledOnce();
+    expect(result).toMatchObject({ syncedKeys: 1, refreshed: true });
+    expect(reloader.refresh).toHaveBeenCalledOnce();
     expect(reloader.healthcheck).toHaveBeenCalledOnce();
     expect(result.files[0]).not.toHaveProperty("privateKeyPem");
     await expect(readFile(result.files[0]!.keyPath, "utf8")).resolves.toBe(
@@ -69,17 +69,17 @@ describe("Rspamd DKIM reload boundary", () => {
     );
   });
 
-  it("fails closed when reload fails and never calls healthcheck", async () => {
+  it("fails closed when refresh fails and never calls healthcheck", async () => {
     const root = await fixtureRoot();
     const fixture = dbForFixture();
     const reloader = {
-      reload: vi.fn().mockRejectedValue(new Error("reload refused")),
+      refresh: vi.fn().mockRejectedValue(new Error("refresh refused")),
       healthcheck: vi.fn(),
     };
 
     await expect(
       reconcileAndVerifyTeamDkimKeys(fixture.db, root, 7, masterKey, reloader),
-    ).rejects.toThrow("apply failed closed: reload refused");
+    ).rejects.toThrow("apply failed closed: refresh refused");
     expect(reloader.healthcheck).not.toHaveBeenCalled();
   });
 
@@ -87,12 +87,14 @@ describe("Rspamd DKIM reload boundary", () => {
     const root = await fixtureRoot();
     const fixture = dbForFixture();
     const reloader = {
-      reload: vi.fn().mockResolvedValue(undefined),
+      refresh: vi.fn().mockResolvedValue(undefined),
       healthcheck: vi.fn().mockResolvedValue(false),
     };
 
     await expect(
       reconcileAndVerifyTeamDkimKeys(fixture.db, root, 7, masterKey, reloader),
-    ).rejects.toThrow("apply failed closed: Rspamd healthcheck failed");
+    ).rejects.toThrow(
+      "apply failed closed: Rspamd healthcheck failed after refresh",
+    );
   });
 });

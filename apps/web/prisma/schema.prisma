@@ -185,6 +185,7 @@ model Team {
   smtpCredentials        SmtpCredential[]
   manualPayments         ManualPayment[]
   billingLedgerEntries    BillingLedgerEntry[]
+  mxCutoverPlans          MxCutoverPlan[]
 }
 
 /// Durable Stripe webhook delivery state. The event id is the provider's
@@ -535,6 +536,31 @@ model AliasDestination {
   destination   ForwardingDestination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
 
   @@id([aliasId, destinationId])
+}
+
+enum MxCutoverState {
+  PLANNED
+  PARALLEL
+  ACTIVE
+  ROLLED_BACK
+}
+
+/// Tenant-scoped operational plan for moving a domain's MX records.
+/// DZ23 records and controls the plan; DNS is changed only by an authorized
+/// operator after the plan reaches the appropriate state.
+model MxCutoverPlan {
+  id         String         @id @default(cuid())
+  teamId     Int
+  domain     String
+  previousMx Json
+  candidateMx Json
+  state      MxCutoverState @default(PLANNED)
+  createdAt  DateTime       @default(now())
+  updatedAt  DateTime       @updatedAt
+  team       Team           @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId, state])
+  @@index([teamId, domain])
 }
 
 /// One durable forwarding effect per inbound message and verified destination.

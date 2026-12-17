@@ -35,11 +35,33 @@ export default function AliasesPage() {
       );
     },
   });
+  const { data: cutoverPlans, isLoading: cutoverPlansLoading } =
+    api.aliases.listMxCutoverPlans.useQuery();
+  const createCutoverPlan = api.aliases.createMxCutoverPlan.useMutation({
+    onSuccess: () => {
+      void utils.aliases.listMxCutoverPlans.invalidate();
+      setMessage(
+        "Plano de cutover criado. A alteração DNS ainda exige execução autorizada.",
+      );
+    },
+  });
+  const beginCutover = api.aliases.beginMxCutoverParallel.useMutation({
+    onSuccess: () => void utils.aliases.listMxCutoverPlans.invalidate(),
+  });
+  const activateCutover = api.aliases.activateMxCutover.useMutation({
+    onSuccess: () => void utils.aliases.listMxCutoverPlans.invalidate(),
+  });
+  const rollbackCutover = api.aliases.rollbackMxCutover.useMutation({
+    onSuccess: () => void utils.aliases.listMxCutoverPlans.invalidate(),
+  });
   const [destinationEmail, setDestinationEmail] = useState("");
   const [verification, setVerification] = useState("");
   const [destinationId, setDestinationId] = useState<string>();
   const [aliasAddress, setAliasAddress] = useState("");
   const [message, setMessage] = useState<string>();
+  const [cutoverDomain, setCutoverDomain] = useState("");
+  const [previousMx, setPreviousMx] = useState("");
+  const [candidateMx, setCandidateMx] = useState("");
 
   function readableError(error: unknown) {
     const detail = error instanceof Error ? error.message : "Erro inesperado";
@@ -105,6 +127,27 @@ export default function AliasesPage() {
   async function importAliasFile(file: File) {
     try {
       await importCsv.mutateAsync({ csv: await file.text() });
+    } catch (error) {
+      setMessage(readableError(error));
+    }
+  }
+
+  async function createCutover() {
+    try {
+      await createCutoverPlan.mutateAsync({
+        domain: cutoverDomain,
+        previousMx: previousMx
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean),
+        candidateMx: candidateMx
+          .split(",")
+          .map((value) => value.trim())
+          .filter(Boolean),
+      });
+      setCutoverDomain("");
+      setPreviousMx("");
+      setCandidateMx("");
     } catch (error) {
       setMessage(readableError(error));
     }
@@ -225,6 +268,105 @@ export default function AliasesPage() {
             Importando aliases…
           </p>
         ) : null}
+      </Card>
+      <Card className="space-y-4 p-5">
+        <div>
+          <h2 className="font-semibold">Plano de troca de MX</h2>
+          <p className="text-sm text-muted-foreground">
+            Registre o MX atual e o candidato antes da mudança no DNS. O DZ23
+            não altera DNS automaticamente.
+          </p>
+        </div>
+        <div className="grid gap-3 md:grid-cols-3">
+          <Input
+            aria-label="Domínio do cutover"
+            placeholder="seu-dominio.com"
+            value={cutoverDomain}
+            onChange={(event) => setCutoverDomain(event.target.value)}
+          />
+          <Input
+            aria-label="MX atual"
+            placeholder="mx-antigo.exemplo.com"
+            value={previousMx}
+            onChange={(event) => setPreviousMx(event.target.value)}
+          />
+          <Input
+            aria-label="MX candidato"
+            placeholder="mx.dz23.com"
+            value={candidateMx}
+            onChange={(event) => setCandidateMx(event.target.value)}
+          />
+        </div>
+        <Button
+          disabled={
+            !cutoverDomain ||
+            !previousMx ||
+            !candidateMx ||
+            createCutoverPlan.isPending
+          }
+          onClick={() => void createCutover()}
+        >
+          Criar plano
+        </Button>
+        {cutoverPlansLoading ? (
+          <p className="text-sm text-muted-foreground">Carregando planos…</p>
+        ) : cutoverPlans?.length ? (
+          <div className="space-y-3">
+            {cutoverPlans.map((plan) => (
+              <div
+                key={plan.id}
+                className="flex flex-wrap items-center justify-between gap-3 rounded border p-3"
+              >
+                <div>
+                  <div className="font-medium">{plan.domain}</div>
+                  <div className="text-sm text-muted-foreground">
+                    {plan.state} · atual: {plan.previousMx.join(", ")} ·
+                    candidato: {plan.candidateMx.join(", ")}
+                  </div>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {plan.state === "PLANNED" ? (
+                    <Button
+                      variant="outline"
+                      disabled={beginCutover.isPending}
+                      onClick={() =>
+                        void beginCutover.mutateAsync({ id: plan.id })
+                      }
+                    >
+                      Iniciar paralelo
+                    </Button>
+                  ) : null}
+                  {plan.state === "PARALLEL" ? (
+                    <Button
+                      variant="outline"
+                      disabled={activateCutover.isPending}
+                      onClick={() =>
+                        void activateCutover.mutateAsync({ id: plan.id })
+                      }
+                    >
+                      Marcar ativo
+                    </Button>
+                  ) : null}
+                  {plan.state === "PARALLEL" || plan.state === "ACTIVE" ? (
+                    <Button
+                      variant="outline"
+                      disabled={rollbackCutover.isPending}
+                      onClick={() =>
+                        void rollbackCutover.mutateAsync({ id: plan.id })
+                      }
+                    >
+                      Rollback
+                    </Button>
+                  ) : null}
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            Nenhum plano de cutover.
+          </p>
+        )}
       </Card>
       <Card className="p-5">
         <h2 className="mb-4 font-semibold">Destinos de encaminhamento</h2>

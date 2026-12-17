@@ -1075,3 +1075,9 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - No commit `f4deca6`, as imagens `mail-web`, `inbound` e `postfix` foram construídas explicitamente e o probe `dz23-demo-forward-4 -NoBuild` passou: retry, RCPT inválido, SRS, ARC, preservação de assinatura/conteúdo, revogação e exactly-one no sink e Stalwart INBOX.
 - Teardown confirmado sem containers/volumes do projeto. FWD-007 segue `PASS` apenas no escopo local; FWD-003/FWD-004 e TST-007 permanecem `PARTIAL` por revisão independente, loop completo, ARM64, Oracle e homologação externa.
 - Evidência detalhada: `docs/dz23/FWD-E2E-2026-12-17.md`. Próximo passo: repetir no roteiro de sessão única com Gate 5 e registrar revisão do proprietário.
+
+## Bloco 2026-12-17 — smoke real de assinatura DKIM no Rspamd
+
+- `rspamd-dkim-controller.ts` adiciona boundary HTTP interno com `/stat`, `/ping`, timeout e autenticação opcional; `rspamd-dkim-controller.unit.test.ts` passou 2 arquivos/5 testes com o reloader existente.
+- Fixture descartável `dz23-dkim-runtime-20261217` construiu inbound/postfix, iniciou Rspamd saudável, enviou SMTP em `11025` e observou no spool `DKIM-Signature` e no log `DKIM_SIGNED{example.test:s=dz23}` após corrigir newline dos mapas e ownership da chave para UID 11333.
+- Teardown removeu containers, volumes e redes do projeto. C02/SEND-003 continuam `PARTIAL`: DNS público, Oracle, reload de produção, entrega externa e revisão independente permanecem não verificados.

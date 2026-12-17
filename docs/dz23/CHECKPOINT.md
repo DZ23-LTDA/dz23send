@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`CORRECTION/EVIDENCE: 2026-12-17, commit 93c4a63 -> createDraft passou a persistir MailboxMessage.searchText normalizado via mailboxSearchText; mailbox.trpc.integration.test.ts adicionou regressão criando rascunho com Ação e pesquisando acao. Typecheck, lint, unitário mailbox-search 3/3 e CI push/PR 49995370755/49995375948 terminaram success; integração completa no CI passou. F0-S10 continua PARTIAL porque stemming amplo, corpus linguístico, revisão independente e ARM64 ainda não foram comprovados.`
+
 `CORRECTION/EVIDENCE: 2026-12-17, probe-dual-route-e2e.ps1 -ProjectName dz23-chaos-dual-20261217 -NoBuild -ChaosMailboxFailure -> exit 0/status=PASS após correção do parser do spool vazio ([] não pode virar @($null)); forwarding matchingRows=1/exactlyOneMatchingRow=true, mailbox matchingMessages=1/exactlyOneMatchingMessage=true e finalSpool.remaining=0. Imagens foram pré-construídas; cleanup confirmou containers=0/volumes=0. CHAOS-11/FWD-007 permanecem PASS local; TST-003 continua PARTIAL pela matriz completa pendente.`
 
 `NOT_VERIFIED: 2026-12-17, probe-dual-route-e2e.ps1 -ProjectName dz23-chaos-dual-20261217 -NoBuild -ChaosMailboxFailure não produziu status PASS; imagens ausentes dispararam build implícito sem progresso e a tentativa foi interrompida. Cleanup explícito confirmou containers=0/volumes=0. Não contado como falha do produto nem PASS.`

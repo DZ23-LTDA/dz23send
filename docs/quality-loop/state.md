@@ -1,5 +1,7 @@
 # Quality loop state — DZ23SEND
 
+- Atualização 2026-12-17 — commit `93c4a63`: `createDraft` passou a persistir a projeção normalizada `MailboxMessage.searchText`; regressão integrada cria rascunho com `Ação` e consulta `acao`. Typecheck, lint, unitário 3/3 e CI push/PR passaram. F0-S10 segue `PARTIAL` por stemming amplo, corpus/revisão independente e ARM64 pendentes.
+
 - Data: 2026-12-13
 - Fase: F0/F1 — transporte próprio e webmail em execução
 - Branch: `dz23/main` / publicação `codex/dz23send-v5-f0`

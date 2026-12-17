@@ -641,3 +641,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Cada criação registra `MX_CUTOVER_PLAN_CREATED`; cada transição registra `MX_CUTOVER_<estado>` com snapshots `before` e `after`, sempre sob `teamId`.
 - Regressões: `mx-cutover-service.unit.test.ts` + `audit-log.unit.test.ts`, 2 arquivos/13 testes; typecheck, ESLint direcionado e Prettier passaram.
 - FWD-008 continua `PARTIAL`: a auditoria local não prova DNS/MX real, rollback operacional, Oracle, provedores públicos ou revisão independente.
+
+### Complemento 2026-12-17 — autorização tRPC do cutover MX
+
+- `aliases.trpc.test.ts` agora verifica que criação e leitura recebem o `teamId` autenticado, que membros não mutam o cutover e que o módulo FORWARD desabilitado bloqueia mutações.
+- Resultado: 8/8 testes tRPC, typecheck, ESLint direcionado, Prettier e diff-check aprovados.
+- A camada tRPC usa mocks de serviço por isolamento; o comportamento transacional e a hash-chain seguem cobertos nos testes do serviço. FWD-008 permanece `PARTIAL` por DNS/MX externo e revisão independente pendentes.

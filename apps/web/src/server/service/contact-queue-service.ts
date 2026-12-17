@@ -6,6 +6,7 @@ import {
 } from "../queue/queue-constants";
 import { logger } from "../logger/log";
 import { createWorkerHandler, TeamJob } from "../queue/bullmq-context";
+import { assertQueueRuntime, isNextBuild } from "../queue/runtime";
 import { addOrUpdateContact, ContactInput } from "./contact-service";
 
 type ContactJobData = {
@@ -17,30 +18,42 @@ type ContactJobData = {
 type ContactJob = TeamJob<ContactJobData>;
 
 class ContactQueueService {
-  public static queue = new Queue<ContactJobData>(CONTACT_BULK_ADD_QUEUE, {
-    connection: getRedis(),
-    prefix: BULL_PREFIX,
-    skipVersionCheck: true,
-    defaultJobOptions: DEFAULT_QUEUE_OPTIONS,
-  });
-
-  public static worker = new Worker(
-    CONTACT_BULK_ADD_QUEUE,
-    createWorkerHandler(processContactJob),
-    {
+  private static queueInstance: Queue<ContactJobData> | undefined;
+  public static get queue(): Queue<ContactJobData> {
+    assertQueueRuntime(CONTACT_BULK_ADD_QUEUE);
+    this.queueInstance ??= new Queue<ContactJobData>(CONTACT_BULK_ADD_QUEUE, {
       connection: getRedis(),
       prefix: BULL_PREFIX,
       skipVersionCheck: true,
-      concurrency: 20,
-    },
-  );
+      defaultJobOptions: DEFAULT_QUEUE_OPTIONS,
+    });
+    return this.queueInstance;
+  }
+
+  private static workerInstance: Worker | undefined;
+  public static get worker(): Worker {
+    assertQueueRuntime(CONTACT_BULK_ADD_QUEUE);
+    this.workerInstance ??= new Worker(
+      CONTACT_BULK_ADD_QUEUE,
+      createWorkerHandler(processContactJob),
+      {
+        connection: getRedis(),
+        prefix: BULL_PREFIX,
+        skipVersionCheck: true,
+        concurrency: 20,
+      },
+    );
+    return this.workerInstance;
+  }
 
   static {
-    this.worker.on("error", (err) => {
-      logger.error({ err }, "[ContactQueueService]: Worker error");
-    });
+    if (!isNextBuild) {
+      this.worker.on("error", (err) => {
+        logger.error({ err }, "[ContactQueueService]: Worker error");
+      });
 
-    logger.info("[ContactQueueService]: Initialized contact queue service");
+      logger.info("[ContactQueueService]: Initialized contact queue service");
+    }
   }
 
   public static async addContactJob(

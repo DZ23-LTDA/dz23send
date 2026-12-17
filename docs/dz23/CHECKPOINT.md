@@ -1043,6 +1043,7 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 `EVIDENCE/PARTIAL: 2026-12-17, probe-egress-policy.ps1 + pnpm egress:verify -> MTA→MX25 permitido, web→MX25/externo bloqueados, redes internas conforme política, cleanup concluído e violations=0 para dependências proibidas; exit 0. Artefato: docs/dz23/TST-004-AUTONOMY-2026-12-17.md. TST-004 permanece PARTIAL por faltar pcap/nftables/OCI, máquina limpa e produção.`
 
 `EVIDENCE/PARTIAL: 2026-12-17, pnpm --filter web test:coverage -> 121 arquivos/874 testes aprovados, statements=39,85%, branches=35,71%, functions=34,71%, lines=40,24%, exit 0. Mutation score, threshold aprovado e baseline de falhas herdadas permanecem pendentes. Artefato: docs/dz23/TST-008-COVERAGE-2026-12-17.md. TST-008 promovido de NOT_TESTED para PARTIAL.`
+`CORRECTION/PARTIAL: 2026-12-17, apps/web/src/server/queue/runtime.ts + contact-queue-service.ts + webhook-service.ts -> Queue/Worker passaram de criação no carregamento do módulo para inicialização lazy, bloqueada somente durante NEXT_PHASE=phase-production-build; o runtime de servidor mantém a inicialização normal. runtime.unit.test.ts passou 2/2; typecheck web, ESLint, Prettier e git diff --check passaram. A tentativa de build Docker da imagem mail-web foi BLOCKED_BY_EXTERNAL_DEPENDENCY no turbo prune durante pnpm install por timeout do registry (exit 1), antes do Next build; não é evidência de falha funcional. O CI deve fornecer a verificação limpa do build.`
 ## Bloco 2026-12-17 — reexecução controlada TST-007
 
 - Commit observado: `115d926`.

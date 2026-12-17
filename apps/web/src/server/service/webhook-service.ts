@@ -14,6 +14,7 @@ import {
 } from "../queue/queue-constants";
 import { createWorkerHandler, TeamJob } from "../queue/bullmq-context";
 import { requeueJob } from "../queue/requeue-job";
+import { assertQueueRuntime, isNextBuild } from "../queue/runtime";
 import { logger } from "../logger/log";
 import { LimitService } from "./limit-service";
 import { withPlanLimitLock } from "./plan-limit-lock";
@@ -45,37 +46,52 @@ type WebhookEventInput<TType extends WebhookEventType> =
   WebhookPayloadData<TType>;
 
 export class WebhookQueueService {
-  private static queue = new Queue<WebhookCallJobData>(WEBHOOK_DISPATCH_QUEUE, {
-    connection: getRedis(),
-    prefix: BULL_PREFIX,
-    skipVersionCheck: true,
-    defaultJobOptions: {
-      ...DEFAULT_QUEUE_OPTIONS,
-      attempts: WEBHOOK_MAX_ATTEMPTS,
-      backoff: {
-        type: "exponential",
-        delay: WEBHOOK_BASE_BACKOFF_MS,
+  private static queueInstance: Queue<WebhookCallJobData> | undefined;
+  private static get queue(): Queue<WebhookCallJobData> {
+    assertQueueRuntime(WEBHOOK_DISPATCH_QUEUE);
+    this.queueInstance ??= new Queue<WebhookCallJobData>(
+      WEBHOOK_DISPATCH_QUEUE,
+      {
+        connection: getRedis(),
+        prefix: BULL_PREFIX,
+        skipVersionCheck: true,
+        defaultJobOptions: {
+          ...DEFAULT_QUEUE_OPTIONS,
+          attempts: WEBHOOK_MAX_ATTEMPTS,
+          backoff: {
+            type: "exponential",
+            delay: WEBHOOK_BASE_BACKOFF_MS,
+          },
+        },
       },
-    },
-  });
+    );
+    return this.queueInstance;
+  }
 
-  private static worker = new Worker(
-    WEBHOOK_DISPATCH_QUEUE,
-    createWorkerHandler(processWebhookCall),
-    {
-      connection: getRedis(),
-      prefix: BULL_PREFIX,
-      skipVersionCheck: true,
-      concurrency: WEBHOOK_DISPATCH_CONCURRENCY,
-    },
-  );
+  private static workerInstance: Worker | undefined;
+  private static get worker(): Worker {
+    assertQueueRuntime(WEBHOOK_DISPATCH_QUEUE);
+    this.workerInstance ??= new Worker(
+      WEBHOOK_DISPATCH_QUEUE,
+      createWorkerHandler(processWebhookCall),
+      {
+        connection: getRedis(),
+        prefix: BULL_PREFIX,
+        skipVersionCheck: true,
+        concurrency: WEBHOOK_DISPATCH_CONCURRENCY,
+      },
+    );
+    return this.workerInstance;
+  }
 
   static {
-    this.worker.on("error", (error) => {
-      logger.error({ error }, "[WebhookQueueService]: Worker error");
-    });
+    if (!isNextBuild) {
+      this.worker.on("error", (error) => {
+        logger.error({ error }, "[WebhookQueueService]: Worker error");
+      });
 
-    logger.info("[WebhookQueueService]: Initialized webhook queue service");
+      logger.info("[WebhookQueueService]: Initialized webhook queue service");
+    }
   }
 
   public static async enqueueCall(callId: string, teamId: number) {

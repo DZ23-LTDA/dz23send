@@ -20,8 +20,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 248847,
-      "sha256": "7f39fb903abf0e3c457fa1ffe39080ab2f95210e00eac44d6d407c74674f8c00"
+      "bytes": 249561,
+      "sha256": "6d49aa10d5f3e5d1522f866af3f8cd32b1521a53b56b391e91d9192aaa045745"
     },
     {
       "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
@@ -35,8 +35,8 @@
     },
     {
       "path": "docs/dz23/FWD-E2E-2026-12-17.md",
-      "bytes": 2115,
-      "sha256": "97e3f2a5973ecb5a236256b787072685605c5e2bfdec6db08c8d551b13288793"
+      "bytes": 3314,
+      "sha256": "05651087edd8955d679da6ae6e3d859e88f00ae7f21eb4fa92e425e59215d328"
     },
     {
       "path": "docs/dz23/FWD-ROUTING.md",
@@ -95,8 +95,8 @@
     },
     {
       "path": "docs/quality-loop/state.md",
-      "bytes": 76939,
-      "sha256": "3cf5b58f4bf8111905abee871ca8f5f5e1fe8d1824a19b834fed0fa779da849b"
+      "bytes": 77485,
+      "sha256": "b6c66ad8618f1317a8b71bbf8210d90ceabfa4e3b17e9ae24d1d659f65838a5d"
     }
   ]
 }

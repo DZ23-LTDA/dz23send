@@ -1049,3 +1049,8 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - Gates 0, 1, 2 e 4 executados: verificadores estáticos 7/7, 2 tenants e 20.000 mensagens sintéticas, Send accepted/deferred/bounced e Mailbox JMAP/TLS/IMAP/ManageSieve/restore com FTS p95 182,78 ms.
 - Gate 3 não completou: imagem `mail-web` ausente no modo `-NoBuild`; build explícito ficou sem progresso no BuildKit e foi interrompido controladamente. Nenhum recurso descartável residual foi encontrado.
 - Evidência: `docs/dz23/TST-007-RETRY-2026-12-17.md`. TST-007 permanece `PARTIAL`; próximo passo exato: pré-construir/verificar a imagem `mail-web` em ambiente descartável e repetir apenas Gate 3, depois executar Gate 5 na mesma sessão.
+## Bloco 2026-12-17 — revalidação Forward
+
+- No commit `f4deca6`, as imagens `mail-web`, `inbound` e `postfix` foram construídas explicitamente e o probe `dz23-demo-forward-4 -NoBuild` passou: retry, RCPT inválido, SRS, ARC, preservação de assinatura/conteúdo, revogação e exactly-one no sink e Stalwart INBOX.
+- Teardown confirmado sem containers/volumes do projeto. FWD-007 segue `PASS` apenas no escopo local; FWD-003/FWD-004 e TST-007 permanecem `PARTIAL` por revisão independente, loop completo, ARM64, Oracle e homologação externa.
+- Evidência detalhada: `docs/dz23/FWD-E2E-2026-12-17.md`. Próximo passo: repetir no roteiro de sessão única com Gate 5 e registrar revisão do proprietário.

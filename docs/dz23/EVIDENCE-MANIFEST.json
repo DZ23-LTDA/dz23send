@@ -15,8 +15,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 245969,
-      "sha256": "6b13f5ef174c41b15a524af289d3e78b44b563bf58c93e956a4024d6390cc2cb"
+      "bytes": 246347,
+      "sha256": "41e3e487841f4572884480007cfaed65c693ab8441297d0891cfa5a68a60965e"
     },
     {
       "path": "docs/dz23/EVIDENCE-MANIFEST.schema.json",
@@ -54,6 +54,11 @@
       "sha256": "01afa1b5e4454e0efe8bc4d0ab661e6b8dd5e0b0ac48188b1febc769138cf7d2"
     },
     {
+      "path": "docs/dz23/TST-004-AUTONOMY-2026-12-17.md",
+      "bytes": 1286,
+      "sha256": "d30c2b7f243f6bc406469569074b3d10191cd6e122830087e80bad6c31a3ca47"
+    },
+    {
       "path": "docs/dz23/TST-007-DEMO.md",
       "bytes": 4130,
       "sha256": "4c671c8437d93d1fc229292c8d79eeeec0eb139fb4007b87c99606ae1321393b"
@@ -70,8 +75,8 @@
     },
     {
       "path": "docs/quality-loop/state.md",
-      "bytes": 74281,
-      "sha256": "d80fbc7a60bb3997f0635784bd1cc2e23557573f1aa09037f9cc4dc491dd72b8"
+      "bytes": 74651,
+      "sha256": "9df27423dc33161c4a0541f607f963789992bf0ce108a83c04650b06892d1df5"
     }
   ]
 }

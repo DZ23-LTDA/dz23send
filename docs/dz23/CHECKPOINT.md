@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`CORRECTION/PARTIAL: 2026-12-17, docs/dz23/SEC-006-DEFENSIVE-CORPUS.md -> 13 cenários defensivos mapeados a testes e lacunas, com execução somente em fixtures autorizadas. SEC-006 foi promovido de NOT_TESTED para PARTIAL; XSS, CSRF/session fixation, SSRF avançado e downgrade TLS integrados ainda pendentes.`
+
 `EVIDENCE/PARTIAL: 2026-12-17, scripts/verify-ops-runbooks.mjs + pnpm ops:runbooks:verify -> validou 10 IDs, 8 marcadores estruturais e ausência de padrões de segredo, exit 0. O gate foi incluído em .github/workflows/test-web.yml. A verificação não substitui os dez ensaios operacionais; OPS-009 permanece PARTIAL.`
 
 `CORRECTION/PARTIAL: 2026-12-17, docs/dz23/OPS-009-RUNBOOKS.md -> dez runbooks operacionais versionados com pré-condições, contenção, verificação, rollback e registro de ensaio. OPS-009 foi promovido de NOT_TESTED para PARTIAL; execução dos dez ensaios, métricas, RTO/RPO e ambiente externo continuam pendentes.`

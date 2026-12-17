@@ -527,6 +527,12 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - OPS-009 foi promovido de `NOT_TESTED` para `PARTIAL`; os dez ensaios com métricas, RTO/RPO, ambiente offsite e revisão operacional ainda não foram executados.
 - Contagem permanece `13 PASS / 75 PARTIAL / 32 NOT_TESTED`; percentual estrito permanece `10,83%`.
 
+### Bloco 2026-12-17 — SEC-006: corpus defensivo autorizado
+
+- `docs/dz23/SEC-006-DEFENSIVE-CORPUS.md` consolidou 13 cenários negativos, testes existentes, critérios de evidência, ordem de execução e regras de segurança.
+- SEC-006 foi promovido de `NOT_TESTED` para `PARTIAL`; ainda falta uma execução integrada em fixture isolada, especialmente para XSS, CSRF/session fixation, SSRF avançado e downgrade TLS.
+- Contagem permanece `13 PASS / 76 PARTIAL / 31 NOT_TESTED`; percentual estrito permanece `10,83%`.
+
 ### Complemento 2026-12-17 — OPS-009: verificação estrutural no CI
 
 - `scripts/verify-ops-runbooks.mjs` e `pnpm ops:runbooks:verify` validam os dez IDs, seções obrigatórias e ausência de padrões de segredos no documento.

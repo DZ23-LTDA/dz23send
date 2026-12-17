@@ -614,3 +614,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `probe-stalwart-provision.ps1 -SearchCount 10000` concluiu com exit 0: 10.000 mensagens sintéticas, FTS p95 local de 802,44 ms, JMAP/TLS 1.2/1.3, quota, isolamento cross-account, runtime read-only, restart/restore, IMAP TLS e ManageSieve aprovados.
 - `fts_unaccent=False` e `fts_stemming=False`; ARM64, licença/edição, Oracle, carga concorrente, revisão independente e demo do dono continuam pendentes.
 - Evidência sanitizada: `docs/dz23/STALWART-E2E-2026-12-17.md`. TST-007 permanece `NOT_TESTED` e a fatia Stalwart permanece `PARTIAL`.
+
+### Complemento 2026-12-17 — Gates 0 e 5 do TST-007
+
+- Gate 0 passou: manifesto, change-control, autoridade, topologia, egress, supply-chain e OPS-009 retornaram exit 0.
+- Gate 5 passou localmente: inbound 5 arquivos/46 testes, smtp-server 7/31 e web forwarding/outbox 2/12.
+- Evidência: `docs/dz23/TST-007-GATE0-5-2026-12-17.md`. TST-007 continua `NOT_TESTED` por faltar sessão única dos Gates 1–4 e revisão do proprietário.

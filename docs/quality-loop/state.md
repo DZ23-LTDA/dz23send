@@ -673,3 +673,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Fixture Docker isolada `dz23-mx-integration` em Postgres/Valkey nas portas 55431/56382 aplicou 85 migrations.
 - `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/service/mx-cutover-service.integration.test.ts` executou 2/2 testes em 23,89s: observação antiga bloqueou `ACTIVE`; observação candidata permitiu uma ativação e rejeitou replay; quatro ações de auditoria foram conferidas no banco real.
 - Teardown confirmou remoção de containers, volumes e rede da fixture. O resolver DNS foi mockado de forma explícita para isolar o banco; a prova não cobre DNS público, Oracle, propagação, TCP25 ou provedores externos.
+
+### Bloco 2026-12-17 — contrato tRPC dos erros de cutover
+
+- O router `aliases` agora converte `MX_CUTOVER_DNS_NOT_VERIFIED` em `PRECONDITION_FAILED` com mensagem operacional e `MX_CUTOVER_NOT_FOUND` em `NOT_FOUND`.
+- `verifyMxCutoverPlan`, `beginMxCutoverParallel`, `activateMxCutover` e `rollbackMxCutover` passaram a usar o mesmo boundary de tratamento, evitando expor erros internos ao cliente.
+- Regressões: `aliases.trpc.test.ts` + `mx-cutover-service.unit.test.ts`, 20 testes aprovados; typecheck, ESLint, Prettier e diff-check aprovados.
+- FWD-008 segue `PARTIAL`: o contrato de API está verificado, porém DNS público, Oracle, TCP25, rollback operacional e revisão independente permanecem pendentes.

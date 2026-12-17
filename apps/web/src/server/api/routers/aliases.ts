@@ -78,6 +78,22 @@ function rethrow(error: unknown): never {
       message: "DZ23 sender address is not configured",
     });
   }
+  if (
+    error instanceof Error &&
+    error.message === "MX_CUTOVER_DNS_NOT_VERIFIED"
+  ) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message:
+        "Candidate MX records must be verified within the last 15 minutes",
+    });
+  }
+  if (error instanceof Error && error.message === "MX_CUTOVER_NOT_FOUND") {
+    throw new TRPCError({
+      code: "NOT_FOUND",
+      message: "MX cutover plan not found",
+    });
+  }
   throw error;
 }
 
@@ -176,7 +192,13 @@ export const aliasesRouter = createTRPCRouter({
     .query(({ ctx, input }) => inspectMxCutoverPlan(ctx.team.id, input.id)),
   verifyMxCutoverPlan: forwardingAdminProcedure
     .input(z.object({ id: z.string().cuid() }))
-    .mutation(({ ctx, input }) => verifyMxCutoverPlan(ctx.team.id, input.id)),
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await verifyMxCutoverPlan(ctx.team.id, input.id);
+      } catch (error) {
+        return rethrow(error);
+      }
+    }),
   createMxCutoverPlan: forwardingAdminProcedure
     .input(
       z.object({
@@ -200,13 +222,29 @@ export const aliasesRouter = createTRPCRouter({
     }),
   beginMxCutoverParallel: forwardingAdminProcedure
     .input(z.object({ id: z.string().cuid() }))
-    .mutation(({ ctx, input }) =>
-      beginMxCutoverParallel(ctx.team.id, input.id),
-    ),
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await beginMxCutoverParallel(ctx.team.id, input.id);
+      } catch (error) {
+        return rethrow(error);
+      }
+    }),
   activateMxCutover: forwardingAdminProcedure
     .input(z.object({ id: z.string().cuid() }))
-    .mutation(({ ctx, input }) => activateMxCutover(ctx.team.id, input.id)),
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await activateMxCutover(ctx.team.id, input.id);
+      } catch (error) {
+        return rethrow(error);
+      }
+    }),
   rollbackMxCutover: forwardingAdminProcedure
     .input(z.object({ id: z.string().cuid() }))
-    .mutation(({ ctx, input }) => rollbackMxCutover(ctx.team.id, input.id)),
+    .mutation(async ({ ctx, input }) => {
+      try {
+        return await rollbackMxCutover(ctx.team.id, input.id);
+      } catch (error) {
+        return rethrow(error);
+      }
+    }),
 });

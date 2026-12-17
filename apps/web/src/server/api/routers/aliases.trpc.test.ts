@@ -216,4 +216,24 @@ describe("aliasesRouter destination authorization", () => {
       "cmxplan000000000000000001",
     );
   });
+
+  it("maps an unverified MX candidate to a precondition error", async () => {
+    mockActivateMxCutover.mockRejectedValue(
+      new Error("MX_CUTOVER_DNS_NOT_VERIFIED"),
+    );
+
+    await expect(
+      createCaller(getContext()).activateMxCutover({
+        id: "cmxplan000000000000000001",
+      }),
+    ).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+      message:
+        "Candidate MX records must be verified within the last 15 minutes",
+    });
+    expect(mockActivateMxCutover).toHaveBeenCalledWith(
+      42,
+      "cmxplan000000000000000001",
+    );
+  });
 });

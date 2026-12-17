@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`EVIDENCE/PARTIAL: 2026-12-17, OPS-012 restore drill -> Postgres descartável na porta 55432 aplicou 84 migrations; pg_dump | psql restaurou usesend_test em usesend_restore; catálogo comparado source_migrations=84/restored_migrations=84; banco restaurado e fixture removidos. Prova local não cobre rollback expand/contract, DR offsite ou produção.`
+
 `CORRECTION/PARTIAL: 2026-12-17, docs/dz23/OPS-012-MIGRATION-SAFETY.md -> inventário de migrations aditivas e destrutivas, procedimento expand/backfill/converge/contract, backup/restore e rollback compensatório. OPS-012 foi promovido de NOT_TESTED para PARTIAL; ensaio completo e aprovação SRE/owner permanecem pendentes.`
 
 `EVIDENCE/PARTIAL: 2026-12-17, SEC-006 fixture autorizada -> setup corrigido com FROM_EMAIL sintético; 8 arquivos/43 testes unitários defensivos passaram; Postgres 16 + Valkey 8.1 descartáveis nas portas 55431/56382 aplicaram 84 migrations e mailbox.trpc.integration.test.ts passou 7/7 com RUN_INTEGRATION=true. Busca 10k: count=10000, samples=20, p95=487.78ms; teardown removeu containers/volumes/rede. SEC-006 segue PARTIAL pelos cenários ainda não integrados.`

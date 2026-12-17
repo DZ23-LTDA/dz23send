@@ -66,5 +66,6 @@ O ensaio que fecha OPS-012 deve:
 ## Evidência atual e lacunas
 
 - `pnpm --filter web test:integration:prepare:local` aplicou 84 migrations em fixture descartável Postgres 16 durante o bloco SEC-006; isso prova aplicabilidade do estado atual, não rollback.
+- Restore drill local: Postgres descartável na porta 55432 aplicou 84 migrations; `pg_dump | psql` copiou `usesend_test` para `usesend_restore` e a comparação registrou `source_migrations=84 restored_migrations=84`; teardown removeu o banco restaurado, containers e rede.
 - `git diff --check`, typecheck e CI verificam integridade do repositório, não restauração de banco.
 - Ainda falta executar o ensaio expand/contract/restore completo e obter aprovação SRE/owner para qualquer migration destrutiva.

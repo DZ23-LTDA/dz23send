@@ -1104,3 +1104,4 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - Mensagem 1: spool observou `d=rotation.example.test; s=old`; log Rspamd observou `DKIM_SIGNED{rotation.example.test:s=old}`.
 - Após substituição dos mapas/chaves e releitura automática dos file maps, mensagem 2: spool observou `d=rotation.example.test; s=new`; log Rspamd observou `DKIM_SIGNED{rotation.example.test:s=new}`.
 - Teardown confirmou remoção dos containers, volumes e redes do projeto. A evidência é local `linux/amd64`; DNS público, verificação externa, Oracle e produção permanecem não verificados.
+- O job `rspamd-dkim-reconciliation-job.ts` agora enfileira uma reconciliação imediata no startup além do scheduler de 60 segundos; isso reduz a janela entre a persistência de `DkimKey` no provisionamento próprio e a primeira materialização no Rspamd. O scheduler continua sendo a recuperação durável de rotações/restarts.

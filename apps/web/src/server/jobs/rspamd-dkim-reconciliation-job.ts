@@ -64,6 +64,11 @@ await queue.upsertJobScheduler(
   { opts: { ...DEFAULT_QUEUE_OPTIONS } },
 );
 
+// Reconcile immediately on process startup so a newly provisioned owned
+// domain does not wait for the first 60-second scheduler tick. The scheduler
+// remains the durable recovery path for later rotations and restarts.
+await queue.add("startup-reconciliation", {}, { ...DEFAULT_QUEUE_OPTIONS });
+
 worker.on("failed", (job, error) => {
   logger.error(
     { event: "dz23.rspamd.dkim.reconciliation", jobId: job?.id, err: error },

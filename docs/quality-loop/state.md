@@ -450,3 +450,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Testes direcionados `new-sender-ramp.unit.test.ts`, `limit-service.unit.test.ts` e `sending-rules-service.unit.test.ts`: `3 arquivos / 47 testes` aprovados, incluindo limite 200, BCC contado por destinatário, retry idempotente, pausa, bloqueio, spam trap, alertas e apelação por resposta.
 - SEND-007 promovido de `NOT_TESTED` para `PARTIAL`; rate/burst por janela curta, scan de conteúdo e revisão manual operacional ainda não estão implementados/verificados.
 - Contagem da matriz local agora: `13 PASS / 69 PARTIAL / 38 NOT_TESTED`; percentual oficial estrito permanece `10,83%`.
+
+### Evidência complementar 2026-12-17 — SEND-007: Guard de conteúdo e rate limit da API
+
+- `guard-service` foi reexecutado: `32/32` testes aprovados. A revisão usa hash de conteúdo, hold de 10 minutos para campanhas de tenants novos enquanto o Guard está vivo, amostra conteúdo/assunto com destinatários reduzidos a domínios, exige `emailIds` do próprio tenant para uma pausa com abuso e envia instrução de apelação sem vazar links/domínios nos assuntos citados.
+- `hono.api.test.ts`: `8/8` testes aprovados, incluindo headers `X-RateLimit-*`, resposta `429` quando a cota por tenant é excedida e `503` fail-closed quando Redis fica indisponível. Isso comprova rate/burst de requisições da API, não ainda um token bucket de destinatários para SMTP/worker.
+- SEND-007 continua `PARTIAL`: scan de conteúdo é revisão Guard assistida, e o rate limit de destinatários por transporte, revisão manual operacional e homologação externa ainda precisam de fechamento.

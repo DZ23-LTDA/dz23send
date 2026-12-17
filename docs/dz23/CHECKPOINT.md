@@ -1,5 +1,13 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-17 — BIL-007 Stripe contingency
+
+- SHA de partida: `be8ec32`; branch: `dz23/main`.
+- Evidência: 84 migrations aplicadas; integração 2 arquivos/3 testes e unitários 3 arquivos/14 testes, todos exit 0.
+- Estado: BIL-007 `PARTIAL`; 13 PASS / 80 PARTIAL / 27 NOT_TESTED; progresso estrito 10,83%.
+- Pendências: bloquear egress Stripe nos fluxos completos de Send/Forward/Mailbox, pcap, Oracle e homologação operacional.
+- Próximo passo: validar manifesto, commit, push autorizado e confirmar os dois workflows verdes.
+
 `BLOCKED_BY_EXTERNAL_DEPENDENCY: 2026-12-17, probe-dual-route-e2e.ps1 -ProjectName dz23-demo-forward -NoBuild -> imagens locais ausentes acionaram build de inbound/mail-web/postfix; após mais de dois minutos sem progresso observável, a tentativa foi interrompida. Não houve JSON status=PASS nem serviço do projeto; limpeza explícita confirmou zero containers/volumes dz23-demo-forward e removeu os recursos Stalwart temporários. O Gate 3 Forward permanece NOT_VERIFIED; não é falha funcional comprovada.`
 
 `CORRECTION/EVIDENCE: 2026-12-17, probe-dual-route-e2e.ps1 -ProjectName dz23-demo-forward -NoBuild -> o harness passou a transmitir --no-build de forma explícita. Com imagens locais pré-construídas, o E2E retornou status=PASS: duas submissões SMTP aceitas, retry correlacionado, destinatário inválido rejeitado 554/550, SRS único, From/Reply-To/DKIM/corpo preservados, ARC completo, revogação sem entrega e Stalwart INBOX com exatamente uma mensagem. Cleanup confirmou zero containers/volumes. Detalhes sanitizados em docs/dz23/FWD-E2E-2026-12-17.md; FWD-003/FWD-004/FWD-007/TST-007 não são promovidos automaticamente por falta de escopo completo e revisor independente.`

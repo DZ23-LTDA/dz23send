@@ -14,9 +14,14 @@
       "sha256": "2ee6f287f42afef7d8304e817ef06fbb221a1177cc0c2dca7006e0f01429debe"
     },
     {
+      "path": "docs/dz23/BIL-007-STRIPE-CONTINGENCY-2026-12-17.md",
+      "bytes": 1188,
+      "sha256": "8e8cd0d4507ecbb68a2d817bd8edcf35d89cdb0d9dc7751583f57206a816a9ac"
+    },
+    {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 246711,
-      "sha256": "1cec8d85b3186fa694287867365d5a238a955e249b9df5b0c2a8f0f4039ec201"
+      "bytes": 247253,
+      "sha256": "472dc1127a37036112abdb90b8367f319a48c9f5212875ba59ea7a21c9b756a7"
     },
     {
       "path": "docs/dz23/EVIDENCE-MANIFEST.schema.json",
@@ -80,8 +85,8 @@
     },
     {
       "path": "docs/quality-loop/state.md",
-      "bytes": 74974,
-      "sha256": "72133bd04575f47137fc88b3e99c3e7323f22e25ee52a7c791845dcd3d1c57ac"
+      "bytes": 75622,
+      "sha256": "2f916039b3f950315fafb2ae7f5d80a22cde5d2bd423578045e3514242d1b969"
     }
   ]
 }

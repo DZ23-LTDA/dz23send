@@ -17,6 +17,7 @@ const trackedFiles = [
   "docs/dz23/STALWART-E2E-2026-12-17.md",
   "docs/dz23/TST-004-AUTONOMY-2026-12-17.md",
   "docs/dz23/TST-008-COVERAGE-2026-12-17.md",
+  "docs/dz23/BIL-007-STRIPE-CONTINGENCY-2026-12-17.md",
   "docs/dz23/TST-007-GATE0-5-2026-12-17.md",
   "docs/dz23/TST-007-SESSION-2026-12-17.md",
   "docs/dz23/SRS.md",

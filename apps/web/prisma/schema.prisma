@@ -659,6 +659,13 @@ enum SearchIndexStatus {
   FAILED
 }
 
+enum MailboxImportStatus {
+  RUNNING
+  COMPLETED
+  FAILED
+  ROLLED_BACK
+}
+
 model Mailbox {
   id                        String                   @id @default(cuid())
   teamId                    Int
@@ -676,9 +683,32 @@ model Mailbox {
   inboundDeliveries         InboundMailboxDelivery[]
   labels                    MailboxLabel[]
   searchIndexState          SearchIndexState?
+  importRuns                MailboxImportRun[]
 
   @@unique([teamId, address])
   @@index([teamId, enabled])
+}
+
+/// Ephemeral source metadata and durable message ownership for an authorized IMAP migration.
+/// Credentials are never persisted; messageIds allow an all-or-nothing rollback of the batch.
+model MailboxImportRun {
+  id                String              @id @default(cuid())
+  mailboxId         String
+  sourceFingerprint String
+  sourceFolder      String
+  status            MailboxImportStatus @default(RUNNING)
+  messageIds        String[]            @default([])
+  importedCount     Int                 @default(0)
+  skippedCount      Int                 @default(0)
+  error             String?
+  completedAt       DateTime?
+  rolledBackAt      DateTime?
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+  mailbox           Mailbox             @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+
+  @@index([mailboxId, createdAt])
+  @@index([mailboxId, status])
 }
 
 /// Durable idempotency record for inbound delivery retries while the external store is unavailable.

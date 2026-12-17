@@ -24,6 +24,10 @@ import { stalwartAdminClient } from "~/server/mail/stalwart-jmap";
 import { runMailboxProvisioningSaga } from "~/server/mail/mailbox-provisioning-saga";
 import { syncConfiguredMailbox } from "~/server/mail/stalwart-mailbox-sync";
 import {
+  importAuthorizedImapMailbox,
+  rollbackImapMailboxImport,
+} from "~/server/mail/imap-mailbox-import";
+import {
   listMailboxSieveScripts,
   saveMailboxSieveFilter,
 } from "~/server/mail/stalwart-sieve";
@@ -119,6 +123,38 @@ export const mailboxRouter = createTRPCRouter({
         })),
       ),
   ),
+  importFromImap: mailboxAdminProcedure
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        host: z.string().trim().min(1).max(253),
+        port: z.number().int().min(1).max(65535),
+        secure: z.boolean(),
+        user: z.string().trim().min(1).max(320),
+        password: z.string().min(1).max(4096),
+        folder: z.string().trim().min(1).max(255).default("INBOX"),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      importAuthorizedImapMailbox(ctx.db, input.mailboxId, {
+        host: input.host,
+        port: input.port,
+        secure: input.secure,
+        user: input.user,
+        password: input.password,
+        folder: input.folder,
+      }),
+    ),
+  rollbackImapImport: mailboxAdminProcedure
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        runId: z.string().cuid(),
+      }),
+    )
+    .mutation(({ ctx, input }) =>
+      rollbackImapMailboxImport(ctx.db, input.mailboxId, input.runId),
+    ),
   exportMessages: mailboxProcedure
     .input(
       z.object({

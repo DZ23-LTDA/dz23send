@@ -674,6 +674,14 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/service/mx-cutover-service.integration.test.ts` executou 2/2 testes em 23,89s: observação antiga bloqueou `ACTIVE`; observação candidata permitiu uma ativação e rejeitou replay; quatro ações de auditoria foram conferidas no banco real.
 - Teardown confirmou remoção de containers, volumes e rede da fixture. O resolver DNS foi mockado de forma explícita para isolar o banco; a prova não cobre DNS público, Oracle, propagação, TCP25 ou provedores externos.
 
+### Bloco 2026-12-17 — importação IMAP de origem autorizada
+
+- `imap-mailbox-import.ts` adiciona importação tenant-scoped usando ImapFlow 2.15.0 e `mailparser` já compatível com o workspace.
+- O fluxo valida host público, usa TLS com `rejectUnauthorized`, não persiste senha, limita 10.000 mensagens/25 MiB, deduplica por fingerprint de origem + UID, valida MIME/attachments e registra `MailboxImportRun` para rollback seletivo.
+- Router `mailbox.importFromImap` e `rollbackImapImport` exigem administrador do módulo MAILBOX; migration `20261217123000_mailbox_import_runs` adiciona a ownership durável do lote.
+- Evidência local: 3 testes de importação/rollback + 2 de sincronização Stalwart, typecheck, ESLint, Prettier, diff-check e Prisma validate com `DATABASE_URL` sintética passaram. BOX-009 foi promovido de `NOT_TESTED` para `PARTIAL`.
+- Pendências: servidor IMAP autorizado real, attachments em storage real, E2E visual, cliente Thunderbird/móvel e revisão/homologação do proprietário.
+
 ### Bloco 2026-12-17 — contrato tRPC dos erros de cutover
 
 - O router `aliases` agora converte `MX_CUTOVER_DNS_NOT_VERIFIED` em `PRECONDITION_FAILED` com mensagem operacional e `MX_CUTOVER_NOT_FOUND` em `NOT_FOUND`.

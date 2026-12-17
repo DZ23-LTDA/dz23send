@@ -1,5 +1,12 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Reconciliação 2026-12-17 — TST-004
+
+- A matriz agora aponta TST-004 para `docs/dz23/TST-004-AUTONOMY-2026-12-17.md` e status `PARTIAL`.
+- Evidência existente: egress local e dependências proibidas verificados com exit 0.
+- Limitações preservadas: pcap/nftables/OCI, máquina limpa e produção.
+- Contagem estrita: 13 PASS / 81 PARTIAL / 26 NOT_TESTED; 10,83%.
+
 ## Bloco 2026-12-17 — BIL-007 Stripe contingency
 
 - SHA de partida: `be8ec32`; branch: `dz23/main`.

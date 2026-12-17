@@ -1,5 +1,7 @@
 # Quality loop state — DZ23SEND
 
+- Reconciliação de matriz 2026-12-17 — TST-004: `docs/dz23/TST-004-AUTONOMY-2026-12-17.md` já registrava probe local de egress e `pnpm egress:verify` com exit 0; a matriz foi corrigida de NOT_TESTED para PARTIAL. A evidência não prova pcap/nftables/OCI, máquina limpa ou produção. Contagem: 13 PASS / 81 PARTIAL / 26 NOT_TESTED; progresso estrito permanece 10,83%.
+
 - Evidência parcial 2026-12-17 — BIL-007: fixture descartável Postgres/Valkey em portas 55430/56381 aplicou 84 migrations; integração real de cobrança manual passou 2 arquivos/3 testes e unitários direcionados 3 arquivos/14 testes, cobrindo idempotência, ledger/outbox/auditoria, entitlements independentes, tolerância, suspensão, reativação e estorno. Artefato: `docs/dz23/BIL-007-STRIPE-CONTINGENCY-2026-12-17.md`. BIL-007 promovido de NOT_TESTED para PARTIAL; ainda falta egress bloqueado durante os fluxos completos de e-mail, pcap e homologação Oracle. Contagem: 13 PASS / 80 PARTIAL / 27 NOT_TESTED; progresso estrito 10,83%.
 
 - Bloqueio externo 2026-12-17 — Gate 3 Forward: `probe-dual-route-e2e.ps1 -ProjectName dz23-demo-forward -NoBuild` acionou build de imagens ausentes e ficou sem progresso observável; tentativa interrompida e cleanup confirmou zero recursos do projeto/Stalwart temporário. Não contar como PASS/FAIL funcional; repetir com imagens pré-construídas ou BuildKit/registry responsivo.

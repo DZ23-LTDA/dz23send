@@ -1081,3 +1081,4 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - `rspamd-dkim-controller.ts` adiciona boundary HTTP interno com `/stat`, `/ping`, timeout e autenticação opcional; `rspamd-dkim-controller.unit.test.ts` passou 2 arquivos/5 testes com o reloader existente.
 - Fixture descartável `dz23-dkim-runtime-20261217` construiu inbound/postfix, iniciou Rspamd saudável, enviou SMTP em `11025` e observou no spool `DKIM-Signature` e no log `DKIM_SIGNED{example.test:s=dz23}` após corrigir newline dos mapas e ownership da chave para UID 11333.
 - Teardown removeu containers, volumes e redes do projeto. C02/SEND-003 continuam `PARTIAL`: DNS público, Oracle, reload de produção, entrega externa e revisão independente permanecem não verificados.
+- `AUTHORITY-MATRIX.md` foi corrigido para refletir essa evidência: DKIM sign/verify agora é `PARTIAL`, não `NOT_TESTED`; assinatura local foi observada, mas verificação pública/produção continua ausente.

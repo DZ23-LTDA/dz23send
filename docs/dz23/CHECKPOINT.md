@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`EVIDENCE/PARTIAL: 2026-12-17, docker/mail-own/probe-egress-policy.ps1 -> exit 0; MTA alcançou MX25, web não alcançou MX25 nem externo, redes internas conforme política e cleanup concluído. A evidência cobre segmentação Docker local, não network partition/DNS público/produção.`
+
 `CORRECTION/PARTIAL: 2026-12-17, docs/dz23/TST-003-CHAOS-MATRIX.md -> 13 cenários de caos mapeados a probes, critérios de recuperação e cleanup. TST-003 foi promovido de NOT_TESTED para PARTIAL; partition, clock skew, DNS fail, cert expiry negativo e execução única permanecem pendentes.`
 
 `CORRECTION/PARTIAL: 2026-12-17, docs/dz23/SEC-007-LGPD-DATA-MAP.md -> mapa técnico de dados, papéis provisórios, retenção, direitos, legal hold, incidentes e subprocessadores. SEC-007 foi promovido de NOT_TESTED para PARTIAL; DPA/base legal, decisão do owner e ensaio sintético permanecem pendentes.`

@@ -41,4 +41,8 @@ Executar apenas em Compose efêmero, com tenants/endereço sintéticos, sem DNS/
 
 ## Lacunas
 
+## Evidência local adicional
+
+`probe-egress-policy.ps1` terminou exit 0 em redes Docker descartáveis: MTA→MX25 permitido; web→MX25 e web→externo bloqueados; flags de rede interna conforme esperado; containers e redes removidos.
+
 Network partition, clock skew, DNS failure, certificate expiry negativo e todos os cenários combinados ainda precisam de execução com log completo. Esta matriz não autoriza testes externos nem declara disponibilidade/segurança de produção.

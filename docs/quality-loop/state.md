@@ -552,6 +552,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - TST-003 foi promovido de `NOT_TESTED` para `PARTIAL`; network partition, clock skew, DNS fail, cert expiry negativo e execução única da matriz continuam pendentes.
 - Contagem permanece `13 PASS / 79 PARTIAL / 28 NOT_TESTED`; percentual estrito permanece `10,83%`.
 
+### Evidência complementar 2026-12-17 — TST-003 e egress
+
+- `docker/mail-own/probe-egress-policy.ps1` terminou exit 0 em redes Docker descartáveis: `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`, `web_to_external_blocked=True`, `mta_network_internal=True`, `egress_internal=False`, `web_network_internal=True`.
+- O erro de resolução/conexão observado na tentativa da rede web foi a recusa esperada; cleanup removeu containers e redes. Isso cobre segmentação/egress local, não network partition, DNS público ou produção.
+
 ### Evidência complementar 2026-12-17 — OPS-012 restore drill local
 
 - Fixture Postgres descartável na porta 55432 aplicou 84 migrations com `pnpm --filter web test:integration:prepare:local`.

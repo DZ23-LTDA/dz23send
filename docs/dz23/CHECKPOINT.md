@@ -1113,3 +1113,18 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - `rspamd-dkim-reconciliation-startup.integration.test.ts` iniciou Postgres e Valkey descartáveis, persistiu um `DkimKey` ACTIVE, iniciou o módulo de produção, consumiu o `startup-reconciliation` pela fila real e observou a materialização de `dkim_selectors.map`, `dkim_paths.map` e da chave privada tenant-scoped.
 - O boundary HTTP interno controlado recebeu `statRequests=2` e `pingRequests=2` com o header de senha esperado; o teste terminou `1/1 PASS`, com `pnpm prisma migrate deploy` executando as 87 migrations e teardown removendo containers/rede.
 - Evidência sanitizada: `EVIDENCE: startup DKIM job consumed from Valkey; team=1 domain=startup.example.test selector=startup statRequests=2 pingRequests=2`. Isso prova execução local Postgres/Valkey + controller HTTP fixture; não promove C02/SEND-003 a PASS, pois Rspamd de produção, DNS público, Oracle, entrega externa e revisão independente continuam pendentes.
+## Bloco atual — integração de produção do mail stack próprio
+
+- Overlay adicionado em `docker/prod/compose.mail-own.yml`, combinado com
+  `docker/prod/compose.yml` e `docker/mail-own/compose.yml` no mesmo projeto
+  Compose.
+- Validação real de `docker compose ... config --quiet`: exit 0; 11 serviços
+  resolvidos, `usesend` nas redes `default,mail`, root DKIM em
+  `/var/lib/rspamd`, controller em `http://rspamd:11334` e nenhum `ports`
+  publicado no serviço `rspamd`.
+- A validação é topológica. Oracle, firewall/egress, PTR/TCP 25, entrega
+  externa, DNS público e assinatura em produção continuam `PARTIAL`/não
+  verificados.
+- Próximo passo: subir essa composição em fixture Linux isolada, verificar
+  healthchecks e executar a reconciliação DKIM contra o Rspamd real do stack;
+  depois repetir a prova de assinatura/rotação sem promover F2/F4.

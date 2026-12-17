@@ -1,5 +1,11 @@
 # Alterações do fork DZ23SEND — estado V7
 
+- `docker/prod/compose.mail-own.yml` e `docs/dz23/PROD-MAIL-INTEGRATION.md`:
+  overlay de produção para o Postfix/Rspamd operado pela DZ23. O overlay é
+  composto com `docker/prod/compose.yml` e `docker/mail-own/compose.yml`,
+  mantém o controller Rspamd interno e conecta o web app ao volume de mapas
+  DKIM compartilhado.
+
 ## Arquivos novos
 
 - `apps/mcp-server`: servidor MCP v1 reativado como integração opcional somente leitura; não é dependência do runtime de entrega e ferramentas mutantes permanecem pendentes.

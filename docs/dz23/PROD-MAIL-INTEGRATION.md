@@ -1,0 +1,58 @@
+# Produção: integração do web app com o mail stack próprio
+
+Este overlay conecta o serviço `usesend` ao Postfix e ao Rspamd operados pela
+DZ23. Ele não publica o controller do Rspamd e não introduz relay externo.
+
+## Composição autorizada
+
+```powershell
+docker compose `
+  -f docker/prod/compose.yml `
+  -f docker/mail-own/compose.yml `
+  -f docker/prod/compose.mail-own.yml `
+  config --quiet
+```
+
+O mesmo conjunto de arquivos deve ser usado no `up`. O projeto Compose precisa
+ser único para que `usesend`, `postfix` e `rspamd` compartilhem a rede interna
+`mail` e o volume nomeado `rspamd-data`.
+
+Defina `SMTP_HOST=postfix` no ambiente de produção antes de executar o
+comando. O compose base exige esse valor e o overlay não remove essa proteção.
+
+## Fronteiras
+
+- `usesend` submete ao serviço `postfix:25` na rede interna; não há smarthost.
+- `usesend` alcança `rspamd:11334` somente pela rede `mail`.
+- O controller Rspamd não possui `ports` publicado no host.
+- O volume `rspamd-data` contém os mapas e chaves DKIM materializados pelo
+  worker; o `DZ23_DKIM_MASTER_KEY` continua obrigatório no serviço web.
+- O serviço `postfix` mantém a saída SMTP pela rede `mta-egress`; isso exige
+  regras de firewall/egress do host e não é provado por `compose config`.
+
+## Verificação local
+
+```powershell
+$env:POSTGRES_USER = 'usesend'
+$env:POSTGRES_PASSWORD = 'fixture-only'
+$env:POSTGRES_DB = 'usesend'
+$env:DATABASE_URL = 'postgresql://usesend:fixture-only@postgres/usesend'
+$env:NEXTAUTH_URL = 'https://mail.example.invalid'
+$env:NEXTAUTH_SECRET = 'fixture-only-secret'
+$env:AWS_DEFAULT_REGION = 'us-east-1'
+$env:REDIS_URL = 'redis://redis:6379/0'
+$env:DZ23_DKIM_MASTER_KEY = 'fixture-only-32-byte-master-key-0000'
+$env:FROM_EMAIL = 'no-reply@example.invalid'
+$env:RUSTFS_ACCESS_KEY = 'fixture-access'
+$env:RUSTFS_SECRET_KEY = 'fixture-secret'
+$env:SMTP_HOST = 'postfix'
+
+docker compose `
+  -f docker/prod/compose.yml `
+  -f docker/mail-own/compose.yml `
+  -f docker/prod/compose.mail-own.yml `
+  config --quiet
+```
+
+Essa verificação valida apenas a topologia declarada. Não equivale a
+homologação na Oracle, entrega externa, PTR/TCP 25, firewall ou Inbox.

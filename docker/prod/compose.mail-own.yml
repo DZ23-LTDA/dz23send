@@ -1,0 +1,30 @@
+# Production mail integration overlay.
+#
+# Use this file together with docker/prod/compose.yml and
+# docker/mail-own/compose.yml. Keeping it as an overlay makes the boundary
+# explicit: the web app and the owned-mail stack share only the internal mail
+# network and the Rspamd DKIM map volume.
+
+services:
+  usesend:
+    environment:
+      # SMTP_HOST remains required by the base production compose file. Set
+      # SMTP_HOST=postfix when these three files are composed together.
+      - SMTP_HOST=${SMTP_HOST:?set SMTP_HOST=postfix for the owned-mail overlay}
+      - SMTP_PORT=${SMTP_PORT:-25}
+      - SMTP_SECURE=${SMTP_SECURE:-false}
+      - SMTP_USER=${SMTP_USER:-dz23}
+      # The DKIM worker writes the internal volume consumed by Rspamd.
+      - DZ23_RSPAMD_DKIM_ROOT=/var/lib/rspamd
+      - DZ23_RSPAMD_CONTROLLER_URL=http://rspamd:11334
+      - DZ23_RSPAMD_CONTROLLER_PASSWORD=${DZ23_RSPAMD_CONTROLLER_PASSWORD:-}
+    volumes:
+      - rspamd-data:/var/lib/rspamd
+    networks:
+      - default
+      - mail
+    depends_on:
+      postfix:
+        condition: service_healthy
+      rspamd:
+        condition: service_healthy

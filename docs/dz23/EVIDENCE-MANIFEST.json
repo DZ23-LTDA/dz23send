@@ -20,8 +20,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 257214,
-      "sha256": "a20f976c17edbcf1fdd8964a35a2eb6aa99d672d7a5cf09196dabf4022f49b41"
+      "bytes": 258183,
+      "sha256": "c35a3a48d2733836b0ccf5b407a02f9ee94cfc3274f3dabde9d42f28663583ef"
     },
     {
       "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
@@ -95,8 +95,8 @@
     },
     {
       "path": "docs/quality-loop/state.md",
-      "bytes": 86498,
-      "sha256": "04b01e05c1946accc2c9debe5c09755f85edf35957da57d7a9053bc0b4b3bc60"
+      "bytes": 87282,
+      "sha256": "cba76911160321f15955a80ff8faa5eab9a79e58fdea13659f89acfa966fe3a4"
     }
   ]
 }

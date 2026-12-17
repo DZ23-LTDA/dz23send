@@ -1,0 +1,59 @@
+import { describe, expect, it } from "vitest";
+import { verifyOwnedDns } from "./owned-dns-verification";
+
+const config = {
+  domain: "example.test",
+  verificationToken: "token-123",
+  dkimSelector: "dz23",
+  dkimPublicKey: "PUBLICKEY",
+  mxHostname: "mail.example.test",
+  spfInclude: "unused.example.test",
+  spfValue: "v=spf1 a:mail.example.test mx ~all",
+};
+
+function resolverFor(
+  records: Record<string, string[][]>,
+  mx = [{ exchange: "mail.example.test.", priority: 10 }],
+) {
+  return {
+    resolveTxt: async (name: string) => records[name] ?? [],
+    resolveMx: async () => mx,
+  };
+}
+
+describe("owned DNS verification", () => {
+  it("joins TXT chunks and verifies the complete owned record set", async () => {
+    const result = await verifyOwnedDns(
+      config,
+      resolverFor({
+        "example.test": [
+          ["dz23-domain-verification=", "token-123"],
+          ["v=spf1 a:mail.example.test mx ~all"],
+        ],
+        "dz23._domainkey.example.test": [["v=DKIM1; k=rsa; p=PUBLICKEY"]],
+        "_dmarc.example.test": [["v=DMARC1; p=none; pct=100"]],
+      }),
+    );
+
+    expect(result.verified).toBe(true);
+    expect(result.drift).toEqual([]);
+  });
+
+  it("fails closed and identifies drift when a record is missing or changed", async () => {
+    const result = await verifyOwnedDns(
+      config,
+      resolverFor(
+        {
+          "example.test": [["dz23-domain-verification=wrong"]],
+          "dz23._domainkey.example.test": [["v=DKIM1; k=rsa; p=PUBLICKEY"]],
+        },
+        [],
+      ),
+    );
+
+    expect(result.verified).toBe(false);
+    expect(result.drift.map((item) => item.kind)).toEqual(
+      expect.arrayContaining(["MISMATCH", "MISSING"]),
+    );
+  });
+});

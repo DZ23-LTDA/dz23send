@@ -433,6 +433,9 @@ model Domain {
   clickTracking Boolean      @default(false)
   openTracking  Boolean      @default(false)
   publicKey     String
+  /// Public DNS token used by the DZ23-owned domain verification flow.
+  /// Legacy SES domains keep this nullable and continue using SES verification.
+  verificationToken String?
   dkimSelector  String?      @default("usesend")
   dkimStatus    String?
   spfDetails    String?

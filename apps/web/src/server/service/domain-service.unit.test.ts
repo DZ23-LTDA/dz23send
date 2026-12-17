@@ -10,6 +10,7 @@ const {
   mockLoggerError,
   mockRenderDomainVerificationStatusEmail,
   mockResolveTxt,
+  mockVerifyOwnedDns,
 } = vi.hoisted(() => ({
   mockDb: {
     domain: {
@@ -32,6 +33,7 @@ const {
   mockLoggerError: vi.fn(),
   mockRenderDomainVerificationStatusEmail: vi.fn(),
   mockResolveTxt: vi.fn(),
+  mockVerifyOwnedDns: vi.fn(),
 }));
 
 function wasLastNotifiedStatusStored() {
@@ -80,6 +82,10 @@ vi.mock("~/server/email-templates", () => ({
   renderDomainVerificationStatusEmail: mockRenderDomainVerificationStatusEmail,
 }));
 
+vi.mock("~/server/mail/owned-dns-verification", () => ({
+  verifyOwnedDns: mockVerifyOwnedDns,
+}));
+
 import {
   DOMAIN_UNVERIFIED_RECHECK_MS,
   DOMAIN_VERIFIED_RECHECK_MS,
@@ -99,6 +105,7 @@ function createDomain(overrides: Partial<Domain> = {}): Domain {
     clickTracking: false,
     openTracking: false,
     publicKey: "public-key",
+    verificationToken: null,
     dkimSelector: "usesend",
     dkimStatus: DomainStatus.NOT_STARTED,
     spfDetails: DomainStatus.NOT_STARTED,
@@ -131,6 +138,7 @@ describe("domain-service", () => {
     mockLoggerError.mockReset();
     mockRenderDomainVerificationStatusEmail.mockReset();
     mockResolveTxt.mockReset();
+    mockVerifyOwnedDns.mockReset();
 
     mockRenderDomainVerificationStatusEmail.mockResolvedValue(
       "<p>domain status</p>",
@@ -184,6 +192,45 @@ describe("domain-service", () => {
     expect(wasLastNotifiedStatusStored()).toBe(true);
     expect(result.status).toBe(DomainStatus.SUCCESS);
     expect(result.hasEverVerified).toBe(true);
+  });
+
+  it("verifies an owned SMTP domain from DNS without consulting SES", async () => {
+    const domain = createDomain({
+      dkimSelector: "dz23",
+      verificationToken: "token-123",
+    });
+    mockRedis.mget.mockResolvedValue([null, null, null]);
+    mockVerifyOwnedDns.mockResolvedValue({
+      verified: true,
+      drift: [],
+      expected: [],
+      observed: [],
+    });
+    mockDb.domain.update.mockResolvedValue(
+      createDomain({
+        dkimSelector: "dz23",
+        verificationToken: "token-123",
+        status: DomainStatus.SUCCESS,
+        dkimStatus: DomainStatus.SUCCESS,
+        spfDetails: DomainStatus.SUCCESS,
+        dmarcAdded: true,
+        isVerifying: false,
+      }),
+    );
+
+    const result = await refreshDomainVerification(domain);
+
+    expect(mockVerifyOwnedDns).toHaveBeenCalledWith({
+      domain: "example.com",
+      verificationToken: "token-123",
+      dkimSelector: "dz23",
+      dkimPublicKey: "public-key",
+      mxHostname: "mail.example.com",
+      spfInclude: "example.com",
+      spfValue: "v=spf1 a:mail.example.com mx ~all",
+    });
+    expect(mockGetDomainIdentity).not.toHaveBeenCalled();
+    expect(result.status).toBe(DomainStatus.SUCCESS);
   });
 
   it("sends one failure email and stops polling on terminal failure", async () => {

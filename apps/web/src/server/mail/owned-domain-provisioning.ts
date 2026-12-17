@@ -1,7 +1,9 @@
+import { randomBytes } from "node:crypto";
 import { createDkimKeyMaterial } from "./owned-dkim-authority";
 import { encryptDkimPrivateKey } from "./dkim-key-crypto";
 
 export type OwnedDomainProvisioning = {
+  verificationToken: string;
   selector: string;
   version: number;
   publicKey: string;
@@ -29,6 +31,7 @@ export function provisionOwnedDomainDkim(input: {
   });
 
   return {
+    verificationToken: randomBytes(24).toString("hex"),
     selector: material.selector,
     version: material.version,
     publicKey: material.publicKeyBase64,

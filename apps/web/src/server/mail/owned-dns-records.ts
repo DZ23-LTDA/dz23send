@@ -15,6 +15,8 @@ export type OwnedDnsConfig = {
   returnPathSubdomain?: string;
   mxHostname: string;
   spfInclude: string;
+  /** Full SPF value for deployments that authorize by A/MX instead of include. */
+  spfValue?: string;
   dmarcPolicy?: "none" | "quarantine" | "reject";
 };
 
@@ -45,12 +47,21 @@ export function buildOwnedDnsRecords(config: OwnedDnsConfig): OwnedDnsRecord[] {
     throw new Error("Invalid DNS domain");
   }
   assertLabel(config.dkimSelector, "selector");
-  const returnPathSubdomain = normalizeName(config.returnPathSubdomain ?? "mail");
+  const returnPathSubdomain = normalizeName(
+    config.returnPathSubdomain ?? "mail",
+  );
   assertLabel(returnPathSubdomain, "return-path subdomain");
   if (!config.verificationToken.trim() || !config.dkimPublicKey.trim()) {
     throw new Error("DNS verification and DKIM material are required");
   }
   const policy = config.dmarcPolicy ?? "none";
+
+  const spfValue =
+    config.spfValue?.trim() ||
+    `v=spf1 include:${normalizeName(config.spfInclude)} ~all`;
+  if (!spfValue.toLowerCase().startsWith("v=spf1 ")) {
+    throw new Error("Invalid DNS SPF value");
+  }
 
   return [
     {
@@ -66,7 +77,7 @@ export function buildOwnedDnsRecords(config: OwnedDnsConfig): OwnedDnsRecord[] {
     {
       type: "TXT",
       name: domain,
-      values: [`v=spf1 include:${normalizeName(config.spfInclude)} ~all`],
+      values: [spfValue],
     },
     {
       type: "MX",
@@ -100,9 +111,17 @@ function indexRecords(records: OwnedDnsRecord[]) {
     const canonical = canonicalRecord(record);
     const key = recordKey(canonical);
     const previous = indexed.get(key);
-    indexed.set(key, previous
-      ? { ...previous, values: [...new Set([...previous.values, ...canonical.values])].sort() }
-      : canonical);
+    indexed.set(
+      key,
+      previous
+        ? {
+            ...previous,
+            values: [
+              ...new Set([...previous.values, ...canonical.values]),
+            ].sort(),
+          }
+        : canonical,
+    );
   }
   return indexed;
 }
@@ -119,12 +138,20 @@ export function detectOwnedDnsDrift(
     const observedRecord = observed.get(key);
     if (!observedRecord) {
       drift.push({ key, kind: "MISSING", expected: expectedRecord });
-    } else if (JSON.stringify(expectedRecord) !== JSON.stringify(observedRecord)) {
-      drift.push({ key, kind: "MISMATCH", expected: expectedRecord, observed: observedRecord });
+    } else if (
+      JSON.stringify(expectedRecord) !== JSON.stringify(observedRecord)
+    ) {
+      drift.push({
+        key,
+        kind: "MISMATCH",
+        expected: expectedRecord,
+        observed: observedRecord,
+      });
     }
   }
   for (const [key, observedRecord] of observed) {
-    if (!expected.has(key)) drift.push({ key, kind: "UNEXPECTED", observed: observedRecord });
+    if (!expected.has(key))
+      drift.push({ key, kind: "UNEXPECTED", observed: observedRecord });
   }
   return drift.sort((left, right) => left.key.localeCompare(right.key));
 }

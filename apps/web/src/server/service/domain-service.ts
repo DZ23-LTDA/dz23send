@@ -21,6 +21,8 @@ import type { DomainDnsRecord } from "~/types/domain";
 import { parseFromAddress } from "~/server/utils/from-address";
 import { WebhookService } from "./webhook-service";
 import { provisionOwnedDomainDkim } from "~/server/mail/owned-domain-provisioning";
+import { buildOwnedDnsRecords } from "~/server/mail/owned-dns-records";
+import { verifyOwnedDns } from "~/server/mail/owned-dns-verification";
 
 const DOMAIN_STATUS_VALUES = new Set(Object.values(DomainStatus));
 export const DOMAIN_UNVERIFIED_RECHECK_MS = 6 * 60 * 60 * 1000;
@@ -58,6 +60,37 @@ function parseDomainStatus(status?: string | null): DomainStatus {
 }
 
 function buildDnsRecords(domain: Domain): DomainDnsRecord[] {
+  const isOwnedDomain =
+    env.DZ23_MAIL_TRANSPORT === "smtp" &&
+    (domain.verificationToken != null || domain.dkimSelector === "dz23");
+  if (isOwnedDomain) {
+    const records = buildOwnedDnsRecords({
+      domain: domain.name,
+      verificationToken: domain.verificationToken ?? "",
+      dkimSelector: domain.dkimSelector ?? "dz23",
+      dkimPublicKey: domain.publicKey,
+      mxHostname: `mail.${domain.name}`,
+      spfInclude: domain.name,
+      spfValue: `v=spf1 a:mail.${domain.name} mx ~all`,
+    });
+
+    return records.map((record) => ({
+      type: record.type,
+      name: record.name,
+      value: record.values.join(" "),
+      ttl: "Auto",
+      priority: record.priority?.toString() ?? null,
+      status: record.name.includes("_domainkey")
+        ? parseDomainStatus(domain.dkimStatus)
+        : record.name === `_dmarc.${domain.name}`
+          ? domain.dmarcAdded
+            ? DomainStatus.SUCCESS
+            : DomainStatus.NOT_STARTED
+          : parseDomainStatus(domain.spfDetails),
+      recommended: record.name === `_dmarc.${domain.name}`,
+    }));
+  }
+
   const subdomainSuffix = domain.subdomain ? `.${domain.subdomain}` : "";
   const mailDomain = `mail${subdomainSuffix}`;
   const dkimSelector = domain.dkimSelector ?? "usesend";
@@ -67,16 +100,11 @@ function buildDnsRecords(domain: Domain): DomainDnsRecord[] {
   const dmarcStatus = domain.dmarcAdded
     ? DomainStatus.SUCCESS
     : DomainStatus.NOT_STARTED;
-  const usesOwnedTransport = env.DZ23_MAIL_TRANSPORT === "smtp";
-  const ownedMxHostname = `mail.${domain.name}`;
-
   return [
     {
       type: "MX",
       name: mailDomain,
-      value: usesOwnedTransport
-        ? ownedMxHostname
-        : `feedback-smtp.${domain.region}.amazonses.com`,
+      value: `feedback-smtp.${domain.region}.amazonses.com`,
       ttl: "Auto",
       priority: "10",
       status: spfStatus,
@@ -84,18 +112,14 @@ function buildDnsRecords(domain: Domain): DomainDnsRecord[] {
     {
       type: "TXT",
       name: `${dkimSelector}._domainkey${subdomainSuffix}`,
-      value: usesOwnedTransport
-        ? `v=DKIM1; k=rsa; p=${domain.publicKey}`
-        : `p=${domain.publicKey}`,
+      value: `p=${domain.publicKey}`,
       ttl: "Auto",
       status: dkimStatus,
     },
     {
       type: "TXT",
       name: mailDomain,
-      value: usesOwnedTransport
-        ? `v=spf1 a:${ownedMxHostname} mx ~all`
-        : "v=spf1 include:amazonses.com ~all",
+      value: "v=spf1 include:amazonses.com ~all",
       ttl: "Auto",
       status: spfStatus,
     },
@@ -464,11 +488,13 @@ async function createDomainUnlocked(
         publicKey,
         teamId,
         subdomain,
+        verificationToken: ownedDkim?.verificationToken ?? null,
         region,
         sesTenantId: usesOwnedTransport ? null : sesTenantId,
         dkimSelector,
         dkimStatus: DomainStatus.NOT_STARTED,
         spfDetails: DomainStatus.NOT_STARTED,
+        isVerifying: usesOwnedTransport,
       },
     });
     if (ownedDkim) {
@@ -532,23 +558,68 @@ export async function refreshDomainVerification(
 
   const verificationState = await getDomainVerificationState(domain.id);
   const previousStatus = domain.status;
-  const domainIdentity = await ses.getDomainIdentity(
-    domain.name,
-    domain.region,
-  );
-  const dkimStatus = domainIdentity.DkimAttributes?.Status?.toString();
-  const spfDetails =
-    domainIdentity.MailFromAttributes?.MailFromDomainStatus?.toString();
-  const verificationError =
-    domainIdentity.VerificationInfo?.ErrorType?.toString() ?? null;
-  const verificationStatus = parseDomainStatus(
-    domainIdentity.VerificationStatus?.toString(),
-  );
-  const lastCheckedTime = domainIdentity.VerificationInfo?.LastCheckedTimestamp;
-  const baseDomain = tldts.getDomain(domain.name);
-  const _dmarcRecord = baseDomain ? await getDmarcRecord(baseDomain) : null;
-  const dmarcRecord = _dmarcRecord?.[0]?.[0];
   const checkedAt = new Date();
+  let dkimStatus: string | undefined;
+  let spfDetails: string | undefined;
+  let verificationError: string | null;
+  let verificationStatus: DomainStatus;
+  let lastCheckedTime: Date | string | null;
+  let dmarcRecord: string | undefined;
+
+  const isOwnedDomain =
+    env.DZ23_MAIL_TRANSPORT === "smtp" &&
+    (domain.verificationToken != null || domain.dkimSelector === "dz23");
+  if (isOwnedDomain) {
+    if (!domain.verificationToken) {
+      throw new Error(
+        "Owned SMTP domain is missing its DNS verification token",
+      );
+    }
+
+    const verification = await verifyOwnedDns({
+      domain: domain.name,
+      verificationToken: domain.verificationToken,
+      dkimSelector: domain.dkimSelector ?? "dz23",
+      dkimPublicKey: domain.publicKey,
+      mxHostname: `mail.${domain.name}`,
+      spfInclude: domain.name,
+      spfValue: `v=spf1 a:mail.${domain.name} mx ~all`,
+    });
+    const dkimKey = `TXT:${domain.dkimSelector ?? "dz23"}._domainkey.${domain.name}:`;
+    const spfKey = `TXT:${domain.name}:`;
+    const dmarcKey = `TXT:_dmarc.${domain.name}:`;
+    const hasDrift = (key: string) =>
+      verification.drift.some((item) => item.key === key);
+
+    dkimStatus = hasDrift(dkimKey)
+      ? DomainStatus.PENDING
+      : DomainStatus.SUCCESS;
+    spfDetails = hasDrift(spfKey) ? DomainStatus.PENDING : DomainStatus.SUCCESS;
+    dmarcRecord = hasDrift(dmarcKey) ? undefined : "verified";
+    verificationStatus = verification.verified
+      ? DomainStatus.SUCCESS
+      : DomainStatus.PENDING;
+    verificationError = verification.verified ? null : "DNS_RECORDS_MISMATCH";
+    lastCheckedTime = checkedAt;
+  } else {
+    const domainIdentity = await ses.getDomainIdentity(
+      domain.name,
+      domain.region,
+    );
+    dkimStatus = domainIdentity.DkimAttributes?.Status?.toString();
+    spfDetails =
+      domainIdentity.MailFromAttributes?.MailFromDomainStatus?.toString();
+    verificationError =
+      domainIdentity.VerificationInfo?.ErrorType?.toString() ?? null;
+    verificationStatus = parseDomainStatus(
+      domainIdentity.VerificationStatus?.toString(),
+    );
+    lastCheckedTime =
+      domainIdentity.VerificationInfo?.LastCheckedTimestamp ?? null;
+    const baseDomain = tldts.getDomain(domain.name);
+    const _dmarcRecord = baseDomain ? await getDmarcRecord(baseDomain) : null;
+    dmarcRecord = _dmarcRecord?.[0]?.[0];
+  }
 
   const updatedDomain = await db.domain.update({
     where: {

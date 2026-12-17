@@ -435,3 +435,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `docker/mail-own/probe-send-retry-expiry.ps1` subiu Postfix e MX controlado descartáveis com `1s/1s/2s/8s/8s`, submeteu uma mensagem para destinatário que responde `450 4.2.0`, observou a mensagem na fila, `8` eventos `status=deferred` e `status=expired`, e confirmou teardown sem recursos residuais. O resultado foi `EVIDENCE_SEND005_RETRY_EXPIRY` com `status=PASS` e `externalRelay=false`.
 - `docker compose ... config --quiet` passou; o probe terminou com exit 0. A evidência promove SEND-005 de `NOT_TESTED` para `PARTIAL`: a fixture prova o mecanismo e a expiração local, mas não prova SLAs de MX remoto nem homologação externa.
 - Contagem da matriz local agora: `13 PASS / 67 PARTIAL / 40 NOT_TESTED`; percentual oficial estrito permanece `10,83%`.
+
+### Bloco 2026-12-17 — SEND-006: supressão somente por endereço inválido ou reclamação
+
+- `apps/web/src/server/service/ses-hook-parser.ts` passou a distinguir bounce permanente de endereço (`5.1.x` ou subtipo `NoEmail`) de rejeição de política/reputação (`5.7.x`, conteúdo ou conta). Somente o primeiro alimenta a supressão; reclamações continuam sendo supressões confiáveis.
+- Regressão em `ses-hook-parser.unit.test.ts`: `16/16` testes aprovados, incluindo endereço `550 5.1.1` suprimido e política `550 5.7.1` não suprimida. Typecheck web, ESLint e `git diff --check` passaram.
+- SEND-006 foi promovido de `NOT_TESTED` para `PARTIAL`; ainda falta ensaio SMTP/SES real, revisão independente e validação de todos os códigos de provedores externos.
+- Contagem da matriz local agora: `13 PASS / 68 PARTIAL / 39 NOT_TESTED`; percentual oficial estrito permanece `10,83%`.

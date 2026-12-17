@@ -37,6 +37,22 @@ import { isSpamTrapBounce } from "./sending-rules";
 import { claimOutcome, releaseOutcome } from "./ses-outcome-claims";
 import { settleEmailQuota } from "./email-quota-reservation";
 
+/**
+ * Only address-invalid SMTP failures belong in the recipient suppression
+ * list. Policy, reputation, content, and provider-account failures are
+ * permanent delivery outcomes but must not suppress an otherwise valid
+ * address for future sends.
+ */
+function isAddressBounce(bounce: SesBounce): boolean {
+  if (bounce.bounceSubType === "NoEmail") return true;
+  if (bounce.bounceSubType === "OnAccountSuppressionList") return false;
+
+  return bounce.bouncedRecipients.some((recipient) => {
+    const diagnostic = `${recipient.status ?? ""} ${recipient.diagnosticCode ?? ""}`;
+    return /\b5\.1\.(?:[0-9]+)\b/.test(diagnostic);
+  });
+}
+
 export async function parseSesHook(data: SesEvent) {
   const mailStatus = getEmailStatus(data);
 
@@ -150,6 +166,8 @@ export async function parseSesHook(data: SesEvent) {
   const isHardBounced =
     mailStatus === EmailStatus.BOUNCED &&
     (mailData as SesBounce).bounceType === "Permanent";
+  const isAddressHardBounce =
+    isHardBounced && isAddressBounce(mailData as SesBounce);
   // SES never tried to deliver to an address on our account's suppression
   // list, and AWS doesn't count it toward the bounce rate. Neither do we: a
   // team re-sending to one address shouldn't look like a bad list.
@@ -160,13 +178,13 @@ export async function parseSesHook(data: SesEvent) {
 
   // Fix: Only add the actual bounced/complained recipients to suppression list
   // Add emails to suppression list for hard bounces and complaints
-  if (isHardBounced || mailStatus === EmailStatus.COMPLAINED) {
+  if (isAddressHardBounce || mailStatus === EmailStatus.COMPLAINED) {
     logger.info("Adding emails to suppression list");
 
     // Get the actual affected recipients from the event data
     let recipientEmails: string[] = [];
 
-    if (isHardBounced && data.bounce?.bouncedRecipients) {
+    if (isAddressHardBounce && data.bounce?.bouncedRecipients) {
       // For bounces, only add the recipients that actually bounced
       recipientEmails = data.bounce.bouncedRecipients.map(
         (recipient) => recipient.emailAddress,
@@ -189,7 +207,7 @@ export async function parseSesHook(data: SesEvent) {
             SuppressionService.addSuppression({
               email: recipientEmail,
               teamId: email.teamId,
-              reason: isHardBounced
+              reason: isAddressHardBounce
                 ? SuppressionReason.HARD_BOUNCE
                 : SuppressionReason.COMPLAINT,
               source: email.id,
@@ -201,7 +219,7 @@ export async function parseSesHook(data: SesEvent) {
           {
             emailId: email.id,
             recipientCount: recipientEmails.length,
-            reason: isHardBounced ? "HARD_BOUNCE" : "COMPLAINT",
+            reason: isAddressHardBounce ? "HARD_BOUNCE" : "COMPLAINT",
           },
           "Added emails to suppression list due to bounce/complaint",
         );

@@ -11,8 +11,10 @@ const {
   mockCheckSendingHealth,
   mockClaimOutcome,
   mockReleaseOutcome,
+  mockAddSuppression,
 } = vi.hoisted(() => ({
   mockReleaseOutcome: vi.fn(),
+  mockAddSuppression: vi.fn(),
   mockCheckSendingHealth: vi.fn(),
   mockClaimOutcome: vi.fn(),
   mockDb: {
@@ -69,7 +71,7 @@ vi.mock("~/server/service/sending-rules-service", () => ({
 
 vi.mock("~/server/service/suppression-service", () => ({
   SuppressionService: {
-    addSuppression: vi.fn(),
+    addSuppression: mockAddSuppression,
   },
 }));
 
@@ -242,6 +244,20 @@ describe("parseSesHook sending rules", () => {
       campaignId: null,
       spamTrap: false,
     });
+  });
+
+  it("suppresses an invalid address but not a policy rejection", async () => {
+    await parseSesHook(bounceEvent("550 5.1.1 user unknown"));
+    expect(mockAddSuppression).toHaveBeenCalledWith(
+      expect.objectContaining({
+        email: "recipient@example.com",
+        reason: "HARD_BOUNCE",
+      }),
+    );
+
+    mockAddSuppression.mockClear();
+    await parseSesHook(bounceEvent("550 5.7.1 message rejected by policy"));
+    expect(mockAddSuppression).not.toHaveBeenCalled();
   });
 
   it("flags spam trap bounces", async () => {

@@ -15,8 +15,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 227940,
-      "sha256": "e81b7bcf37a05d4b8777b8c710cd3f3f09870b8362b7806bf8385f84d836b5ca"
+      "bytes": 228553,
+      "sha256": "35bebaa1a3d19357ddd02ffa7f3f797730c6d6ea82d7e425a04c6a5969ffe19c"
     },
     {
       "path": "docs/dz23/EVIDENCE-MANIFEST.schema.json",
@@ -45,8 +45,8 @@
     },
     {
       "path": "docs/quality-loop/state.md",
-      "bytes": 51348,
-      "sha256": "7b244d7c183b837643f1659de3c2a26774be1e0a3a9ff55e13fba42785782112"
+      "bytes": 52246,
+      "sha256": "327ce22f84dcb5c146d4a94e7ba07103c99316d1e7acca9a437ac2f2ddc1b470"
     }
   ]
 }

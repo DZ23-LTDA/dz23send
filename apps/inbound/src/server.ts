@@ -1,12 +1,14 @@
 import {
   createInboundSmtpServer,
   createLocalSpool,
+  enabledRouteTargets,
   InboundWorker,
   routeTargets,
   type AliasTable,
   type InboundMessage,
 } from "./index.js";
 import { verifyRouteSnapshotEnvelope } from "./route-snapshot.js";
+import { parseModuleSwitch } from "./module-switch.js";
 
 const port = Number(process.env.DZ23_INBOUND_PORT ?? 10025);
 const host = process.env.DZ23_INBOUND_HOST ?? "0.0.0.0";
@@ -18,6 +20,14 @@ const syncIntervalMs = Number(process.env.DZ23_INBOUND_SYNC_INTERVAL_MS ?? 30_00
 const deliveryUrl = process.env.DZ23_INBOUND_DELIVERY_URL;
 const mailboxDeliveryUrl = process.env.DZ23_INBOUND_MAILBOX_DELIVERY_URL;
 const reconcileUrl = process.env.DZ23_INBOUND_RECONCILE_URL;
+const moduleForwardEnabled = parseModuleSwitch(
+  process.env.DZ23_MODULE_FORWARD_ENABLED,
+  "DZ23_MODULE_FORWARD_ENABLED",
+);
+const moduleMailboxEnabled = parseModuleSwitch(
+  process.env.DZ23_MODULE_MAILBOX_ENABLED,
+  "DZ23_MODULE_MAILBOX_ENABLED",
+);
 
 if (controlUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with control URL");
 if (deliveryUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with delivery URL");
@@ -105,6 +115,8 @@ const worker = deliveryUrl || mailboxDeliveryUrl
       getTable: () => table,
       ...(deliveryUrl ? { deliverDestination } : {}),
       ...(mailboxDeliveryUrl ? { deliverMailbox } : {}),
+      moduleForwardEnabled,
+      moduleMailboxEnabled,
     })
   : undefined;
 
@@ -120,7 +132,10 @@ if (controlUrl) {
 function resolveTenant(recipient: string): number | undefined {
   const matches = Object.keys(table.tenants)
     .map(Number)
-    .filter((tenantId) => Number.isSafeInteger(tenantId) && routeTargets(tenantId, recipient, table).length > 0);
+    .filter((tenantId) => Number.isSafeInteger(tenantId) && enabledRouteTargets(
+      routeTargets(tenantId, recipient, table),
+      { moduleForwardEnabled, moduleMailboxEnabled },
+    ).length > 0);
   return matches.length === 1 ? matches[0] : undefined;
 }
 
@@ -129,7 +144,9 @@ const server = createInboundSmtpServer({
   getTable: () => table,
   spool,
   resolveTenant,
-  mailboxDeliveryConfigured: Boolean(mailboxDeliveryUrl),
+  mailboxDeliveryConfigured: Boolean(mailboxDeliveryUrl) && moduleMailboxEnabled,
+  moduleForwardEnabled,
+  moduleMailboxEnabled,
 });
 
 server.on("error", (error) => {

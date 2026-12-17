@@ -484,3 +484,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Commit `ae8b5de`: push `49963653568` concluiu `success` e o Pull Request `49963658632`, após rerun do job falho, concluiu `success`.
 - A primeira execução do PR falhou somente no cenário C04 SMTP/MTA (`33 passed`, `1 failed`, `3 skipped`); o rerun passou todos os gates, confirmando flutuação do ambiente/teste e não regressão do OAuth opt-in.
 - O aviso de Node.js 20 pertence às actions existentes e não falhou o workflow.
+
+### Bloco 2026-12-17 — OPS-011: kill switch no inbound
+
+- `apps/inbound` passou a receber switches independentes de forwarding e mailbox; o filtro é aplicado no resolvedor de tenant, no `RCPT TO` e no worker do spool.
+- Um módulo desligado rejeita novas entradas antes de `DATA`; mensagens já no spool permanecem pendentes e retomam após reativação, sem descarte ou entrega enquanto o módulo estiver desligado.
+- `docker/mail-own/compose.yml` encaminha `DZ23_MODULE_FORWARD_ENABLED` e `DZ23_MODULE_MAILBOX_ENABLED` ao daemon inbound, com default seguro `true` para compatibilidade local.
+- Evidência local: suíte inbound `5 arquivos / 46 testes`, exit 0; build TypeScript do pacote inbound, `bash -n docker/mail-own/postfix/entrypoint.sh`, três validações `docker compose config --quiet` e `git diff --check` terminaram exit 0.
+- OPS-011 promovido de `NOT_TESTED` para `PARTIAL`. Ainda faltam kill switch efetivo no worker SEND/MTA, política persistida, canary por tenant, rollout gradual, rollback auditado e telemetria operacional.

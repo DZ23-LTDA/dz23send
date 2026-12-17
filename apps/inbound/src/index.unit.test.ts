@@ -8,6 +8,7 @@ import {
   DurableSpool,
   InboundWorker,
   createInboundSmtpServer,
+  enabledRouteTargets,
   isStructurallyValidDsn,
   normalizeEnvelopeMailFrom,
   recipientUsesCatchAll,
@@ -18,6 +19,7 @@ import {
   type InboundMessage,
 } from "./index.js";
 import { verifySrsAddress } from "./srs.js";
+import { parseModuleSwitch } from "./module-switch.js";
 
 const roots: string[] = [];
 const table: AliasTable = {
@@ -40,6 +42,45 @@ describe("SMTP envelope normalization", () => {
     );
     expect(normalizeEnvelopeMailFrom({ address: "" })).toBeUndefined();
     expect(normalizeEnvelopeMailFrom(undefined)).toBeUndefined();
+  });
+});
+
+describe("inbound module switch parsing", () => {
+  it.each([
+    [undefined, true],
+    ["true", true],
+    ["false", false],
+  ])("parses %s as %s", (value, expected) => {
+    expect(parseModuleSwitch(value, "TEST_SWITCH")).toBe(expected);
+  });
+
+  it.each(["0", "FALSE", "disabled", "garbage", ""]) (
+    "rejects invalid value %s",
+    (value) => {
+      expect(() => parseModuleSwitch(value, "TEST_SWITCH")).toThrow(
+        "TEST_SWITCH must be exactly \"true\" or \"false\"",
+      );
+    },
+  );
+});
+
+describe("inbound module kill switches", () => {
+  it("removes disabled module targets without affecting enabled targets", () => {
+    expect(
+      enabledRouteTargets([
+        { kind: "forward", id: "dest-a" },
+        { kind: "mailbox", id: "mailbox-7" },
+      ], { moduleForwardEnabled: false }),
+    ).toEqual([{ kind: "mailbox", id: "mailbox-7" }]);
+  });
+
+  it("fails closed when both inbound modules are disabled", () => {
+    expect(
+      enabledRouteTargets([{ kind: "forward", id: "dest-a" }], {
+        moduleForwardEnabled: false,
+        moduleMailboxEnabled: false,
+      }),
+    ).toEqual([]);
   });
 });
 
@@ -148,6 +189,37 @@ function message(overrides: Partial<InboundMessage> = {}): InboundMessage {
 }
 
 describe("inbound routing and durable spool", () => {
+  it("rejects SMTP recipients when their module kill switch is disabled", async () => {
+    const { spool } = await fixture();
+    const forwardServer = createInboundSmtpServer({
+      table,
+      spool,
+      resolveTenant: () => 7,
+      moduleForwardEnabled: false,
+    });
+    const forwardPort = await listen(forwardServer);
+    await expect(rejectSmtpRecipient(forwardPort, "alias@example.test")).resolves.toMatch(
+      /550.*recipient rejected/,
+    );
+    await closeServer(forwardServer);
+
+    const mailboxTable: AliasTable = {
+      tenants: { "7": { aliases: {}, mailboxes: { "box@example.test": ["mailbox-7"] } } },
+    };
+    const mailboxServer = createInboundSmtpServer({
+      table: mailboxTable,
+      spool,
+      resolveTenant: () => 7,
+      mailboxDeliveryConfigured: true,
+      moduleMailboxEnabled: false,
+    });
+    const mailboxPort = await listen(mailboxServer);
+    await expect(rejectSmtpRecipient(mailboxPort, "box@example.test")).resolves.toMatch(
+      /550.*recipient rejected/,
+    );
+    await closeServer(mailboxServer);
+  });
+
   it("combines mailbox and forwarding targets for the same address", async () => {
     const { spool } = await fixture();
     const dualTable: AliasTable = {
@@ -246,6 +318,68 @@ describe("inbound routing and durable spool", () => {
     });
     expect(delivered).toEqual(["forward", "mailbox"]);
     expect(await spool.records()).toEqual([]);
+  });
+
+  it("keeps a forwarding spool record pending while forwarding is disabled", async () => {
+    const { spool } = await fixture();
+    const delivered: string[] = [];
+    const worker = new InboundWorker(
+      spool,
+      table,
+      new Map(),
+      {
+        moduleForwardEnabled: false,
+        deliverDestination: async () => {
+          delivered.push("forward");
+        },
+      },
+    );
+
+    await spool.enqueue(message());
+    await expect(worker.runOnce()).resolves.toEqual({ delivered: 0, rejected: 0 });
+    expect(delivered).toEqual([]);
+    expect(await spool.records()).toHaveLength(1);
+
+    const resumed = new InboundWorker(spool, table, new Map(), {
+      moduleForwardEnabled: true,
+      deliverDestination: async () => {
+        delivered.push("forward");
+      },
+    });
+    await expect(resumed.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+    expect(delivered).toEqual(["forward"]);
+    expect(await spool.records()).toHaveLength(0);
+  });
+
+  it("keeps a mailbox spool record pending while mailbox is disabled", async () => {
+    const { spool } = await fixture();
+    const delivered: string[] = [];
+    const mailboxTable: AliasTable = {
+      tenants: {
+        "7": { aliases: {}, mailboxes: { "box@example.test": ["mailbox-7"] } },
+      },
+    };
+    const paused = new InboundWorker(spool, mailboxTable, new Map(), {
+      moduleMailboxEnabled: false,
+      deliverMailbox: async () => {
+        delivered.push("mailbox");
+      },
+    });
+
+    await spool.enqueue(message({ recipient: "box@example.test" }));
+    await expect(paused.runOnce()).resolves.toEqual({ delivered: 0, rejected: 0 });
+    expect(delivered).toEqual([]);
+    expect(await spool.records()).toHaveLength(1);
+
+    const resumed = new InboundWorker(spool, mailboxTable, new Map(), {
+      moduleMailboxEnabled: true,
+      deliverMailbox: async () => {
+        delivered.push("mailbox");
+      },
+    });
+    await expect(resumed.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+    expect(delivered).toEqual(["mailbox"]);
+    expect(await spool.records()).toHaveLength(0);
   });
 
   it("rejects mailbox-only RCPT when mailbox delivery is not configured", async () => {

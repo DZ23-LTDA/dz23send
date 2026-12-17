@@ -100,6 +100,10 @@ services:
       POSTFIX_FORWARD_HOST: forwarding-sink
       POSTFIX_FORWARD_PORT: 10026
       POSTFIX_INBOUND_RECIPIENTS: inbox@example.test,sink@forward.test
+      POSTFIX_FORWARDING_RECIPIENTS: inbox@example.test,sink@forward.test
+      POSTFIX_MAILBOX_RECIPIENTS: ""
+      POSTFIX_MODULE_FORWARD_ENABLED: ${DZ23_MODULE_FORWARD_ENABLED:-true}
+      POSTFIX_MODULE_MAILBOX_ENABLED: ${DZ23_MODULE_MAILBOX_ENABLED:-true}
 
 volumes:
   forwarding-sink-data:

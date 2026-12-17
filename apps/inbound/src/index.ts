@@ -110,6 +110,13 @@ export type InboundSmtpOptions = {
   now?: () => number;
   policy?: InboundPolicy;
   mailboxDeliveryConfigured?: boolean;
+  moduleForwardEnabled?: boolean;
+  moduleMailboxEnabled?: boolean;
+};
+
+export type InboundModuleSwitches = {
+  moduleForwardEnabled?: boolean;
+  moduleMailboxEnabled?: boolean;
 };
 
 export type InboundDestinationDelivery = (
@@ -195,6 +202,19 @@ export function routeTargets(
     kind: "forward" as const,
     id,
   }));
+}
+
+export function enabledRouteTargets(
+  targets: InboundRouteTarget[],
+  switches: InboundModuleSwitches = {},
+): InboundRouteTarget[] {
+  const forwardEnabled = switches.moduleForwardEnabled ?? true;
+  const mailboxEnabled = switches.moduleMailboxEnabled ?? true;
+  return targets.filter(
+    (target) =>
+      (target.kind === "forward" && forwardEnabled) ||
+      (target.kind === "mailbox" && mailboxEnabled),
+  );
 }
 
 export class DurableSpool {
@@ -305,6 +325,8 @@ export class InboundWorker {
       getTable?: () => AliasTable;
       deliverDestination?: InboundDestinationDelivery;
       deliverMailbox?: InboundMailboxDelivery;
+      moduleForwardEnabled?: boolean;
+      moduleMailboxEnabled?: boolean;
     } = {},
   ) {}
 
@@ -313,17 +335,30 @@ export class InboundWorker {
     let rejected = 0;
     for (const record of await this.spool.records()) {
       const table = this.options.getTable?.() ?? this.table;
-      const targets = routeTargets(record.tenantId, record.recipient, table);
-      if (
-        targets.length === 0 ||
-        targets.length > MAX_FORWARDING_DESTINATIONS
-      ) {
+      const allTargets = routeTargets(record.tenantId, record.recipient, table);
+      const targets = enabledRouteTargets(allTargets, this.options);
+      const modulePaused = targets.length < allTargets.length;
+      if (allTargets.length === 0 ||
+        (allTargets.length > MAX_FORWARDING_DESTINATIONS && !modulePaused)) {
         rejected += 1;
         await this.spool.remove(record.id);
         continue;
       }
 
-      for (const target of targets) {
+      // A module kill switch pauses only that module. Keep its spool records
+      // so re-enabling the module can resume delivery without data loss.
+      const deliveredTargetKeys = new Set(record.deliveredDestinationIds);
+      const pendingTargets = targets.filter(
+        (target) =>
+          !deliveredTargetKeys.has(
+            target.kind === "mailbox" ? `mailbox:${target.id}` : target.id,
+          ),
+      );
+      if (targets.length === 0 || (targets.length < allTargets.length && pendingTargets.length === 0)) {
+        continue;
+      }
+
+      for (const target of pendingTargets) {
         const targetKey =
           target.kind === "mailbox" ? `mailbox:${target.id}` : target.id;
         if (record.deliveredDestinationIds.includes(targetKey)) continue;
@@ -332,6 +367,7 @@ export class InboundWorker {
             throw new Error("INBOUND_MAILBOX_DELIVERY_NOT_CONFIGURED");
           await this.options.deliverMailbox(target.id, record);
           await this.spool.markDelivered(record.id, targetKey);
+          deliveredTargetKeys.add(targetKey);
           continue;
         }
         const destinationId = target.id;
@@ -374,10 +410,18 @@ export class InboundWorker {
           routingHistory: record.routingHistory,
         });
         await this.spool.markDelivered(record.id, destinationId);
+        deliveredTargetKeys.add(destinationId);
       }
 
-      delivered += 1;
-      await this.spool.remove(record.id);
+      const remainingEnabled = targets.some((target) =>
+        !deliveredTargetKeys.has(
+          target.kind === "mailbox" ? `mailbox:${target.id}` : target.id,
+        ),
+      );
+      if (!remainingEnabled && !modulePaused) {
+        delivered += 1;
+        await this.spool.remove(record.id);
+      }
     }
     return { delivered, rejected };
   }
@@ -572,7 +616,7 @@ export function createInboundSmtpServer(
         callback(smtpError(550, "recipient rejected"));
         return;
       }
-      const routes = routeTargets(tenantId, recipient, table).filter(
+      const routes = enabledRouteTargets(routeTargets(tenantId, recipient, table), options).filter(
         (target) =>
           target.kind === "forward" ||
           options.mailboxDeliveryConfigured === true,

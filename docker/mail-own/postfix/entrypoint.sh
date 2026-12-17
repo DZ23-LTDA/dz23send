@@ -7,6 +7,10 @@ postconf -M smtp/inet="smtp inet n - n - - smtpd"
 postconf -e "mynetworks=127.0.0.0/8"
 postconf -e "smtpd_relay_restrictions=reject_unauth_destination"
 postconf -e "smtpd_recipient_restrictions=reject_unauth_destination"
+module_forward_enabled=${POSTFIX_MODULE_FORWARD_ENABLED:-true}
+module_mailbox_enabled=${POSTFIX_MODULE_MAILBOX_ENABLED:-true}
+case "$module_forward_enabled" in true|false) ;; *) echo "POSTFIX_MODULE_FORWARD_ENABLED must be exactly true or false" >&2; exit 1 ;; esac
+case "$module_mailbox_enabled" in true|false) ;; *) echo "POSTFIX_MODULE_MAILBOX_ENABLED must be exactly true or false" >&2; exit 1 ;; esac
 # Keep transient delivery failures in Postfix's queue long enough for retry,
 # while making the policy explicit and inspectable in every environment.
 postconf -e "queue_run_delay=${POSTFIX_QUEUE_RUN_DELAY:-300s}"
@@ -33,11 +37,23 @@ if { [ -n "${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_INBOUND_H
   relay_domains="${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-} ${POSTFIX_FORWARD_TRANSPORT_DOMAIN:-}"
   postconf -e "relay_domains=${relay_domains}"
   postconf -e "transport_maps=hash:/etc/postfix/transport"
-  if [ -n "${POSTFIX_INBOUND_RECIPIENTS:-}" ]; then
+  active_recipients=""
+  if [ -n "${POSTFIX_FORWARDING_RECIPIENTS+x}" ] || [ -n "${POSTFIX_MAILBOX_RECIPIENTS+x}" ]; then
+    if [ "$module_forward_enabled" = "true" ]; then
+      active_recipients=${POSTFIX_FORWARDING_RECIPIENTS:-}
+    fi
+    if [ "$module_mailbox_enabled" = "true" ] && [ -n "${POSTFIX_MAILBOX_RECIPIENTS:-}" ]; then
+      if [ -n "$active_recipients" ]; then active_recipients="$active_recipients,${POSTFIX_MAILBOX_RECIPIENTS}"; else active_recipients=${POSTFIX_MAILBOX_RECIPIENTS}; fi
+    fi
+  elif [ "$module_forward_enabled" = "true" ] || [ "$module_mailbox_enabled" = "true" ]; then
+    active_recipients=${POSTFIX_INBOUND_RECIPIENTS:-}
+  fi
+  if [ -n "$active_recipients" ] || [ -n "${POSTFIX_INBOUND_RECIPIENTS:-}" ] || \
+     [ -n "${POSTFIX_FORWARDING_RECIPIENTS+x}" ] || [ -n "${POSTFIX_MAILBOX_RECIPIENTS+x}" ]; then
     : > /etc/postfix/recipient_access
     old_ifs=$IFS
     IFS=,
-    for recipient in $POSTFIX_INBOUND_RECIPIENTS; do
+    for recipient in $active_recipients; do
       escaped_recipient=$(printf '%s' "$recipient" | sed 's/[.]/[.]/g')
       printf '/^%s$/ OK\n' "$escaped_recipient" >> /etc/postfix/recipient_access
     done

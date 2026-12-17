@@ -428,3 +428,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Message-ID observado: `<cmxqvld150004r7tki8or931d@dz23.local>`; SHA-256 da mensagem capturada: `228a49b7acdb1bc258edf599f710095398ccd285dd064f738781d7bb5c7b01cf`.
 - Teardown confirmou zero containers/volumes dos projetos `dz23-send-mx-test-7` e `dz23-send-mx-mail-7`. SEND-004 foi atualizado de `NOT_TESTED` para `PARTIAL`; MX/DNS/porta 25 externos, Oracle e revisão independente permanecem pendentes.
 - Contagem da matriz local agora: `13 PASS / 66 PARTIAL / 41 NOT_TESTED`; percentual oficial estrito permanece `10,83%`, pois o requisito foi fortalecido, mas ainda não pode ser promovido a PASS.
+
+### Bloco 2026-12-17 — SEND-005: retry transitório e expiração da fila
+
+- `docker/mail-own/compose.yml` passou a aceitar variáveis de ambiente para os cinco parâmetros Postfix, mantendo os defaults de produção `300s/30m/4h/5d/5d` e permitindo ensaio acelerado sem alterar a política normal.
+- `docker/mail-own/probe-send-retry-expiry.ps1` subiu Postfix e MX controlado descartáveis com `1s/1s/2s/8s/8s`, submeteu uma mensagem para destinatário que responde `450 4.2.0`, observou a mensagem na fila, `8` eventos `status=deferred` e `status=expired`, e confirmou teardown sem recursos residuais. O resultado foi `EVIDENCE_SEND005_RETRY_EXPIRY` com `status=PASS` e `externalRelay=false`.
+- `docker compose ... config --quiet` passou; o probe terminou com exit 0. A evidência promove SEND-005 de `NOT_TESTED` para `PARTIAL`: a fixture prova o mecanismo e a expiração local, mas não prova SLAs de MX remoto nem homologação externa.
+- Contagem da matriz local agora: `13 PASS / 67 PARTIAL / 40 NOT_TESTED`; percentual oficial estrito permanece `10,83%`.

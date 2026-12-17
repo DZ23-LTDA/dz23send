@@ -6,6 +6,7 @@ const {
   MockImapFlow,
   mockUploadUrl,
   mockDeleteObject,
+  mockLookup,
 } = vi.hoisted(() => {
   const client = {
     connect: vi.fn(),
@@ -22,11 +23,13 @@ const {
     }),
     mockUploadUrl: vi.fn(),
     mockDeleteObject: vi.fn(),
+    mockLookup: vi.fn(),
   };
 });
 
 vi.mock("imapflow", () => ({ ImapFlow: MockImapFlow }));
 vi.mock("mailparser", () => ({ simpleParser: mockParser }));
+vi.mock("node:dns/promises", () => ({ lookup: mockLookup }));
 vi.mock("~/server/service/storage-service", () => ({
   getDocumentUploadUrl: mockUploadUrl,
   deleteDocumentObject: mockDeleteObject,
@@ -72,6 +75,7 @@ function database() {
 describe("authorized IMAP mailbox migration", () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    mockLookup.mockResolvedValue([{ address: "93.184.216.34" }]);
     mockClient.connect.mockResolvedValue(undefined);
     mockClient.logout.mockResolvedValue(undefined);
     mockClient.getMailboxLock.mockResolvedValue({ release: vi.fn() });
@@ -135,6 +139,55 @@ describe("authorized IMAP mailbox migration", () => {
       importAuthorizedImapMailbox(db, "cmailbox000000000000000001", {
         host: "127.0.0.1",
         port: 993,
+        secure: true,
+        user: "source@example.test",
+        password: "secret",
+        folder: "INBOX",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    expect(mockClient.connect).not.toHaveBeenCalled();
+    expect(db.mailboxImportRun.create).not.toHaveBeenCalled();
+  });
+
+  it("connects to the validated public address while preserving TLS SNI", async () => {
+    const { db } = database();
+
+    await importAuthorizedImapMailbox(db, "cmailbox000000000000000001", {
+      host: "imap.example.test",
+      port: 993,
+      secure: true,
+      user: "source@example.test",
+      password: "secret",
+      folder: "INBOX",
+    });
+
+    expect(mockLookup).toHaveBeenCalledWith("imap.example.test", { all: true });
+    expect(MockImapFlow).toHaveBeenCalledWith(
+      expect.objectContaining({
+        host: "93.184.216.34",
+        tls: { rejectUnauthorized: true, servername: "imap.example.test" },
+      }),
+    );
+  });
+
+  it("rejects plaintext imports and invalid ports before opening a connection", async () => {
+    const { db } = database();
+
+    await expect(
+      importAuthorizedImapMailbox(db, "cmailbox000000000000000001", {
+        host: "8.8.8.8",
+        port: 143,
+        secure: false,
+        user: "source@example.test",
+        password: "secret",
+        folder: "INBOX",
+      }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+
+    await expect(
+      importAuthorizedImapMailbox(db, "cmailbox000000000000000001", {
+        host: "8.8.8.8",
+        port: 70000,
         secure: true,
         user: "source@example.test",
         password: "secret",

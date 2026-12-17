@@ -72,6 +72,17 @@ async function assertPublicImapHost(host: string) {
   if (!value || value.length > 253 || /[\r\n/\\]/.test(value)) {
     throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid IMAP host" });
   }
+  if (isIP(value) && isPrivateAddress(value)) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "IMAP host must resolve to a public address",
+    });
+  }
+  return value;
+}
+
+async function resolvePublicImapEndpoint(host: string) {
+  const value = await assertPublicImapHost(host);
   const addresses = isIP(value)
     ? [value]
     : (await lookup(value, { all: true })).map((row) => row.address);
@@ -84,7 +95,13 @@ async function assertPublicImapHost(host: string) {
       message: "IMAP host must resolve to a public address",
     });
   }
-  return value;
+  if (isIP(value)) return { connectHost: value, tlsServername: undefined };
+  // Connect to the address that was checked. Re-resolving the hostname inside
+  // ImapFlow would re-open a DNS-rebinding window after the SSRF validation.
+  return {
+    connectHost: addresses[0]!,
+    tlsServername: value,
+  };
 }
 
 function isPrivateAddress(address: string) {
@@ -273,9 +290,24 @@ export async function importAuthorizedImapMailbox(
   mailboxId: string,
   input: ImapImportInput,
 ) {
+  if (!Number.isInteger(input.port) || input.port < 1 || input.port > 65535) {
+    throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid IMAP port" });
+  }
+  if (!input.secure) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "IMAP migration requires TLS",
+    });
+  }
+  if (!input.user.trim() || !input.password) {
+    throw new TRPCError({
+      code: "BAD_REQUEST",
+      message: "IMAP credentials are required",
+    });
+  }
   const folder = assertSafeFolder(input.folder);
-  const host = await assertPublicImapHost(input.host);
-  const fingerprint = sourceFingerprint({ ...input, host, folder });
+  const endpoint = await resolvePublicImapEndpoint(input.host);
+  const fingerprint = sourceFingerprint({ ...input, host: input.host, folder });
   const mailbox = await db.mailbox.findUnique({
     where: { id: mailboxId },
     select: { id: true, enabled: true },
@@ -287,11 +319,14 @@ export async function importAuthorizedImapMailbox(
     select: { id: true },
   });
   const client = new ImapFlow({
-    host,
+    host: endpoint.connectHost,
     port: input.port,
     secure: input.secure,
     auth: { user: input.user, pass: input.password },
-    tls: { rejectUnauthorized: true },
+    tls: {
+      rejectUnauthorized: true,
+      ...(endpoint.tlsServername ? { servername: endpoint.tlsServername } : {}),
+    },
     logger: false,
   });
   const importedIds: string[] = [];

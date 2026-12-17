@@ -695,3 +695,10 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `verifyMxCutoverPlan`, `beginMxCutoverParallel`, `activateMxCutover` e `rollbackMxCutover` passaram a usar o mesmo boundary de tratamento, evitando expor erros internos ao cliente.
 - Regressões: `aliases.trpc.test.ts` + `mx-cutover-service.unit.test.ts`, 20 testes aprovados; typecheck, ESLint, Prettier e diff-check aprovados.
 - FWD-008 segue `PARTIAL`: o contrato de API está verificado, porém DNS público, Oracle, TCP25, rollback operacional e revisão independente permanecem pendentes.
+
+### Bloco 2026-12-17 — endurecimento da migração IMAP
+
+- A importação agora exige TLS, porta válida e credenciais não vazias antes de criar lote ou abrir socket.
+- Hostnames são resolvidos uma vez, todos os endereços privados são rejeitados e o cliente conecta ao IP público validado com SNI do hostname; isso evita DNS rebinding entre a validação SSRF e a conexão.
+- `imap-mailbox-import.unit.test.ts`: 5/5; typecheck, ESLint, Prettier e `git diff --check` aprovados.
+- BOX-009 permanece `PARTIAL`: não houve conexão com servidor IMAP autorizado real nem homologação externa.

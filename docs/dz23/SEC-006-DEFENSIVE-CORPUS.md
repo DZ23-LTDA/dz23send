@@ -43,6 +43,13 @@ Cada cenário precisa registrar pré-condição, request sanitizada, resposta/re
 
 ## Lacunas atuais
 
+## Evidência local registrada
+
+- Unitários defensivos direcionados: 8 arquivos / 43 testes, exit 0.
+- Fixture descartável Postgres 16 + Valkey 8.1: 84 migrations aplicadas; `mailbox.trpc.integration.test.ts` passou 7/7 com `RUN_INTEGRATION=true`.
+- Busca autenticada em 10.000 mensagens: `count=10000`, 20 amostras, `p95=487.78ms`.
+- Teardown removeu containers, volumes e rede; esta evidência cobre somente a fixture autorizada e não os 13 cenários completos.
+
 - SEC-006 ainda não tem uma execução única que cubra todos os 13 cenários.
 - XSS, CSRF/session fixation, SSRF avançado e downgrade TLS precisam de ensaio browser/rede isolado.
 - A ausência de um achado nesta matriz não equivale a ausência de vulnerabilidade.

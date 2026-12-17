@@ -1,5 +1,7 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+`EVIDENCE/PARTIAL: 2026-12-17, SEC-006 fixture autorizada -> setup corrigido com FROM_EMAIL sintético; 8 arquivos/43 testes unitários defensivos passaram; Postgres 16 + Valkey 8.1 descartáveis nas portas 55431/56382 aplicaram 84 migrations e mailbox.trpc.integration.test.ts passou 7/7 com RUN_INTEGRATION=true. Busca 10k: count=10000, samples=20, p95=487.78ms; teardown removeu containers/volumes/rede. SEC-006 segue PARTIAL pelos cenários ainda não integrados.`
+
 `CORRECTION/PARTIAL: 2026-12-17, docs/dz23/SEC-006-DEFENSIVE-CORPUS.md -> 13 cenários defensivos mapeados a testes e lacunas, com execução somente em fixtures autorizadas. SEC-006 foi promovido de NOT_TESTED para PARTIAL; XSS, CSRF/session fixation, SSRF avançado e downgrade TLS integrados ainda pendentes.`
 
 `EVIDENCE/PARTIAL: 2026-12-17, scripts/verify-ops-runbooks.mjs + pnpm ops:runbooks:verify -> validou 10 IDs, 8 marcadores estruturais e ausência de padrões de segredo, exit 0. O gate foi incluído em .github/workflows/test-web.yml. A verificação não substitui os dez ensaios operacionais; OPS-009 permanece PARTIAL.`

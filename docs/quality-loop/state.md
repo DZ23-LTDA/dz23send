@@ -533,6 +533,14 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - SEC-006 foi promovido de `NOT_TESTED` para `PARTIAL`; ainda falta uma execução integrada em fixture isolada, especialmente para XSS, CSRF/session fixation, SSRF avançado e downgrade TLS.
 - Contagem permanece `13 PASS / 76 PARTIAL / 31 NOT_TESTED`; percentual estrito permanece `10,83%`.
 
+### Evidência complementar 2026-12-17 — SEC-006 fixture autorizada
+
+- `apps/web/src/test/setup/setup-env.ts` passou a fornecer `FROM_EMAIL=no-reply@example.test` sintético, permitindo execução local reproduzível sem alterar OAuth.
+- Corpus defensivo unitário direcionado: 8 arquivos / 43 testes, exit 0.
+- Fixture descartável Postgres 16 + Valkey 8.1 em portas 55431/56382: 84 migrations aplicadas; `mailbox.trpc.integration.test.ts` passou 7/7 com `RUN_INTEGRATION=true`.
+- A busca de 10.000 mensagens registrou `count=10000`, 20 amostras e `p95=487.78ms`; teardown removeu containers, volumes e rede.
+- SEC-006 permanece `PARTIAL`: a execução cobre isolamento/mailbox e controles unitários, mas não os 13 cenários completos, XSS/CSRF/SSRF avançado/downgrade TLS integrados.
+
 ### Complemento 2026-12-17 — OPS-009: verificação estrutural no CI
 
 - `scripts/verify-ops-runbooks.mjs` e `pnpm ops:runbooks:verify` validam os dez IDs, seções obrigatórias e ausência de padrões de segredos no documento.

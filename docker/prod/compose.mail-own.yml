@@ -7,6 +7,17 @@
 
 services:
   usesend:
+    # Build the repository's production image for this owned-mail topology.
+    # The pinned upstream image in compose.yml predates the local start.sh
+    # boundary and still invokes pnpx at runtime.
+    image: dz23send/usesend-owned:fixture
+    pull_policy: build
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile
+      args:
+        APP_VERSION: owned-mail-fixture
+        GIT_SHA: local
     environment:
       # SMTP_HOST remains required by the base production compose file. Set
       # SMTP_HOST=postfix when these three files are composed together.

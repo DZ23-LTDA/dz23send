@@ -2,13 +2,16 @@
 
 Este overlay conecta o serviço `usesend` ao Postfix e ao Rspamd operados pela
 DZ23. Ele não publica o controller do Rspamd e não introduz relay externo.
+O overlay também constrói o Dockerfile local com `pull_policy: build`; isso é
+obrigatório para não usar a imagem remota antiga que executava `pnpx` durante o
+startup e baixava dependências do registry.
 
 ## Composição autorizada
 
 ```powershell
 docker compose `
-  -f docker/prod/compose.yml `
   -f docker/mail-own/compose.yml `
+  -f docker/prod/compose.yml `
   -f docker/prod/compose.mail-own.yml `
   config --quiet
 ```
@@ -19,6 +22,8 @@ ser único para que `usesend`, `postfix` e `rspamd` compartilhem a rede interna
 
 Defina `SMTP_HOST=postfix` no ambiente de produção antes de executar o
 comando. O compose base exige esse valor e o overlay não remove essa proteção.
+O build deve ocorrer em CI/host controlado antes do `up` da Oracle; o runtime
+não deve receber acesso de saída ao registry de pacotes.
 
 ## Fronteiras
 
@@ -48,8 +53,8 @@ $env:RUSTFS_SECRET_KEY = 'fixture-secret'
 $env:SMTP_HOST = 'postfix'
 
 docker compose `
-  -f docker/prod/compose.yml `
   -f docker/mail-own/compose.yml `
+  -f docker/prod/compose.yml `
   -f docker/prod/compose.mail-own.yml `
   config --quiet
 ```

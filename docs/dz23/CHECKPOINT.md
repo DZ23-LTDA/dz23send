@@ -1113,6 +1113,7 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - `rspamd-dkim-reconciliation-startup.integration.test.ts` iniciou Postgres e Valkey descartáveis, persistiu um `DkimKey` ACTIVE, iniciou o módulo de produção, consumiu o `startup-reconciliation` pela fila real e observou a materialização de `dkim_selectors.map`, `dkim_paths.map` e da chave privada tenant-scoped.
 - O boundary HTTP interno controlado recebeu `statRequests=2` e `pingRequests=2` com o header de senha esperado; o teste terminou `1/1 PASS`, com `pnpm prisma migrate deploy` executando as 87 migrations e teardown removendo containers/rede.
 - Evidência sanitizada: `EVIDENCE: startup DKIM job consumed from Valkey; team=1 domain=startup.example.test selector=startup statRequests=2 pingRequests=2`. Isso prova execução local Postgres/Valkey + controller HTTP fixture; não promove C02/SEND-003 a PASS, pois Rspamd de produção, DNS público, Oracle, entrega externa e revisão independente continuam pendentes.
+
 ## Bloco atual — integração de produção do mail stack próprio
 
 - Overlay adicionado em `docker/prod/compose.mail-own.yml`, combinado com
@@ -1128,3 +1129,24 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - Próximo passo: subir essa composição em fixture Linux isolada, verificar
   healthchecks e executar a reconciliação DKIM contra o Rspamd real do stack;
   depois repetir a prova de assinatura/rotação sem promover F2/F4.
+- Primeira tentativa de `up --wait` com `docker/prod/compose.yml` como primeiro
+  arquivo foi interrompida pelo Compose antes de criar containers: o contexto
+  relativo do serviço Postfix virou `docker/prod/postfix` (inexistente). A
+  ordem foi corrigida na documentação para `mail-own` primeiro, preservando os
+  caminhos relativos do laboratório; a prova de runtime continua pendente até
+  a repetição.
+- A fixture então revelou que a imagem remota fixada no compose ainda executava
+  `pnpx prisma@6.6.0` e tentava baixar pnpm no startup, embora `docker/start.sh`
+  local já use o CLI Prisma empacotado. O overlay foi endurecido com build local
+  do `docker/Dockerfile` e `pull_policy: build`; a imagem remota não é evidência
+  de runtime sem registry.
+- Repetição controlada com a imagem local previamente construída (`--no-build`)
+  subiu todos os serviços saudáveis. O log do `usesend` confirmou o CLI Prisma
+  empacotado e `node apps/web/server.js`, sem `pnpx`, Corepack ou URL de
+  registry; o serviço ficou nas redes `default` e `mail`, com volume Rspamd/DKIM
+  RW e controller Rspamd sem portas publicadas. Teardown `down -v
+--remove-orphans` removeu containers, redes e volumes da fixture.
+- O build limpo do Dockerfile continua PARTIAL: a etapa `pnpm turbo prune web
+--docker` sofreu timeout externo ao baixar `next@15.5.29` do registry. A
+  evidência de runtime usa a imagem local existente; o build reproduzível em
+  ambiente de CI/Oracle ainda precisa ser executado com registry disponível.

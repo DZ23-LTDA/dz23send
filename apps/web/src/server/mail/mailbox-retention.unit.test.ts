@@ -110,4 +110,23 @@ describe("mailbox retention and export", () => {
     );
     expect(result).toMatchObject({ selected: 1, purged: 1 });
   });
+
+  it("does not purge messages protected by legal hold", async () => {
+    const findMany = vi.fn().mockResolvedValue([]);
+    const deleteMany = vi.fn();
+
+    const result = await purgeMailboxRetention(
+      { mailboxMessage: { findMany, deleteMany } } as never,
+      { deleteObject: vi.fn() },
+      new Date("2026-02-01T00:00:00.000Z"),
+    );
+
+    expect(result).toMatchObject({ selected: 0, purged: 0 });
+    expect(deleteMany).not.toHaveBeenCalled();
+    expect(findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ legalHold: false }),
+      }),
+    );
+  });
 });

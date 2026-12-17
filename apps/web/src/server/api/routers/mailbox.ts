@@ -649,6 +649,7 @@ export const mailboxRouter = createTRPCRouter({
           html: true,
           isRead: true,
           isStarred: true,
+          legalHold: true,
           createdAt: true,
           attachments: {
             select: {
@@ -667,6 +668,51 @@ export const mailboxRouter = createTRPCRouter({
         },
       });
       return message;
+    }),
+  setLegalHold: mailboxAdminProcedure
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        messageId: z.string().cuid(),
+        legalHold: z.boolean(),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const message = await ctx.db.mailboxMessage.findFirst({
+        where: {
+          id: input.messageId,
+          mailboxId: input.mailboxId,
+          mailbox: { teamId: ctx.team.id, enabled: true },
+        },
+        select: { id: true, legalHold: true },
+      });
+      if (!message) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Message not found",
+        });
+      }
+
+      return ctx.db.$transaction(async (tx) => {
+        const updated = await tx.mailboxMessage.update({
+          where: { id: message.id },
+          data: { legalHold: input.legalHold },
+          select: { id: true, legalHold: true },
+        });
+        await appendAuditLog(tx, {
+          teamId: ctx.team.id,
+          actorUserId: ctx.session.user.id,
+          action: input.legalHold
+            ? "MAILBOX_MESSAGE_LEGAL_HOLD_ENABLED"
+            : "MAILBOX_MESSAGE_LEGAL_HOLD_DISABLED",
+          resourceType: "MailboxMessage",
+          resourceId: message.id,
+          before: { legalHold: message.legalHold },
+          after: { legalHold: updated.legalHold },
+          details: { mailboxId: input.mailboxId },
+        });
+        return updated;
+      });
     }),
   setLabels: mailboxProcedure
     .input(

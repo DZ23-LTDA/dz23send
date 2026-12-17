@@ -411,3 +411,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Unitário `mailbox-search.unit.test.ts`: `3/3` passou, incluindo `ações → ação`, `informações → informação` e `úteis → útil`.
 - Fixture Postgres/Valkey descartável em `15438/16388`: 84 migrations aplicadas; `mailbox.trpc.integration.test.ts` passou `1 arquivo/6 testes`, incluindo isolamento autenticado, acentos, plural, projeção de 10.000 mensagens, 20 amostras e p95 abaixo de 800 ms; teardown removeu containers, volumes e rede.
 - F0-S10 permanece `PARTIAL`: o ensaio local agora está reexecutado no HEAD de trabalho, mas corpus linguístico amplo, revisão independente e homologação operacional ainda não foram comprovados.
+
+### Bloco 2026-12-16 — BOX-008: retenção legal administrativa auditada
+
+- `apps/web/src/server/api/routers/mailbox.ts` expõe `setLegalHold` somente via `teamModuleAdminProcedure`; a operação valida o tenant/mailbox/mensagem no servidor, atualiza `legalHold` e grava a auditoria com snapshots `before/after` na mesma transação.
+- A consulta de mensagem retorna `legalHold`; a interface exibe o controle apenas para administradores e invalida as consultas após a alteração. A retenção continua respeitada pelo purge existente.
+- `mailbox-retention.unit.test.ts`: `7/7` testes aprovados. `mailbox.trpc.integration.test.ts`: `1 arquivo/7 testes` aprovados em Postgres/Valkey descartáveis nas portas `15441/16391`, com 84 migrations; teardown removeu a fixture.
+- A integração comprovou admin habilitando e consultando o hold, auditoria persistida, isolamento cross-tenant e membro sem permissão rejeitado com `UNAUTHORIZED`; typecheck web, ESLint direcionado e `git diff --check` passaram.
+- BOX-008 permanece `PARTIAL` até revisão independente, inspeção visual autenticada e CI verde no SHA publicado; percentual oficial permanece `10,83%` (`13 PASS / 65 PARTIAL / 42 NOT_TESTED`).

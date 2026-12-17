@@ -6,8 +6,10 @@ import { Button } from "@usesend/ui/src/button";
 import { Card } from "@usesend/ui/src/card";
 import { Input } from "@usesend/ui/src/input";
 import { H1 } from "@usesend/ui";
+import { useTeam } from "~/providers/team-context";
 
 export default function MailboxPage() {
+  const { currentIsAdmin } = useTeam();
   const folders = [
     ["INBOX", "Entrada"],
     ["SENT", "Enviados"],
@@ -135,6 +137,15 @@ export default function MailboxPage() {
     onSuccess: () => {
       void utils.mailbox.messages.invalidate();
       void utils.mailbox.message.invalidate();
+    },
+  });
+  const setLegalHold = api.mailbox.setLegalHold.useMutation({
+    onSuccess: async () => {
+      await Promise.all([
+        utils.mailbox.messages.invalidate(),
+        utils.mailbox.message.invalidate(),
+      ]);
+      setNotice("Retenção legal atualizada.");
     },
   });
   const { data: messageDetail } = api.mailbox.message.useQuery(
@@ -716,6 +727,24 @@ export default function MailboxPage() {
                   Restaurar na entrada
                 </Button>
               )}
+              {currentIsAdmin ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={setLegalHold.isPending}
+                  onClick={() =>
+                    void setLegalHold.mutateAsync({
+                      mailboxId: mailboxId!,
+                      messageId: messageDetail.id,
+                      legalHold: !messageDetail.legalHold,
+                    })
+                  }
+                >
+                  {messageDetail.legalHold
+                    ? "Remover retenção legal"
+                    : "Reter legalmente"}
+                </Button>
+              ) : null}
               <Button
                 size="sm"
                 variant="ghost"

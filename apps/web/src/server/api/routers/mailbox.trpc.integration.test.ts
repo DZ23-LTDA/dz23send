@@ -1,3 +1,4 @@
+import { Role } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const {
@@ -45,6 +46,7 @@ const createCaller = createCallerFactory(mailboxRouter);
 
 describeIntegration("mailbox authenticated send retry", () => {
   let userId: number;
+  let teamId: string;
   let mailboxId: string;
   let draftId: string;
 
@@ -55,6 +57,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     const team = await createTeam({ name: "Mailbox E2E Team" });
     await attachUserToTeam(user.id, team.id);
     userId = user.id;
+    teamId = team.id;
 
     const mailbox = await db.mailbox.create({
       data: {
@@ -263,6 +266,85 @@ describeIntegration("mailbox authenticated send retry", () => {
       action: "MAILBOX_RESTORED",
       resourceId: mailboxId,
     });
+  });
+
+  it("allows only team admins to toggle audited legal holds", async () => {
+    await expect(
+      caller().setLegalHold({
+        mailboxId,
+        messageId: draftId,
+        legalHold: true,
+      }),
+    ).resolves.toMatchObject({ id: draftId, legalHold: true });
+
+    await expect(
+      caller().message({ mailboxId, messageId: draftId }),
+    ).resolves.toMatchObject({ id: draftId, legalHold: true });
+
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          resourceId: draftId,
+          action: "MAILBOX_MESSAGE_LEGAL_HOLD_ENABLED",
+        },
+      }),
+    ).resolves.toMatchObject({
+      action: "MAILBOX_MESSAGE_LEGAL_HOLD_ENABLED",
+      resourceId: draftId,
+      before: { legalHold: false },
+      after: { legalHold: true },
+    });
+
+    const foreignTeam = await createTeam({ name: "Foreign Legal Hold Team" });
+    const foreignMailbox = await db.mailbox.create({
+      data: {
+        teamId: foreignTeam.id,
+        address: "foreign-hold@example.test",
+      },
+    });
+    const foreignMessage = await db.mailboxMessage.create({
+      data: {
+        mailboxId: foreignMailbox.id,
+        messageId: "foreign-legal-hold-message",
+        threadId: "foreign-legal-hold-thread",
+        folder: "INBOX",
+        from: foreignMailbox.address,
+        to: ["recipient@example.test"],
+        cc: [],
+        bcc: [],
+        subject: "Foreign message",
+        text: "body",
+      },
+    });
+    await expect(
+      caller().setLegalHold({
+        mailboxId: foreignMailbox.id,
+        messageId: foreignMessage.id,
+        legalHold: true,
+      }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND" });
+
+    const member = await createUser({ email: "mailbox-member@example.test" });
+    await attachUserToTeam(member.id, teamId, Role.MEMBER);
+    await expect(
+      createCallerFactory(mailboxRouter)({
+        db,
+        headers: new Headers(),
+        session: {
+          user: {
+            id: member.id,
+            email: "mailbox-member@example.test",
+            isWaitlisted: false,
+            isAdmin: false,
+            isBetaUser: true,
+          },
+        },
+      } as any).setLegalHold({
+        mailboxId,
+        messageId: draftId,
+        legalHold: false,
+      }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
   it("searches the mailbox projection without accents and across simple plurals", async () => {

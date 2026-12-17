@@ -552,6 +552,12 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - TST-003 foi promovido de `NOT_TESTED` para `PARTIAL`; network partition, clock skew, DNS fail, cert expiry negativo e execução única da matriz continuam pendentes.
 - Contagem permanece `13 PASS / 79 PARTIAL / 28 NOT_TESTED`; percentual estrito permanece `10,83%`.
 
+### Evidência complementar 2026-12-17 — OPS-002/F0-S8 orçamento de recursos
+
+- `probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -BudgetGiB 12 -SmtpPort 11049 -SubmissionPort 11611` subiu Postfix/Rspamd/Valkey/Stalwart em fixture descartável.
+- Resultado: `max_total_rss=0.311GiB`, `within_budget=True`; Rspamd `0.282GiB`, Stalwart `0.022GiB`, Postfix `0.004GiB`, mail-cache `0.004GiB`; volumes observados e teardown concluído.
+- A evidência é local e não comprova carga-alvo, swap, alertas, shape Oracle, custo ou produção.
+
 ### Evidência complementar 2026-12-17 — TST-003 e egress
 
 - `docker/mail-own/probe-egress-policy.ps1` terminou exit 0 em redes Docker descartáveis: `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`, `web_to_external_blocked=True`, `mta_network_internal=True`, `egress_internal=False`, `web_network_internal=True`.

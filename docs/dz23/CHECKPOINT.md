@@ -1175,3 +1175,18 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - A implementação está `IMPLEMENTED / NOT_HOMOLOGATED`; C10 continua
   `PARTIAL` até decisão do proprietário, notices completos e verificação do
   artefato efetivamente publicado.
+
+## Bloco 2026-12-17 — fixture integrada do overlay produtivo
+
+- `docker compose -p dz23-prod-mail-runtime-20261217` com os três arquivos
+  (`mail-own`, `prod` e `compose.mail-own`) subiu os nove serviços da composição
+  e confirmou healthchecks saudáveis, incluindo `usesend`, Postfix, Rspamd,
+  Stalwart, Postgres, Valkey e RustFS.
+- A imagem própria local foi usada sem build no host; `usesend` ficou em
+  `default,mail`, executou o CLI Prisma empacotado e os logs não exibiram
+  `pnpx`, Corepack ou registry. Rspamd não publicou portas e o volume
+  `/var/lib/rspamd` ficou RW para o caminho DKIM.
+- `down -v --remove-orphans` removeu os recursos da fixture. A evidência
+  fortalece `PROD-MAIL-INTEGRATION`, mas continua `PARTIAL`: digest GHCR,
+  build limpo, Oracle, firewall/egress, DNS/PTR, TCP25 e entrega externa não
+  foram verificados.

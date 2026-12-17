@@ -77,3 +77,27 @@ docker compose `
 
 Essa verificação valida apenas a topologia declarada. Não equivale a
 homologação na Oracle, entrega externa, PTR/TCP 25, firewall ou Inbox.
+
+## Evidência de fixture integrada
+
+Em 2026-12-17, uma fixture descartável com projeto Compose único e tags locais
+previamente construídas foi iniciada com:
+
+```text
+docker compose -p dz23-prod-mail-runtime-20261217 \
+  -f docker/mail-own/compose.yml \
+  -f docker/prod/compose.yml \
+  -f docker/prod/compose.mail-own.yml up -d --no-build --wait
+```
+
+Resultado observado: `inbound`, `postfix`, `rspamd`, `mail-cache`, `stalwart`,
+Postgres, Valkey, RustFS e `usesend` ficaram saudáveis. O `usesend` usou
+`dz23send/usesend-owned:fixture`, ficou nas redes `default` e `mail`, executou
+o CLI Prisma empacotado e não apresentou `pnpx`, Corepack ou download de
+registry nos logs de inicialização. O Rspamd não publicou portas no host e o
+volume `/var/lib/rspamd` foi montado com escrita para o materializador DKIM.
+
+O projeto foi desmontado com `down -v --remove-orphans`; não foram mantidos
+containers, redes ou volumes da fixture. Esta evidência é local e sintética:
+não comprova digest GHCR, build limpo, Oracle, firewall/egress real, DNS/PTR,
+TCP 25 ou Inbox de provedor externo.

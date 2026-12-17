@@ -442,3 +442,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Regressão em `ses-hook-parser.unit.test.ts`: `16/16` testes aprovados, incluindo endereço `550 5.1.1` suprimido e política `550 5.7.1` não suprimida. Typecheck web, ESLint e `git diff --check` passaram.
 - SEND-006 foi promovido de `NOT_TESTED` para `PARTIAL`; ainda falta ensaio SMTP/SES real, revisão independente e validação de todos os códigos de provedores externos.
 - Contagem da matriz local agora: `13 PASS / 68 PARTIAL / 39 NOT_TESTED`; percentual oficial estrito permanece `10,83%`.
+
+### Bloco 2026-12-17 — SEND-007: controles locais de abuso outbound
+
+- A implementação existente foi verificada nos pontos de entrada de envio: `LimitService` reserva atomicamente a cota de novo remetente por tenant/dia/destinatário e reutiliza a reserva pelo `emailId`; o ramp começa em `200/dia`, cresce condicionado a histórico limpo e envia aviso com caminho de apelação.
+- `sending-rules-service` pausa campanhas/equipe ou bloqueia spam trap e limiares de bounce/complaint, com ações transacionais, idempotência por estado, alertas e mensagens ao tenant; `SENDING_RULES_MODE` permanece fail-safe em alert-only quando não está explicitamente em `enforce`.
+- Testes direcionados `new-sender-ramp.unit.test.ts`, `limit-service.unit.test.ts` e `sending-rules-service.unit.test.ts`: `3 arquivos / 47 testes` aprovados, incluindo limite 200, BCC contado por destinatário, retry idempotente, pausa, bloqueio, spam trap, alertas e apelação por resposta.
+- SEND-007 promovido de `NOT_TESTED` para `PARTIAL`; rate/burst por janela curta, scan de conteúdo e revisão manual operacional ainda não estão implementados/verificados.
+- Contagem da matriz local agora: `13 PASS / 69 PARTIAL / 38 NOT_TESTED`; percentual oficial estrito permanece `10,83%`.

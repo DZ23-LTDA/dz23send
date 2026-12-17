@@ -115,6 +115,7 @@ describe("MX cutover service", () => {
         state: "PARALLEL",
         dnsState: "RESOLVED",
         observedMx: [{ exchange: "mx.example.test", priority: 10 }],
+        dnsCheckedAt: new Date(),
       })
       .mockResolvedValue(plan);
     await beginMxCutoverParallel(42, plan.id);
@@ -222,6 +223,20 @@ describe("MX cutover service", () => {
   });
 
   it("fails closed when activation has no matching persisted candidate DNS", async () => {
+    await expect(activateMxCutover(42, plan.id)).rejects.toThrow(
+      "MX_CUTOVER_DNS_NOT_VERIFIED",
+    );
+    expect(mockDb.mxCutoverPlan.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("fails closed when the persisted DNS verification is stale", async () => {
+    mockDb.mxCutoverPlan.findFirst.mockResolvedValue({
+      ...plan,
+      state: "PARALLEL",
+      dnsState: "RESOLVED",
+      observedMx: [{ exchange: "mx.example.test", priority: 10 }],
+      dnsCheckedAt: new Date(Date.now() - 16 * 60 * 1000),
+    });
     await expect(activateMxCutover(42, plan.id)).rejects.toThrow(
       "MX_CUTOVER_DNS_NOT_VERIFIED",
     );

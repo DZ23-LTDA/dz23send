@@ -662,6 +662,12 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Migration `20261217100000_mx_cutover_plans` ampliada; regressões de serviço/router: 18 testes aprovados; Prisma format/validate, typecheck, ESLint, Prettier e diff-check passaram.
 - FWD-008 segue `PARTIAL`: o gate é local e não comprova DNS público, propagação, Oracle, TCP25, entrega externa, rollback operacional ou revisão independente.
 
+### Complemento 2026-12-17 — frescor da confirmação DNS
+
+- `activateMxCutover` agora exige `dnsCheckedAt` dentro de uma janela máxima de 15 minutos, além de `RESOLVED` e correspondência do candidato.
+- Regressão para verificação expirada adicionada; suíte direcionada terminou com 19 testes, typecheck, ESLint, Prettier e diff-check aprovados.
+- FWD-008 continua `PARTIAL`: a janela de frescor é proteção local e não prova propagação pública, Oracle, TCP25, entrega externa ou rollback operacional.
+
 ### Evidência de integração 2026-12-17 — cutover MX persistido
 
 - Fixture Docker isolada `dz23-mx-integration` em Postgres/Valkey nas portas 55431/56382 aplicou 85 migrations.

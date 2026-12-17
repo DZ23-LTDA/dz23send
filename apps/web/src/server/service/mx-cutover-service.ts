@@ -4,6 +4,7 @@ import { MxCutoverDnsState, MxCutoverState } from "@prisma/client";
 import { resolveMx } from "node:dns/promises";
 
 const MAX_MX_HOSTS = 10;
+const MAX_DNS_VERIFICATION_AGE_MS = 15 * 60 * 1000;
 
 export type MxCutoverInput = {
   domain: string;
@@ -105,6 +106,12 @@ function readObservedHosts(value: unknown): string[] {
   return value.map((record) =>
     normalizeHost((record as { exchange: string }).exchange),
   );
+}
+
+function isFreshDnsVerification(value: Date | null | undefined) {
+  if (!value) return false;
+  const age = Date.now() - value.getTime();
+  return age >= 0 && age <= MAX_DNS_VERIFICATION_AGE_MS;
 }
 
 function normalizeInput(input: MxCutoverInput) {
@@ -302,6 +309,7 @@ export function activateMxCutover(teamId: number, id: string) {
       !before ||
       before.state !== MxCutoverState.PARALLEL ||
       before.dnsState !== MxCutoverDnsState.RESOLVED ||
+      !isFreshDnsVerification(before.dnsCheckedAt) ||
       !candidateMatches
     ) {
       throw new Error("MX_CUTOVER_DNS_NOT_VERIFIED");

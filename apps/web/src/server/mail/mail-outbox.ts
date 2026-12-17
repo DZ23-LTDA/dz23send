@@ -259,7 +259,12 @@ export async function markMailOutboxPending(
   error?: string,
 ) {
   return db.mailOutbox.updateMany({
-    where: { emailId },
+    where: {
+      emailId,
+      // A stale queue job must never reopen a terminal intent. This predicate
+      // is the database-level guard against duplicate delivery after recovery.
+      status: { in: ["PENDING", "DISPATCHING", "ENQUEUED", "PROCESSING"] },
+    },
     data: {
       status: "PENDING",
       lockedAt: null,
@@ -275,7 +280,12 @@ export async function markMailOutboxPending(
  */
 export async function claimRecoverableMailOutbox(
   db: MailOutboxDb,
-  input: { now?: Date; leaseMs?: number; limit?: number } = {},
+  input: {
+    now?: Date;
+    leaseMs?: number;
+    limit?: number;
+    includeFuture?: boolean;
+  } = {},
 ) {
   const now = input.now ?? new Date();
   const leaseCutoff = new Date(now.getTime() - (input.leaseMs ?? 120_000));
@@ -283,7 +293,7 @@ export async function claimRecoverableMailOutbox(
   const rows =
     (await db.mailOutbox.findMany({
       where: {
-        availableAt: { lte: now },
+        ...(input.includeFuture ? {} : { availableAt: { lte: now } }),
         OR: [
           { status: { in: ["PENDING", "ENQUEUED"] } },
           {

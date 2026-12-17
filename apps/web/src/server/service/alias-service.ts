@@ -3,6 +3,8 @@ import { db } from "~/server/db";
 import { createSecureHash, verifySecureHash } from "~/server/crypto";
 import { env } from "~/env";
 import { sendOwnedSmtpEmail } from "~/server/mail/owned-smtp";
+import { ProductModule } from "@prisma/client";
+import { assertModuleKillSwitchEnabled } from "../billing/module-entitlements";
 import {
   resolveForwardingRecipients,
   type ForwardingRouteInput,
@@ -35,6 +37,7 @@ async function sendForwardingDestinationVerificationEmail({
   token: string;
   expiresAt: Date;
 }) {
+  assertModuleKillSwitchEnabled(ProductModule.FORWARD);
   if (!env.FROM_EMAIL) {
     if (env.NODE_ENV === "production") {
       throw new Error("DZ23_FROM_EMAIL_REQUIRED");
@@ -83,9 +86,15 @@ export async function listForwardingDestinations(teamId: number) {
   });
 }
 
-export async function createForwardingDestination(teamId: number, email: string) {
+export async function createForwardingDestination(
+  teamId: number,
+  email: string,
+) {
+  assertModuleKillSwitchEnabled(ProductModule.FORWARD);
   const verificationToken = randomBytes(24).toString("hex");
-  const verificationTokenExpiresAt = new Date(Date.now() + FORWARDING_TOKEN_TTL_MS);
+  const verificationTokenExpiresAt = new Date(
+    Date.now() + FORWARDING_TOKEN_TTL_MS,
+  );
   const destination = await db.forwardingDestination.create({
     data: {
       teamId,
@@ -110,12 +119,21 @@ export async function createForwardingDestination(teamId: number, email: string)
     : { destination, verificationToken };
 }
 
-export async function verifyForwardingDestination(teamId: number, id: string, token: string) {
-  const destination = await db.forwardingDestination.findFirst({ where: { id, teamId } });
+export async function verifyForwardingDestination(
+  teamId: number,
+  id: string,
+  token: string,
+) {
+  const destination = await db.forwardingDestination.findFirst({
+    where: { id, teamId },
+  });
   const now = new Date();
   if (
     !destination?.verificationTokenHash ||
-    isForwardingTokenExpired(destination.verificationTokenExpiresAt, now.getTime()) ||
+    isForwardingTokenExpired(
+      destination.verificationTokenExpiresAt,
+      now.getTime(),
+    ) ||
     !(await verifySecureHash(token, destination.verificationTokenHash))
   ) {
     throw new Error("INVALID_DESTINATION_VERIFICATION");
@@ -151,7 +169,10 @@ export async function verifyForwardingDestination(teamId: number, id: string, to
   });
 }
 
-export async function rotateForwardingDestinationVerification(teamId: number, id: string) {
+export async function rotateForwardingDestinationVerification(
+  teamId: number,
+  id: string,
+) {
   const destination = await db.forwardingDestination.findFirst({
     where: { id, teamId },
     select: { id: true, email: true, verifiedAt: true },
@@ -160,7 +181,9 @@ export async function rotateForwardingDestinationVerification(teamId: number, id
   if (destination.verifiedAt) throw new Error("DESTINATION_ALREADY_VERIFIED");
 
   const verificationToken = randomBytes(24).toString("hex");
-  const verificationTokenExpiresAt = new Date(Date.now() + FORWARDING_TOKEN_TTL_MS);
+  const verificationTokenExpiresAt = new Date(
+    Date.now() + FORWARDING_TOKEN_TTL_MS,
+  );
   const updated = await db.forwardingDestination.update({
     where: { id: destination.id },
     data: {
@@ -204,22 +227,36 @@ export async function resolveAliasForwarding(
   );
 }
 
-export async function createAlias(teamId: number, address: string, destinationIds: string[]) {
+export async function createAlias(
+  teamId: number,
+  address: string,
+  destinationIds: string[],
+) {
   const uniqueDestinationIds = new Set(destinationIds);
-  if (uniqueDestinationIds.size < 1 || uniqueDestinationIds.size > MAX_DESTINATIONS_PER_ALIAS) {
+  if (
+    uniqueDestinationIds.size < 1 ||
+    uniqueDestinationIds.size > MAX_DESTINATIONS_PER_ALIAS
+  ) {
     throw new Error("DESTINATION_LIMIT_EXCEEDED");
   }
   const normalizedAddress = normalizeAddress(address);
   const destinations = await db.forwardingDestination.findMany({
-    where: { id: { in: [...uniqueDestinationIds] }, teamId, verifiedAt: { not: null } },
+    where: {
+      id: { in: [...uniqueDestinationIds] },
+      teamId,
+      verifiedAt: { not: null },
+    },
     select: { id: true },
   });
-  if (destinations.length !== uniqueDestinationIds.size) throw new Error("DESTINATIONS_NOT_VERIFIED");
+  if (destinations.length !== uniqueDestinationIds.size)
+    throw new Error("DESTINATIONS_NOT_VERIFIED");
   return db.alias.create({
     data: {
       teamId,
       address: normalizedAddress,
-      destinations: { create: destinations.map(({ id }) => ({ destinationId: id })) },
+      destinations: {
+        create: destinations.map(({ id }) => ({ destinationId: id })),
+      },
     },
     include: { destinations: { include: { destination: true } } },
   });
@@ -227,21 +264,28 @@ export async function createAlias(teamId: number, address: string, destinationId
 
 export async function importAliasesFromCsv(teamId: number, csv: string) {
   const parsed = parseAliasImportCsv(csv);
-  const emails = [...new Set(parsed.rows.map(({ destination }) => destination))];
+  const emails = [
+    ...new Set(parsed.rows.map(({ destination }) => destination)),
+  ];
 
   return db.$transaction(async (tx) => {
     const destinations = await tx.forwardingDestination.findMany({
       where: { teamId, email: { in: emails }, verifiedAt: { not: null } },
       select: { id: true, email: true },
     });
-    if (destinations.length !== emails.length) throw new Error("DESTINATIONS_NOT_VERIFIED");
-    const destinationIdsByEmail = new Map(destinations.map(({ id, email }) => [email, id]));
+    if (destinations.length !== emails.length)
+      throw new Error("DESTINATIONS_NOT_VERIFIED");
+    const destinationIdsByEmail = new Map(
+      destinations.map(({ id, email }) => [email, id]),
+    );
     const addresses = [...parsed.aliases.keys()];
     const existingAliases = await tx.alias.findMany({
       where: { teamId, address: { in: addresses } },
       select: { address: true },
     });
-    const existingAddresses = new Set(existingAliases.map(({ address }) => address));
+    const existingAddresses = new Set(
+      existingAliases.map(({ address }) => address),
+    );
     let createdAliases = 0;
     let linkedDestinations = 0;
 
@@ -257,14 +301,23 @@ export async function importAliasesFromCsv(teamId: number, csv: string) {
         where: { aliasId: alias.id },
         select: { destinationId: true },
       });
-      const existingIds = new Set(existingLinks.map(({ destinationId }) => destinationId));
+      const existingIds = new Set(
+        existingLinks.map(({ destinationId }) => destinationId),
+      );
       for (const email of destinationEmails) {
         const destinationId = destinationIdsByEmail.get(email);
         if (!destinationId || existingIds.has(destinationId)) continue;
-        await tx.aliasDestination.create({ data: { aliasId: alias.id, destinationId } });
+        await tx.aliasDestination.create({
+          data: { aliasId: alias.id, destinationId },
+        });
         linkedDestinations += 1;
       }
     }
-    return { aliases: parsed.aliases.size, createdAliases, rows: parsed.rows.length, linkedDestinations };
+    return {
+      aliases: parsed.aliases.size,
+      createdAliases,
+      rows: parsed.rows.length,
+      linkedDestinations,
+    };
   });
 }

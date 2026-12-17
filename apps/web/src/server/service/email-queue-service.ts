@@ -26,10 +26,7 @@ import { logger } from "../logger/log";
 import { countMailboxes } from "../utils/from-address";
 import { createWorkerHandler, TeamJob } from "../queue/bullmq-context";
 import { LimitService } from "./limit-service";
-import {
-  commitEmailQuota,
-  releaseEmailQuota,
-} from "./email-quota-reservation";
+import { commitEmailQuota, releaseEmailQuota } from "./email-quota-reservation";
 import {
   BUILT_IN_CONTACT_VARIABLES,
   replaceContactVariables,
@@ -110,12 +107,14 @@ function createQueueAndWorker(region: string, quota: number, suffix: string) {
   });
 
   // TODO: Add team context to job data when queueing
-  const worker = new Worker(queueName, createWorkerHandler(executeEmailOnce), {
-    concurrency: quota,
-    connection,
-    prefix: BULL_PREFIX,
-    skipVersionCheck: true,
-  });
+  const worker = env.DZ23_MODULE_SEND_ENABLED
+    ? new Worker(queueName, createWorkerHandler(executeEmailOnce), {
+        concurrency: quota,
+        connection,
+        prefix: BULL_PREFIX,
+        skipVersionCheck: true,
+      })
+    : undefined;
 
   return { queue, worker };
 }
@@ -164,7 +163,9 @@ export class EmailQueueService {
           "transaction",
         );
       this.transactionalQueue.set(region, transactionalQueue);
-      this.transactionalWorker.set(region, transactionalWorker);
+      if (transactionalWorker) {
+        this.transactionalWorker.set(region, transactionalWorker);
+      }
     }
 
     if (this.marketingQueue.has(region)) {
@@ -188,7 +189,9 @@ export class EmailQueueService {
           "marketing",
         );
       this.marketingQueue.set(region, marketingQueue);
-      this.marketingWorker.set(region, marketingWorker);
+      if (marketingWorker) {
+        this.marketingWorker.set(region, marketingWorker);
+      }
     }
   }
 
@@ -219,6 +222,13 @@ export class EmailQueueService {
       content,
       inReplyToMessageId,
     });
+    if (!env.DZ23_MODULE_SEND_ENABLED) {
+      logger.warn(
+        { emailId, teamId, region },
+        "[EmailQueueService]: SEND module disabled; keeping mail outbox pending",
+      );
+      return;
+    }
     if (!queue) {
       throw new Error(`Queue for region ${region} not found`);
     }
@@ -285,6 +295,14 @@ export class EmailQueueService {
         }),
       ),
     );
+
+    if (!env.DZ23_MODULE_SEND_ENABLED) {
+      logger.warn(
+        { count: jobs.length },
+        "[EmailQueueService]: SEND module disabled; keeping bulk outbox pending",
+      );
+      return;
+    }
 
     logger.info(
       { count: jobs.length },
@@ -355,19 +373,22 @@ export class EmailQueueService {
         `[EmailQueueService]: Adding jobs to queue`,
       );
       bulkAddPromises.push(
-        queue.addBulk(bulkData).then(async () => {
-          await Promise.all(
-            group.jobDetails.map((job) =>
-              markMailOutboxEnqueued(db, job.emailId),
-            ),
-          );
-        }).catch((error) => {
-          logger.error(
-            { err: error, queue: queue.name },
-            `[EmailQueueService]: Redis queue unavailable; bulk mail outbox remains pending`,
-          );
-          throw error;
-        }),
+        queue
+          .addBulk(bulkData)
+          .then(async () => {
+            await Promise.all(
+              group.jobDetails.map((job) =>
+                markMailOutboxEnqueued(db, job.emailId),
+              ),
+            );
+          })
+          .catch((error) => {
+            logger.error(
+              { err: error, queue: queue.name },
+              `[EmailQueueService]: Redis queue unavailable; bulk mail outbox remains pending`,
+            );
+            throw error;
+          }),
       );
     }
 
@@ -439,7 +460,16 @@ export class EmailQueueService {
   }
 
   private static async recoverPendingMailOutbox() {
-    const rows = await claimRecoverableMailOutbox(db, { limit: 100 });
+    if (!env.DZ23_MODULE_SEND_ENABLED) {
+      logger.warn(
+        "[EmailQueueService]: SEND module disabled; leaving recoverable outbox rows pending",
+      );
+      return;
+    }
+    const rows = await claimRecoverableMailOutbox(db, {
+      limit: 100,
+      includeFuture: true,
+    });
     for (const row of rows) {
       const payload = row.payload as unknown as MailOutboxPayload;
       const queue = payload.transactional
@@ -466,7 +496,11 @@ export class EmailQueueService {
             content: payload.content,
             inReplyToMessageId: payload.inReplyToMessageId,
           },
-          { jobId: payload.emailId, ...EMAIL_JOB_OPTIONS },
+          {
+            jobId: payload.emailId,
+            delay: Math.max(0, row.availableAt.getTime() - Date.now()),
+            ...EMAIL_JOB_OPTIONS,
+          },
         );
         await markMailOutboxEnqueued(db, row.emailId);
       } catch (error) {
@@ -481,6 +515,18 @@ export class EmailQueueService {
 }
 
 async function executeEmail(job: QueueEmailJob) {
+  if (!env.DZ23_MODULE_SEND_ENABLED) {
+    await markMailOutboxPending(
+      db,
+      job.data.emailId,
+      "SEND module disabled before worker execution",
+    );
+    logger.warn(
+      { emailId: job.data.emailId, teamId: job.data.teamId },
+      "[EmailQueueService]: SEND module disabled; worker left outbox pending",
+    );
+    return;
+  }
   const attempt = job.attemptsMade + 1;
   logger.info(
     { emailId: job.data.emailId, elapsed: Date.now() - job.data.timestamp },
@@ -631,7 +677,11 @@ async function executeEmail(job: QueueEmailJob) {
         where: { id: email.id },
         data: { latestStatus: "FAILED" },
       });
-      await markMailOutboxFailed(db, email.id, limitCheck.reason ?? "send limit reached");
+      await markMailOutboxFailed(
+        db,
+        email.id,
+        limitCheck.reason ?? "send limit reached",
+      );
       return;
     }
     quotaReserved = limitCheck.limit !== -1 && Boolean(email.domainId);

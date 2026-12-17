@@ -21,7 +21,10 @@ function makeDb(rows: any[] = []) {
   };
   return {
     mailOutbox,
-    $transaction: vi.fn(async (callback: (tx: { mailOutbox: typeof mailOutbox }) => unknown) => callback({ mailOutbox })),
+    $transaction: vi.fn(
+      async (callback: (tx: { mailOutbox: typeof mailOutbox }) => unknown) =>
+        callback({ mailOutbox }),
+    ),
   } as any;
 }
 
@@ -175,7 +178,10 @@ describe("mail outbox", () => {
       mailOutbox: { updateMany },
       email: { updateMany: emailUpdateMany },
       $transaction: vi.fn(async (callback: (tx: any) => unknown) =>
-        callback({ mailOutbox: { updateMany }, email: { updateMany: emailUpdateMany } }),
+        callback({
+          mailOutbox: { updateMany },
+          email: { updateMany: emailUpdateMany },
+        }),
       ),
     } as any;
 
@@ -251,7 +257,64 @@ describe("mail outbox", () => {
           emailId: "email-1",
           status: { not: "COMPLETED" },
         },
-        data: expect.objectContaining({ status: "FAILED", lastError: "terminal" }),
+        data: expect.objectContaining({
+          status: "FAILED",
+          lastError: "terminal",
+        }),
+      }),
+    );
+    expect(db.mailOutbox.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          emailId: "email-1",
+          status: { in: ["PENDING", "DISPATCHING", "ENQUEUED", "PROCESSING"] },
+        },
+      }),
+    );
+  });
+
+  it("does not reopen a completed outbox row when a stale job is paused", async () => {
+    const db = makeDb();
+    await markMailOutboxPending(db, "email-1", "SEND module disabled");
+
+    expect(db.mailOutbox.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          emailId: "email-1",
+          status: { in: ["PENDING", "DISPATCHING", "ENQUEUED", "PROCESSING"] },
+        },
+      }),
+    );
+  });
+
+  it("can claim future rows for restart recovery without losing their schedule", async () => {
+    const availableAt = new Date("2026-12-12T20:00:00.000Z");
+    const db = makeDb([
+      {
+        id: "outbox-future",
+        emailId: "email-future",
+        status: "PENDING",
+        availableAt,
+        payload: {
+          emailId: "email-future",
+          teamId: 7,
+          region: "us-east-1",
+          transactional: true,
+        },
+      },
+    ]);
+
+    await expect(
+      claimRecoverableMailOutbox(db, {
+        now: new Date("2026-12-12T19:00:00.000Z"),
+        includeFuture: true,
+      }),
+    ).resolves.toHaveLength(1);
+    expect(db.mailOutbox.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.not.objectContaining({
+          availableAt: { lte: expect.any(Date) },
+        }),
       }),
     );
   });

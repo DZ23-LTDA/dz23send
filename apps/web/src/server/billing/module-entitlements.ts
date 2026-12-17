@@ -27,7 +27,18 @@ export function isModuleEnabledByKillSwitch(
   module: ProductModule,
   switches: ModuleKillSwitches = moduleKillSwitches,
 ) {
-  return switches[module];
+  // An omitted value is the safe compatibility default for test fixtures and
+  // older self-hosted configurations; only an explicit false pauses a module.
+  return switches[module] !== false;
+}
+
+export function assertModuleKillSwitchEnabled(
+  module: ProductModule,
+  switches: ModuleKillSwitches = moduleKillSwitches,
+) {
+  if (!isModuleEnabledByKillSwitch(module, switches)) {
+    throw new Error(`DZ23_MODULE_${module}_DISABLED`);
+  }
 }
 
 export function resolveEnabledModules(

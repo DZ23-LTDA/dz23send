@@ -44,7 +44,13 @@ const {
   mockCheckEmailLimit: vi.fn(),
   mockGetConfigurationSetName: vi.fn(
     async (clickTracking: boolean, openTracking: boolean) =>
-      clickTracking ? (openTracking ? "full" : "click") : openTracking ? "open" : "general",
+      clickTracking
+        ? openTracking
+          ? "full"
+          : "click"
+        : openTracking
+          ? "open"
+          : "general",
   ),
   workers: [] as Array<{
     name: string;
@@ -90,7 +96,7 @@ vi.mock("~/server/queue/bullmq-context", () => ({
   createWorkerHandler: (handler: any) => handler,
 }));
 vi.mock("~/env", () => ({
-  env: { AWS_DEFAULT_REGION: "us-east-1" },
+  env: { AWS_DEFAULT_REGION: "us-east-1", DZ23_MODULE_SEND_ENABLED: true },
 }));
 
 import { UnrecoverableError } from "bullmq";
@@ -220,6 +226,83 @@ describe("EmailQueueService job options", () => {
         originalTransport;
     }
   });
+
+  it("keeps new outbox rows pending while the SEND module is disabled", async () => {
+    const originalEnabled = (env as { DZ23_MODULE_SEND_ENABLED?: boolean })
+      .DZ23_MODULE_SEND_ENABLED;
+    try {
+      (env as { DZ23_MODULE_SEND_ENABLED?: boolean }).DZ23_MODULE_SEND_ENABLED =
+        false;
+      mockDb.sesSetting.findMany.mockResolvedValue([]);
+      mockDb.mailOutbox.findMany.mockClear();
+      await EmailQueueService.init();
+
+      await EmailQueueService.queueEmail("email-paused", 7, "us-east-1", true);
+
+      expect(mockQueueAdd).not.toHaveBeenCalled();
+      expect(mockDb.mailOutbox.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({
+            emailId: "email-paused",
+            status: "PENDING",
+          }),
+        }),
+      );
+      expect((EmailQueueService as any).transactionalWorker.size).toBe(0);
+      expect(mockDb.mailOutbox.findMany).not.toHaveBeenCalled();
+    } finally {
+      (env as { DZ23_MODULE_SEND_ENABLED?: boolean }).DZ23_MODULE_SEND_ENABLED =
+        originalEnabled;
+    }
+  });
+
+  it("keeps every bulk outbox row pending while the SEND module is disabled", async () => {
+    const originalEnabled = (env as { DZ23_MODULE_SEND_ENABLED?: boolean })
+      .DZ23_MODULE_SEND_ENABLED;
+    try {
+      (env as { DZ23_MODULE_SEND_ENABLED?: boolean }).DZ23_MODULE_SEND_ENABLED =
+        false;
+      mockDb.sesSetting.findMany.mockResolvedValue([]);
+      mockQueueAddBulk.mockClear();
+      mockDb.mailOutbox.create.mockClear();
+      await EmailQueueService.init();
+
+      await EmailQueueService.queueBulk([
+        {
+          emailId: "email-paused-transactional",
+          teamId: 7,
+          region: "us-east-1",
+          transactional: true,
+        },
+        {
+          emailId: "email-paused-marketing",
+          teamId: 7,
+          region: "eu-west-1",
+          transactional: false,
+        },
+      ]);
+
+      expect(mockQueueAddBulk).not.toHaveBeenCalled();
+      expect(mockDb.mailOutbox.create).toHaveBeenCalledTimes(2);
+      expect(mockDb.mailOutbox.create.mock.calls).toEqual(
+        expect.arrayContaining([
+          [
+            expect.objectContaining({
+              data: expect.objectContaining({ status: "PENDING" }),
+            }),
+          ],
+          [
+            expect.objectContaining({
+              data: expect.objectContaining({ status: "PENDING" }),
+            }),
+          ],
+        ]),
+      );
+    } finally {
+      (env as { DZ23_MODULE_SEND_ENABLED?: boolean }).DZ23_MODULE_SEND_ENABLED =
+        originalEnabled;
+    }
+  });
 });
 
 describe("EmailQueueService send retries", () => {
@@ -266,6 +349,33 @@ describe("EmailQueueService send retries", () => {
       expect.objectContaining({ emailId: email.id, attempt: 1, attempts: 3 }),
       expect.stringContaining("retry"),
     );
+  });
+
+  it("leaves an already queued job pending when SEND is disabled before execution", async () => {
+    const originalEnabled = (env as { DZ23_MODULE_SEND_ENABLED?: boolean })
+      .DZ23_MODULE_SEND_ENABLED;
+    try {
+      (env as { DZ23_MODULE_SEND_ENABLED?: boolean }).DZ23_MODULE_SEND_ENABLED =
+        false;
+
+      await expect(
+        process({ attemptsMade: 0, attempts: 3 }),
+      ).resolves.toBeUndefined();
+
+      expect(mockSendRawEmail).not.toHaveBeenCalled();
+      expect(mockDb.mailOutbox.updateMany).toHaveBeenCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({ emailId: email.id }),
+          data: expect.objectContaining({
+            status: "PENDING",
+            lastError: "SEND module disabled before worker execution",
+          }),
+        }),
+      );
+    } finally {
+      (env as { DZ23_MODULE_SEND_ENABLED?: boolean }).DZ23_MODULE_SEND_ENABLED =
+        originalEnabled;
+    }
   });
 
   it("doesn't retry a server error or dropped connection: SES may have accepted it", async () => {

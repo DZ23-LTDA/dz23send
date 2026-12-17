@@ -7,6 +7,8 @@ import { logger } from "./logger/log";
 import { renderOtpEmail, renderTeamInviteEmail } from "./email-templates";
 import { toPlainHtml } from "~/server/utils/email-content";
 import { sendOwnedSmtpEmail } from "~/server/mail/owned-smtp";
+import { ProductModule } from "@prisma/client";
+import { assertModuleKillSwitchEnabled } from "./billing/module-entitlements";
 
 export async function sendSignUpEmail(
   email: string,
@@ -66,6 +68,7 @@ async function sendPrivateMail(
   text: string,
   html: string,
 ) {
+  assertModuleKillSwitchEnabled(ProductModule.SEND);
   if (isSelfHosted()) return sendMail(email, subject, text, html);
 
   if (!env.FROM_EMAIL) {
@@ -107,6 +110,7 @@ export async function sendMail(
   replyTo?: string,
   fromOverride?: string,
 ) {
+  assertModuleKillSwitchEnabled(ProductModule.SEND);
   if (isSelfHosted()) {
     logger.info("Sending email using self hosted");
     /* 
@@ -180,6 +184,7 @@ export async function sendFeedbackNotification(feedback: {
   teamName: string | null;
   message: string;
 }) {
+  assertModuleKillSwitchEnabled(ProductModule.SEND);
   if (!env.FOUNDER_EMAIL) {
     logger.warn(
       "[Feedback]: FOUNDER_EMAIL not configured, not emailing feedback",
@@ -216,6 +221,7 @@ export async function sendFeedbackReply(params: {
   text: string;
   idempotencyKey: string;
 }) {
+  assertModuleKillSwitchEnabled(ProductModule.SEND);
   const from = env.FOUNDER_EMAIL ?? env.FROM_EMAIL;
   if (!from) {
     throw new MailNotSentError("Replies need FOUNDER_EMAIL or FROM_EMAIL");

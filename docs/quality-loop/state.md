@@ -493,3 +493,12 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Evidência local: suíte inbound `5 arquivos / 46 testes`, exit 0; build TypeScript do pacote inbound, `bash -n docker/mail-own/postfix/entrypoint.sh`, três validações `docker compose config --quiet` e `git diff --check` terminaram exit 0.
 - OPS-011 promovido de `NOT_TESTED` para `PARTIAL`. Ainda faltam kill switch efetivo no worker SEND/MTA, política persistida, canary por tenant, rollout gradual, rollback auditado e telemetria operacional.
 - CI do commit `83db133`: push `49968729580` e Pull Request `49968734928` concluíram `success`; typecheck, lint, manifesto, governança, supply-chain, ARM64, MCP, build, migrations, unitários, tRPC, API e integração passaram. O aviso de Node.js 20 pertence às actions existentes e não falhou o workflow.
+
+### Bloco 2026-12-17 — OPS-011: enforcement do SEND worker e transporte direto
+
+- `EmailQueueService` agora não cria workers quando `DZ23_MODULE_SEND_ENABLED=false`, grava novos envios single/bulk no outbox como `PENDING` sem tocar Redis e deixa jobs já consumidos pendentes antes de qualquer SMTP.
+- A recuperação do outbox não reivindica linhas com SEND desligado; quando reativada/reiniciada, ela também considera `availableAt` futuro e reaplica o atraso no BullMQ. `markMailOutboxPending` passou a aceitar somente estados não terminais, impedindo `COMPLETED -> PENDING` por job stale.
+- `mailer.ts` falha fechado antes dos envios SMTP diretos de sistema e `alias-service.ts` falha fechado antes de criar/verificar destino quando o módulo FORWARD está desligado.
+- Evidência local: `email-queue-service.unit.test.ts`, `mail-outbox.unit.test.ts`, `module-entitlements.unit.test.ts`, `mailer-kill-switch.unit.test.ts` e `alias-service.kill-switch.unit.test.ts`: `5 arquivos / 35 testes` aprovados; typecheck web e `git diff --check` passaram.
+- Revisão independente encontrou e foi incorporada para corrigir: caminhos SMTP fora do worker, reabertura de outbox terminal e jobs agendados sem recovery. O bloco continua `PARTIAL`: ainda faltam ensaio real Postgres/Redis/restart contra MTA, canário por tenant, rollout persistido, rollback auditado, telemetria e CI do novo SHA.
+- Contagem da matriz permanece `13 PASS / 72 PARTIAL / 35 NOT_TESTED`; percentual estrito permanece `10,83%`.

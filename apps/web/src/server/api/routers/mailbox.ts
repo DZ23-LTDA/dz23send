@@ -123,6 +123,26 @@ export const mailboxRouter = createTRPCRouter({
         })),
       ),
   ),
+  listImapImports: mailboxAdminProcedure
+    .input(z.object({ mailboxId: z.string().cuid() }))
+    .query(({ ctx, input }) =>
+      ctx.db.mailboxImportRun.findMany({
+        where: { mailboxId: input.mailboxId, mailbox: { teamId: ctx.team.id } },
+        select: {
+          id: true,
+          sourceFolder: true,
+          status: true,
+          importedCount: true,
+          skippedCount: true,
+          error: true,
+          createdAt: true,
+          completedAt: true,
+          rolledBackAt: true,
+        },
+        orderBy: { createdAt: "desc" },
+        take: 20,
+      }),
+    ),
   importFromImap: mailboxAdminProcedure
     .input(
       z.object({

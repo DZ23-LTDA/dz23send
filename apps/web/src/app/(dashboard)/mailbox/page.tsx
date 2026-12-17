@@ -26,6 +26,41 @@ export default function MailboxPage() {
     (mailbox) => mailbox.id === mailboxId,
   )?.store;
   const sieveAvailable = mailboxStore === "stalwart";
+  const [imapHost, setImapHost] = useState("");
+  const [imapPort, setImapPort] = useState("993");
+  const [imapSecure, setImapSecure] = useState(true);
+  const [imapUser, setImapUser] = useState("");
+  const [imapPassword, setImapPassword] = useState("");
+  const [imapFolder, setImapFolder] = useState("INBOX");
+  const { data: imapImports } = api.mailbox.listImapImports.useQuery(
+    { mailboxId: mailboxId! },
+    { enabled: Boolean(mailboxId && currentIsAdmin) },
+  );
+  const importFromImap = api.mailbox.importFromImap.useMutation({
+    onSuccess: async (result) => {
+      await Promise.all([
+        utils.mailbox.listImapImports.invalidate(),
+        utils.mailbox.messages.invalidate(),
+      ]);
+      setImapPassword("");
+      setNotice(
+        `Importação concluída: ${result.importedCount} mensagem(ns) nova(s), ${result.skippedCount} duplicata(s).`,
+      );
+    },
+    onError: (error) => setNotice(`Importação não concluída: ${error.message}`),
+  });
+  const rollbackImapImport = api.mailbox.rollbackImapImport.useMutation({
+    onSuccess: async (result) => {
+      await Promise.all([
+        utils.mailbox.listImapImports.invalidate(),
+        utils.mailbox.messages.invalidate(),
+      ]);
+      setNotice(
+        `${result.deletedCount} mensagem(ns) removida(s) pelo rollback.`,
+      );
+    },
+    onError: (error) => setNotice(`Rollback não concluído: ${error.message}`),
+  });
   const { data: sieveScripts } = api.mailbox.sieveScripts.useQuery(
     { mailboxId: mailboxId! },
     { enabled: Boolean(mailboxId && sieveAvailable) },
@@ -531,6 +566,130 @@ export default function MailboxPage() {
           ) : null}
         </div>
       </Card>
+      {mailboxId && currentIsAdmin ? (
+        <Card className="space-y-4 border-dashed p-5">
+          <div>
+            <h2 className="font-semibold">Migrar de uma caixa IMAP</h2>
+            <p className="text-sm text-muted-foreground">
+              A senha é usada somente durante a conexão e não é armazenada. O
+              host precisa resolver para um endereço público autorizado.
+            </p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
+            <Input
+              aria-label="Host IMAP de origem"
+              placeholder="imap.exemplo.com"
+              value={imapHost}
+              onChange={(event) => setImapHost(event.target.value)}
+            />
+            <Input
+              aria-label="Porta IMAP de origem"
+              type="number"
+              min={1}
+              max={65535}
+              value={imapPort}
+              onChange={(event) => setImapPort(event.target.value)}
+            />
+            <Input
+              aria-label="Pasta IMAP de origem"
+              placeholder="INBOX"
+              value={imapFolder}
+              onChange={(event) => setImapFolder(event.target.value)}
+            />
+          </div>
+          <div className="grid gap-3 md:grid-cols-2">
+            <Input
+              aria-label="Usuário IMAP de origem"
+              autoComplete="username"
+              placeholder="conta@provedor.com"
+              value={imapUser}
+              onChange={(event) => setImapUser(event.target.value)}
+            />
+            <Input
+              aria-label="Senha IMAP de origem"
+              type="password"
+              autoComplete="current-password"
+              placeholder="Senha da conta de origem"
+              value={imapPassword}
+              onChange={(event) => setImapPassword(event.target.value)}
+            />
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={imapSecure}
+              onChange={(event) => setImapSecure(event.target.checked)}
+            />
+            Usar TLS direto (porta 993)
+          </label>
+          <Button
+            disabled={
+              importFromImap.isPending ||
+              !imapHost.trim() ||
+              !imapUser.trim() ||
+              !imapPassword ||
+              !imapFolder.trim()
+            }
+            onClick={() => {
+              void importFromImap.mutateAsync({
+                mailboxId,
+                host: imapHost,
+                port: Number(imapPort),
+                secure: imapSecure,
+                user: imapUser,
+                password: imapPassword,
+                folder: imapFolder,
+              });
+            }}
+          >
+            {importFromImap.isPending ? "Importando…" : "Iniciar importação"}
+          </Button>
+          <div className="space-y-2" aria-live="polite">
+            <h3 className="text-sm font-medium">Últimos lotes</h3>
+            {!imapImports?.length ? (
+              <p className="text-sm text-muted-foreground">
+                Nenhuma importação registrada.
+              </p>
+            ) : (
+              imapImports.map((run) => (
+                <div
+                  key={run.id}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"
+                >
+                  <span>
+                    {run.sourceFolder} · {run.status} · {run.importedCount}{" "}
+                    nova(s)
+                    {run.skippedCount
+                      ? ` · ${run.skippedCount} duplicata(s)`
+                      : ""}
+                  </span>
+                  {run.status !== "ROLLED_BACK" && run.importedCount > 0 ? (
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      disabled={rollbackImapImport.isPending}
+                      onClick={() => {
+                        if (
+                          window.confirm(
+                            "Remover as mensagens importadas por este lote? Essa ação não pode ser desfeita.",
+                          )
+                        ) {
+                          void rollbackImapImport.mutateAsync({
+                            mailboxId,
+                            runId: run.id,
+                          });
+                        }
+                      }}
+                    >
+                      Fazer rollback
+                    </Button>
+                  ) : null}
+                </div>
+              ))
+            )}
+          </div>
+        </Card>
+      ) : null}
       {mailboxId ? (
         <Card className="space-y-3 p-5">
           <div

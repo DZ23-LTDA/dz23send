@@ -682,6 +682,13 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Evidência local: 3 testes de importação/rollback + 2 de sincronização Stalwart, typecheck, ESLint, Prettier, diff-check e Prisma validate com `DATABASE_URL` sintética passaram. BOX-009 foi promovido de `NOT_TESTED` para `PARTIAL`.
 - Pendências: servidor IMAP autorizado real, attachments em storage real, E2E visual, cliente Thunderbird/móvel e revisão/homologação do proprietário.
 
+### Bloco 2026-12-17 — interface administrativa da migração IMAP
+
+- `mailbox/page.tsx` agora expõe o fluxo comercial de migração: host, porta, TLS, usuário, senha transitória e pasta de origem; a senha é limpa após conclusão e não aparece em estado persistente.
+- A página mostra estado de importação, contagens de novas/duplicadas, erro operacional e os últimos lotes; rollback exige confirmação explícita e invalida mensagens/listagem após sucesso.
+- `mailbox.listImapImports` mantém o escopo pelo tenant e exige administrador do módulo MAILBOX; typecheck, ESLint, Prettier e diff-check passaram.
+- BOX-009 permanece `PARTIAL` até ensaio com servidor IMAP autorizado, storage real, E2E visual e aceite do proprietário.
+
 ### Bloco 2026-12-17 — contrato tRPC dos erros de cutover
 
 - O router `aliases` agora converte `MX_CUTOVER_DNS_NOT_VERIFIED` em `PRECONDITION_FAILED` com mensagem operacional e `MX_CUTOVER_NOT_FOUND` em `NOT_FOUND`.

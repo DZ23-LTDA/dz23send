@@ -478,3 +478,9 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - `OAUTH_ENABLED=false` passou a ser o default validado no ambiente; GitHub/Google só entram no `authOptions` quando a flag é explicitamente `true` e o par completo de credenciais existe.
 - `getProviders()` ganhou teste de regressão que confirma que, com OAuth desligado, somente o provider local de e-mail fica disponível. Exemplos de ambiente e `turbo.json` foram atualizados.
 - SEC-004 promovido de `NOT_TESTED` para `PARTIAL`; TOTP obrigatório para administradores, recovery codes offline, break-glass independente de e-mail e prova de egress continuam pendentes.
+
+### Evidência CI SEC-004 — 2026-12-17
+
+- Commit `ae8b5de`: push `49963653568` concluiu `success` e o Pull Request `49963658632`, após rerun do job falho, concluiu `success`.
+- A primeira execução do PR falhou somente no cenário C04 SMTP/MTA (`33 passed`, `1 failed`, `3 skipped`); o rerun passou todos os gates, confirmando flutuação do ambiente/teste e não regressão do OAuth opt-in.
+- O aviso de Node.js 20 pertence às actions existentes e não falhou o workflow.

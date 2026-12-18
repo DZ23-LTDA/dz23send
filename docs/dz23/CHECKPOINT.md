@@ -1368,3 +1368,20 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
   lint, manifesto, supply-chain/Trivy, build, MCP, testes unitários, tRPC, API
   e integração. A anotação do runner sobre Node.js 20 é aviso de infraestrutura
   da action, não falha do produto.
+
+### Bloco 2026-12-18 — C06 fail-closed na consulta de supressão
+
+- Problema reproduzido por auditoria: falha de `SuppressionList.findUnique` ou
+  `findMany` era convertida em `false`, permitindo que o fluxo continuasse como
+  se não houvesse supressão.
+- Correção: `SuppressionService.isEmailSuppressed` e
+  `checkMultipleEmails` agora lançam `SERVICE_UNAVAILABLE`; o serviço de envio
+  aborta antes de criar outbox ou invocar transporte. Nenhum destinatário é
+  liberado por ausência de confirmação da política.
+- Evidência local: `suppression-service.unit.test.ts` -> 2/2 testes aprovados;
+  `email-service.unit.test.ts` -> 23/23 testes aprovados; ESLint direcionado e
+  typecheck web terminaram exit 0; Prettier e `git diff --check` terminaram
+  exit 0.
+- Limite: C06 continua `PARTIAL`; ainda falta isolar `queue-ID` entre
+  tentativas quando o consumidor não recebe `attempt`, além do ensaio combinado
+  de supressão, múltiplos destinatários, restart, perda de cache e replay.

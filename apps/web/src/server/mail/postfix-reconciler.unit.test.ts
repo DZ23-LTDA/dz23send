@@ -50,6 +50,7 @@ describe("Postfix queue-ID reconciliation", () => {
             data: {
               queueId: "A8BF92E4CF0",
               status: "ACCEPTED",
+              errorCode: null,
             },
           }),
         ],

@@ -758,3 +758,5 @@ grava os `queue-ID`s; `DEFERRED` pode evoluir de `ACCEPTED` apenas enquanto o
 Fixture descartável `dz23-recon-monotonic` executou 87 migrations e **8/8
 testes de integração aprovados**, com teardown limpo. TST-008 continua
 `PARTIAL` por não cobrir Oracle/produção, MX externo e revisão independente.
+Na mesma tranche, a transição final `ACCEPTED` limpa `errorCode` residual de
+um deferred anterior; a integração reexecutada aprovou 8/8.

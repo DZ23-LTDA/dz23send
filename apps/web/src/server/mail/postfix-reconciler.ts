@@ -183,7 +183,7 @@ export async function reconcilePostfixLogs(
         queueId: event.queueId,
         status: event.status,
         ...(event.status === "ACCEPTED"
-          ? {}
+          ? { errorCode: null }
           : { errorCode: `POSTFIX_${event.status}` }),
       },
     });

@@ -35,4 +35,5 @@ sintéticos e verificou as duas linhas esperadas:
 ```
 
 O replay posterior preservou a contagem em `2` e não alterou o estado
-`ACCEPTED` final; o teardown removeu containers, rede e volumes da fixture.
+`ACCEPTED` final. A transição final também limpa `errorCode` residual de um
+deferred anterior; o teardown removeu containers, rede e volumes da fixture.

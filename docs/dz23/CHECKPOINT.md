@@ -1240,3 +1240,9 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
   exit 0. Typecheck e suíte unitária focada também passaram.
 - Limitação: ainda é ensaio local; não substitui reinício do MTA em Oracle,
   MX externo ou revisão independente. TST-008 permanece `PARTIAL`.
+
+### Complemento 2026-12-18 — limpeza de erro terminal
+
+- A transição `ACCEPTED` agora limpa `errorCode` residual de um deferred
+  anterior. A integração do reconciliador foi reexecutada após a alteração:
+  **1 arquivo / 8 testes PASS**, exit 0.

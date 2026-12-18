@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   savePublicMailboxSieveFilter: vi.fn(),
   createPublicMailboxAttachmentUpload: vi.fn(),
   addPublicMailboxAttachment: vi.fn(),
+  createMailboxForTeam: vi.fn(),
   createPublicMailboxLabel: vi.fn(),
   createPublicMailboxDraft: vi.fn(),
   updatePublicMailboxDraft: vi.fn(),
@@ -49,6 +50,9 @@ vi.mock("~/server/service/mailbox-public-service", () => ({
   forwardPublicMailboxMessage: mocks.forwardPublicMailboxMessage,
   listPublicMailboxMessages: mocks.listPublicMailboxMessages,
   getPublicMailboxMessage: mocks.getPublicMailboxMessage,
+}));
+vi.mock("~/server/service/mailbox-provisioning-service", () => ({
+  createMailboxForTeam: mocks.createMailboxForTeam,
 }));
 vi.mock("~/utils/common", () => ({ isSelfHosted: () => false }));
 
@@ -98,6 +102,46 @@ describe("public Mailbox API", () => {
     await expect(response.json()).resolves.toMatchObject([
       { id: mailboxId, quotaBytes: "2147483648" },
     ]);
+  });
+
+  it("creates a tenant mailbox through the confirmed public contract", async () => {
+    mocks.createMailboxForTeam.mockResolvedValue({
+      id: mailboxId,
+      address: "new-inbox@example.test",
+      displayName: "New inbox",
+      quotaBytes: BigInt(1073741824),
+      storeProvisionedAt: null,
+    });
+    const app = getApp();
+    registerMailboxRoutes(app);
+    const response = await app.request("http://localhost/api/v1/mailboxes", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer full-key",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "mailbox-create-001",
+        "x-dz23-mcp-tool": "create_mailbox",
+        "x-dz23-mcp-confirmed": "true",
+      },
+      body: JSON.stringify({
+        address: "new-inbox@example.test",
+        displayName: "New inbox",
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      id: mailboxId,
+      address: "new-inbox@example.test",
+      storeProvisionedAt: null,
+    });
+    expect(mocks.createMailboxForTeam).toHaveBeenCalledWith(
+      expect.objectContaining({
+        teamId: 42,
+        address: "new-inbox@example.test",
+        displayName: "New inbox",
+      }),
+    );
   });
 
   it("creates a label through tenant-scoped idempotency", async () => {

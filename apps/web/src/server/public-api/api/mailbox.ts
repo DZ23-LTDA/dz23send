@@ -20,6 +20,7 @@ import {
   sendPublicMailboxDraft,
   updatePublicMailboxDraft,
 } from "~/server/service/mailbox-public-service";
+import { createMailboxForTeam } from "~/server/service/mailbox-provisioning-service";
 import { UnsendApiError } from "~/server/public-api/api-error";
 
 const mailboxId = z.object({
@@ -114,6 +115,11 @@ const attachmentRecordSchema = z.object({
   sizeBytes: z.number(),
 });
 
+const mailboxCreateBody = z.object({
+  address: z.string().trim().email(),
+  displayName: z.string().trim().max(120).optional(),
+});
+
 const messageSummarySchema = z.object({
   id: z.string(),
   messageId: z.string(),
@@ -191,6 +197,24 @@ function mapError(error: unknown): never {
       message: "Mailbox filter command is not allowed",
     });
   }
+  if (message === "STALWART_MAILBOX_STORE_NOT_CONFIGURED") {
+    throw new UnsendApiError({
+      code: "SERVICE_UNAVAILABLE",
+      message: "Mailbox store is not configured",
+    });
+  }
+  if (message === "MAILBOX_ALREADY_EXISTS") {
+    throw new UnsendApiError({
+      code: "NOT_UNIQUE",
+      message: "Mailbox already exists",
+    });
+  }
+  if (message === "MAILBOX_PROVISIONING_FAILED") {
+    throw new UnsendApiError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Mailbox provisioning failed",
+    });
+  }
   throw error;
 }
 
@@ -229,8 +253,7 @@ export default function registerMailboxRoutes(app: PublicAPIApp) {
     async (c): Promise<any> => {
       try {
         const params = c.req.valid("param");
-        return c.json(
-          await IdempotencyService.withResourceIdempotency({
+        return c.json(await IdempotencyService.withResourceIdempotency({
             teamId: c.var.team.id,
             idemKey: c.req.header("Idempotency-Key"),
             payload: { ...params, ...c.req.valid("json") },
@@ -240,8 +263,7 @@ export default function registerMailboxRoutes(app: PublicAPIApp) {
                 ...params,
                 ...c.req.valid("json"),
               }),
-          }),
-        );
+          }));
       } catch (error) {
         throw mapError(error);
       }
@@ -290,6 +312,49 @@ export default function registerMailboxRoutes(app: PublicAPIApp) {
           storeProvisionedAt: iso(mailbox.storeProvisionedAt),
         })),
       ),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/mailboxes",
+      request: {
+        body: {
+          required: true,
+          content: { "application/json": { schema: mailboxCreateBody } },
+        },
+      },
+      responses: {
+        200: {
+          content: { "application/json": { schema: mailboxSchema } },
+          description: "Create and provision a mailbox",
+        },
+      },
+    }),
+    async (c): Promise<any> => {
+      try {
+        const body = c.req.valid("json");
+        const mailbox = await IdempotencyService.withResourceIdempotency({
+            teamId: c.var.team.id,
+            idemKey: c.req.header("Idempotency-Key"),
+            payload: body,
+            operationName: "create_mailbox",
+            operation: () =>
+              createMailboxForTeam({
+                teamId: c.var.team.id,
+                ...body,
+                auditContext: contextDetails(c, "create_mailbox"),
+              }),
+          });
+        return c.json({
+          ...mailbox,
+          quotaBytes: mailbox.quotaBytes.toString(),
+          storeProvisionedAt: iso(mailbox.storeProvisionedAt),
+        });
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
   );
 
   app.openapi(

@@ -96,6 +96,13 @@ const mailboxIdInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
 };
 
+const mailboxCreateInputSchema = {
+  address: z.string().trim().email().max(320),
+  displayName: z.string().trim().max(120).optional(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
 const mailboxMessagesInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   folder: z
@@ -776,6 +783,44 @@ export function createMcpServer(
         },
       ],
     }),
+  );
+
+  server.registerTool(
+    "create_mailbox",
+    {
+      title: "Create and provision a mailbox",
+      description:
+        "Provision one tenant mailbox through the configured store. Requires explicit confirmation and an idempotency key; credentials are never returned.",
+      inputSchema: mailboxCreateInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ address, displayName, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("create_mailbox");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                "/api/v1/mailboxes",
+                apiKey,
+                {
+                  method: "POST",
+                  body: { address, ...(displayName ? { displayName } : {}) },
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "create_mailbox",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(

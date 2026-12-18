@@ -7,6 +7,7 @@ import { ApiPermission } from "@prisma/client";
  * idempotency, audit and integration tests.
  */
 const MCP_WRITE_OPERATIONS = [
+  { method: "POST", path: "/api/v1/mailboxes", tool: "create_mailbox" },
   { method: "POST", path: "/api/v1/domains", tool: "create_domain" },
   { method: "POST", path: "/api/v1/emails", tool: "send_email" },
   {

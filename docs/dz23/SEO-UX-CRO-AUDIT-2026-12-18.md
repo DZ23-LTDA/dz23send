@@ -42,6 +42,11 @@ Q10.
   violações em todas as seis rotas, zero overflow horizontal e um `h1` por
   rota. As páginas legais tiveram `incomplete` de contraste fora do viewport,
   sem violações; não foram promovidas a PASS.
+- Medição laboratorial Playwright no export estático, sem throttling de rede,
+  em `/` e `/docs` nos viewports 390x844, 768x1024 e 1440x900: LCP/FCP
+  observado de 120–444 ms, CLS `0`, DOMContentLoaded de 83–404 ms, load de
+  110–1095 ms e nenhum overflow horizontal. Estes números são de laboratório
+  local e não representam Lighthouse, 4G real ou RUM de produção.
 - Build de verificação com `NEXT_PUBLIC_SITE_URL=https://marketing.dz23.test`,
   `NEXT_PUBLIC_APP_URL=https://app.dz23.test` e
   `NEXT_PUBLIC_DOCS_URL=https://docs.dz23.test` — HTML exportado contém

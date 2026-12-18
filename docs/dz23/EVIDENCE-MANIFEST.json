@@ -65,8 +65,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 288816,
-      "sha256": "25388a9fc1dab47ccd24ffe9d5d73a3423d5491a9008eff66f0a7966bbdbad65"
+      "bytes": 289331,
+      "sha256": "91ea80b560e9ec8306e0bacfb88dfc507f0f5d0d75b44836beec2039a7470ec5"
     },
     {
       "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
@@ -105,8 +105,8 @@
     },
     {
       "path": "docs/dz23/SEO-UX-CRO-AUDIT-2026-12-18.md",
-      "bytes": 4186,
-      "sha256": "661788e3dfc5dbce3c7f8d5152d4751d1d7a26697f36a6706f4ff814a511f3e6"
+      "bytes": 4568,
+      "sha256": "ab29c779517d142edda141e963649bea8ae026df663472b672e5191728e7fc07"
     },
     {
       "path": "docs/dz23/SOURCE-OFFER.md",

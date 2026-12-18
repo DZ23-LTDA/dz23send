@@ -1533,3 +1533,12 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
   `scrollWidth=375/clientWidth=375`. Lint e build estático passaram.
 - Limitação: axe não substitui Lighthouse, leitor de tela, reflow/zoom e
   métricas de campo; UX-001 continua `PARTIAL`.
+
+### Medição laboratorial de performance pública
+
+- Evidência: Playwright contra o export estático, `/` e `/docs`, em
+  390x844, 768x1024 e 1440x900; LCP/FCP observado `120–444 ms`, CLS `0`,
+  DOMContentLoaded `83–404 ms`, load `110–1095 ms`, sem overflow horizontal.
+- Limitação: execução sem throttling e sem coleta de campo; não é Lighthouse
+  nem comprova a meta de LCP em 4G/dispositivo intermediário. UX-001 segue
+  `PARTIAL` até Lighthouse, leitor de tela, zoom/reflow e performance real.

@@ -54,3 +54,10 @@ arquivos / 35 testes aprovados; typecheck web, lint direcionado e
 mas não promove C06: ainda faltam o ensaio único com Postfix real, reinício
 operacional completo, perda de cache combinada e revisão independente do novo
 SHA.
+
+EVIDENCE/CI: commit remoto `32d3e42a9e97eadbffba4cba4ebb3b8e9db15866` ->
+GitHub Actions Web Tests run `50397691961` terminou `completed/success` em 7m.
+Typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, MCP,
+produção, migrations, unitários, tRPC, API e integração passaram. O CI verde
+valida a regressão do código, mas não transforma os testes opt-in Postfix/Oracle
+em execução comprovada.

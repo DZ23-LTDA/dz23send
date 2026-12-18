@@ -1,0 +1,65 @@
+import { ApiPermission } from "@prisma/client";
+
+/**
+ * The MCP_WRITE key is a capability for the MCP control plane, not a generic
+ * public API key. Keep this table small and explicit: a new mutating route is
+ * denied for MCP until it has a named MCP tool and its own confirmation,
+ * idempotency, audit and integration tests.
+ */
+const MCP_WRITE_OPERATIONS = [
+  { method: "POST", path: "/api/v1/domains", tool: "create_domain" },
+  { method: "POST", path: "/api/v1/emails", tool: "send_email" },
+] as const;
+
+export function getMcpWriteOperation(method: string, path: string) {
+  return MCP_WRITE_OPERATIONS.find(
+    (operation) => operation.method === method && operation.path === path,
+  );
+}
+
+export function assertMcpCapability({
+  permission,
+  method,
+  path,
+  tool,
+  confirmed,
+}: {
+  permission?: ApiPermission;
+  method: string;
+  path: string;
+  tool?: string;
+  confirmed: boolean;
+}):
+  | { allowed: true; operation?: (typeof MCP_WRITE_OPERATIONS)[number] }
+  | { allowed: false; reason: string } {
+  if (permission === ApiPermission.MCP_READ && method !== "GET") {
+    return { allowed: false, reason: "MCP_READ API keys are read-only" };
+  }
+
+  if (permission !== ApiPermission.MCP_WRITE) {
+    return { allowed: true };
+  }
+
+  if (method === "GET") {
+    return { allowed: true };
+  }
+
+  const operation = getMcpWriteOperation(method, path);
+  if (!operation) {
+    return {
+      allowed: false,
+      reason: "MCP_WRITE operation is not enabled for this route",
+    };
+  }
+
+  if (tool !== operation.tool || !confirmed) {
+    return {
+      allowed: false,
+      reason: `MCP_WRITE ${operation.tool} requires confirmed MCP tool context`,
+    };
+  }
+
+  return { allowed: true, operation };
+}
+
+export const mcpWriteOperations = MCP_WRITE_OPERATIONS;

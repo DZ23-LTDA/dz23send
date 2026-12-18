@@ -149,6 +149,60 @@ describe("public API Hono middleware", () => {
     expect(send.status).toBe(200);
   });
 
+  it("fails closed for MCP_WRITE mutations outside the explicit capability matrix", async () => {
+    mockGetTeamFromToken.mockResolvedValue({
+      id: 1,
+      apiRateLimit: 100,
+      apiKeyId: 11,
+      apiKey: { domainId: null, permission: "MCP_WRITE" },
+    });
+    mockRedis.incr.mockResolvedValue(1);
+    mockRedis.expire.mockResolvedValue(1);
+    mockRedis.ttl.mockResolvedValue(1);
+
+    const app = getApp();
+    const reached = vi.fn();
+    app.post("/v1/domains", (c) => (reached("domain"), c.json({ ok: true })));
+    app.post(
+      "/v1/contactBooks",
+      (c) => (reached("contact"), c.json({ ok: true })),
+    );
+    app.post("/v1/emails", (c) => (reached("send"), c.json({ ok: true })));
+
+    const unsupported = await app.request(
+      "http://localhost/api/v1/contactBooks",
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer mcp-write-key",
+          "x-dz23-mcp-tool": "create_contact_book",
+          "x-dz23-mcp-confirmed": "true",
+        },
+      },
+    );
+    expect(unsupported.status).toBe(403);
+
+    const missingContext = await app.request(
+      "http://localhost/api/v1/domains",
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer mcp-write-key" },
+      },
+    );
+    expect(missingContext.status).toBe(403);
+
+    const wrongTool = await app.request("http://localhost/api/v1/emails", {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer mcp-write-key",
+        "x-dz23-mcp-tool": "create_domain",
+        "x-dz23-mcp-confirmed": "true",
+      },
+    });
+    expect(wrongTool.status).toBe(403);
+    expect(reached).not.toHaveBeenCalled();
+  });
+
   it("returns auth error from middleware", async () => {
     mockGetTeamFromToken.mockRejectedValue(
       new UnsendApiError({
@@ -199,9 +253,15 @@ describe("public API Hono middleware", () => {
     const reached = vi.fn();
     // A mix of static and parameterised routes, as in the real API.
     app.get("/v1/domains", (c) => (reached("domains"), c.json({ ok: true })));
-    app.get("/v1/emails/:emailId", (c) => (reached("email"), c.json({ ok: true })));
+    app.get(
+      "/v1/emails/:emailId",
+      (c) => (reached("email"), c.json({ ok: true })),
+    );
     app.post("/v1/emails", (c) => (reached("send"), c.json({ ok: true })));
-    app.get("/v1/contactBooks/:id/contacts/:contactId", (c) => (reached("contact"), c.json({ ok: true })));
+    app.get(
+      "/v1/contactBooks/:id/contacts/:contactId",
+      (c) => (reached("contact"), c.json({ ok: true })),
+    );
 
     const paths = [
       "/api/v1/domains",
@@ -220,10 +280,11 @@ describe("public API Hono middleware", () => {
       const response = await app.request(`http://localhost${path}`);
       expect(response.status, path).toBe(401);
     }
-    const send = await app.request("http://localhost/api/v1/emails%0A", { method: "POST" });
+    const send = await app.request("http://localhost/api/v1/emails%0A", {
+      method: "POST",
+    });
     expect([401, 404]).toContain(send.status);
 
     expect(reached).not.toHaveBeenCalled();
   });
 });
-

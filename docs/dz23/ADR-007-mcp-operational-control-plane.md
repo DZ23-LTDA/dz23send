@@ -2,7 +2,7 @@
 
 Data: 2026-12-18
 
-Estado: `ACCEPTED_BY_OWNER_PENDING_IMPLEMENTATION`
+Estado: `ACCEPTED_BY_OWNER_IN_PROGRESS`
 
 ## Contexto
 
@@ -64,6 +64,12 @@ do aceite comercial final.
 5. Integração real da API pública, build, typecheck, unitários e CI verde.
 6. O MCP pode ser desligado sem interromper os três módulos de e-mail.
 
-Estado atual: o servidor existente ainda expõe apenas as cinco ferramentas
-read-only; a implementação mutante não deve ser declarada pronta antes desses
-critérios.
+Estado atual: M0 e a primeira parte de M1 estão implementados. O servidor
+preserva as ferramentas de leitura e expõe `create_domain` e `send_email` com
+`MCP_WRITE`, confirmação, idempotência e auditoria. A API aplica uma matriz
+central deny-by-default em `mcp-capabilities.ts`: GET continua disponível para
+leitura, mas toda mutação não nomeada é recusada antes do handler. Forward,
+Mailbox, credenciais, DNS/MX completo, billing, hardening e homologação ainda
+estão pendentes. O plano executável está em
+`docs/dz23/MCP-OPERATIONAL-PLAN.md`; esta ADR não declara o MCP completo nem
+promove requisitos da matriz global.

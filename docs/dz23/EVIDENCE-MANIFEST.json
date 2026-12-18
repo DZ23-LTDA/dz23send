@@ -50,8 +50,8 @@
     },
     {
       "path": "docs/dz23/ADR-007-mcp-operational-control-plane.md",
-      "bytes": 3253,
-      "sha256": "f788df665639738f2307d2df2462ce199e1908db5a63b65383b1bfa5d6cf7de7"
+      "bytes": 3708,
+      "sha256": "acd36a8f9d7a30775c574c8c74aa9a830f7a7b550171f472084e5fa6cb56aec8"
     },
     {
       "path": "docs/dz23/AUDIT-RETENTION.md",
@@ -70,8 +70,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 292154,
-      "sha256": "a077741426b2a9f5dc6a4235a462d3f1ec5d0b20c5e3d156064111934a5fd2a6"
+      "bytes": 292722,
+      "sha256": "89517e92aa93f91c9bee4747263b5fa7b0efed7c2735d9d26e5eb1abb4063902"
     },
     {
       "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",

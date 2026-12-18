@@ -10,6 +10,7 @@ import { isSelfHosted } from "~/utils/common";
 import { UnsendApiError } from "./api-error";
 import { ApiPermission, Team } from "@prisma/client";
 import { logger } from "../logger/log";
+import { assertMcpCapability } from "./mcp-capabilities";
 
 // Define AppEnv for Hono context
 export type AppEnv = {
@@ -84,10 +85,17 @@ export function getApp() {
       });
     }
     const permission = c.var.team.apiKey.permission;
-    if (permission === ApiPermission.MCP_READ && c.req.method !== "GET") {
+    const mcpCapability = assertMcpCapability({
+      permission,
+      method: c.req.method,
+      path: c.req.path,
+      tool: c.req.header("x-dz23-mcp-tool"),
+      confirmed: c.req.header("x-dz23-mcp-confirmed") === "true",
+    });
+    if (!mcpCapability.allowed) {
       throw new UnsendApiError({
         code: "FORBIDDEN",
-        message: "MCP_READ API keys are read-only",
+        message: mcpCapability.reason,
       });
     }
     if (

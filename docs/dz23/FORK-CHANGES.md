@@ -236,3 +236,19 @@ Postgres/Redis descartáveis, domínio SUCCESS, persistência de Email/MailOutbo
 replay sem duplicação, auditoria confirmada e bypass direto rejeitado. A fatia
 Send está verificada; Forward, Mailbox, matriz global de capacidades e
 homologação externa continuam pendentes.
+
+## Matriz central de capacidades MCP — 2026-12-18
+
+- `apps/web/src/server/public-api/mcp-capabilities.ts`: adiciona tabela
+  explícita e deny-by-default para `MCP_WRITE`; somente `create_domain` e
+  `send_email` podem mutar nesta fatia, sempre com ferramenta e confirmação
+  correspondentes. GET permanece disponível para leitura tenant-scoped.
+- `apps/web/src/server/public-api/hono.ts`: aplica a matriz antes do rate
+  limiter e do handler, evitando que uma chave `MCP_WRITE` seja confundida com
+  uma chave pública genérica.
+- `apps/web/src/server/public-api/hono.api.test.ts`: adiciona testes negativos
+  para rota mutante não cadastrada, contexto ausente e ferramenta incorreta;
+  nenhum handler é alcançado.
+- O plano executável foi registrado em `docs/dz23/MCP-OPERATIONAL-PLAN.md`.
+
+EVIDENCE: `pnpm --filter web exec vitest run -c vitest.config.ts src/server/public-api/hono.api.test.ts` -> 9/9; `pnpm --filter web typecheck` -> exit 0. A matriz global e a homologação externa continuam sem promoção.

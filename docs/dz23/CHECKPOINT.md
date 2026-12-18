@@ -1,5 +1,13 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-17 — TST-004 integration fixture isolation
+
+- SHA de trabalho: `3b94174` + correção local não commitada; branch `dz23/main`; publicação autorizada `codex/dz23send-v5-f0`.
+- Correção: `resetSharedQueueWorkers` encerra Email, Webhook e Contact Queue com fechamento gracioso limitado, fallback de disconnect e validação defensiva; `resetDatabase` usa `TRUNCATE ... CASCADE` sem reutilizar IDs, lock transacional e seed do catálogo na mesma transação. O C04 passou a usar o helper centralizado.
+- Evidência local: `pnpm --filter web test:integration` em Postgres/Valkey descartáveis → **36 arquivos PASS, 3 SKIP; 91 testes PASS, 12 SKIP; exit 0**. C04 isolado 4/4, cleanup de corpos 6/6 e caos Valkey 2/2 também passaram; teardown removeu containers/rede/volumes.
+- Estado: TST-004 permanece `PARTIAL`; esta evidência cobre isolamento da suíte local, não prova Oracle, MX/DNS, ARM64, carga ou homologação externa.
+- Próximo passo: gerar/verificar manifesto, commit/push autorizado e confirmar push + PR verdes no GitHub.
+
 ## Bloco 2026-12-17 — COM-001 benchmark
 
 - Evidência: benchmark datado com 7 referências oficiais, escopo e limitações honestas em `docs/dz23/COM-001-BENCHMARK-2026-12-17.md`.

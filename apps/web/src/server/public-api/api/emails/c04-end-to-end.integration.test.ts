@@ -30,7 +30,6 @@ import { mailboxRouter } from "~/server/api/routers/mailbox";
 import { db } from "~/server/db";
 import { env } from "~/env";
 import { addApiKey } from "~/server/service/api-service";
-import { EmailQueueService } from "~/server/service/email-queue-service";
 import { reconcilePostfixChunk } from "~/server/mail/postfix-reconciler";
 import {
   attachUserToTeam,
@@ -42,6 +41,7 @@ import {
   integrationEnabled,
   resetDatabase,
   resetRedis,
+  resetSharedQueueWorkers,
 } from "~/test/integration/helpers";
 
 // Every case owns the same Postgres/Valkey database and SMTP fixtures. Vitest
@@ -51,34 +51,6 @@ import {
 const describeIntegration = integrationEnabled
   ? describe.sequential
   : describe.skip;
-
-/**
- * Redis reset removes BullMQ keys, but it cannot stop a worker that already
- * claimed an in-flight job. Stop the shared workers before resetting the
- * fixture so an older suite cannot mutate the next C04 database.
- */
-async function resetSharedEmailWorkers() {
-  const service = EmailQueueService as unknown as {
-    initialized: boolean;
-    transactionalQueue: Map<string, { close?: () => Promise<void> }>;
-    transactionalWorker: Map<string, { close: () => Promise<void> }>;
-    marketingQueue: Map<string, { close?: () => Promise<void> }>;
-    marketingWorker: Map<string, { close: () => Promise<void> }>;
-  };
-
-  await Promise.all(
-    [
-      ...service.transactionalWorker.values(),
-      ...service.marketingWorker.values(),
-    ].map((worker) => worker.close()),
-  );
-
-  service.transactionalWorker.clear();
-  service.marketingWorker.clear();
-  service.transactionalQueue.clear();
-  service.marketingQueue.clear();
-  service.initialized = false;
-}
 
 type SmtpEvent =
   | { kind: "COMMAND"; command: string }
@@ -274,7 +246,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
   let draftId: string;
 
   beforeEach(async () => {
-    await resetSharedEmailWorkers();
+    await resetSharedQueueWorkers();
     await resetDatabase();
     await resetRedis();
     events.length = 0;
@@ -367,12 +339,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
   });
 
   afterAll(async () => {
-    const workers = (
-      EmailQueueService as unknown as {
-        transactionalWorker: Map<string, { close: () => Promise<void> }>;
-      }
-    ).transactionalWorker;
-    await Promise.all([...workers.values()].map((worker) => worker.close()));
+    await resetSharedQueueWorkers();
     await closeIntegrationConnections();
   });
 

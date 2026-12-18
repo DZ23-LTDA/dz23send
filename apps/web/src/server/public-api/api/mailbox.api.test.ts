@@ -7,6 +7,8 @@ const mocks = vi.hoisted(() => ({
   listPublicMailboxLabels: vi.fn(),
   listPublicMailboxSieveScripts: vi.fn(),
   savePublicMailboxSieveFilter: vi.fn(),
+  createPublicMailboxAttachmentUpload: vi.fn(),
+  addPublicMailboxAttachment: vi.fn(),
   createPublicMailboxLabel: vi.fn(),
   createPublicMailboxDraft: vi.fn(),
   updatePublicMailboxDraft: vi.fn(),
@@ -35,6 +37,8 @@ vi.mock("~/server/service/mailbox-public-service", () => ({
   listPublicMailboxLabels: mocks.listPublicMailboxLabels,
   listPublicMailboxSieveScripts: mocks.listPublicMailboxSieveScripts,
   savePublicMailboxSieveFilter: mocks.savePublicMailboxSieveFilter,
+  createPublicMailboxAttachmentUpload: mocks.createPublicMailboxAttachmentUpload,
+  addPublicMailboxAttachment: mocks.addPublicMailboxAttachment,
   createPublicMailboxLabel: mocks.createPublicMailboxLabel,
   createPublicMailboxDraft: mocks.createPublicMailboxDraft,
   updatePublicMailboxDraft: mocks.updatePublicMailboxDraft,
@@ -386,6 +390,67 @@ describe("public Mailbox API", () => {
         note: "Nota",
       },
       expect.objectContaining({ operation: "forward_mailbox_message" }),
+    );
+  });
+
+  it("creates and registers tenant-scoped draft attachment uploads", async () => {
+    const messageId = "cjld2cyuq0000t3rmniod1fw";
+    mocks.createPublicMailboxAttachmentUpload.mockResolvedValue({
+      uploadUrl: "https://storage.example.test/upload",
+      storageKey: `mailbox-attachments/42/${mailboxId}/${messageId}/file.txt`,
+      expiresIn: 3600,
+    });
+    mocks.addPublicMailboxAttachment.mockResolvedValue({
+      id: "cjld2cyuq0000t3rmniod1fv",
+      filename: "file.txt",
+      mimeType: "text/plain",
+      sizeBytes: 4,
+    });
+    const app = getApp();
+    registerMailboxRoutes(app);
+    const base = `http://localhost/api/v1/mailboxes/${mailboxId}/drafts/${messageId}/attachments`;
+    const upload = await app.request(`${base}/upload-url`, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer full-key",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "mailbox-attachment-upload-001",
+        "x-dz23-mcp-tool": "create_mailbox_attachment_upload",
+        "x-dz23-mcp-confirmed": "true",
+      },
+      body: JSON.stringify({
+        filename: "file.txt",
+        mimeType: "text/plain",
+        sizeBytes: 4,
+      }),
+    });
+    const attach = await app.request(base, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer full-key",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "mailbox-attachment-add-001",
+        "x-dz23-mcp-tool": "add_mailbox_attachment",
+        "x-dz23-mcp-confirmed": "true",
+      },
+      body: JSON.stringify({
+        filename: "file.txt",
+        mimeType: "text/plain",
+        sizeBytes: 4,
+        storageKey: `mailbox-attachments/42/${mailboxId}/${messageId}/file.txt`,
+      }),
+    });
+
+    expect(upload.status).toBe(200);
+    expect(attach.status).toBe(200);
+    expect(mocks.createPublicMailboxAttachmentUpload).toHaveBeenCalledWith(
+      42,
+      { mailboxId, messageId, filename: "file.txt", mimeType: "text/plain", sizeBytes: 4 },
+    );
+    expect(mocks.addPublicMailboxAttachment).toHaveBeenCalledWith(
+      42,
+      expect.objectContaining({ mailboxId, messageId, storageKey: expect.any(String) }),
+      expect.objectContaining({ operation: "add_mailbox_attachment", confirmation: true }),
     );
   });
 });

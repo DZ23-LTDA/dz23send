@@ -428,10 +428,12 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       const listedTools = await tenantAClient.client.listTools();
       expect(listedTools.tools.map((tool) => tool.name).sort()).toEqual([
         "activate_mx_cutover",
+        "add_mailbox_attachment",
         "begin_mx_cutover_parallel",
         "create_domain",
         "create_forwarding_alias",
         "create_forwarding_destination",
+        "create_mailbox_attachment_upload",
         "create_mailbox_draft",
         "create_mailbox_label",
         "create_mx_cutover_plan",

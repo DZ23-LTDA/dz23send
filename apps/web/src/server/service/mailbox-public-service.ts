@@ -2,7 +2,10 @@ import { randomUUID } from "node:crypto";
 import { MailboxFolder, type Prisma } from "@prisma/client";
 import { db } from "~/server/db";
 import { appendAuditLog } from "~/server/service/audit-log";
-import { getDocumentBytes } from "~/server/service/storage-service";
+import {
+  getDocumentBytes,
+  getDocumentUploadUrl,
+} from "~/server/service/storage-service";
 import {
   mailboxSearchText,
   normalizeMailboxSearchText,
@@ -16,6 +19,9 @@ import {
 import { forwardedText, uniqueMailboxRecipients } from "~/server/api/routers/mailbox-recipients";
 import {
   MAX_MAILBOX_ATTACHMENT_BYTES,
+  isSafeAttachmentMimeType,
+  isSafeAttachmentStorageKey,
+  safeAttachmentName,
   validateAttachmentPayload,
 } from "~/server/mail/mailbox-attachments";
 
@@ -37,6 +43,14 @@ export type PublicMailboxDraftInput = {
   to: string[];
   subject: string;
   text: string;
+};
+
+export type PublicMailboxAttachmentInput = {
+  mailboxId: string;
+  messageId: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
 };
 
 type PublicMailboxActionInput = {
@@ -427,6 +441,92 @@ export async function updatePublicMailboxDraft(
       after: updated,
     });
     return updated;
+  });
+}
+
+export async function createPublicMailboxAttachmentUpload(
+  teamId: number,
+  input: PublicMailboxAttachmentInput,
+) {
+  const draft = await findPublicDraft(teamId, input.mailboxId, input.messageId);
+  if (!draft) throw new Error("DRAFT_NOT_FOUND");
+  if (!isSafeAttachmentMimeType(input.mimeType)) {
+    throw new Error("MAILBOX_ATTACHMENT_INVALID");
+  }
+  if (
+    !Number.isInteger(input.sizeBytes) ||
+    input.sizeBytes <= 0 ||
+    input.sizeBytes > MAX_MAILBOX_ATTACHMENT_BYTES
+  ) {
+    throw new Error("MAILBOX_ATTACHMENT_SIZE_MISMATCH");
+  }
+  const storageKey = `mailbox-attachments/${teamId}/${input.mailboxId}/${input.messageId}/${randomUUID()}-${safeAttachmentName(input.filename)}`;
+  return {
+    uploadUrl: await getDocumentUploadUrl(storageKey, input.mimeType),
+    storageKey,
+    expiresIn: 3600,
+  };
+}
+
+export async function addPublicMailboxAttachment(
+  teamId: number,
+  input: PublicMailboxAttachmentInput & { storageKey: string },
+  auditContext: MailboxAuditContext = {},
+) {
+  if (!isSafeAttachmentMimeType(input.mimeType)) {
+    throw new Error("MAILBOX_ATTACHMENT_INVALID");
+  }
+  if (
+    !isSafeAttachmentStorageKey(
+      input.storageKey,
+      teamId,
+      input.mailboxId,
+      input.messageId,
+    )
+  ) {
+    throw new Error("MAILBOX_ATTACHMENT_INVALID");
+  }
+  const draft = await findPublicDraft(teamId, input.mailboxId, input.messageId);
+  if (!draft) throw new Error("DRAFT_NOT_FOUND");
+  const bytes = await getDocumentBytes(input.storageKey);
+  if (
+    bytes.length !== input.sizeBytes ||
+    bytes.length > MAX_MAILBOX_ATTACHMENT_BYTES
+  ) {
+    throw new Error("MAILBOX_ATTACHMENT_SIZE_MISMATCH");
+  }
+  try {
+    validateAttachmentPayload(bytes, input.filename, input.mimeType);
+  } catch {
+    throw new Error("MAILBOX_ATTACHMENT_INVALID");
+  }
+  return db.$transaction(async (tx) => {
+    const attachment = await tx.mailboxMessageAttachment.create({
+      data: {
+        messageId: draft.id,
+        filename: safeAttachmentName(input.filename),
+        mimeType: input.mimeType,
+        sizeBytes: input.sizeBytes,
+        storageKey: input.storageKey,
+      },
+      select: { id: true, filename: true, mimeType: true, sizeBytes: true },
+    });
+    await appendAuditLog(tx, {
+      teamId,
+      action: "MAILBOX_DRAFT_ATTACHMENT_ADDED",
+      resourceType: "MailboxMessageAttachment",
+      resourceId: attachment.id,
+      details: {
+        ...auditContext,
+        mailboxId: input.mailboxId,
+        messageId: input.messageId,
+        filename: attachment.filename,
+        mimeType: attachment.mimeType,
+        sizeBytes: attachment.sizeBytes,
+      },
+      after: attachment,
+    });
+    return attachment;
   });
 }
 

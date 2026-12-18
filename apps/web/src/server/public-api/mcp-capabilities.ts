@@ -81,6 +81,16 @@ const MCP_WRITE_OPERATIONS = [
   },
   {
     method: "POST",
+    path: /^\/api\/v1\/mailboxes\/[^/]+\/drafts\/[^/]+\/attachments\/upload-url$/,
+    tool: "create_mailbox_attachment_upload",
+  },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/mailboxes\/[^/]+\/drafts\/[^/]+\/attachments$/,
+    tool: "add_mailbox_attachment",
+  },
+  {
+    method: "POST",
     path: /^\/api\/v1\/mailboxes\/[^/]+\/messages\/[^/]+\/reply$/,
     tool: "reply_mailbox_message",
   },

@@ -10,6 +10,9 @@ const mocks = vi.hoisted(() => ({
   updatePublicMailboxDraft: vi.fn(),
   deletePublicMailboxDraft: vi.fn(),
   sendPublicMailboxDraft: vi.fn(),
+  replyPublicMailboxMessage: vi.fn(),
+  replyAllPublicMailboxMessage: vi.fn(),
+  forwardPublicMailboxMessage: vi.fn(),
   listPublicMailboxMessages: vi.fn(),
   getPublicMailboxMessage: vi.fn(),
   withResourceIdempotency: vi.fn(),
@@ -33,6 +36,9 @@ vi.mock("~/server/service/mailbox-public-service", () => ({
   updatePublicMailboxDraft: mocks.updatePublicMailboxDraft,
   deletePublicMailboxDraft: mocks.deletePublicMailboxDraft,
   sendPublicMailboxDraft: mocks.sendPublicMailboxDraft,
+  replyPublicMailboxMessage: mocks.replyPublicMailboxMessage,
+  replyAllPublicMailboxMessage: mocks.replyAllPublicMailboxMessage,
+  forwardPublicMailboxMessage: mocks.forwardPublicMailboxMessage,
   listPublicMailboxMessages: mocks.listPublicMailboxMessages,
   getPublicMailboxMessage: mocks.getPublicMailboxMessage,
 }));
@@ -240,6 +246,86 @@ describe("public Mailbox API", () => {
         tool: "send_mailbox_draft",
         confirmation: true,
       }),
+    );
+  });
+
+  it("exposes reply, reply-all, and forward as confirmed tenant operations", async () => {
+    const actionMessageId = "cjld2cyuq0000t3rmniod1fu";
+    const sent = {
+      emailId: "email-action-001",
+      message: {
+        id: actionMessageId,
+        messageId: "sent-action-001",
+        threadId: "thread-action-001",
+        folder: "SENT",
+      },
+    };
+    mocks.replyPublicMailboxMessage.mockResolvedValue(sent);
+    mocks.replyAllPublicMailboxMessage.mockResolvedValue(sent);
+    mocks.forwardPublicMailboxMessage.mockResolvedValue(sent);
+    const app = getApp();
+    registerMailboxRoutes(app);
+    const base = `http://localhost/api/v1/mailboxes/${mailboxId}/messages/${actionMessageId}`;
+    const commonHeaders = {
+      Authorization: "Bearer full-key",
+      "Content-Type": "application/json",
+      "x-dz23-mcp-confirmed": "true",
+    };
+
+    const reply = await app.request(`${base}/reply`, {
+      method: "POST",
+      headers: {
+        ...commonHeaders,
+        "Idempotency-Key": "mailbox-message-action-001",
+        "x-dz23-mcp-tool": "reply_mailbox_message",
+      },
+      body: JSON.stringify({ text: "Resposta" }),
+    });
+    const replyAll = await app.request(`${base}/reply-all`, {
+      method: "POST",
+      headers: {
+        ...commonHeaders,
+        "Idempotency-Key": "mailbox-message-action-002",
+        "x-dz23-mcp-tool": "reply_all_mailbox_message",
+      },
+      body: JSON.stringify({ text: "Resposta a todos" }),
+    });
+    const forward = await app.request(`${base}/forward`, {
+      method: "POST",
+      headers: {
+        ...commonHeaders,
+        "Idempotency-Key": "mailbox-message-action-003",
+        "x-dz23-mcp-tool": "forward_mailbox_message",
+      },
+      body: JSON.stringify({ to: ["dest@example.test"], note: "Nota" }),
+    });
+
+    expect(reply.status).toBe(200);
+    expect(replyAll.status).toBe(200);
+    expect(forward.status).toBe(200);
+    expect(mocks.replyPublicMailboxMessage).toHaveBeenCalledWith(
+      42,
+      { mailboxId, messageId: actionMessageId, text: "Resposta" },
+      expect.objectContaining({
+        operation: "reply_mailbox_message",
+        tool: "reply_mailbox_message",
+        confirmation: true,
+      }),
+    );
+    expect(mocks.replyAllPublicMailboxMessage).toHaveBeenCalledWith(
+      42,
+      { mailboxId, messageId: actionMessageId, text: "Resposta a todos" },
+      expect.objectContaining({ operation: "reply_all_mailbox_message" }),
+    );
+    expect(mocks.forwardPublicMailboxMessage).toHaveBeenCalledWith(
+      42,
+      {
+        mailboxId,
+        messageId: actionMessageId,
+        to: ["dest@example.test"],
+        note: "Nota",
+      },
+      expect.objectContaining({ operation: "forward_mailbox_message" }),
     );
   });
 });

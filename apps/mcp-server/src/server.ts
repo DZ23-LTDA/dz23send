@@ -158,6 +158,23 @@ const mailboxDraftSendInputSchema = {
   idempotencyKey: z.string().trim().min(16).max(128),
 };
 
+const mailboxReplyInputSchema = {
+  mailboxId: z.string().trim().min(1).max(128),
+  messageId: z.string().trim().min(1).max(128),
+  text: z.string().trim().min(1).max(2_000_000),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+const mailboxForwardInputSchema = {
+  mailboxId: z.string().trim().min(1).max(128),
+  messageId: z.string().trim().min(1).max(128),
+  to: z.array(z.string().trim().email()).min(1).max(100),
+  note: z.string().max(2_000_000).default(""),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
 function confirmationRequired(action: string) {
   return {
     isError: true,
@@ -1045,6 +1062,99 @@ export function createMcpServer(
                     "x-dz23-mcp-tool": "send_mailbox_draft",
                     "x-dz23-mcp-confirmed": "true",
                     "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  for (const action of [
+    {
+      name: "reply_mailbox_message" as const,
+      title: "Reply to a mailbox message",
+      path: (mailboxId: string, messageId: string) =>
+        `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/messages/${encodeURIComponent(messageId)}/reply`,
+      body: (input: { text: string }) => ({ text: input.text }),
+    },
+    {
+      name: "reply_all_mailbox_message" as const,
+      title: "Reply all to a mailbox message",
+      path: (mailboxId: string, messageId: string) =>
+        `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/messages/${encodeURIComponent(messageId)}/reply-all`,
+      body: (input: { text: string }) => ({ text: input.text }),
+    },
+  ]) {
+    server.registerTool(
+      action.name,
+      {
+        title: action.title,
+        description:
+          "Send a reply through the authenticated mailbox. Requires explicit confirmation and an idempotency key.",
+        inputSchema: mailboxReplyInputSchema,
+        annotations: { readOnlyHint: false, destructiveHint: false },
+      },
+      async ({ mailboxId, messageId, text, confirm, idempotencyKey }) => {
+        if (!confirm) return confirmationRequired(action.name);
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  action.path(mailboxId, messageId),
+                  apiKey,
+                  {
+                    method: "POST",
+                    body: action.body({ text }),
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": action.name,
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
+                  },
+                ),
+              ),
+            },
+          ],
+        };
+      },
+    );
+  }
+
+  server.registerTool(
+    "forward_mailbox_message",
+    {
+      title: "Forward a mailbox message",
+      description:
+        "Forward a mailbox message with its persisted attachments through the authenticated tenant. Requires explicit confirmation and an idempotency key.",
+      inputSchema: mailboxForwardInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ mailboxId, messageId, to, note, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("forward_mailbox_message");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/messages/${encodeURIComponent(messageId)}/forward`,
+                apiKey,
+                {
+                  method: "POST",
+                  body: { to, note },
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "forward_mailbox_message",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-mcp-correlation-id": randomUUID(),
                   },
                 },
               ),

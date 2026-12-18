@@ -74,6 +74,21 @@ const MCP_WRITE_OPERATIONS = [
     path: /^\/api\/v1\/mailboxes\/[^/]+\/drafts\/[^/]+\/send$/,
     tool: "send_mailbox_draft",
   },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/mailboxes\/[^/]+\/messages\/[^/]+\/reply$/,
+    tool: "reply_mailbox_message",
+  },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/mailboxes\/[^/]+\/messages\/[^/]+\/reply-all$/,
+    tool: "reply_all_mailbox_message",
+  },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/mailboxes\/[^/]+\/messages\/[^/]+\/forward$/,
+    tool: "forward_mailbox_message",
+  },
 ] as const;
 
 const MCP_READ_PATHS = [

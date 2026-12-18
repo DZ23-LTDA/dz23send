@@ -10,6 +10,9 @@ import {
   listPublicMailboxLabels,
   listPublicMailboxMessages,
   listPublicMailboxes,
+  forwardPublicMailboxMessage,
+  replyAllPublicMailboxMessage,
+  replyPublicMailboxMessage,
   sendPublicMailboxDraft,
   updatePublicMailboxDraft,
 } from "~/server/service/mailbox-public-service";
@@ -63,6 +66,15 @@ const sentDraftSchema = z.object({
     threadId: z.string(),
     folder: z.literal(MailboxFolder.SENT),
   }),
+});
+
+const replyBody = z.object({
+  text: z.string().trim().min(1).max(2_000_000),
+});
+
+const forwardBody = z.object({
+  to: z.array(z.string().email()).min(1).max(100),
+  note: z.string().max(2_000_000).default(""),
 });
 
 const draftBody = z.object({
@@ -128,6 +140,12 @@ function mapError(error: unknown): never {
     throw new UnsendApiError({
       code: "BAD_REQUEST",
       message: "Mailbox attachment is invalid",
+    });
+  }
+  if (message === "NO_REPLY_ALL_RECIPIENTS") {
+    throw new UnsendApiError({
+      code: "BAD_REQUEST",
+      message: "No reply-all recipients",
     });
   }
   throw error;
@@ -325,6 +343,103 @@ export default function registerMailboxRoutes(app: PublicAPIApp) {
                 c.var.team.id,
                 params,
                 contextDetails(c, "send_mailbox_draft"),
+              ),
+          }),
+        );
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  );
+
+  for (const action of [
+    {
+      path: "/v1/mailboxes/{mailboxId}/messages/{messageId}/reply" as const,
+      operationName: "reply_mailbox_message",
+      handler: replyPublicMailboxMessage,
+    },
+    {
+      path: "/v1/mailboxes/{mailboxId}/messages/{messageId}/reply-all" as const,
+      operationName: "reply_all_mailbox_message",
+      handler: replyAllPublicMailboxMessage,
+    },
+  ]) {
+    app.openapi(
+      createRoute({
+        method: "post",
+        path: action.path,
+        request: {
+          params: messageParams,
+          body: {
+            required: true,
+            content: { "application/json": { schema: replyBody } },
+          },
+        },
+        responses: {
+          200: {
+            content: { "application/json": { schema: sentDraftSchema } },
+            description: action.operationName,
+          },
+        },
+      }),
+      async (c): Promise<any> => {
+        try {
+          const params = c.req.valid("param");
+          const body = c.req.valid("json");
+          return c.json(
+            await IdempotencyService.withResourceIdempotency({
+              teamId: c.var.team.id,
+              idemKey: c.req.header("Idempotency-Key"),
+              payload: { ...params, ...body },
+              operationName: action.operationName,
+              operation: () =>
+                action.handler(
+                  c.var.team.id,
+                  { ...params, ...body },
+                  contextDetails(c, action.operationName),
+                ),
+            }),
+          );
+        } catch (error) {
+          throw mapError(error);
+        }
+      },
+    );
+  }
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/mailboxes/{mailboxId}/messages/{messageId}/forward",
+      request: {
+        params: messageParams,
+        body: {
+          required: true,
+          content: { "application/json": { schema: forwardBody } },
+        },
+      },
+      responses: {
+        200: {
+          content: { "application/json": { schema: sentDraftSchema } },
+          description: "Forward mailbox message",
+        },
+      },
+    }),
+    async (c): Promise<any> => {
+      try {
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        return c.json(
+          await IdempotencyService.withResourceIdempotency({
+            teamId: c.var.team.id,
+            idemKey: c.req.header("Idempotency-Key"),
+            payload: { ...params, ...body },
+            operationName: "forward_mailbox_message",
+            operation: () =>
+              forwardPublicMailboxMessage(
+                c.var.team.id,
+                { ...params, ...body },
+                contextDetails(c, "forward_mailbox_message"),
               ),
           }),
         );

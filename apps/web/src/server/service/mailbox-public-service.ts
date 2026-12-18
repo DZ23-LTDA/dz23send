@@ -9,6 +9,7 @@ import {
 } from "~/server/mail/mailbox-search";
 import { sendEmail } from "~/server/service/email-service";
 import { appendStalwartSentMessage } from "~/server/mail/stalwart-message-sending";
+import { forwardedText, uniqueMailboxRecipients } from "~/server/api/routers/mailbox-recipients";
 import {
   MAX_MAILBOX_ATTACHMENT_BYTES,
   validateAttachmentPayload,
@@ -33,6 +34,62 @@ export type PublicMailboxDraftInput = {
   subject: string;
   text: string;
 };
+
+type PublicMailboxActionInput = {
+  mailboxId: string;
+  messageId: string;
+};
+
+async function ensurePendingPublicMailboxMessage(
+  teamId: number,
+  input: {
+    mailboxId: string;
+    sendKey: string;
+    threadId: string;
+    from: string;
+    to: string[];
+    subject: string;
+    text: string;
+  },
+) {
+  const existing = await db.mailboxMessage.findFirst({
+    where: {
+      mailboxId: input.mailboxId,
+      sendKey: input.sendKey,
+      mailbox: { teamId, enabled: true },
+    },
+  });
+  if (existing) return existing;
+  return db.mailboxMessage.create({
+    data: {
+      mailboxId: input.mailboxId,
+      messageId: `pending-${randomUUID()}`,
+      threadId: input.threadId,
+      folder: MailboxFolder.SENT,
+      from: input.from,
+      to: input.to,
+      cc: [],
+      bcc: [],
+      subject: input.subject,
+      text: input.text,
+      sendKey: input.sendKey,
+      searchText: mailboxSearchText({
+        from: input.from,
+        subject: input.subject,
+        text: input.text,
+      }),
+      sizeBytes: Buffer.byteLength(input.text),
+    },
+  });
+}
+
+function replySubject(subject: string) {
+  return /^re:/i.test(subject) ? subject : `Re: ${subject}`;
+}
+
+function forwardSubject(subject: string) {
+  return /^fwd:/i.test(subject) ? subject : `Fwd: ${subject}`;
+}
 
 export async function listPublicMailboxes(teamId: number) {
   const mailboxes = await db.mailbox.findMany({
@@ -438,4 +495,226 @@ export async function sendPublicMailboxDraft(
     });
     return { emailId: email.id, message: sent };
   });
+}
+
+async function findPublicMailboxActionContext(
+  teamId: number,
+  input: PublicMailboxActionInput,
+  includeAttachments = false,
+) {
+  const message = await db.mailboxMessage.findFirst({
+    where: {
+      id: input.messageId,
+      mailboxId: input.mailboxId,
+      mailbox: { teamId, enabled: true },
+    },
+    select: {
+      id: true,
+      messageId: true,
+      storeMessageId: true,
+      threadId: true,
+      from: true,
+      to: true,
+      cc: true,
+      subject: true,
+      text: true,
+      createdAt: true,
+      ...(includeAttachments ? { attachments: true } : {}),
+      mailbox: {
+        select: {
+          address: true,
+          storeAccountId: true,
+          storeCredentialCiphertext: true,
+        },
+      },
+    },
+  });
+  if (!message) throw new Error("MAILBOX_MESSAGE_NOT_FOUND");
+  return message;
+}
+
+async function finalizePublicMailboxAction(
+  teamId: number,
+  input: PublicMailboxActionInput,
+  pendingId: string,
+  emailId: string,
+  stalwartEmailId: string | undefined,
+  auditAction: string,
+  auditContext: MailboxAuditContext,
+  threadId: string,
+  attachments: Array<{
+    filename: string;
+    mimeType: string;
+    sizeBytes: number;
+    storageKey: string;
+  }> = [],
+) {
+  return db.$transaction(async (tx) => {
+    const sent = await tx.mailboxMessage.update({
+      where: { id: pendingId },
+      data: {
+        messageId: `sent-${emailId}`,
+        threadId,
+        outboundEmailId: emailId,
+        ...(stalwartEmailId ? { storeEmailId: stalwartEmailId } : {}),
+        folder: MailboxFolder.SENT,
+        isRead: true,
+      },
+      select: { id: true, messageId: true, threadId: true, folder: true },
+    });
+    if (attachments.length > 0) {
+      const existingCount = await tx.mailboxMessageAttachment.count({
+        where: { messageId: pendingId },
+      });
+      if (existingCount === 0) {
+        await tx.mailboxMessageAttachment.createMany({
+          data: attachments.map((attachment) => ({
+            messageId: pendingId,
+            filename: attachment.filename,
+            mimeType: attachment.mimeType,
+            sizeBytes: attachment.sizeBytes,
+            storageKey: attachment.storageKey,
+          })),
+        });
+      }
+    }
+    await appendAuditLog(tx, {
+      teamId,
+      action: auditAction,
+      resourceType: "MailboxMessage",
+      resourceId: sent.id,
+      details: { ...auditContext, mailboxId: input.mailboxId, emailId },
+      after: sent,
+    });
+    return { emailId, message: sent };
+  });
+}
+
+export async function replyPublicMailboxMessage(
+  teamId: number,
+  input: PublicMailboxActionInput & { text: string },
+  auditContext: MailboxAuditContext = {},
+) {
+  const original = await findPublicMailboxActionContext(teamId, input);
+  const subject = replySubject(original.subject);
+  const sendKey = `reply:${original.messageId}:${input.text}`;
+  const pending = await ensurePendingPublicMailboxMessage(teamId, {
+    mailboxId: input.mailboxId,
+    sendKey,
+    threadId: original.threadId,
+    from: original.mailbox.address,
+    to: [original.from],
+    subject,
+    text: input.text,
+  });
+  const email = await sendEmail({
+    teamId,
+    mailboxSendKey: sendKey,
+    from: original.mailbox.address,
+    to: [original.from],
+    subject,
+    text: input.text,
+    storeBody: true,
+    inReplyToMessageId: original.messageId,
+  });
+  const stalwartSent = await appendStalwartSentMessage({
+    mailbox: original.mailbox,
+    idempotencyKey: sendKey,
+    to: [original.from],
+    subject,
+    text: input.text,
+    inReplyTo: original.storeMessageId ? [original.storeMessageId] : null,
+    attachments: [],
+  });
+  return finalizePublicMailboxAction(
+    teamId, input, pending.id, email.id, stalwartSent?.emailId,
+    "MAILBOX_MESSAGE_REPLIED", auditContext, original.threadId,
+  );
+}
+
+export async function replyAllPublicMailboxMessage(
+  teamId: number,
+  input: PublicMailboxActionInput & { text: string },
+  auditContext: MailboxAuditContext = {},
+) {
+  const original = await findPublicMailboxActionContext(teamId, input);
+  const recipients = uniqueMailboxRecipients(
+    [original.from, ...original.to, ...original.cc], original.mailbox.address,
+  );
+  if (recipients.length === 0) throw new Error("NO_REPLY_ALL_RECIPIENTS");
+  const subject = replySubject(original.subject);
+  const sendKey = `reply-all:${original.messageId}:${input.text}`;
+  const pending = await ensurePendingPublicMailboxMessage(teamId, {
+    mailboxId: input.mailboxId, sendKey, threadId: original.threadId,
+    from: original.mailbox.address, to: recipients, subject, text: input.text,
+  });
+  const email = await sendEmail({
+    teamId, mailboxSendKey: sendKey, from: original.mailbox.address,
+    to: recipients, subject, text: input.text, storeBody: true,
+    inReplyToMessageId: original.messageId,
+  });
+  const stalwartSent = await appendStalwartSentMessage({
+    mailbox: original.mailbox, idempotencyKey: sendKey, to: recipients,
+    subject, text: input.text,
+    inReplyTo: original.storeMessageId ? [original.storeMessageId] : null,
+    attachments: [],
+  });
+  return finalizePublicMailboxAction(
+    teamId, input, pending.id, email.id, stalwartSent?.emailId,
+    "MAILBOX_MESSAGE_REPLY_ALL", auditContext, original.threadId,
+  );
+}
+
+export async function forwardPublicMailboxMessage(
+  teamId: number,
+  input: PublicMailboxActionInput & { to: string[]; note: string },
+  auditContext: MailboxAuditContext = {},
+) {
+  const original = await findPublicMailboxActionContext(teamId, input, true);
+  const subject = forwardSubject(original.subject);
+  const text = forwardedText({
+    from: original.from, to: original.to, cc: original.cc,
+    subject: original.subject, date: original.createdAt, text: original.text,
+    note: input.note,
+  });
+  const sendKey = `forward:${input.messageId}:${input.to.join(",")}:${input.note}`;
+  const storedAttachments = await Promise.all(original.attachments.map(async (attachment) => {
+    const bytes = await getDocumentBytes(attachment.storageKey);
+    if (bytes.length !== attachment.sizeBytes || bytes.length > MAX_MAILBOX_ATTACHMENT_BYTES)
+      throw new Error("MAILBOX_ATTACHMENT_SIZE_MISMATCH");
+    try {
+      validateAttachmentPayload(bytes, attachment.filename, attachment.mimeType);
+    } catch {
+      throw new Error("MAILBOX_ATTACHMENT_INVALID");
+    }
+    return { ...attachment, bytes };
+  }));
+  const pending = await ensurePendingPublicMailboxMessage(teamId, {
+    mailboxId: input.mailboxId, sendKey, threadId: `thread-${randomUUID()}`,
+    from: original.mailbox.address, to: input.to, subject, text,
+  });
+  const email = await sendEmail({
+    teamId, mailboxSendKey: sendKey, from: original.mailbox.address,
+    to: input.to, subject, text,
+    attachments: storedAttachments.map(({ filename, bytes }) => ({
+      filename, content: bytes.toString("base64"),
+    })), storeBody: true,
+  });
+  const stalwartSent = await appendStalwartSentMessage({
+    mailbox: original.mailbox, idempotencyKey: sendKey, to: input.to,
+    subject, text,
+    attachments: storedAttachments.map(({ filename, mimeType, bytes }) => ({
+      filename, mimeType, bytes,
+    })),
+  });
+  return finalizePublicMailboxAction(
+    teamId, input, pending.id, email.id, stalwartSent?.emailId,
+    "MAILBOX_MESSAGE_FORWARDED", auditContext, pending.threadId,
+    storedAttachments.map(({ filename, mimeType, sizeBytes, storageKey }) => ({
+      filename,
+      mimeType,
+      sizeBytes,
+      storageKey,
+    })),
+  );
 }

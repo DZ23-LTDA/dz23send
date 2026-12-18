@@ -103,6 +103,18 @@ const mailboxCreateInputSchema = {
   idempotencyKey: z.string().trim().min(16).max(128),
 };
 
+const domainVerifyInputSchema = {
+  domainId: z.number().int().positive(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+const domainDeleteInputSchema = {
+  domainId: z.number().int().positive(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
 const mailboxMessagesInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   folder: z
@@ -349,6 +361,81 @@ export function createMcpServer(
                   idempotencyKey,
                   headers: {
                     "x-dz23-mcp-tool": "create_domain",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "verify_domain",
+    {
+      title: "Start DZ23 domain verification",
+      description:
+        "Start DNS verification for a domain in the authenticated organization. Requires explicit confirmation and an idempotency key.",
+      inputSchema: domainVerifyInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ domainId, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("verify_domain");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/domains/${domainId}/verify`,
+                apiKey,
+                {
+                  method: "PUT",
+                  body: {},
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "verify_domain",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "delete_domain",
+    {
+      title: "Delete a DZ23 domain",
+      description:
+        "Delete a domain from the authenticated organization. This is destructive and requires explicit confirmation and an idempotency key.",
+      inputSchema: domainDeleteInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    async ({ domainId, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("delete_domain");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/domains/${domainId}`,
+                apiKey,
+                {
+                  method: "DELETE",
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "delete_domain",
                     "x-dz23-mcp-confirmed": "true",
                     "x-dz23-correlation-id": randomUUID(),
                   },

@@ -1608,3 +1608,7 @@ reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
 `CURRENT STATE UPDATE: 2026-12-18, a integração MCP de provisionamento foi reforçada com criação idempotente de mailbox no tenant A, auditoria de MAILBOX_CREATED e verificação de que o tenant B não enxerga o endereço. O teste local foi SKIPPED por ausência do harness Postgres/Redis; a execução autoritativa do CI passou com integração real.`
 
 `EVIDENCE/CI: commit remoto 4b03a727d086baa125a20c767e8e3815843eb603 -> GitHub Actions Web Tests run 50387991971 terminou completed/success em 7m. Todos os gates passaram, incluindo integração. M3 continua PARTIAL: storage S3/R2 real e homologação Stalwart/Oracle externa ainda não foram verificados. O percentual oficial da matriz permanece 10,83%.`
+
+`CURRENT STATE UPDATE: 2026-12-18, o MCP Send passou a expor verify_domain e delete_domain. Verificação e remoção são tenant-scoped; ambas exigem confirmation, idempotency key, HMAC, correlação e capability explícita. delete_domain é destrutivo e o replay recupera a resposta idempotente antes de consultar novamente o domínio. A auditoria registra DOMAIN_VERIFICATION_STARTED e DOMAIN_DELETED sem segredo.`
+
+`EVIDENCE: MCP protocol 1 arquivo/2 testes, Hono capability 1 arquivo/10 testes, typecheck Web/MCP, lint direcionado e diff-check passaram. A integração web local foi SKIPPED por ausência do harness Postgres/Redis; a execução CI do SHA desta fatia é necessária antes de considerar a evidência integrada.`

@@ -9,6 +9,16 @@ import { ApiPermission } from "@prisma/client";
 const MCP_WRITE_OPERATIONS = [
   { method: "POST", path: "/api/v1/mailboxes", tool: "create_mailbox" },
   { method: "POST", path: "/api/v1/domains", tool: "create_domain" },
+  {
+    method: "PUT",
+    path: /^\/api\/v1\/domains\/[^/]+\/verify$/,
+    tool: "verify_domain",
+  },
+  {
+    method: "DELETE",
+    path: /^\/api\/v1\/domains\/[^/]+$/,
+    tool: "delete_domain",
+  },
   { method: "POST", path: "/api/v1/emails", tool: "send_email" },
   {
     method: "POST",

@@ -211,3 +211,23 @@ criação, revogação, replay, auditoria e isolamento entre dois tenants. O wor
 produção, MCP, migrations, unitários, API e integração. MX público,
 reconciliação, revogação via MCP, DNS, Oracle e homologação externa continuam
 pendentes.
+
+## MCP Mailbox — isolamento de provisionamento — 2026-12-18
+
+- A integração Postgres/Redis agora cria uma caixa por `create_mailbox` via
+  MCP, repete a mesma operação com a mesma idempotency key e confirma que
+  somente uma linha é persistida no tenant A.
+- O teste também lista as caixas do tenant B e confirma que o endereço criado
+  no tenant A não é visível. A auditoria exige ator MCP, operação/tool,
+  confirmação e o marcador booleano de provisionamento no store.
+- No ambiente local, o teste foi coletado como `SKIPPED` porque o harness
+  descartável de Postgres/Redis não estava ativo; isso não é tratado como
+  PASS. A execução autoritativa no CI completou o cenário com integração real.
+
+EVIDENCE: commit remoto `4b03a727d086baa125a20c767e8e3815843eb603` -> GitHub
+Actions Web Tests run `50387991971` terminou `completed/success` em 7m. Todos
+os gates do workflow passaram, incluindo typecheck, lint, manifesto, segurança,
+SBOM/Trivy, ARM64, MCP, produção, migrations, unitários, tRPC, API e
+integração. M3 continua PARTIAL: S3/R2 real e homologação Stalwart/Oracle
+externa ainda não foram verificados. O percentual oficial da matriz permanece
+10,83%.

@@ -1458,3 +1458,12 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
 - Limitação: UX-001 continua `PARTIAL`; keyboard completo, Lighthouse,
   contraste revisado manualmente, orçamento de performance e funil real ainda
   não foram homologados.
+
+### Verificação complementar UX-001 — teclado no export público
+
+- Evidência: Playwright contra o export estático em `http://localhost:3001`,
+  viewport 390x844, percorreu todos os controles focáveis por índice DOM:
+  landing `27/27` e `/docs.html` `9/9`; nenhum foco observado ficou sem estilo
+  de foco.
+- Limitação: isto não comprova teclado em todos os breakpoints, leitor de
+  tela, zoom/reflow ou homologação WCAG 2.2 AA; UX-001 permanece `PARTIAL`.

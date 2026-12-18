@@ -41,9 +41,16 @@ Q10.
   escuro (`27` passes); `/docs` sem violações em 390x1200 (`23` passes).
   A paleta clara do bloco de código foi trocada de `catppuccin-latte` para
   `github-light` após o primeiro ensaio encontrar `color-contrast` sério.
+- Navegação por teclado no export estático servido em `http://localhost:3001`:
+  em 390x844, a landing percorreu `27/27` controles focáveis e `/docs.html`
+  percorreu `9/9`; não houve controle sem estilo de foco. A verificação foi
+  feita com Playwright e identificou os elementos pelo índice DOM para não
+  colapsar links com o mesmo rótulo.
 
 ## Não verificado
 
 Ainda não foram executados Lighthouse, teclado em todos os breakpoints,
-contraste claro/escuro, métricas LCP/INP/CLS de campo e funil real de
-conversão. Portanto, SEO/UX/CRO permanece `PARTIAL`, não `PASS`.
+leitor de tela, zoom/reflow, contraste revisado manualmente, métricas
+LCP/INP/CLS de campo e funil real de conversão. A checagem de teclado acima é
+somente uma verificação automatizada no viewport mobile do export estático.
+Portanto, SEO/UX/CRO permanece `PARTIAL`, não `PASS`.

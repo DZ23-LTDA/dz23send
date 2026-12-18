@@ -1413,3 +1413,15 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
   e nenhum `localhost` no HTML/robots/sitemap inspecionado.
 - Estado: SEO/UX/CRO permanece `PARTIAL`; não houve screenshot, axe,
   Lighthouse, teclado completo ou teste de conversão real.
+
+### Correção pós-CI — fixture do cursor Postfix
+
+- O push `a57a02f` falhou no workflow `50236175981` em um único teste:
+  `postfix-log-cursor.unit.test.ts` ainda mockava `findMany` como lista vazia,
+  incompatível com a nova resolução segura de escopo.
+- Correção: o fixture agora fornece uma candidata única (`emailId + attempt`),
+  sem alterar o comportamento de produção.
+- Reteste local: `pnpm --filter web test:unit` — 109 arquivos / 760 testes
+  aprovados, exit 0.
+- O SHA corrigido ainda precisa de novo push e dos dois workflows verdes; o
+  commit anterior não é considerado aprovado.

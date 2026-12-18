@@ -433,6 +433,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "create_domain",
         "create_forwarding_alias",
         "create_forwarding_destination",
+        "create_mailbox",
         "create_mailbox_attachment_upload",
         "create_mailbox_draft",
         "create_mailbox_label",

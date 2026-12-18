@@ -1214,3 +1214,14 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
   tentativa 2 `RETRYQ2/ACCEPTED`, contagem final de linhas `2` após replay.
 - Limitação: não é prova de MTA reiniciado em Oracle, produção, MX externo ou
   revisão independente; TST-008 permanece `PARTIAL`.
+
+### Bloco 2026-12-18 — reconciliação da matriz ARC/SRS
+
+- A auditoria independente encontrou divergência documental: a matriz dizia
+  que ARC ainda não estava integrado, enquanto `FWD-E2E-2026-12-17.md` já
+  registrava `ARC-Seal`, `ARC-Message-Signature`, `ARC-Authentication-Results`
+  e um envelope SRS tenant-bound no E2E local.
+- Correção: as duas linhas foram alinhadas para `PARTIAL`, com caminhos
+  observáveis e limites explícitos. Nenhum requisito foi promovido a `PASS`.
+- Evidência de consistência: `pnpm authority:verify` deve continuar exigindo
+  15 funções únicas; o manifesto será regenerado após esta alteração.

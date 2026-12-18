@@ -250,4 +250,10 @@ EVIDENCE: `pnpm --filter mcp-server exec vitest run src/mcp.integration.test.ts`
 src/server/public-api/hono.api.test.ts` -> 1 arquivo/10 testes PASS;
 typecheck Web/MCP, lint direcionado e `git diff --check` PASS. A integração
 Postgres/Redis web foi coletada como SKIPPED localmente por ausência do harness;
-isso não é tratado como PASS e aguarda o CI no SHA publicado.
+no CI remoto o arquivo `mcp.integration.test.ts` passou dentro da suíte de
+integração.
+
+EVIDENCE/CI: commit remoto `c8f46455312b5f5646c70de74d395ef9cc83c1f3` ->
+GitHub Actions Web Tests run `50393977662` terminou `completed/success` em 7m.
+O workflow passou todos os gates, incluindo MCP, API e integração; a suíte de
+integração reportou 35 arquivos PASS e 3 skips esperados.

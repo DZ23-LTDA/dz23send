@@ -34,6 +34,21 @@ services:
     platform: ${MAIL_PLATFORM:-linux/amd64}
     security_opt:
       - no-new-privileges:true
+    read_only: true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - DAC_OVERRIDE
+      - FOWNER
+      - NET_BIND_SERVICE
+      - SETGID
+      - SETUID
+      - SYS_CHROOT
+    tmpfs:
+      - /run
+      - /tmp
+      - /var/lib/postfix
     hostname: dz23-mta.local
     environment:
       POSTFIX_MYHOSTNAME: dz23-mta.local
@@ -53,6 +68,7 @@ services:
       POSTFIX_MODULE_MAILBOX_ENABLED: ${DZ23_MODULE_MAILBOX_ENABLED:-true}
     volumes:
       - postfix-logs:/var/log/dz23-postfix
+      - postfix-spool:/var/spool/postfix
     ports:
       - "${POSTFIX_SMTP_PORT:-11025}:25"
       - "${POSTFIX_SUBMISSION_PORT:-11587}:587"
@@ -63,7 +79,7 @@ services:
       rspamd:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "postfix status"]
+      test: ["CMD-SHELL", "postfix -c /run/postfix status"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -153,3 +169,4 @@ volumes:
   stalwart-data:
   stalwart-config:
   postfix-logs:
+  postfix-spool:

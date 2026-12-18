@@ -12,8 +12,10 @@ tags: [security, postfix, docker, sec-002]
 
 `PARTIAL`. A composição original foi executada em um projeto Docker descartável
 e o Postfix ficou saudável, com `no-new-privileges:true`, `ReadonlyRootfs=false`,
-fila vazia e volume de logs persistente. Isso confirma o comportamento atual,
-mas não fecha hardening de capabilities.
+fila vazia e volume de logs persistente. Depois, um bootstrap próprio foi
+validado com rootfs somente leitura, fila em volume dedicado e capabilities
+explícitas; isso fecha a fatia local do Postfix, mas não o requisito completo de
+hardening uniforme/produção.
 
 ## Probe negativo preservado
 
@@ -37,10 +39,21 @@ estado funcional anterior.
 - `docker exec <postfix> postqueue -p` — `Mail queue is empty`.
 - Dois probes descartáveis com capabilities reduzidas falharam fechado no
   startup; os projetos, volumes e redes foram removidos.
+- `docker compose -p dz23-postfix-final-probe -f docker/mail-own/compose.yml
+build inbound postfix` — imagens construídas com sucesso.
+- `docker compose ... up -d --wait postfix rspamd` — Postfix saudável.
+- `docker inspect` — `ReadonlyRootfs=true`, `CapDrop=[ALL]`, capabilities
+  `CHOWN,DAC_OVERRIDE,FOWNER,NET_BIND_SERVICE,SETGID,SETUID,SYS_CHROOT`,
+  tmpfs em `/run`, `/tmp` e `/var/lib/postfix`, volume RW em `/var/spool/postfix`.
+- `postfix -c /run/postfix status` — processo ativo; `postqueue -p` — fila vazia.
+- SMTP real no container: banner `220`, EHLO `250`, MAIL `250`, RCPT `250`,
+  QUIT `221`.
+- `docker compose ... restart postfix` — container voltou `healthy`; fila vazia
+  após o restart.
 
 ## Limitação e próximo passo
 
-Não aplicar `read_only` nem capabilities adicionais ao Postfix sem redesenhar
-o bootstrap para separar configuração inicial, ownership e fila persistente.
-SEC-002 continua `PARTIAL`; o próximo ensaio deve validar essa separação em
-uma imagem própria e medir SMTP/queue/restart antes de qualquer publicação.
+O bootstrap próprio separa configuração mutável em `/run/postfix`, ownership do
+tmpfs `/var/lib/postfix` e fila persistente em `/var/spool/postfix`. SEC-002
+continua `PARTIAL`; faltam hardening equivalente nos demais serviços, seccomp,
+inspeção completa da composição de produção e validação no Oracle.

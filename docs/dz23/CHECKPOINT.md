@@ -12,6 +12,19 @@
 - Próximo passo: redesenhar bootstrap/ownership do Postfix em imagem própria e
   repetir SMTP, fila, restart e inspeção runtime antes de aplicar hardening.
 
+## Bloco 2026-12-18 — SEC-002 Postfix read-only bootstrap
+
+- Alteração local: Postfix copia a configuração para `/run/postfix`, preserva a
+  fila em `postfix-spool`, usa tmpfs para `/run`, `/tmp` e `/var/lib/postfix`,
+  e executa com `read_only`, `cap_drop: ALL` e capabilities explícitas.
+- Evidência: fixture descartável construiu inbound/Postfix, iniciou saudável,
+  confirmou `ReadonlyRootfs=true`, capabilities `CHOWN,DAC_OVERRIDE,FOWNER,
+NET_BIND_SERVICE,SETGID,SETUID,SYS_CHROOT`, SMTP `220/250/250/221`, fila
+  vazia e restart saudável com fila vazia.
+- Estado: SEC-002 permanece `PARTIAL`; hardening uniforme, seccomp, produção e
+  Oracle continuam pendentes. Percentual oficial não muda.
+- Próximo passo: gates locais, manifesto, commit/push e CI verde do novo SHA.
+
 ## Bloco 2026-12-17 — TST-004 integration fixture isolation
 
 - SHA de trabalho: `3b94174` + correção local não commitada; branch `dz23/main`; publicação autorizada `codex/dz23send-v5-f0`.

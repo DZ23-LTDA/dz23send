@@ -674,7 +674,13 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         idempotencyKey: "mcp-mailbox-draft-send-001",
       },
     );
-    expect(JSON.stringify(sentDraft)).toContain('"folder":"SENT"');
+    const sentDraftText = (
+      sentDraft.result as { content?: Array<{ text?: string }> }
+    ).content?.[0]?.text;
+    const sentDraftPayload = sentDraftText
+      ? (JSON.parse(sentDraftText) as { message?: { folder?: string } })
+      : {};
+    expect(sentDraftPayload.message?.folder).toBe("SENT");
     await expect(
       db.mailboxMessage.findUnique({ where: { id: sendDraftPayload.id! } }),
     ).resolves.toMatchObject({ folder: MailboxFolder.SENT, isRead: true });

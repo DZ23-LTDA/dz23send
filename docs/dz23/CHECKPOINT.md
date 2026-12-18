@@ -1,5 +1,17 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-18 — SEC-002 Postfix capability probe
+
+- Evidência registrada em `docs/dz23/SEC-002-POSTFIX-HARDENING-2026-12-18.md`.
+- Runtime original: Postfix saudável, fila vazia, `no-new-privileges:true`,
+  `ReadonlyRootfs=false` e volume de logs RW.
+- Probe de `cap_drop: ALL` e probe com capabilities mínimas falharam fechado no
+  `chown` do spool; ambas as alterações foram removidas antes de commit/push.
+- Estado: SEC-002 permanece `PARTIAL`; não houve alteração do percentual
+  oficial (13 PASS / 85 PARTIAL / 22 NOT_TESTED; 10,83%).
+- Próximo passo: redesenhar bootstrap/ownership do Postfix em imagem própria e
+  repetir SMTP, fila, restart e inspeção runtime antes de aplicar hardening.
+
 ## Bloco 2026-12-17 — TST-004 integration fixture isolation
 
 - SHA de trabalho: `3b94174` + correção local não commitada; branch `dz23/main`; publicação autorizada `codex/dz23send-v5-f0`.

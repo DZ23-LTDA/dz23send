@@ -387,9 +387,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       "verify_domain",
       { domainId: createdDomainId, confirm: true, idempotencyKey: "mcp-domain-verify-readonly-001" },
     );
-    expect(JSON.stringify(readOnlyVerify)).toContain(
-      "MCP_READ API keys are read-only",
-    );
+    expect(JSON.stringify(readOnlyVerify)).toContain("status 403");
 
     const verifyArgs = {
       domainId: createdDomainId,

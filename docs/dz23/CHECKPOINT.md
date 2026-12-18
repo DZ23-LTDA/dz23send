@@ -1551,6 +1551,8 @@ reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
 
 `CURRENT STATE UPDATE: API pública e MCP agora listam caixas habilitadas, labels, resumos de mensagens e mensagem detalhada tenant-scoped; create_mailbox_label exige confirmação, idempotência, HMAC e auditoria transacional. API Mailbox 2/2, MCP 4 arquivos/12 testes, typecheck web/MCP e lint passaram. A integração real Postgres/Redis foi estendida para duas caixas/mensagens e isolamento; provisionamento, filtros, rascunhos, anexos e envio pelo MCP permanecem pendentes.`
 
+`EVIDENCE/CI: workflow GitHub Actions 50347538404 no SHA 978de52 terminou success em 6m14s. Typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, build MCP, produção, migrations, unitários, tRPC, API e integração passaram. A anotação remanescente é aviso de depreciação do Node 20 nas actions, sem falha do projeto. Provisionamento, filtros, rascunhos, anexos e envio pelo MCP permanecem pendentes.`
+
 ### UX-001 — contrato de orçamento e bloqueio do harness — 2026-12-18
 
 `CORRECTION/DOCUMENTATION: docs/dz23/WEBMAIL-PERFORMANCE-BUDGET.md define o contrato reproduzível do webmail autenticado: 390x844, 768x1024 e 1280x720; LCP, INP, CLS, TTFB, requests, bytes, busca e abertura de mensagem; ações críticas, revisão manual e conteúdo mínimo do artefato sanitizado. O documento é contrato, não evidência de PASS.`

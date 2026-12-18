@@ -1467,3 +1467,10 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
   de foco.
 - Limitação: isto não comprova teclado em todos os breakpoints, leitor de
   tela, zoom/reflow ou homologação WCAG 2.2 AA; UX-001 permanece `PARTIAL`.
+
+### CI do checkpoint UX-001
+
+- `EVIDENCE: commit eaef6aa -> GitHub Web Tests push run 50246767953 e pull
+  request run 50246775351 terminaram completed/success; os gates incluíram
+  typecheck, lint, manifesto, políticas, secrets scan, SBOM, Trivy, smoke
+  ARM64, MCP, build de produção, testes unitários, tRPC, API e integração.`

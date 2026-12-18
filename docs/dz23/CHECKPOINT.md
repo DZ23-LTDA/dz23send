@@ -1488,3 +1488,19 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
 - Impacto: elimina rastreamento e dependência de API externa no marketing;
   não altera o envio, encaminhamento ou caixas de e-mail. C01 e a fronteira
   de terceiros continuam `PARTIAL` até a prova de egress de todos os serviços.
+
+### Investigação do CI `2b9e347`
+
+- `FAIL: pull request run 50249839912 -> Run integration tests`; o push do
+  mesmo SHA (`50249832898`) terminou `success`.
+- Evidência do log: o cenário C04
+  `carries an authenticated webmail draft through quota, outbox, MTA and
+  reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
+  unitários e os outros gates concluíram. O log mostrou o worker iniciando
+  enquanto o fixture SMTP ainda não registrava aceite.
+- Correção aplicada no fixture C04: a porta MTA deixou de ser fixa (`listen`
+  com porta atribuída pelo sistema) e a espera estrita do outbox passou de 6
+  para 12 segundos. As asserções de `SENT`, outbox `COMPLETED`, quota
+  `COMMITTED` e reconciliação continuam obrigatórias.
+- Estado: reteste do CI pendente; não promover como PASS até ambos os gates
+  atuais terminarem com `completed/success`.

@@ -302,7 +302,10 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
     });
 
     mta = makeMtaFixture(events);
-    mtaPort = await listen(mta, 25252);
+    // Let the OS allocate the fixture port. A fixed port can be held briefly
+    // by a previous worker when the full integration suite tears down, which
+    // makes the SMTP convergence scenario fail before the MTA accepts DATA.
+    mtaPort = await listen(mta);
     submission = makeSubmissionFixture(
       () => apiKey,
       () => `http://127.0.0.1:${httpPort}`,
@@ -446,7 +449,11 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       where: { teamId, mailboxSendKey: `draft:${draftId}` },
       include: { mailOutbox: true, quotaReservation: true },
     });
-    for (let attempt = 0; attempt < 60; attempt += 1) {
+    // Queue startup can be slower when the full suite has just rotated its
+    // workers. Keep the assertion strict, but give the durable outbox enough
+    // time to reach the owned MTA instead of treating startup latency as a
+    // delivery failure.
+    for (let attempt = 0; attempt < 120; attempt += 1) {
       if (
         email?.mailOutbox?.status === "COMPLETED" &&
         email.latestStatus === "SENT"

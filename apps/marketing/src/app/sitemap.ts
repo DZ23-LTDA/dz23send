@@ -7,6 +7,7 @@ export const dynamic = "force-static";
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
     "/",
+    "/docs",
     "/privacy",
     "/terms",
     "/legal/source",

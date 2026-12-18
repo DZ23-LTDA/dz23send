@@ -10,7 +10,9 @@ Q10.
 
 - `lang="pt-BR"`, metadata base e Open Graph com imagem própria.
 - JSON-LD `SoftwareApplication` com organização DZ23.
-- `robots.txt` e `sitemap.xml` estáticos, incluindo as cinco rotas públicas.
+- `robots.txt` e `sitemap.xml` estáticos, incluindo as seis rotas públicas.
+- Página `/docs` adicionada para evitar que os CTAs de documentação caiam em
+  404 quando `NEXT_PUBLIC_DOCS_URL` não estiver configurado.
 - Canonical e `og:url` específicos nas páginas internas.
 - CTAs convertidos para links sem elementos interativos aninhados.
 - Copy principal e calculadora ajustados para português e volume, sem preço
@@ -24,12 +26,19 @@ Q10.
 - Build de verificação com `NEXT_PUBLIC_SITE_URL=https://marketing.dz23.test`,
   `NEXT_PUBLIC_APP_URL=https://app.dz23.test` e
   `NEXT_PUBLIC_DOCS_URL=https://docs.dz23.test` — HTML exportado contém
-  `lang="pt-BR"`, JSON-LD, canonical por rota, Open Graph, sitemap com cinco
+  `lang="pt-BR"`, JSON-LD, canonical por rota, Open Graph, sitemap com seis
   URLs e nenhum `localhost`.
+- Navegador local Playwright em `/` e `/docs` — página inicial e documentação
+  responderam `200`; snapshot acessível confirmou um `h1`, CTAs nomeados,
+  menu mobile operável e ausência de overflow horizontal em 390px
+  (`scrollWidth=375`, `clientWidth=375`). Imagens observadas no viewport
+  carregaram sem erro e o console não registrou erro novo após reiniciar o
+  servidor dev.
+- Screenshots: `artifacts/seo-ux-cro-desktop.png` e
+  `artifacts/seo-ux-cro-mobile.png`.
 
 ## Não verificado
 
-Renderização em navegador, screenshots, axe, Lighthouse, teclado em todos os
-breakpoints, contraste claro/escuro, métricas LCP/INP/CLS de campo e funil real
-de conversão ainda não foram executados. Portanto, SEO/UX/CRO permanece
-`PARTIAL`, não `PASS`.
+Ainda não foram executados axe, Lighthouse, teclado em todos os breakpoints,
+contraste claro/escuro, métricas LCP/INP/CLS de campo e funil real de
+conversão. Portanto, SEO/UX/CRO permanece `PARTIAL`, não `PASS`.

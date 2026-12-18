@@ -1427,3 +1427,18 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
   workflows terminaram `completed/success`: Push `50237277967` e Pull Request
   `50237283789`. O commit anterior não é considerado aprovado; o histórico
   vermelho permanece preservado para rastreabilidade.
+
+### Bloco 2026-12-18 — rota pública de documentação e validação de UX
+
+- Achado: os CTAs de documentação usavam `/docs`, mas a rota não existia no
+  fallback local e produzia 404.
+- Correção: adicionada `apps/marketing/src/app/docs/page.tsx` com visão dos
+  três módulos, primeiros passos, contratos e links para a documentação
+  técnica versionada; `/docs` entrou no sitemap.
+- Evidência: lint e build estático passaram; o build exportou `/docs`,
+  `robots.txt` e `sitemap.xml`. Playwright local confirmou `/` e `/docs` com
+  resposta 200, snapshot acessível, menu mobile operável e sem overflow
+  horizontal em 390px. Screenshots foram salvos em
+  `artifacts/seo-ux-cro-desktop.png` e `artifacts/seo-ux-cro-mobile.png`.
+- Limitação: axe, Lighthouse, teclado completo, contraste e funil real ainda
+  não foram executados; SEO/UX/CRO permanece `PARTIAL`.

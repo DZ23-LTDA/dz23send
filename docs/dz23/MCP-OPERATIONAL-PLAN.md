@@ -27,7 +27,13 @@ uma chave genérica para todas as rotas POST/PUT/PATCH/DELETE.
 | Forward                      | listar aliases tenant-scoped                    | `GET /api/v1/forwarding/aliases`              | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real     |
 | Forward                      | criar alias                                     | `POST /api/v1/forwarding/aliases`             | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
 | Forward                      | revogar destino                                 | `DELETE /api/v1/forwarding/destinations/{id}` | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Forward                      | MX, reconciliação e rollback                    | rota própria nomeada                          | `MCP_WRITE`               | sim para DNS/MX/rollback                | PENDENTE                               |
+| Forward                      | listar planos MX tenant-scoped                  | `GET /api/v1/forwarding/mx-cutover-plans`      | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local                         |
+| Forward                      | inspecionar plano MX e DNS                     | `GET /api/v1/forwarding/mx-cutover-plans/{id}` | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local                         |
+| Forward                      | criar plano MX                                 | `POST /api/v1/forwarding/mx-cutover-plans`    | `MCP_WRITE`               | sim                                     | VERIFICADO local                         |
+| Forward                      | verificar DNS do plano                         | `POST .../{id}/verify`                         | `MCP_WRITE`               | sim                                     | VERIFICADO local; DNS externo pendente   |
+| Forward                      | iniciar paralelo                               | `POST .../{id}/parallel`                       | `MCP_WRITE`               | sim                                     | VERIFICADO local                         |
+| Forward                      | ativar após DNS candidato                      | `POST .../{id}/activate`                       | `MCP_WRITE`               | sim                                     | VERIFICADO local; MX externo pendente    |
+| Forward                      | rollback do plano                              | `POST .../{id}/rollback`                       | `MCP_WRITE`               | sim                                     | VERIFICADO local; rollback externo pendente |
 | Mailbox                      | caixas, labels, filtros, rascunhos/configuração | rota própria nomeada                          | `MCP_WRITE`               | sim para credencial/exclusão            | NÃO IMPLEMENTADO                       |
 | Billing/credenciais/segredos | qualquer mutação                                | nenhuma rota liberada nesta fase              | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato             |
 
@@ -61,7 +67,7 @@ mutante e continuam limitadas às rotas enumeradas.
 | ----- | ----------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
 | M0    | transporte, auth, leitura e limites             | dois tenants, chave revogada/read-only, build/typecheck                             | VERIFICADO parcialmente                                                                  |
 | M1    | matriz central + `create_domain` + `send_email` | deny-by-default, confirmação, idempotência, audit e Postgres/Redis real descartável | VERIFICADO local                                                                         |
-| M2    | Forward                                         | aliases/destinos/MX/reconciliação, DNS explícito e rollback                         | PARCIAL: API/MCP de leitura, criação e revogação verificados; MX/reconciliação pendentes |
+| M2    | Forward                                         | aliases/destinos/MX/reconciliação, DNS explícito e rollback                         | PARCIAL: API/MCP MX local verificado; DNS externo, reconciliação e homologação pendentes |
 | M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PENDENTE                                                                                 |
 | M4    | hardening operacional                           | rate/quotas, limites completos, timeouts, kill switch e revisão independente        | PENDENTE                                                                                 |
 | M5    | homologação                                     | CI verde, E2E, Oracle autorizada, rollback e aceite do dono                         | PENDENTE                                                                                 |
@@ -88,10 +94,10 @@ mutante e continuam limitadas às rotas enumeradas.
 
 ## Próxima fatia
 
-Concluir Forward como fatia vertical: MX/DNS, reconciliação e rollback
-explícito. A API e as cinco ferramentas MCP de
-destinos/aliases já estão implementadas e verificadas; não publicar o bloco
-como completo enquanto os fluxos operacionais externos não tiverem evidência.
+Concluir Forward como fatia vertical: executar a integração real do MX/MCP,
+validar DNS/MX externo, reconciliação e rollback operacional. A API e as doze
+ferramentas MCP de Send/Forward implementadas nesta etapa não promovem o bloco
+como completo enquanto os fluxos externos não tiverem evidência.
 
 ## MCP Forward — API e ferramentas básicas — 2026-12-18
 

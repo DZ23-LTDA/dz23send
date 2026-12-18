@@ -78,6 +78,20 @@ const forwardingDestinationRevokeInputSchema = {
   idempotencyKey: z.string().trim().min(16).max(128),
 };
 
+const mxCutoverPlanInputSchema = {
+  domain: z.string().trim().min(1).max(253),
+  previousMx: z.array(z.string().trim().min(1).max(253)).min(1).max(10),
+  candidateMx: z.array(z.string().trim().min(1).max(253)).min(1).max(10),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+const mxCutoverIdInputSchema = {
+  id: z.string().trim().min(1).max(128),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
 function confirmationRequired(action: string) {
   return {
     isError: true,
@@ -395,6 +409,141 @@ export function createMcpServer(
       };
     },
   );
+
+  server.registerTool(
+    "list_mx_cutover_plans",
+    {
+      title: "List DZ23 MX cutover plans",
+      description:
+        "List tenant-scoped MX cutover plans and their persisted state.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    async () => ({
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            await getDz23ApiJson(
+              apiBaseUrlOverride,
+              "/api/v1/forwarding/mx-cutover-plans",
+              apiKey,
+            ),
+          ),
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
+    "inspect_mx_cutover_plan",
+    {
+      title: "Inspect DZ23 MX cutover DNS",
+      description:
+        "Resolve and inspect DNS MX state for one tenant-scoped cutover plan.",
+      inputSchema: { id: z.string().trim().min(1).max(128) },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ id }) => ({
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            await getDz23ApiJson(
+              apiBaseUrlOverride,
+              `/api/v1/forwarding/mx-cutover-plans/${encodeURIComponent(id)}`,
+              apiKey,
+            ),
+          ),
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
+    "create_mx_cutover_plan",
+    {
+      title: "Create a DZ23 MX cutover plan",
+      description:
+        "Create a tenant-scoped MX cutover plan. This records the intended change; it does not modify DNS. Requires confirmation and idempotency.",
+      inputSchema: mxCutoverPlanInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ confirm, idempotencyKey, ...body }) => {
+      if (!confirm) return confirmationRequired("create_mx_cutover_plan");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                "/api/v1/forwarding/mx-cutover-plans",
+                apiKey,
+                {
+                  method: "POST",
+                  body,
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "create_mx_cutover_plan",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  const mxCommands = [
+    ["verify_mx_cutover_plan", "verify"],
+    ["begin_mx_cutover_parallel", "parallel"],
+    ["activate_mx_cutover", "activate"],
+    ["rollback_mx_cutover", "rollback"],
+  ] as const;
+  for (const [tool, action] of mxCommands) {
+    server.registerTool(
+      tool,
+      {
+        title: `Run DZ23 MX cutover ${action}`,
+        description: `Run the tenant-scoped MX cutover ${action} transition. Requires explicit confirmation and idempotency.`,
+        inputSchema: mxCutoverIdInputSchema,
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: action !== "verify",
+        },
+      },
+      async ({ id, confirm, idempotencyKey }) => {
+        if (!confirm) return confirmationRequired(tool);
+        return {
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  `/api/v1/forwarding/mx-cutover-plans/${encodeURIComponent(id)}/${action}`,
+                  apiKey,
+                  {
+                    method: "POST",
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": tool,
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
+                  },
+                ),
+              ),
+            },
+          ],
+        };
+      },
+    );
+  }
 
   server.registerTool(
     "list_domains",

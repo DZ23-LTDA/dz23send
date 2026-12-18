@@ -169,6 +169,18 @@ EVIDENCE: `git rev-list --left-right --count dz23/main...upstream/main` antes/de
 EVIDENCE: `git rev-parse HEAD:<arquivo>` versus `git rev-parse upstream/main:<arquivo>` para os 7 arquivos de #549/#550 -> 5/7 hashes iguais; `apps/web/src/server/email-signin-attempts.ts` e `apps/web/src/app/api/auth/[...nextauth]/route.ts` diferem por adaptações DZ23 posteriores, preservando o hardening de tentativas e sessão. `git merge-base --is-ancestor 5c04786 HEAD` -> verdadeiro; nenhum cherry-pick redundante aplicado. A equivalência byte-a-byte não é afirmada para os arquivos adaptados.
 EVIDENCE: `pnpm --filter smtp-server test` -> 4 arquivos / 23 testes aprovados; `pnpm --filter web exec vitest run -c vitest.config.ts src/server/service/email-queue-service.unit.test.ts src/server/logger/log.unit.test.ts src/server/service/ses-hook-parser.unit.test.ts` -> 3 arquivos / 31 testes aprovados.
 
+## MX/MCP tenant-scoped — 2026-12-18
+
+- A API pública e o MCP agora expõem o plano MX: listagem, inspeção DNS,
+  criação, verificação, início paralelo, ativação somente após observação
+  candidata fresca e rollback. Mutations exigem confirmação, idempotency key e
+  contexto HMAC; a auditoria é escrita uma única vez dentro da transação do
+  serviço e as respostas não expõem `teamId`.
+- Evidência local: API Forward 5/5, MCP 4 arquivos/12 testes, typecheck web/MCP
+  e lint passaram. A integração real desta nova operação foi preparada, mas o
+  runner local marcou o teste como skip por ausência da fixture descartável;
+  DNS/MX externo e reconciliação continuam pendentes.
+
 ## MCP operacional — 2026-12-18
 
 - `apps/mcp-server/src/server.ts`: adiciona `create_domain` com confirmação

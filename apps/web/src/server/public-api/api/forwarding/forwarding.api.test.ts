@@ -8,6 +8,13 @@ const mocks = vi.hoisted(() => ({
   revokeDestination: vi.fn(),
   listAliases: vi.fn(),
   createAlias: vi.fn(),
+  listMxCutoverPlans: vi.fn(),
+  inspectMxCutoverPlan: vi.fn(),
+  verifyMxCutoverPlan: vi.fn(),
+  createMxCutoverPlan: vi.fn(),
+  beginMxCutoverParallel: vi.fn(),
+  activateMxCutover: vi.fn(),
+  rollbackMxCutover: vi.fn(),
 }));
 
 vi.mock("~/server/public-api/auth", () => ({ getTeamFromToken: mocks.auth }));
@@ -35,6 +42,15 @@ vi.mock("~/server/service/alias-service", () => ({
   listAliases: mocks.listAliases,
   createAlias: mocks.createAlias,
 }));
+vi.mock("~/server/service/mx-cutover-service", () => ({
+  listMxCutoverPlans: mocks.listMxCutoverPlans,
+  inspectMxCutoverPlan: mocks.inspectMxCutoverPlan,
+  verifyMxCutoverPlan: mocks.verifyMxCutoverPlan,
+  createMxCutoverPlan: mocks.createMxCutoverPlan,
+  beginMxCutoverParallel: mocks.beginMxCutoverParallel,
+  activateMxCutover: mocks.activateMxCutover,
+  rollbackMxCutover: mocks.rollbackMxCutover,
+}));
 vi.mock("~/utils/common", () => ({ isSelfHosted: () => false }));
 
 import { getApp } from "~/server/public-api/hono";
@@ -43,6 +59,7 @@ import createDestination from "~/server/public-api/api/forwarding/create-destina
 import getAliases from "~/server/public-api/api/forwarding/get-aliases";
 import getDestinations from "~/server/public-api/api/forwarding/get-destinations";
 import revokeDestination from "~/server/public-api/api/forwarding/revoke-destination";
+import registerMxCutoverRoutes from "~/server/public-api/api/forwarding/mx-cutover";
 
 const destinationId = "cjld2cyuq0000t3rmniod1fo";
 const createdAt = new Date("2026-12-18T10:00:00.000Z");
@@ -69,6 +86,7 @@ function appWithForwardingRoutes() {
   revokeDestination(app);
   getAliases(app);
   createAlias(app);
+  registerMxCutoverRoutes(app);
   return app;
 }
 
@@ -196,5 +214,32 @@ describe("public Forward API", () => {
     await expect(response.json()).resolves.toMatchObject({
       error: { name: "ZodError" },
     });
+  });
+
+  it("lists MX cutover plans for the authenticated tenant", async () => {
+    const plan = {
+      id: "cjld2cyuq0000t3rmniod1fr",
+      teamId: 42,
+      domain: "example.test",
+      previousMx: ["old.example.test"],
+      candidateMx: ["mx.example.test"],
+      state: "PLANNED",
+      dnsState: null,
+      observedMx: null,
+      dnsCheckedAt: null,
+      createdAt,
+      updatedAt: createdAt,
+    };
+    mocks.listMxCutoverPlans.mockResolvedValue([plan]);
+    const response = await appWithForwardingRoutes().request(
+      "http://localhost/api/v1/forwarding/mx-cutover-plans",
+      { headers: { Authorization: "Bearer full-key" } },
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.listMxCutoverPlans).toHaveBeenCalledWith(42);
+    await expect(response.json()).resolves.toMatchObject([
+      { domain: "example.test", state: "PLANNED" },
+    ]);
   });
 });

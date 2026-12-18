@@ -24,6 +24,31 @@ const MCP_WRITE_OPERATIONS = [
     path: /^\/api\/v1\/forwarding\/destinations\/[^/]+$/,
     tool: "revoke_forwarding_destination",
   },
+  {
+    method: "POST",
+    path: "/api/v1/forwarding/mx-cutover-plans",
+    tool: "create_mx_cutover_plan",
+  },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/forwarding\/mx-cutover-plans\/[^/]+\/verify$/,
+    tool: "verify_mx_cutover_plan",
+  },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/forwarding\/mx-cutover-plans\/[^/]+\/parallel$/,
+    tool: "begin_mx_cutover_parallel",
+  },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/forwarding\/mx-cutover-plans\/[^/]+\/activate$/,
+    tool: "activate_mx_cutover",
+  },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/forwarding\/mx-cutover-plans\/[^/]+\/rollback$/,
+    tool: "rollback_mx_cutover",
+  },
 ] as const;
 
 const MCP_READ_PATHS = [
@@ -31,6 +56,7 @@ const MCP_READ_PATHS = [
   /^\/api\/v1\/emails(?:\/[^/]+)?$/,
   /^\/api\/v1\/forwarding\/destinations$/,
   /^\/api\/v1\/forwarding\/aliases$/,
+  /^\/api\/v1\/forwarding\/mx-cutover-plans(?:\/[^/]+)?$/,
   /^\/api\/v1\/analytics\/email-time-series$/,
 ] as const;
 

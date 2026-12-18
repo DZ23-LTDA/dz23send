@@ -1,6 +1,6 @@
 import { db } from "~/server/db";
 import { appendAuditLog } from "~/server/service/audit-log";
-import { MxCutoverDnsState, MxCutoverState } from "@prisma/client";
+import { MxCutoverDnsState, MxCutoverState, type Prisma } from "@prisma/client";
 import { resolveMx } from "node:dns/promises";
 
 const MAX_MX_HOSTS = 10;
@@ -11,6 +11,8 @@ export type MxCutoverInput = {
   previousMx: string[];
   candidateMx: string[];
 };
+
+type MxAuditContext = Prisma.InputJsonObject;
 
 function readHosts(value: unknown): string[] {
   if (!Array.isArray(value) || value.some((host) => typeof host !== "string")) {
@@ -188,7 +190,11 @@ export async function inspectMxCutoverPlan(teamId: number, id: string) {
   };
 }
 
-export async function verifyMxCutoverPlan(teamId: number, id: string) {
+export async function verifyMxCutoverPlan(
+  teamId: number,
+  id: string,
+  auditContext: MxAuditContext = {},
+) {
   const plan = await db.mxCutoverPlan.findFirst({ where: { id, teamId } });
   if (!plan) throw new Error("MX_CUTOVER_NOT_FOUND");
   const observation = await resolveMxObservation(plan);
@@ -210,6 +216,7 @@ export async function verifyMxCutoverPlan(teamId: number, id: string) {
       resourceType: "MxCutoverPlan",
       resourceId: id,
       details: {
+        ...auditContext,
         status: observation.status,
         previousMatches: observation.previousMatches,
         candidateMatches: observation.candidateMatches,
@@ -228,6 +235,7 @@ export async function verifyMxCutoverPlan(teamId: number, id: string) {
 export async function createMxCutoverPlan(
   teamId: number,
   input: MxCutoverInput,
+  auditContext: MxAuditContext = {},
 ) {
   const normalized = normalizeInput(input);
   return db.$transaction(async (tx) => {
@@ -248,6 +256,7 @@ export async function createMxCutoverPlan(
       action: "MX_CUTOVER_PLAN_CREATED",
       resourceType: "MxCutoverPlan",
       resourceId: plan.id,
+      details: { ...auditContext },
       after: auditSnapshot(plan),
     });
     return viewPlan(plan);
@@ -259,6 +268,7 @@ async function transition(
   id: string,
   from: MxCutoverState[],
   state: MxCutoverState,
+  auditContext: MxAuditContext = {},
 ) {
   return db.$transaction(async (tx) => {
     const before = await tx.mxCutoverPlan.findFirst({
@@ -279,6 +289,7 @@ async function transition(
       action: `MX_CUTOVER_${state}`,
       resourceType: "MxCutoverPlan",
       resourceId: id,
+      details: { ...auditContext },
       before: auditSnapshot(before),
       after: auditSnapshot(plan),
     });
@@ -286,16 +297,25 @@ async function transition(
   });
 }
 
-export function beginMxCutoverParallel(teamId: number, id: string) {
+export function beginMxCutoverParallel(
+  teamId: number,
+  id: string,
+  auditContext: MxAuditContext = {},
+) {
   return transition(
     teamId,
     id,
     [MxCutoverState.PLANNED],
     MxCutoverState.PARALLEL,
+    auditContext,
   );
 }
 
-export function activateMxCutover(teamId: number, id: string) {
+export function activateMxCutover(
+  teamId: number,
+  id: string,
+  auditContext: MxAuditContext = {},
+) {
   return db.$transaction(async (tx) => {
     const before = await tx.mxCutoverPlan.findFirst({ where: { id, teamId } });
     const candidateMatches =
@@ -329,6 +349,7 @@ export function activateMxCutover(teamId: number, id: string) {
       action: "MX_CUTOVER_ACTIVE",
       resourceType: "MxCutoverPlan",
       resourceId: id,
+      details: { ...auditContext },
       before: auditSnapshot(before),
       after: auditSnapshot(plan),
     });
@@ -336,11 +357,16 @@ export function activateMxCutover(teamId: number, id: string) {
   });
 }
 
-export function rollbackMxCutover(teamId: number, id: string) {
+export function rollbackMxCutover(
+  teamId: number,
+  id: string,
+  auditContext: MxAuditContext = {},
+) {
   return transition(
     teamId,
     id,
     [MxCutoverState.PARALLEL, MxCutoverState.ACTIVE],
     MxCutoverState.ROLLED_BACK,
+    auditContext,
   );
 }

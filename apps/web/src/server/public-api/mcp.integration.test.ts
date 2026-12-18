@@ -414,6 +414,52 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       "alias-mcp@example.test",
     );
 
+    const mxPlan = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      26,
+      "create_mx_cutover_plan",
+      {
+        domain: "mcp-a.example.test",
+        previousMx: ["old-mx.example.test"],
+        candidateMx: ["candidate-mx.example.test"],
+        confirm: true,
+        idempotencyKey: "mcp-mx-cutover-create-tenant-a-001",
+      },
+    );
+    expect(JSON.stringify(mxPlan)).toContain("mcp-a.example.test");
+    const mxPlansA = await callTool(
+      mcpUrl,
+      mcpReadKey,
+      27,
+      "list_mx_cutover_plans",
+    );
+    const mxPlansB = await callTool(
+      mcpUrl,
+      keyB,
+      28,
+      "list_mx_cutover_plans",
+    );
+    expect(JSON.stringify(mxPlansA)).toContain("mcp-a.example.test");
+    expect(JSON.stringify(mxPlansB)).not.toContain("mcp-a.example.test");
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          teamId: teamA.id,
+          action: "MX_CUTOVER_PLAN_CREATED",
+          resourceType: "MxCutoverPlan",
+        },
+      }),
+    ).resolves.toMatchObject({
+      details: expect.objectContaining({
+        actor: "mcp",
+        operation: "create_mx_cutover_plan",
+        tool: "create_mx_cutover_plan",
+        confirmation: true,
+        decision: "confirmed",
+      }),
+    });
+
     const revokeDestinationArgs = {
       destinationId: destinationId!,
       confirm: true,

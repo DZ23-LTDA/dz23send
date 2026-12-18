@@ -37,6 +37,14 @@ const tenantData = {
         destinationIds: ["dst-tenant-a"],
       },
     ],
+    mxCutoverPlans: [
+      {
+        id: "mx-plan-tenant-a",
+        domain: "a.example.test",
+        state: "PLANNED",
+        candidateMx: ["mx-a.example.test"],
+      },
+    ],
   },
   tenantB: {
     domains: [{ id: 202, name: "b.example.test", status: "VERIFIED" }],
@@ -56,6 +64,14 @@ const tenantData = {
         id: "alias-tenant-b",
         address: "alias-b@example.test",
         destinationIds: ["dst-tenant-b"],
+      },
+    ],
+    mxCutoverPlans: [
+      {
+        id: "mx-plan-tenant-b",
+        domain: "b.example.test",
+        state: "PLANNED",
+        candidateMx: ["mx-b.example.test"],
       },
     ],
   },
@@ -207,10 +223,56 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           "revoke_forwarding_destination",
         );
         payload = { id: "dst-created-303", success: true };
+      } else if (
+        request.method === "POST" &&
+        requestUrl.pathname === "/api/v1/forwarding/mx-cutover-plans" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe("mx-cutover-plan-001");
+        expect(JSON.parse(requestBody)).toEqual({
+          domain: "new.example.test",
+          previousMx: ["old.example.test"],
+          candidateMx: ["mx.new.example.test"],
+        });
+        expect(request.headers["x-dz23-mcp-tool"]).toBe(
+          "create_mx_cutover_plan",
+        );
+        payload = {
+          id: "mx-plan-created-303",
+          domain: "new.example.test",
+          state: "PLANNED",
+        };
+      } else if (
+        request.method === "POST" &&
+        /^\/api\/v1\/forwarding\/mx-cutover-plans\/mx-plan-created-303\/(verify|parallel|activate|rollback)$/.test(
+          requestUrl.pathname,
+        ) &&
+        key === keys.writeA
+      ) {
+        const action = requestUrl.pathname.split("/").at(-1);
+        expect(request.headers["idempotency-key"]).toBe(
+          `mx-cutover-${action}-001`,
+        );
+        expect(request.headers["x-dz23-mcp-tool"]).toBe(
+          action === "verify"
+            ? "verify_mx_cutover_plan"
+            : action === "parallel"
+              ? "begin_mx_cutover_parallel"
+              : `${action}_mx_cutover`,
+        );
+        payload = { plan: { id: "mx-plan-created-303", state: action } };
       } else if (requestUrl.pathname === "/api/v1/forwarding/destinations")
         payload = data.forwardingDestinations;
       else if (requestUrl.pathname === "/api/v1/forwarding/aliases")
         payload = data.forwardingAliases;
+      else if (requestUrl.pathname === "/api/v1/forwarding/mx-cutover-plans")
+        payload = data.mxCutoverPlans;
+      else if (
+        /^\/api\/v1\/forwarding\/mx-cutover-plans\/[^/]+$/.test(
+          requestUrl.pathname,
+        )
+      )
+        payload = data.mxCutoverPlans[0];
       else if (requestUrl.pathname === "/api/v1/domains")
         payload = data.domains;
       else if (
@@ -260,18 +322,25 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
     try {
       const listedTools = await tenantAClient.client.listTools();
       expect(listedTools.tools.map((tool) => tool.name).sort()).toEqual([
+        "activate_mx_cutover",
+        "begin_mx_cutover_parallel",
         "create_domain",
         "create_forwarding_alias",
         "create_forwarding_destination",
+        "create_mx_cutover_plan",
         "get_domain_status",
         "get_email_status",
         "get_usage",
+        "inspect_mx_cutover_plan",
         "list_domains",
         "list_emails",
         "list_forwarding_aliases",
         "list_forwarding_destinations",
+        "list_mx_cutover_plans",
         "revoke_forwarding_destination",
+        "rollback_mx_cutover",
         "send_email",
+        "verify_mx_cutover_plan",
       ]);
 
       const [tenantA, tenantB] = await Promise.all([
@@ -309,6 +378,14 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           name: "list_forwarding_aliases",
           arguments: {},
         }),
+        tenantAClient.client.callTool({
+          name: "list_mx_cutover_plans",
+          arguments: {},
+        }),
+        tenantAClient.client.callTool({
+          name: "inspect_mx_cutover_plan",
+          arguments: { id: "mx-plan-tenant-a" },
+        }),
       ]);
       const tenantBTools = await Promise.all([
         tenantBClient.client.callTool({
@@ -335,6 +412,10 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           name: "list_forwarding_aliases",
           arguments: {},
         }),
+        tenantBClient.client.callTool({
+          name: "list_mx_cutover_plans",
+          arguments: {},
+        }),
       ]);
       const tenantAText = JSON.stringify(tenantATools);
       const tenantBText = JSON.stringify(tenantBTools);
@@ -342,10 +423,14 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       expect(tenantAText).not.toContain("tenantB");
       expect(tenantAText).toContain("untrustedContent");
       expect(tenantAText).toContain("forward-a@example.test");
+      expect(tenantAText).toContain("mx-plan-tenant-a");
+      expect(tenantAText).not.toContain("mx-plan-tenant-b");
       expect(tenantAText).not.toContain("forward-b@example.test");
       expect(tenantBText).toContain("tenantB");
       expect(tenantBText).not.toContain("tenantA");
       expect(tenantBText).toContain("forward-b@example.test");
+      expect(tenantBText).toContain("mx-plan-tenant-b");
+      expect(tenantBText).not.toContain("mx-plan-tenant-a");
       expect(tenantBText).not.toContain("forward-a@example.test");
     } finally {
       await tenantAClient.transport.close();
@@ -472,6 +557,35 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         },
       });
       expect(JSON.stringify(revokedDestination)).toContain("dst-created-303");
+
+      const createdMxPlan = await writeClient.client.callTool({
+        name: "create_mx_cutover_plan",
+        arguments: {
+          domain: "new.example.test",
+          previousMx: ["old.example.test"],
+          candidateMx: ["mx.new.example.test"],
+          confirm: true,
+          idempotencyKey: "mx-cutover-plan-001",
+        },
+      });
+      expect(JSON.stringify(createdMxPlan)).toContain("mx-plan-created-303");
+
+      for (const [name, idempotencyKey] of [
+        ["verify_mx_cutover_plan", "mx-cutover-verify-001"],
+        ["begin_mx_cutover_parallel", "mx-cutover-parallel-001"],
+        ["activate_mx_cutover", "mx-cutover-activate-001"],
+        ["rollback_mx_cutover", "mx-cutover-rollback-001"],
+      ] as const) {
+        const result = await writeClient.client.callTool({
+          name,
+          arguments: {
+            id: "mx-plan-created-303",
+            confirm: true,
+            idempotencyKey,
+          },
+        });
+        expect(JSON.stringify(result)).toContain("mx-plan-created-303");
+      }
     } finally {
       await writeClient.transport.close();
     }

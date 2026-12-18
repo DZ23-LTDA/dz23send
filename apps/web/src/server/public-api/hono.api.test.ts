@@ -206,6 +206,32 @@ describe("public API Hono middleware", () => {
     expect(reached).not.toHaveBeenCalled();
   });
 
+  it("fails closed for MCP_WRITE GET routes outside the explicit read matrix", async () => {
+    mockGetTeamFromToken.mockResolvedValue({
+      id: 1,
+      apiRateLimit: 100,
+      apiKeyId: 11,
+      apiKey: { domainId: null, permission: "MCP_WRITE" },
+    });
+    mockRedis.incr.mockResolvedValue(1);
+    mockRedis.expire.mockResolvedValue(1);
+    mockRedis.ttl.mockResolvedValue(1);
+
+    const app = getApp();
+    const reached = vi.fn();
+    app.get("/v1/admin/export", (c) => {
+      reached();
+      return c.json({ ok: true });
+    });
+
+    const response = await app.request("http://localhost/api/v1/admin/export", {
+      headers: { Authorization: "Bearer mcp-write-key" },
+    });
+
+    expect(response.status).toBe(403);
+    expect(reached).not.toHaveBeenCalled();
+  });
+
   it("returns auth error from middleware", async () => {
     mockGetTeamFromToken.mockRejectedValue(
       new UnsendApiError({

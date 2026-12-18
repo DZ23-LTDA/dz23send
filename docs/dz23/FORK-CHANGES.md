@@ -266,3 +266,23 @@ homologação externa continuam pendentes.
   produção ainda precisa ser provisionado fora do GitHub e homologado.
 
 EVIDENCE: `pnpm --filter web exec vitest run -c vitest.config.ts src/server/public-api/hono.api.test.ts` -> 9/9; `pnpm --filter web typecheck` -> exit 0. A matriz global e a homologação externa continuam sem promoção.
+
+## MCP Forward e API pública de aliases/destinos — 2026-12-18
+
+- `apps/web/src/server/public-api/api/forwarding/`: adiciona endpoints
+  tenant-scoped para listar/criar destinos, listar/criar aliases e revogar um
+  destino. As criações usam idempotência e auditoria; as respostas removem
+  identificadores internos e tokens de verificação.
+- `apps/mcp-server/src/server.ts`: adiciona as ferramentas
+  `list_forwarding_destinations`, `create_forwarding_destination`,
+  `list_forwarding_aliases` e `create_forwarding_alias`. As mutações exigem
+  confirmação, idempotency key e contexto HMAC; leituras permanecem read-only.
+- `apps/web/src/server/public-api/mcp-capabilities.ts`: registra somente as
+  rotas Forward nomeadas na matriz deny-by-default; GETs continuam limitados à
+  lista explícita de leitura.
+
+EVIDENCE: API Forward 4/4; MCP 4 arquivos/12 testes; typecheck web,
+build/typecheck MCP, lint direcionado e diff-check exit 0; integração real
+Postgres/Redis 1/1 com replay, audit log e isolamento tenant-scoped. Esta
+fatia não promove MX/DNS, reconciliação, revogação via MCP ou homologação
+externa.

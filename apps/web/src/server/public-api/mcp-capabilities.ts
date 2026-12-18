@@ -9,11 +9,23 @@ import { ApiPermission } from "@prisma/client";
 const MCP_WRITE_OPERATIONS = [
   { method: "POST", path: "/api/v1/domains", tool: "create_domain" },
   { method: "POST", path: "/api/v1/emails", tool: "send_email" },
+  {
+    method: "POST",
+    path: "/api/v1/forwarding/destinations",
+    tool: "create_forwarding_destination",
+  },
+  {
+    method: "POST",
+    path: "/api/v1/forwarding/aliases",
+    tool: "create_forwarding_alias",
+  },
 ] as const;
 
 const MCP_READ_PATHS = [
   /^\/api\/v1\/domains(?:\/[^/]+)?$/,
   /^\/api\/v1\/emails(?:\/[^/]+)?$/,
+  /^\/api\/v1\/forwarding\/destinations$/,
+  /^\/api\/v1\/forwarding\/aliases$/,
   /^\/api\/v1\/analytics\/email-time-series$/,
 ] as const;
 

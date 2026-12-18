@@ -313,6 +313,99 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       }),
     });
 
+    const forwardingDestinationArgs = {
+      email: "forward-mcp@example.net",
+      confirm: true,
+      idempotencyKey: "mcp-forward-destination-001",
+    };
+    const createdDestination = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      18,
+      "create_forwarding_destination",
+      forwardingDestinationArgs,
+    );
+    const createdDestinationText = (
+      createdDestination.result as { content?: Array<{ text?: string }> }
+    ).content?.[0]?.text;
+    const destinationId = createdDestinationText
+      ? (JSON.parse(createdDestinationText) as { id?: string }).id
+      : undefined;
+    expect(destinationId, JSON.stringify(createdDestination)).toBeTruthy();
+    const replayedDestination = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      19,
+      "create_forwarding_destination",
+      forwardingDestinationArgs,
+    );
+    expect(JSON.stringify(replayedDestination)).toContain(destinationId!);
+    await db.forwardingDestination.update({
+      where: { id: destinationId! },
+      data: { verifiedAt: new Date() },
+    });
+
+    const forwardingAliasArgs = {
+      address: "alias-mcp@example.test",
+      destinationIds: [destinationId!],
+      confirm: true,
+      idempotencyKey: "mcp-forward-alias-001",
+    };
+    const createdAlias = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      20,
+      "create_forwarding_alias",
+      forwardingAliasArgs,
+    );
+    expect(JSON.stringify(createdAlias)).toContain("alias-mcp@example.test");
+    const replayedAlias = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      21,
+      "create_forwarding_alias",
+      forwardingAliasArgs,
+    );
+    expect(JSON.stringify(replayedAlias)).toContain("alias-mcp@example.test");
+    await expect(
+      db.alias.count({
+        where: { teamId: teamA.id, address: "alias-mcp@example.test" },
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          teamId: teamA.id,
+          action: "FORWARDING_ALIAS_CREATED",
+          resourceType: "FORWARDING_ALIAS",
+        },
+      }),
+    ).resolves.toMatchObject({
+      details: expect.objectContaining({
+        actor: "mcp",
+        operation: "create_forwarding_alias",
+        tool: "create_forwarding_alias",
+        confirmation: true,
+        decision: "confirmed",
+      }),
+    });
+    const forwardingListA = await callTool(
+      mcpUrl,
+      keyA,
+      22,
+      "list_forwarding_aliases",
+    );
+    const forwardingListB = await callTool(
+      mcpUrl,
+      keyB,
+      23,
+      "list_forwarding_aliases",
+    );
+    expect(JSON.stringify(forwardingListA)).toContain("alias-mcp@example.test");
+    expect(JSON.stringify(forwardingListB)).not.toContain(
+      "alias-mcp@example.test",
+    );
+
     const tenantBMutation = await callTool(mcpUrl, keyB, 14, "create_domain", {
       ...createdDomainArgs,
       name: "mcp-cross-tenant.example.test",

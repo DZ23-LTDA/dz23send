@@ -2,10 +2,17 @@ import { randomUUID } from "node:crypto";
 import { MailboxFolder, type Prisma } from "@prisma/client";
 import { db } from "~/server/db";
 import { appendAuditLog } from "~/server/service/audit-log";
+import { getDocumentBytes } from "~/server/service/storage-service";
 import {
   mailboxSearchText,
   normalizeMailboxSearchText,
 } from "~/server/mail/mailbox-search";
+import { sendEmail } from "~/server/service/email-service";
+import { appendStalwartSentMessage } from "~/server/mail/stalwart-message-sending";
+import {
+  MAX_MAILBOX_ATTACHMENT_BYTES,
+  validateAttachmentPayload,
+} from "~/server/mail/mailbox-attachments";
 
 export type MailboxMessageQuery = {
   mailboxId: string;
@@ -320,5 +327,115 @@ export async function deletePublicMailboxDraft(
       before: draft,
     });
     return { deleted: true, id: draft.id };
+  });
+}
+
+export async function sendPublicMailboxDraft(
+  teamId: number,
+  input: { mailboxId: string; messageId: string },
+  auditContext: MailboxAuditContext = {},
+) {
+  const draft = await db.mailboxMessage.findFirst({
+    where: {
+      id: input.messageId,
+      mailboxId: input.mailboxId,
+      folder: MailboxFolder.DRAFTS,
+      mailbox: { teamId, enabled: true },
+    },
+    include: {
+      attachments: true,
+      mailbox: {
+        select: {
+          address: true,
+          storeAccountId: true,
+          storeCredentialCiphertext: true,
+        },
+      },
+    },
+  });
+  if (!draft) throw new Error("DRAFT_NOT_FOUND");
+
+  const storedAttachments = await Promise.all(
+    draft.attachments.map(async (attachment) => {
+      const bytes = await getDocumentBytes(attachment.storageKey);
+      if (
+        bytes.length !== attachment.sizeBytes ||
+        bytes.length > MAX_MAILBOX_ATTACHMENT_BYTES
+      ) {
+        throw new Error("MAILBOX_ATTACHMENT_SIZE_MISMATCH");
+      }
+      try {
+        validateAttachmentPayload(
+          bytes,
+          attachment.filename,
+          attachment.mimeType,
+        );
+      } catch {
+        throw new Error("MAILBOX_ATTACHMENT_INVALID");
+      }
+      return {
+        bytes,
+        filename: attachment.filename,
+        mimeType: attachment.mimeType,
+      };
+    }),
+  );
+  const email = await sendEmail({
+    teamId,
+    mailboxSendKey: `draft:${draft.id}`,
+    from: draft.mailbox.address,
+    to: draft.to,
+    cc: draft.cc,
+    bcc: draft.bcc,
+    subject: draft.subject,
+    text: draft.text ?? undefined,
+    html: draft.html ?? undefined,
+    attachments: storedAttachments.map((attachment) => ({
+      filename: attachment.filename,
+      content: attachment.bytes.toString("base64"),
+    })),
+    storeBody: true,
+  });
+  await db.mailboxMessage.update({
+    where: { id: draft.id },
+    data: { sendKey: `draft:${draft.id}`, outboundEmailId: email.id },
+  });
+  const stalwartSent = await appendStalwartSentMessage({
+    mailbox: draft.mailbox,
+    idempotencyKey: `draft:${draft.id}`,
+    to: draft.to,
+    cc: draft.cc,
+    bcc: draft.bcc,
+    subject: draft.subject,
+    text: draft.text ?? undefined,
+    html: draft.html ?? undefined,
+    attachments: storedAttachments,
+  });
+
+  return db.$transaction(async (tx) => {
+    const sent = await tx.mailboxMessage.update({
+      where: { id: draft.id },
+      data: {
+        messageId: `sent-${email.id}`,
+        ...(stalwartSent ? { storeEmailId: stalwartSent.emailId } : {}),
+        folder: MailboxFolder.SENT,
+        isRead: true,
+      },
+      select: { id: true, messageId: true, threadId: true, folder: true },
+    });
+    await appendAuditLog(tx, {
+      teamId,
+      action: "MAILBOX_DRAFT_SENT",
+      resourceType: "MailboxMessage",
+      resourceId: sent.id,
+      details: {
+        ...auditContext,
+        mailboxId: input.mailboxId,
+        emailId: email.id,
+      },
+      before: draft,
+      after: sent,
+    });
+    return { emailId: email.id, message: sent };
   });
 }

@@ -10,6 +10,7 @@ import {
   listPublicMailboxLabels,
   listPublicMailboxMessages,
   listPublicMailboxes,
+  sendPublicMailboxDraft,
   updatePublicMailboxDraft,
 } from "~/server/service/mailbox-public-service";
 import { UnsendApiError } from "~/server/public-api/api-error";
@@ -52,6 +53,16 @@ const draftSchema = z.object({
   subject: z.string(),
   folder: z.literal(MailboxFolder.DRAFTS),
   updatedAt: z.string().datetime(),
+});
+
+const sentDraftSchema = z.object({
+  emailId: z.string(),
+  message: z.object({
+    id: z.string(),
+    messageId: z.string(),
+    threadId: z.string(),
+    folder: z.literal(MailboxFolder.SENT),
+  }),
 });
 
 const draftBody = z.object({
@@ -108,6 +119,15 @@ function mapError(error: unknown): never {
     throw new UnsendApiError({
       code: "NOT_FOUND",
       message: "Mailbox resource not found",
+    });
+  }
+  if (
+    message === "MAILBOX_ATTACHMENT_SIZE_MISMATCH" ||
+    message === "MAILBOX_ATTACHMENT_INVALID"
+  ) {
+    throw new UnsendApiError({
+      code: "BAD_REQUEST",
+      message: "Mailbox attachment is invalid",
     });
   }
   throw error;
@@ -270,6 +290,41 @@ export default function registerMailboxRoutes(app: PublicAPIApp) {
                 c.var.team.id,
                 params,
                 contextDetails(c, "delete_mailbox_draft"),
+              ),
+          }),
+        );
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/mailboxes/{mailboxId}/drafts/{messageId}/send",
+      request: { params: messageParams },
+      responses: {
+        200: {
+          content: { "application/json": { schema: sentDraftSchema } },
+          description: "Send mailbox draft",
+        },
+      },
+    }),
+    async (c): Promise<any> => {
+      try {
+        const params = c.req.valid("param");
+        return c.json(
+          await IdempotencyService.withResourceIdempotency({
+            teamId: c.var.team.id,
+            idemKey: c.req.header("Idempotency-Key"),
+            payload: params,
+            operationName: "send_mailbox_draft",
+            operation: () =>
+              sendPublicMailboxDraft(
+                c.var.team.id,
+                params,
+                contextDetails(c, "send_mailbox_draft"),
               ),
           }),
         );

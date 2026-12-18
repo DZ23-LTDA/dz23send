@@ -17,28 +17,29 @@ uma chave genérica para todas as rotas POST/PUT/PATCH/DELETE.
 
 ## Matriz de capacidades (deny-by-default)
 
-| Módulo                       | Operação MCP                                    | Método/rota pública                           | Permissão                 | Confirmação                             | Estado                                 |
-| ---------------------------- | ----------------------------------------------- | --------------------------------------------- | ------------------------- | --------------------------------------- | -------------------------------------- |
-| Todos                        | leitura tenant-scoped                           | GET enumerado em `isMcpReadPath`              | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO para ferramentas existentes |
-| Send                         | `send_email`                                    | `POST /api/v1/emails`                         | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Send                         | `create_domain`                                 | `POST /api/v1/domains`                        | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Forward                      | listar destinos tenant-scoped                   | `GET /api/v1/forwarding/destinations`         | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real     |
-| Forward                      | criar destino                                   | `POST /api/v1/forwarding/destinations`        | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Forward                      | listar aliases tenant-scoped                    | `GET /api/v1/forwarding/aliases`              | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real     |
-| Forward                      | criar alias                                     | `POST /api/v1/forwarding/aliases`             | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Forward                      | revogar destino                                 | `DELETE /api/v1/forwarding/destinations/{id}` | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Forward                      | listar planos MX tenant-scoped                  | `GET /api/v1/forwarding/mx-cutover-plans`      | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local                         |
-| Forward                      | inspecionar plano MX e DNS                     | `GET /api/v1/forwarding/mx-cutover-plans/{id}` | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local                         |
-| Forward                      | criar plano MX                                 | `POST /api/v1/forwarding/mx-cutover-plans`    | `MCP_WRITE`               | sim                                     | VERIFICADO local                         |
-| Forward                      | verificar DNS do plano                         | `POST .../{id}/verify`                         | `MCP_WRITE`               | sim                                     | VERIFICADO local; DNS externo pendente   |
-| Forward                      | iniciar paralelo                               | `POST .../{id}/parallel`                       | `MCP_WRITE`               | sim                                     | VERIFICADO local                         |
-| Forward                      | ativar após DNS candidato                      | `POST .../{id}/activate`                       | `MCP_WRITE`               | sim                                     | VERIFICADO local; MX externo pendente    |
-| Forward                      | rollback do plano                              | `POST .../{id}/rollback`                       | `MCP_WRITE`               | sim                                     | VERIFICADO local; rollback externo pendente |
-| Mailbox                      | listar caixas, labels e mensagens              | `GET /api/v1/mailboxes/...`                   | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real     |
-| Mailbox                      | criar label                                     | `POST /api/v1/mailboxes/{id}/labels`          | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Mailbox                      | criar, atualizar e excluir rascunho             | `POST/PATCH/DELETE /api/v1/mailboxes/{id}/drafts...` | `MCP_WRITE`         | sim; exclusão é destrutiva              | VERIFICADO local + integração real     |
-| Mailbox                      | provisionar caixas, filtros, rascunhos e envio | rota própria nomeada                          | `MCP_WRITE`               | sim para credencial/envio               | PENDENTE                               |
-| Billing/credenciais/segredos | qualquer mutação                                | nenhuma rota liberada nesta fase              | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato             |
+| Módulo                       | Operação MCP                                   | Método/rota pública                                   | Permissão                 | Confirmação                             | Estado                                      |
+| ---------------------------- | ---------------------------------------------- | ----------------------------------------------------- | ------------------------- | --------------------------------------- | ------------------------------------------- |
+| Todos                        | leitura tenant-scoped                          | GET enumerado em `isMcpReadPath`                      | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO para ferramentas existentes      |
+| Send                         | `send_email`                                   | `POST /api/v1/emails`                                 | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
+| Send                         | `create_domain`                                | `POST /api/v1/domains`                                | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
+| Forward                      | listar destinos tenant-scoped                  | `GET /api/v1/forwarding/destinations`                 | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real          |
+| Forward                      | criar destino                                  | `POST /api/v1/forwarding/destinations`                | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
+| Forward                      | listar aliases tenant-scoped                   | `GET /api/v1/forwarding/aliases`                      | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real          |
+| Forward                      | criar alias                                    | `POST /api/v1/forwarding/aliases`                     | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
+| Forward                      | revogar destino                                | `DELETE /api/v1/forwarding/destinations/{id}`         | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
+| Forward                      | listar planos MX tenant-scoped                 | `GET /api/v1/forwarding/mx-cutover-plans`             | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local                            |
+| Forward                      | inspecionar plano MX e DNS                     | `GET /api/v1/forwarding/mx-cutover-plans/{id}`        | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local                            |
+| Forward                      | criar plano MX                                 | `POST /api/v1/forwarding/mx-cutover-plans`            | `MCP_WRITE`               | sim                                     | VERIFICADO local                            |
+| Forward                      | verificar DNS do plano                         | `POST .../{id}/verify`                                | `MCP_WRITE`               | sim                                     | VERIFICADO local; DNS externo pendente      |
+| Forward                      | iniciar paralelo                               | `POST .../{id}/parallel`                              | `MCP_WRITE`               | sim                                     | VERIFICADO local                            |
+| Forward                      | ativar após DNS candidato                      | `POST .../{id}/activate`                              | `MCP_WRITE`               | sim                                     | VERIFICADO local; MX externo pendente       |
+| Forward                      | rollback do plano                              | `POST .../{id}/rollback`                              | `MCP_WRITE`               | sim                                     | VERIFICADO local; rollback externo pendente |
+| Mailbox                      | listar caixas, labels e mensagens              | `GET /api/v1/mailboxes/...`                           | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real          |
+| Mailbox                      | criar label                                    | `POST /api/v1/mailboxes/{id}/labels`                  | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
+| Mailbox                      | criar, atualizar e excluir rascunho            | `POST/PATCH/DELETE /api/v1/mailboxes/{id}/drafts...`  | `MCP_WRITE`               | sim; exclusão é destrutiva              | VERIFICADO local + integração real          |
+| Mailbox                      | enviar rascunho                                | `POST /api/v1/mailboxes/{id}/drafts/{messageId}/send` | `MCP_WRITE`               | sim; efeito de envio                    | VERIFICADO local; integração CI pendente    |
+| Mailbox                      | provisionar caixas, filtros, rascunhos e envio | rota própria nomeada                                  | `MCP_WRITE`               | sim para credencial/envio               | PENDENTE                                    |
+| Billing/credenciais/segredos | qualquer mutação                               | nenhuma rota liberada nesta fase                      | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato                  |
 
 Implementação da barreira: `apps/web/src/server/public-api/mcp-capabilities.ts`.
 Uma rota mutante nova deve ser adicionada explicitamente à tabela e receber uma
@@ -99,8 +100,9 @@ mutante e continuam limitadas às rotas enumeradas.
 
 Concluir Mailbox como fatia vertical: provisionamento seguro, filtros Sieve,
 rascunhos, resposta/forward, anexos e envio autenticado pelo MCP. Os rascunhos
-agora têm API/MCP tenant-scoped com confirmação, idempotência e auditoria; a
-integração real passou no CI deste SHA. Em paralelo, validar DNS/MX
+agora têm API/MCP tenant-scoped com confirmação, idempotência e auditoria; o
+envio usa o mesmo `sendEmail`/`mailboxSendKey` do caminho tRPC e a integração
+real deste novo envio aguarda o CI. Em paralelo, validar DNS/MX
 externo, reconciliação e rollback operacional do Forward. As leituras Mailbox e
 criação de labels já têm API/MCP e integração real, mas o bloco não está
 completo enquanto as mutações restantes não tiverem evidência.

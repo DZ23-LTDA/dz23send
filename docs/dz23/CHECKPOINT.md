@@ -1557,6 +1557,8 @@ reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
 
 `EVIDENCE/CI: workflow GitHub Actions 50353466113 no SHA b828259 terminou success em 8m15s. Typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, build MCP, produção, migrations, unitários, tRPC, API e integração passaram. O ciclo real de criação, atualização e exclusão de rascunho foi executado no job de integração; envio, resposta, encaminhamento, anexos, filtros e provisionamento permanecem pendentes.`
 
+`CURRENT STATE UPDATE: a API pública e o MCP agora expõem envio de rascunho existente com confirmação, idempotência, HMAC, auditoria e `MCP_WRITE`; o serviço reutiliza o caminho `sendEmail`com`mailboxSendKey` estável, valida anexos persistidos e promove a mensagem para SENT após a entrega ao fluxo de envio. API 14 arquivos/112 testes, MCP 4 arquivos/12 testes, lint e typechecks locais passaram. A integração real do envio aguarda o CI deste SHA; resposta, encaminhamento, anexos via MCP, filtros e provisionamento continuam pendentes.`
+
 ### UX-001 — contrato de orçamento e bloqueio do harness — 2026-12-18
 
 `CORRECTION/DOCUMENTATION: docs/dz23/WEBMAIL-PERFORMANCE-BUDGET.md define o contrato reproduzível do webmail autenticado: 390x844, 768x1024 e 1280x720; LCP, INP, CLS, TTFB, requests, bytes, busca e abertura de mensagem; ações críticas, revisão manual e conteúdo mínimo do artefato sanitizado. O documento é contrato, não evidência de PASS.`

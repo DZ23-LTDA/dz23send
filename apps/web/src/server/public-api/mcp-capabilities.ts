@@ -69,6 +69,11 @@ const MCP_WRITE_OPERATIONS = [
     path: /^\/api\/v1\/mailboxes\/[^/]+\/drafts\/[^/]+$/,
     tool: "delete_mailbox_draft",
   },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/mailboxes\/[^/]+\/drafts\/[^/]+\/send$/,
+    tool: "send_mailbox_draft",
+  },
 ] as const;
 
 const MCP_READ_PATHS = [

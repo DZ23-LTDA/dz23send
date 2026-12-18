@@ -640,6 +640,60 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         },
       }),
     ).resolves.toHaveLength(3);
+
+    const sendDraftCreation = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      39,
+      "create_mailbox_draft",
+      {
+        mailboxId: mailboxA.id,
+        to: ["send-recipient@example.test"],
+        subject: "MCP send draft",
+        text: "Send this draft",
+        confirm: true,
+        idempotencyKey: "mcp-mailbox-draft-send-create-001",
+      },
+    );
+    const sendDraftText = (
+      sendDraftCreation.result as { content?: Array<{ text?: string }> }
+    ).content?.[0]?.text;
+    const sendDraftPayload = sendDraftText
+      ? (JSON.parse(sendDraftText) as { id?: string })
+      : {};
+    expect(sendDraftPayload.id).toBeTruthy();
+    const sentDraft = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      40,
+      "send_mailbox_draft",
+      {
+        mailboxId: mailboxA.id,
+        messageId: sendDraftPayload.id!,
+        confirm: true,
+        idempotencyKey: "mcp-mailbox-draft-send-001",
+      },
+    );
+    expect(JSON.stringify(sentDraft)).toContain('"folder":"SENT"');
+    await expect(
+      db.mailboxMessage.findUnique({ where: { id: sendDraftPayload.id! } }),
+    ).resolves.toMatchObject({ folder: MailboxFolder.SENT, isRead: true });
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          teamId: teamA.id,
+          action: "MAILBOX_DRAFT_SENT",
+          resourceId: sendDraftPayload.id!,
+        },
+      }),
+    ).resolves.toMatchObject({
+      details: expect.objectContaining({
+        actor: "mcp",
+        operation: "send_mailbox_draft",
+        tool: "send_mailbox_draft",
+        confirmation: true,
+      }),
+    });
     await expect(
       db.auditLog.findFirst({
         where: {

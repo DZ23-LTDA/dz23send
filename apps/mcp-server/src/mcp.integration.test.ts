@@ -285,6 +285,25 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         };
       } else if (
         request.method === "POST" &&
+        requestUrl.pathname ===
+          "/api/v1/mailboxes/mailbox-tenant-a/drafts/draft-created-303/send" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe(
+          "mailbox-draft-send-001",
+        );
+        expect(request.headers["x-dz23-mcp-tool"]).toBe("send_mailbox_draft");
+        payload = {
+          emailId: "email-draft-303",
+          message: {
+            id: "draft-created-303",
+            messageId: "sent-email-draft-303",
+            threadId: "thread-303",
+            folder: "SENT",
+          },
+        };
+      } else if (
+        request.method === "POST" &&
         requestUrl.pathname === "/api/v1/mailboxes/mailbox-tenant-a/drafts" &&
         key === keys.writeA
       ) {
@@ -433,6 +452,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "revoke_forwarding_destination",
         "rollback_mx_cutover",
         "send_email",
+        "send_mailbox_draft",
         "update_mailbox_draft",
         "verify_mx_cutover_plan",
       ]);
@@ -756,6 +776,32 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         },
       });
       expect(JSON.stringify(createdDraft)).toContain("draft-created-303");
+      const missingMailboxDraftSendConfirmation =
+        await writeClient.client.callTool({
+          name: "send_mailbox_draft",
+          arguments: {
+            mailboxId: "mailbox-tenant-a",
+            messageId: "draft-created-303",
+            idempotencyKey: "mailbox-draft-send-001",
+          },
+        });
+      expect(missingMailboxDraftSendConfirmation).toMatchObject({
+        isError: true,
+      });
+      expect(JSON.stringify(missingMailboxDraftSendConfirmation)).toContain(
+        "confirmationRequired",
+      );
+
+      const sentMailboxDraft = await writeClient.client.callTool({
+        name: "send_mailbox_draft",
+        arguments: {
+          mailboxId: "mailbox-tenant-a",
+          messageId: "draft-created-303",
+          confirm: true,
+          idempotencyKey: "mailbox-draft-send-001",
+        },
+      });
+      expect(JSON.stringify(sentMailboxDraft)).toContain("email-draft-303");
       const updatedDraft = await writeClient.client.callTool({
         name: "update_mailbox_draft",
         arguments: {

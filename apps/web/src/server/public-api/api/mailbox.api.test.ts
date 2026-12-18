@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   createPublicMailboxDraft: vi.fn(),
   updatePublicMailboxDraft: vi.fn(),
   deletePublicMailboxDraft: vi.fn(),
+  sendPublicMailboxDraft: vi.fn(),
   listPublicMailboxMessages: vi.fn(),
   getPublicMailboxMessage: vi.fn(),
   withResourceIdempotency: vi.fn(),
@@ -31,6 +32,7 @@ vi.mock("~/server/service/mailbox-public-service", () => ({
   createPublicMailboxDraft: mocks.createPublicMailboxDraft,
   updatePublicMailboxDraft: mocks.updatePublicMailboxDraft,
   deletePublicMailboxDraft: mocks.deletePublicMailboxDraft,
+  sendPublicMailboxDraft: mocks.sendPublicMailboxDraft,
   listPublicMailboxMessages: mocks.listPublicMailboxMessages,
   getPublicMailboxMessage: mocks.getPublicMailboxMessage,
 }));
@@ -201,5 +203,43 @@ describe("public Mailbox API", () => {
       deleted: true,
       id: messageId,
     });
+  });
+
+  it("sends a draft through the confirmed MCP/API route", async () => {
+    const messageId = "cjld2cyuq0000t3rmniod1ft";
+    mocks.sendPublicMailboxDraft.mockResolvedValue({
+      emailId: "email-draft-1",
+      message: {
+        id: messageId,
+        messageId: "sent-email-draft-1",
+        threadId: "thread-1",
+        folder: "SENT",
+      },
+    });
+    const app = getApp();
+    registerMailboxRoutes(app);
+    const response = await app.request(
+      `http://localhost/api/v1/mailboxes/${mailboxId}/drafts/${messageId}/send`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer full-key",
+          "Idempotency-Key": "mailbox-draft-send-001",
+          "x-dz23-mcp-tool": "send_mailbox_draft",
+          "x-dz23-mcp-confirmed": "true",
+        },
+      },
+    );
+
+    expect(response.status).toBe(200);
+    expect(mocks.sendPublicMailboxDraft).toHaveBeenCalledWith(
+      42,
+      { mailboxId, messageId },
+      expect.objectContaining({
+        operation: "send_mailbox_draft",
+        tool: "send_mailbox_draft",
+        confirmation: true,
+      }),
+    );
   });
 });

@@ -118,11 +118,11 @@ export function CodeExample() {
       <div className="mx-auto max-w-6xl px-6">
         <div className="text-center">
           <div className="mb-2 text-sm uppercase tracking-wider text-primary">
-            Developers
+            Para desenvolvedores
           </div>
           <p className="mt-1 text-xs sm:text-sm text-muted-foreground max-w-2xl mx-auto">
-            Typed SDKs and simple APIs, so you can focus on product not
-            plumbing.
+            APIs simples e exemplos práticos para integrar o envio ao seu
+            produto sem depender de um relay de terceiros.
           </p>
         </div>
 
@@ -146,13 +146,13 @@ export function CodeExample() {
         </div>
 
         <div className="mt-6 flex items-center justify-center gap-3">
-          <Button size="lg" className="px-6">
+          <Button size="lg" className="px-6" asChild>
             <a
               href={process.env.NEXT_PUBLIC_DOCS_URL ?? "/docs"}
               target="_blank"
               rel="noopener noreferrer"
             >
-              Read the docs
+              Ler a documentação
             </a>
           </Button>
         </div>

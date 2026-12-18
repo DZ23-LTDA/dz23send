@@ -50,12 +50,12 @@ export async function GitHubStarsButton() {
   const formatted = stars == null ? "—" : formatCompact(stars);
 
   return (
-    <Button variant="outline" size="lg" className="px-4 gap-2">
+    <Button variant="outline" size="lg" className="px-4 gap-2" asChild>
       <a
         href={REPO_URL}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label="Star this repo on GitHub"
+        aria-label="Abrir o repositório DZ23 no GitHub"
         className="flex items-center gap-2"
       >
         <GitHubIcon className="h-4 w-4" />

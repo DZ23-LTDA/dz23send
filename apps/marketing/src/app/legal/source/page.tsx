@@ -9,6 +9,13 @@ export const metadata: Metadata = {
   title: "Fonte correspondente – DZ23",
   description:
     "Como obter o código-fonte correspondente e os avisos de licença do DZ23SEND.",
+  alternates: { canonical: "/legal/source" },
+  openGraph: {
+    title: "Fonte correspondente – DZ23",
+    description:
+      "Como obter o código-fonte correspondente e os avisos de licença do DZ23SEND.",
+    url: "/legal/source",
+  },
 };
 
 export default function SourcePage() {
@@ -49,7 +56,10 @@ export default function SourcePage() {
             </div>
             <div className="flex flex-col gap-1 sm:flex-row sm:gap-3">
               <dt className="font-medium text-foreground">Licença principal</dt>
-              <dd>AGPL-3.0, sujeita à matriz de componentes e aos avisos aplicáveis.</dd>
+              <dd>
+                AGPL-3.0, sujeita à matriz de componentes e aos avisos
+                aplicáveis.
+              </dd>
             </div>
           </dl>
         </section>
@@ -58,17 +68,32 @@ export default function SourcePage() {
           <h2 className="text-xl font-medium">Materiais</h2>
           <ul className="list-disc space-y-2 pl-5 text-muted-foreground">
             <li>
-              <a href={`${REPO_URL}/blob/${SOURCE_REF}/LICENSE`} target="_blank" rel="noopener noreferrer" className="underline decoration-dotted">
+              <a
+                href={`${REPO_URL}/blob/${SOURCE_REF}/LICENSE`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-dotted"
+              >
                 Licença do projeto
               </a>
             </li>
             <li>
-              <a href={`${REPO_URL}/tree/${SOURCE_REF}/docs/dz23`} target="_blank" rel="noopener noreferrer" className="underline decoration-dotted">
+              <a
+                href={`${REPO_URL}/tree/${SOURCE_REF}/docs/dz23`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-dotted"
+              >
                 Documentação de arquitetura, operação e licenças
               </a>
             </li>
             <li>
-              <a href={`${REPO_URL}/tree/${SOURCE_REF}/scripts`} target="_blank" rel="noopener noreferrer" className="underline decoration-dotted">
+              <a
+                href={`${REPO_URL}/tree/${SOURCE_REF}/scripts`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="underline decoration-dotted"
+              >
                 Scripts de build e verificação do repositório
               </a>
             </li>
@@ -95,13 +120,21 @@ export default function SourcePage() {
 
         <p className="mt-10 text-sm text-muted-foreground">
           Para solicitar esclarecimentos sobre a fonte, abra uma issue no
-          <a href={`${REPO_URL}/issues`} target="_blank" rel="noopener noreferrer" className="ml-1 underline decoration-dotted">
+          <a
+            href={`${REPO_URL}/issues`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="ml-1 underline decoration-dotted"
+          >
             repositório DZ23
           </a>
           . Não inclua tokens, senhas ou dados pessoais.
         </p>
 
-        <Link href="/" className="mt-8 inline-flex text-sm text-primary underline decoration-dotted">
+        <Link
+          href="/"
+          className="mt-8 inline-flex text-sm text-primary underline decoration-dotted"
+        >
           Voltar para a página inicial
         </Link>
       </div>

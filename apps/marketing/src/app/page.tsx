@@ -35,7 +35,8 @@ function Hero() {
           Infraestrutura própria de e-mail para produtos e equipes
         </h1>
         <p className="mt-4 text-center text-base sm:text-lg  font-sans max-w-2xl mx-auto">
-          Envie mensagens transacionais, encaminhe domínios e opere caixas de e-mail.{" "}
+          Envie mensagens transacionais, encaminhe domínios e opere caixas de
+          e-mail.{" "}
           <span className="text-primary font-normal">
             Escolha apenas os módulos de que precisa
           </span>{" "}
@@ -43,9 +44,9 @@ function Hero() {
         </p>
 
         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-          <Button size="lg" className="px-6">
+          <Button size="lg" className="px-6" asChild>
             <a href={APP_URL} target="_blank" rel="noopener noreferrer">
-              Get started
+              Começar agora
             </a>
           </Button>
 
@@ -100,13 +101,19 @@ function ProductModules() {
     <section className="py-10 sm:py-20">
       <div className="mx-auto max-w-6xl px-6">
         <div className="text-center tracking-wider text-muted-foreground">
-          Uma plataforma, três módulos operados pela <span className="text-primary font-bold">DZ23</span>
+          Uma plataforma, três módulos operados pela{" "}
+          <span className="text-primary font-bold">DZ23</span>
         </div>
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-3">
           {modules.map(([title, description]) => (
-            <div key={title} className="rounded-xl border border-primary/30 p-5">
+            <div
+              key={title}
+              className="rounded-xl border border-primary/30 p-5"
+            >
               <h3 className="font-medium text-primary">{title}</h3>
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{description}</p>
+              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                {description}
+              </p>
             </div>
           ))}
         </div>
@@ -116,45 +123,45 @@ function ProductModules() {
 }
 
 function Features() {
-  // Top: 2 cards (with image area) — Analytics, Editor
+  // Destaques visuais da operação de e-mail própria.
   const top = [
     {
       key: "feature-analytics",
-      title: "Analytics",
+      title: "Eventos de entrega",
       content:
-        "Track deliveries, opens, clicks, bounces and unsubscribes in real time with a simple, searchable log. Filter by domain, status, api key and export them. Track which campaigns perform best.",
+        "Acompanhe aceite, adiamento, falha, bounce e supressão em um log pesquisável, com contexto por domínio e mensagem.",
       imageLightSrc: "/emails-search-light.webp",
       imageDarkSrc: "/emails-search-dark.webp",
     },
     {
       key: "feature-editor",
-      title: "Marketing Email Editor",
+      title: "Caixas e conversas",
       content:
-        "Design beautiful campaigns without code using a visual, notion like WYSIWYG editor that works in major email clients. Reuse templates and brand styles, and personalize with variables.",
+        "Leia e responda mensagens no webmail próprio, mantendo a conversa vinculada à caixa e aos módulos contratados.",
       imageLightSrc: "/editor-light.webp",
       imageDarkSrc: "/editor-dark.webp",
     },
   ];
 
-  // Bottom: 3 cards (no images) — Contact Management, Suppression List, SMTP Relay Service
+  // Capacidades sem promessa de marketing em massa ou recurso fora do lançamento.
   const bottom = [
     {
       key: "feature-contacts",
-      title: "Contact Management",
+      title: "Domínios e aliases",
       content:
-        "Manage contacts, lists, and consent in one place. Import and export easily, keep per-list subscription status. Contacts are automatically updated from bounces and complaints.",
+        "Configure domínios, aliases e destinos verificados para encaminhamento, com regras explícitas por tenant.",
     },
     {
       key: "feature-suppression",
-      title: "Suppression List",
+      title: "Supressão segura",
       content:
-        "Prevent accidental sends. Automatically populated from bounces and complaints, and manage via import/export or API. Works with transactional and marketing emails.",
+        "Falhas no serviço de supressão bloqueiam o envio de forma segura, evitando que uma indisponibilidade libere mensagens indevidas.",
     },
     {
       key: "feature-smtp",
-      title: "SMTP Relay",
+      title: "API e SMTP",
       content:
-        "Drop-in SMTP relay that works with any app or framework. Do not get vendor lock-in. Comes in handy with services like Supabase",
+        "Envie por API ou SMTP com a mesma política de autorização, quota e transporte operado pela DZ23.",
     },
   ];
 
@@ -163,7 +170,7 @@ function Features() {
       <div className="mx-auto max-w-6xl px-6">
         <div className="text-center">
           <div className="mb-2 text-sm uppercase tracking-wider text-primary">
-            Features
+            Capacidades
           </div>
         </div>
 
@@ -215,7 +222,7 @@ function Pricing() {
       <div className="mx-auto max-w-6xl px-6">
         <div className="text-center">
           <div className="mb-2 text-sm uppercase tracking-wider text-primary">
-            PRICING
+            PLANOS
           </div>
           <p className="mt-1 text-xs sm:text-sm text-muted-foreground max-w-2xl mx-auto">
             escolha os módulos que sua operação realmente precisa
@@ -225,18 +232,18 @@ function Pricing() {
         <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
           <PricingCard
             title="Self-host"
-            price="$0"
-            note="free forever"
+            price="Código aberto"
+            note="consulte as obrigações de licença e operação"
             perks={selfHostPerks}
-            cta="Self-hosting guide"
+            cta="Ver documentação"
             href={process.env.NEXT_PUBLIC_DOCS_URL ?? "/docs"}
           />
           <PricingCard
             title="Cloud"
-            price="$10"
-            note="a month, then pay as you go"
+            price="Sob consulta"
+            note="planos, cotas e módulos definidos pela DZ23"
             perks={cloudPerks}
-            cta="Get started"
+            cta="Conhecer a oferta"
             href={APP_URL}
           />
         </div>
@@ -282,7 +289,7 @@ function PricingCard({
             ))}
           </ul>
           <div className="mt-auto pt-6">
-            <Button className="">
+            <Button className="" asChild>
               <a href={href} target="_blank" rel="noopener noreferrer">
                 {cta}
               </a>
@@ -300,7 +307,7 @@ function About() {
       <div className="mx-auto max-w-6xl px-6">
         <div className="text-center">
           <div className="mb-2 text-sm uppercase tracking-wider text-primary">
-            About
+            Sobre a DZ23
           </div>
         </div>
 

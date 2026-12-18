@@ -1294,6 +1294,7 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
   e healthcheck `healthy`; teardown removeu container, volumes e redes.
 - Estado: SEC-002 permanece `PARTIAL`; Postfix, seccomp, usuário/capabilities
   restantes e composição de produção ainda exigem ensaios específicos.
+
 ### Checkpoint 2026-12-18 — init ARC ownership-safe
 
 - Branch/SHA: `dz23/main`, alteração local não commitada após `785f3af`.
@@ -1314,7 +1315,7 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
   ARC e todos os volumes persistentes da fixture; forçar build limpo para
   evitar imagem local obsoleta.
 - Evidência: `probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1
-  -SmtpPort 11049 -SubmissionPort 11611 -BudgetGiB 12` terminou exit 0 com
+-SmtpPort 11049 -SubmissionPort 11611 -BudgetGiB 12` terminou exit 0 com
   `max_total_rss=0.317GiB`, `within_budget=True`, one-shots ARC exit 0 e os
   sete volumes observados.
 - Estado: OPS-002/F0-S8 continua `PARTIAL`; a medição é local amd64 em
@@ -1356,8 +1357,8 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
   dias; o parser TLS-RPT valida datas parseáveis, ordem e o mesmo limite de
   janela. Os limites de tamanho e rejeição de DOCTYPE/ENTITY foram mantidos.
 - Evidência local: `pnpm --filter web exec vitest run -c
-  vitest.unit.config.ts src/server/mail/dmarc-report-parser.unit.test.ts
-  src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
+vitest.unit.config.ts src/server/mail/dmarc-report-parser.unit.test.ts
+src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
   testes aprovados, exit 0; ESLint direcionado, Prettier e `git diff --check`
   também terminaram exit 0; typecheck web terminou exit 0.
 - Limite: C12 continua `PARTIAL`; ainda faltam ingestão autenticada,
@@ -1388,3 +1389,27 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
 - CI do SHA `da3e17d`: Push run `50229091223` e Pull Request run
   `50229096953` terminaram `completed/success`; typecheck, lint, manifesto,
   supply-chain/Trivy, build, MCP, unitários, tRPC, API e integração passaram.
+
+### Bloco 2026-12-18 — isolamento de tentativa no C06
+
+- Causa: o caminho do coletor Postfix aceita logs sem `attempt`; duas tentativas
+  do mesmo destinatário podiam ser candidatas ao mesmo `updateMany`.
+- Correção: resolver previamente um único escopo `emailId + attempt`; em caso
+  de mais de um escopo, registrar `ambiguousEvents` e não alterar nenhuma linha.
+- Arquivos: `apps/web/src/server/mail/postfix-reconciler.ts`, seus testes
+  unitários e `c06-recipient-reconciliation.integration.test.ts`.
+- Evidência unitária: 3 arquivos / 10 testes PASS, exit 0.
+- Evidência de integração: compose descartável com 87 migrations, 1 arquivo /
+  2 testes PASS, exit 0; portas isoladas `55435/6381`; teardown executado.
+- Estado: C06 continua `PARTIAL`; ainda falta o ensaio combinado com restart,
+  perda do cache, replay e revisão independente do SHA final.
+
+### Bloco 2026-12-18 — SEO, UX/UI e CRO da superfície pública
+
+- Arquivos: metadata/layout, robots, sitemap, páginas legais, CTAs,
+  calculadora e componentes auxiliares de `apps/marketing`.
+- Evidência: lint exit 0; build estático exit 0; build com URLs de teste
+  produziu cinco rotas no sitemap, canonical por rota, JSON-LD, `lang=pt-BR`
+  e nenhum `localhost` no HTML/robots/sitemap inspecionado.
+- Estado: SEO/UX/CRO permanece `PARTIAL`; não houve screenshot, axe,
+  Lighthouse, teclado completo ou teste de conversão real.

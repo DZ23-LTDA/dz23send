@@ -24,7 +24,10 @@ describeIntegration("C06 recipient reconciliation", () => {
     await resetDatabase();
     await resetRedis();
 
-    const team = await createTeam({ name: "C06 reconciliation fixture", freePlanAllowed: true });
+    const team = await createTeam({
+      name: "C06 reconciliation fixture",
+      freePlanAllowed: true,
+    });
     teamId = team.id;
     await db.domain.create({
       data: {
@@ -37,7 +40,16 @@ describeIntegration("C06 recipient reconciliation", () => {
     });
 
     vi.spyOn(EmailQueueService, "queueEmail").mockImplementation(
-      async (emailId, queuedTeamId, region, transactional, unsubUrl, delay, content, inReplyToMessageId) => {
+      async (
+        emailId,
+        queuedTeamId,
+        region,
+        transactional,
+        unsubUrl,
+        delay,
+        content,
+        inReplyToMessageId,
+      ) => {
         await stageMailOutbox(db, {
           emailId,
           teamId: queuedTeamId,
@@ -68,7 +80,11 @@ describeIntegration("C06 recipient reconciliation", () => {
     const email = await sendEmail({
       teamId,
       from: "sender@example.test",
-      to: ["accepted@example.net", "deferred@example.net", "suppressed@example.net"],
+      to: [
+        "accepted@example.net",
+        "deferred@example.net",
+        "suppressed@example.net",
+      ],
       subject: "C06 mixed recipients",
       text: "C06 reconciliation",
       mailboxSendKey: "c06-mixed-recipients",
@@ -76,7 +92,9 @@ describeIntegration("C06 recipient reconciliation", () => {
 
     expect(email.to).toEqual(["accepted@example.net", "deferred@example.net"]);
     await expect(
-      db.deliveryRecipient.findFirst({ where: { emailId: email.id, address: "suppressed@example.net" } }),
+      db.deliveryRecipient.findFirst({
+        where: { emailId: email.id, address: "suppressed@example.net" },
+      }),
     ).resolves.toBeNull();
 
     await stageDeliveryRecipients(db, {
@@ -150,17 +168,78 @@ describeIntegration("C06 recipient reconciliation", () => {
       }),
     ).resolves.toMatchObject({ advanced: true, resolved: 1, ambiguous: 0 });
 
-    await expect(db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } })).resolves.toMatchObject({
+    await expect(
+      db.mailOutbox.findUniqueOrThrow({ where: { emailId: email.id } }),
+    ).resolves.toMatchObject({
       status: "COMPLETED",
     });
-    await expect(db.email.findUniqueOrThrow({ where: { id: email.id } })).resolves.toMatchObject({
+    await expect(
+      db.email.findUniqueOrThrow({ where: { id: email.id } }),
+    ).resolves.toMatchObject({
       latestStatus: "SENT",
       sesEmailId: "<c06@example.test>",
     });
     await expect(
-      db.deliveryRecipient.count({ where: { emailId: email.id, queueId: "C06Q1", status: "ACCEPTED" } }),
+      db.deliveryRecipient.count({
+        where: { emailId: email.id, queueId: "C06Q1", status: "ACCEPTED" },
+      }),
     ).resolves.toBe(2);
 
-    console.log(`c06_reconciliation email=${email.id} queue_id=C06Q1 accepted=2 suppressed_without_queue_id=1 replay_rejected=true`);
+    console.log(
+      `c06_reconciliation email=${email.id} queue_id=C06Q1 accepted=2 suppressed_without_queue_id=1 replay_rejected=true`,
+    );
+  });
+
+  it("refuses to reconcile a log chunk when two attempts share the same address", async () => {
+    const email = await sendEmail({
+      teamId,
+      from: "sender@example.test",
+      to: ["retry@example.net"],
+      subject: "C06 attempt isolation",
+      text: "C06 attempt isolation",
+      mailboxSendKey: "c06-attempt-isolation",
+    });
+
+    await stageDeliveryRecipients(db, {
+      emailId: email.id,
+      teamId,
+      attempt: 1,
+      recipients: { to: ["retry@example.net"], cc: [], bcc: [] },
+    });
+    await stageDeliveryRecipients(db, {
+      emailId: email.id,
+      teamId,
+      attempt: 2,
+      recipients: { to: ["retry@example.net"], cc: [], bcc: [] },
+    });
+
+    await expect(
+      consumePostfixLogChunk(db, {
+        source: "c06-attempt-isolation",
+        startOffset: 0n,
+        nextOffset: 256n,
+        lines: [
+          `postfix/cleanup[12]: C06Q2: message-id=<${email.id}@dz23.local>`,
+          "postfix/smtp[13]: C06Q2: to=<retry@example.net>, status=sent (250 2.0.0 queued)",
+        ],
+      }),
+    ).resolves.toMatchObject({
+      advanced: true,
+      messageRows: 0,
+      deliveryRows: 0,
+      ambiguousEvents: 1,
+      resolved: 0,
+    });
+
+    await expect(
+      db.deliveryRecipient.findMany({
+        where: { emailId: email.id },
+        orderBy: { attempt: "asc" },
+        select: { attempt: true, queueId: true, status: true },
+      }),
+    ).resolves.toEqual([
+      { attempt: 1, queueId: null, status: "SUBMITTING" },
+      { attempt: 2, queueId: null, status: "SUBMITTING" },
+    ]);
   });
 });

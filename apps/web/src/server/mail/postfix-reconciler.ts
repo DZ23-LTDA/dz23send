@@ -137,6 +137,23 @@ export async function reconcilePostfixLogs(
   const messageIds = new Map<string, string>();
   let messageRows = 0;
   let deliveryRows = 0;
+  let ambiguousEvents = 0;
+
+  async function findAttemptScope(where: Record<string, unknown>) {
+    const candidates = await db.deliveryRecipient.findMany({
+      where,
+      select: { emailId: true, attempt: true },
+    });
+    const scopes = [
+      ...new Map(
+        candidates.map(
+          (row) => [`${row.emailId}:${row.attempt}`, row] as const,
+        ),
+      ).values(),
+    ];
+    if (scopes.length > 1) ambiguousEvents += 1;
+    return scopes.length === 1 ? scopes[0] : null;
+  }
 
   // Index all Message-ID events before applying recipient status. This keeps
   // the initial SMTP acceptance distinguishable from a final MTA acceptance:
@@ -155,9 +172,34 @@ export async function reconcilePostfixLogs(
     if (event.kind !== "DELIVERY") continue;
     const transportMessageId = messageIds.get(event.queueId);
     const statusFilter = reconcilableStatuses(event.status);
+    const scope = await findAttemptScope({
+      ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
+      address: event.address,
+      AND: [
+        Array.isArray(statusFilter)
+          ? { status: { in: statusFilter } }
+          : statusFilter,
+        {
+          OR: [
+            { queueId: event.queueId },
+            ...(transportMessageId
+              ? [
+                  {
+                    transportMessageId: {
+                      in: messageIdCandidates(transportMessageId),
+                    },
+                  },
+                ]
+              : []),
+          ],
+        },
+      ],
+    });
+    if (!scope) continue;
     const result = await db.deliveryRecipient.updateMany({
       where: {
-        ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
+        emailId: scope.emailId,
+        attempt: scope.attempt,
         address: event.address,
         AND: [
           Array.isArray(statusFilter)
@@ -196,9 +238,22 @@ export async function reconcilePostfixLogs(
     const dz23MessageId = canonical.endsWith("@dz23.local")
       ? canonical.slice(0, -"@dz23.local".length)
       : undefined;
+    const scope = await findAttemptScope({
+      ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
+      OR: [
+        {
+          transportMessageId: {
+            in: messageIdCandidates(event.transportMessageId),
+          },
+        },
+        ...(dz23MessageId ? [{ dz23MessageId }] : []),
+      ],
+    });
+    if (!scope) continue;
     const result = await db.deliveryRecipient.updateMany({
       where: {
-        ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
+        emailId: scope.emailId,
+        attempt: scope.attempt,
         OR: [
           {
             transportMessageId: {
@@ -216,7 +271,11 @@ export async function reconcilePostfixLogs(
     messageRows += result.count;
   }
 
-  return { messageRows, deliveryRows };
+  return {
+    messageRows,
+    deliveryRows,
+    ...(ambiguousEvents > 0 ? { ambiguousEvents } : {}),
+  };
 }
 
 /**

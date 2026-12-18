@@ -4,6 +4,12 @@ import { TopNav } from "~/components/TopNav";
 export const metadata: Metadata = {
   title: "Termos de Serviço – DZ23",
   description: "Termos que regem o uso do site e dos serviços DZ23.",
+  alternates: { canonical: "/terms" },
+  openGraph: {
+    title: "Termos de Serviço – DZ23",
+    description: "Termos que regem o uso do site e dos serviços DZ23.",
+    url: "/terms",
+  },
 };
 
 export default function TermsPage() {
@@ -11,12 +17,13 @@ export default function TermsPage() {
     <main className="min-h-screen bg-sidebar-background text-foreground">
       <TopNav />
       <div className="mx-auto max-w-3xl px-6 py-16">
-        <h1 className="text-3xl font-semibold tracking-tight mb-6">Terms of Service</h1>
+        <h1 className="text-3xl font-semibold tracking-tight mb-6">
+          Terms of Service
+        </h1>
         <p className="text-muted-foreground mb-6">
           These Terms of Service ("Terms") govern your access to and use of the
-          site da DZ23 e os serviços DZ23.
-          By accessing or using our site or product, you agree to be bound by
-          these Terms.
+          site da DZ23 e os serviços DZ23. By accessing or using our site or
+          product, you agree to be bound by these Terms.
         </p>
 
         <section className="space-y-3 mb-8">
@@ -55,10 +62,10 @@ export default function TermsPage() {
             may include immediate account suspension or termination.
           </p>
           <p className="text-muted-foreground">
-            Marketing communications sent via DZ23 must employ double
-            opt-in verification. Accounts that bypass double opt-in or misuse
-            our transactional mail API for promotional campaigns may be
-            suspended or terminated without notice.
+            Marketing communications sent via DZ23 must employ double opt-in
+            verification. Accounts that bypass double opt-in or misuse our
+            transactional mail API for promotional campaigns may be suspended or
+            terminated without notice.
           </p>
         </section>
 
@@ -91,8 +98,8 @@ export default function TermsPage() {
         <section className="space-y-3 mb-8">
           <h2 className="text-xl font-medium">Limitation of Liability</h2>
           <p className="text-muted-foreground">
-            To the fullest extent permitted by law, DZ23 shall not be liable
-            for any indirect, incidental, special, consequential or punitive
+            To the fullest extent permitted by law, DZ23 shall not be liable for
+            any indirect, incidental, special, consequential or punitive
             damages, or any loss of profits or revenues.
           </p>
         </section>
@@ -129,11 +136,19 @@ export default function TermsPage() {
           <h2 className="text-xl font-medium">Contact</h2>
           <p className="text-muted-foreground">
             Questions about these Terms? Open an issue in the
-            <a href="https://github.com/DZ23-LTDA/dz23send/issues" className="ml-1 underline decoration-dotted">repositório DZ23</a>.
+            <a
+              href="https://github.com/DZ23-LTDA/dz23send/issues"
+              className="ml-1 underline decoration-dotted"
+            >
+              repositório DZ23
+            </a>
+            .
           </p>
         </section>
 
-        <p className="text-xs text-muted-foreground">Last updated: {new Date().toLocaleDateString()}</p>
+        <p className="text-xs text-muted-foreground">
+          Last updated: {new Date().toLocaleDateString()}
+        </p>
       </div>
     </main>
   );

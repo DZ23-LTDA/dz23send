@@ -25,7 +25,7 @@ function Slider({
   const [dragging, setDragging] = React.useState(false);
   const percent = Math.max(
     0,
-    Math.min(100, ((value - min) / (max - min)) * 100)
+    Math.min(100, ((value - min) / (max - min)) * 100),
   );
 
   React.useEffect(() => {
@@ -83,19 +83,9 @@ function Slider({
 }
 
 export function PricingCalculator() {
-  // Rates from pricing copy
-  const MARKETING_RATE = 0.001; // $ per marketing email
-  const TRANSACTIONAL_RATE = 0.0004; // $ per transactional email
-  const MINIMUM_SPEND = 10; // $ minimum monthly spend
-
-  // Defaults chosen to total $10: 8000*$0.001 + 5000*$0.0004 = 10
   const [marketing, setMarketing] = React.useState<number>(5000);
   const [transactional, setTransactional] = React.useState<number>(12500);
-
-  const marketingCost = marketing * MARKETING_RATE;
-  const transactionalCost = transactional * TRANSACTIONAL_RATE;
-  const subtotal = marketingCost + transactionalCost;
-  const totalDue = Math.max(subtotal, MINIMUM_SPEND);
+  const totalVolume = marketing + transactional;
 
   return (
     <div className="rounded-[18px] bg-primary/20 p-1">
@@ -104,66 +94,61 @@ export function PricingCalculator() {
           <div className="flex flex-col gap-6">
             <div className="text-center">
               <div className="text-sm uppercase tracking-wider text-primary">
-                Pricing Calculator
+                Planejador de volume
               </div>
               <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-                Drag the sliders to estimate your monthly cost.
+                Ajuste os volumes para preparar uma estimativa de capacidade. Os
+                preços e cotas dependem da oferta aprovada pela DZ23.
               </p>
             </div>
 
             <div className="grid grid-cols-1 gap-6">
               <Slider
-                label="Marketing emails / month"
+                label="Envios por API ou SMTP / mês"
                 value={marketing}
                 onChange={setMarketing}
                 min={0}
                 max={3000000}
                 step={500}
-                suffix="emails"
+                suffix="mensagens"
               />
               <Slider
-                label="Transactional emails / month"
+                label="Mensagens encaminhadas / mês"
                 value={transactional}
                 onChange={setTransactional}
                 min={0}
                 max={3000000}
                 step={500}
-                suffix="emails"
+                suffix="mensagens"
               />
             </div>
 
             <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-4 items-center">
               <div className="rounded-lg border border-primary/30 p-4">
-                <div className="text-xs text-muted-foreground">Marketing</div>
+                <div className="text-xs text-muted-foreground">Envio</div>
                 <div className="text-lg font-medium">
-                  ${marketingCost.toFixed(2)}
+                  {marketing.toLocaleString()} mensagens
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  @ ${MARKETING_RATE.toFixed(4)} each
-                </div>
+                <div className="text-xs text-muted-foreground">por mês</div>
               </div>
               <div className="rounded-lg border border-primary/30 p-4">
                 <div className="text-xs text-muted-foreground">
-                  Transactional
+                  Encaminhamento
                 </div>
                 <div className="text-lg font-medium">
-                  ${transactionalCost.toFixed(2)}
+                  {transactional.toLocaleString()} mensagens
                 </div>
-                <div className="text-xs text-muted-foreground">
-                  @ ${TRANSACTIONAL_RATE.toFixed(4)} each
-                </div>
+                <div className="text-xs text-muted-foreground">por mês</div>
               </div>
               <div className="rounded-lg border border-primary/30 p-4 bg-primary/10">
                 <div className="text-xs text-muted-foreground">
-                  Estimated Total
+                  Volume total
                 </div>
                 <div className="text-3xl text-primary font-semibold">
-                  ${totalDue.toFixed(2)}
+                  {totalVolume.toLocaleString()}
                 </div>
                 <div className="text-xs text-muted-foreground">
-                  {subtotal < MINIMUM_SPEND
-                    ? "Minimum $10 applies"
-                    : "before taxes"}
+                  mensagens estimadas por mês
                 </div>
               </div>
             </div>

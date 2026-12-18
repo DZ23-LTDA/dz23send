@@ -13,7 +13,7 @@ function makeDb() {
     },
     deliveryRecipient: {
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-      findMany: vi.fn().mockResolvedValue([]),
+      findMany: vi.fn().mockResolvedValue([{ emailId: "email-1", attempt: 1 }]),
     },
     mailOutbox: { updateMany: vi.fn() },
     email: { updateMany: vi.fn() },
@@ -63,7 +63,11 @@ describe("Postfix log file consumer", () => {
           path,
           attempt: 1,
         }),
-      ).resolves.toMatchObject({ advanced: true, messageRows: 1, deliveryRows: 1 });
+      ).resolves.toMatchObject({
+        advanced: true,
+        messageRows: 1,
+        deliveryRows: 1,
+      });
       expect(db.mailLogCursor.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
           data: { offset: BigInt(Buffer.byteLength(log)) },

@@ -30,7 +30,10 @@ describe("Postfix queue-ID reconciliation", () => {
 
   it("updates queue-ID and per-recipient states, including deferred delivery", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
-    const db = { deliveryRecipient: { updateMany } } as any;
+    const findMany = vi
+      .fn()
+      .mockResolvedValue([{ emailId: "email-1", attempt: 2 }]);
+    const db = { deliveryRecipient: { updateMany, findMany } } as any;
     const result = await reconcilePostfixLogs(
       db,
       [
@@ -110,7 +113,10 @@ describe("Postfix queue-ID reconciliation", () => {
 
   it("does not let a stale deferred event downgrade a terminal delivery", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 0 });
-    const db = { deliveryRecipient: { updateMany } } as any;
+    const findMany = vi
+      .fn()
+      .mockResolvedValue([{ emailId: "email-1", attempt: 1 }]);
+    const db = { deliveryRecipient: { updateMany, findMany } } as any;
 
     await reconcilePostfixLogs(
       db,
@@ -142,7 +148,10 @@ describe("Postfix queue-ID reconciliation", () => {
 
   it("correlates an accepted Postfix message before SMTP response persistence", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
-    const db = { deliveryRecipient: { updateMany } } as any;
+    const findMany = vi
+      .fn()
+      .mockResolvedValue([{ emailId: "email-1", attempt: 1 }]);
+    const db = { deliveryRecipient: { updateMany, findMany } } as any;
 
     await expect(
       reconcilePostfixLogs(
@@ -163,6 +172,30 @@ describe("Postfix queue-ID reconciliation", () => {
         },
       }),
     );
+  });
+
+  it("does not update multiple attempts when the log lacks an unambiguous attempt", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 2 });
+    const findMany = vi.fn().mockResolvedValue([
+      { emailId: "email-1", attempt: 1 },
+      { emailId: "email-1", attempt: 2 },
+    ]);
+    const db = { deliveryRecipient: { updateMany, findMany } } as any;
+
+    await expect(
+      reconcilePostfixLogs(
+        db,
+        [
+          "postfix/smtp[13]: A8BF92E4CF0: to=<same@example.net>, status=sent (250)",
+        ],
+        {},
+      ),
+    ).resolves.toEqual({
+      messageRows: 0,
+      deliveryRows: 0,
+      ambiguousEvents: 1,
+    });
+    expect(updateMany).not.toHaveBeenCalled();
   });
 
   it("resolves an ambiguous attempt only after all MTA deliveries are sent", async () => {

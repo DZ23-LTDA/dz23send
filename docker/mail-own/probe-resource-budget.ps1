@@ -95,7 +95,8 @@ try {
   $volumeRows = @()
   foreach ($volume in $volumes) {
     $container = docker run --rm -v "${volume}:/data:ro" alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc du -sb /data 2>&1
-    if ($LASTEXITCODE -ne 0 -or $container -notmatch "^(\d+)") {
+    $volumeUsage = @($container | Select-Object -Last 1) -join ""
+    if ($LASTEXITCODE -ne 0 -or $volumeUsage -notmatch "(\d+)\s+/data$") {
       throw "Resource budget volume measurement failed: $volume output=$container"
     }
     $bytes = [int64]$Matches[1]

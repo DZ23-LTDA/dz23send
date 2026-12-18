@@ -45,8 +45,8 @@
     },
     {
       "path": "docker/mail-own/probe-resource-budget.ps1",
-      "bytes": 4779,
-      "sha256": "79f2c39d8e051bb54112692d8582932974643fea2e1eca8bf2427bcde83808c7"
+      "bytes": 4855,
+      "sha256": "2b69fd5b3358b93239763dff5b237b0116a77f53bfca58a880b636e7c729ccd4"
     },
     {
       "path": "docs/dz23/AUDIT-RETENTION.md",

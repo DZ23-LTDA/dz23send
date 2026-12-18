@@ -34,6 +34,14 @@ Q10.
   `simpleanalyticscdn`, `api.github.com` ou `GITHUB_TOKEN`.
 - A mesma busca no HTML exportado, incluindo `/privacy`, não encontrou
   referências residuais ao provedor removido.
+- Auditoria axe-core 4.12.1 nas seis rotas públicas exportadas (`/`, `/docs`,
+  `/privacy`, `/terms`, `/legal/source` e `/update/september-outage`) em
+  390x1200: inicialmente a rota de atualização tinha `color-contrast` e
+  `link-in-text-block` no link do repositório. O componente MDX foi corrigido
+  com contraste adequado e sublinhado; a reexecução terminou com zero
+  violações em todas as seis rotas, zero overflow horizontal e um `h1` por
+  rota. As páginas legais tiveram `incomplete` de contraste fora do viewport,
+  sem violações; não foram promovidas a PASS.
 - Build de verificação com `NEXT_PUBLIC_SITE_URL=https://marketing.dz23.test`,
   `NEXT_PUBLIC_APP_URL=https://app.dz23.test` e
   `NEXT_PUBLIC_DOCS_URL=https://docs.dz23.test` — HTML exportado contém

@@ -1521,3 +1521,15 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
   `pnpm --filter marketing build` passaram; busca em `apps/marketing/src` e
   `apps/marketing/out` não encontrou `Simple Analytics`,
   `simpleanalyticscdn`, `api.github.com` ou `GITHUB_TOKEN`.
+
+### Correção axe na rota de atualização
+
+- Achado: axe-core 4.12.1 encontrou `color-contrast` e
+  `link-in-text-block` no link para issues em `/update/september-outage`.
+- Correção: `apps/marketing/src/mdx-components.tsx` passou a aplicar
+  `text-primary`, sublinhado pontilhado e `underline-offset` nos links MDX.
+- Evidência: reauditoria Playwright/axe em seis rotas públicas, viewport
+  390x1200, terminou com zero violações; todas têm um `h1` e
+  `scrollWidth=375/clientWidth=375`. Lint e build estático passaram.
+- Limitação: axe não substitui Lighthouse, leitor de tela, reflow/zoom e
+  métricas de campo; UX-001 continua `PARTIAL`.

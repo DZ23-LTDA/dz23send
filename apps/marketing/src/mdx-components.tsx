@@ -25,7 +25,10 @@ const components = {
     </ul>
   ),
   a: ({ children, href }) => (
-    <a href={href} className=" text-primary-light">
+    <a
+      href={href}
+      className="text-primary underline decoration-dotted underline-offset-2 hover:text-foreground"
+    >
       {children}
     </a>
   ),

@@ -760,3 +760,12 @@ testes de integração aprovados**, com teardown limpo. TST-008 continua
 `PARTIAL` por não cobrir Oracle/produção, MX externo e revisão independente.
 Na mesma tranche, a transição final `ACCEPTED` limpa `errorCode` residual de
 um deferred anterior; a integração reexecutada aprovou 8/8.
+
+### Atualização 2026-12-18 — Rspamd read-only
+
+O serviço Rspamd do stack próprio agora usa `read_only: true` e tmpfs em
+`/run`/`/tmp`, mantendo somente `rspamd-data` como volume de estado. Smoke
+test descartável `dz23-rspamd-hardening` confirmou healthcheck `healthy`,
+`ReadonlyRootfs=true` e teardown completo. SEC-002 segue `PARTIAL`: ainda
+faltam Postfix, seccomp, hardening uniforme e homologação da composição de
+produção.

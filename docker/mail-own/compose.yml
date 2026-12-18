@@ -73,6 +73,10 @@ services:
     platform: ${MAIL_PLATFORM:-linux/amd64}
     security_opt:
       - no-new-privileges:true
+    read_only: true
+    tmpfs:
+      - /run
+      - /tmp
     # The controller is internal-only. Do not publish its administrative API
     # on the host; Postfix and the control plane reach it on the mail network.
     volumes:

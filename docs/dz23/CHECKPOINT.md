@@ -1246,3 +1246,15 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
 - A transição `ACCEPTED` agora limpa `errorCode` residual de um deferred
   anterior. A integração do reconciliador foi reexecutada após a alteração:
   **1 arquivo / 8 testes PASS**, exit 0.
+
+### Bloco 2026-12-18 — hardening read-only do Rspamd
+
+- Alteração: `docker/mail-own/compose.yml` passou a declarar `read_only: true`
+  para Rspamd e tmpfs explícito em `/run` e `/tmp`; o volume `rspamd-data`
+  continua sendo o único estado persistente gravável.
+- Evidência: `docker compose -p dz23-rspamd-hardening -f
+docker/mail-own/compose.yml up -d --wait rspamd` terminou saudável. `docker
+inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
+  e healthcheck `healthy`; teardown removeu container, volumes e redes.
+- Estado: SEC-002 permanece `PARTIAL`; Postfix, seccomp, usuário/capabilities
+  restantes e composição de produção ainda exigem ensaios específicos.

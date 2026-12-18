@@ -5,8 +5,8 @@
   "files": [
     {
       "path": ".github/workflows/test-web.yml",
-      "bytes": 6535,
-      "sha256": "3d8bb7adb88789c7936544ed6d10e9e6044ca869c8929a5ec25d0c2f2f46d60f"
+      "bytes": 6609,
+      "sha256": "a3bbb88e3537d250e50f7b7814245f586a7c17719de2367a7dfdfd953252e50c"
     },
     {
       "path": "apps/web/public/.well-known/security.txt",

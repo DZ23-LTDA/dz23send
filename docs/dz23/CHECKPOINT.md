@@ -1423,5 +1423,7 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
   sem alterar o comportamento de produção.
 - Reteste local: `pnpm --filter web test:unit` — 109 arquivos / 760 testes
   aprovados, exit 0.
-- O SHA corrigido ainda precisa de novo push e dos dois workflows verdes; o
-  commit anterior não é considerado aprovado.
+- O SHA corrigido `b2f1bf7` foi publicado em `codex/dz23send-v5-f0` e os dois
+  workflows terminaram `completed/success`: Push `50237277967` e Pull Request
+  `50237283789`. O commit anterior não é considerado aprovado; o histórico
+  vermelho permanece preservado para rastreabilidade.

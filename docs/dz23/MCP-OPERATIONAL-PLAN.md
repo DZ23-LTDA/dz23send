@@ -75,7 +75,7 @@ mutante e continuam limitadas às rotas enumeradas.
 | M0    | transporte, auth, leitura e limites             | dois tenants, chave revogada/read-only, build/typecheck                             | VERIFICADO parcialmente                                                                  |
 | M1    | matriz central + `create_domain` + `send_email` | deny-by-default, confirmação, idempotência, audit e Postgres/Redis real descartável | VERIFICADO local                                                                         |
 | M2    | Forward                                         | aliases/destinos/MX/reconciliação, DNS explícito e rollback                         | PARCIAL: API/MCP MX local verificado; DNS externo, reconciliação e homologação pendentes |
-| M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PARCIAL: leitura, labels, rascunhos, envio, resposta, encaminhamento, filtros e anexos via MCP verificados; provisionamento e store real ainda pendentes |
+| M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PARCIAL: leitura, labels, rascunhos, envio, resposta, encaminhamento, filtros e provisionamento via MCP verificados; storage real e store real ainda pendentes |
 | M4    | hardening operacional                           | rate/quotas, limites completos, timeouts, kill switch e revisão independente        | PENDENTE                                                                                 |
 | M5    | homologação                                     | CI verde, E2E, Oracle autorizada, rollback e aceite do dono                         | PENDENTE                                                                                 |
 
@@ -109,10 +109,10 @@ real deste novo envio passou no CI `50361028091` para o SHA `9460cdd`. Resposta,
 reply-all e forward agora também estão expostos pela API/MCP com o mesmo contrato
 e passaram na integração CI `50369823461` para o SHA `372bed1`. Em paralelo, validar DNS/MX
 externo, reconciliação e rollback operacional do Forward. As leituras Mailbox e
-criação de labels já têm API/MCP e integração real. Filtros Sieve e anexos via
-MCP agora têm contrato API/MCP verificado e CI verde, mas o bloco não está
-completo enquanto provisionamento e execução contra um store Stalwart real não
-tiverem evidência.
+criação de labels já têm API/MCP e integração real. Filtros Sieve, anexos e
+provisionamento via MCP agora têm contrato API/MCP verificado e CI verde, mas o
+bloco não está completo enquanto storage real e execução contra um store
+Stalwart real não tiverem evidência.
 
 ## MCP Mailbox — anexos de rascunho — 2026-12-18
 
@@ -130,6 +130,25 @@ tiverem evidência.
   produção, migrations, unitários, tRPC, API e integração passaram.
 - Limite explícito: ainda não há evidência de upload/registro contra storage
   S3/R2 real nem de provisionamento Mailbox/Stalwart no fluxo MCP.
+
+## MCP Mailbox — provisionamento — 2026-12-18
+
+- A API pública `POST /api/v1/mailboxes` e a ferramenta `create_mailbox`
+  reutilizam a saga de provisionamento existente. O endereço é normalizado,
+  a operação é tenant-scoped, idempotente e auditada, e a resposta nunca
+  contém a credencial Stalwart.
+- Quando Stalwart está configurado, a saga cria o account externo antes do
+  registro autoritativo no Postgres e compensa o account se a persistência
+  falhar. Duplicidade e store não configurado falham de forma explícita.
+- A mutação MCP exige confirmação, idempotency key, HMAC e correlação. O
+  procedimento administrativo tRPC continua disponível e compartilha o
+  contrato de provisionamento sem duplicar a regra de negócio.
+- Evidência local: API 8/8, saga + API 11/11, MCP 4 arquivos/12 testes,
+  typecheck Web/MCP, lint direcionado, build MCP e `git diff --check` passaram.
+- Evidência remota: commit `234defa`, GitHub Actions Web Tests run
+  `50384629751` terminou success; todos os gates do workflow passaram.
+- Limite explícito: a integração remota confirma o contrato e a infraestrutura
+  descartável, mas ainda não é homologação com Stalwart/Oracle de produção.
 
 ## MCP Mailbox — filtros Sieve — 2026-12-18
 

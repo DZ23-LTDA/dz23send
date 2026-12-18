@@ -84,3 +84,23 @@ export async function markDeliveryAccepted(
     },
   });
 }
+
+/** Persists the per-attempt RFC Message-ID before SMTP DATA begins. */
+export async function markDeliverySubmissionStarted(
+  db: DeliveryDb,
+  input: {
+    emailId: string;
+    attempt: number;
+    transportMessageId: string;
+  },
+) {
+  return db.deliveryRecipient.updateMany({
+    where: {
+      emailId: input.emailId,
+      attempt: input.attempt,
+      status: "SUBMITTING",
+      transportMessageId: null,
+    },
+    data: { transportMessageId: input.transportMessageId },
+  });
+}

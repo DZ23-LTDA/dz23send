@@ -29,6 +29,7 @@ export async function sendOwnedSmtpEmail({
   isBulk,
   inReplyToMessageId,
   emailId,
+  transportMessageId,
   headers,
 }: Partial<EmailContent> & {
   attachments?: { filename: string; content: string }[];
@@ -40,6 +41,8 @@ export async function sendOwnedSmtpEmail({
   isBulk?: boolean;
   inReplyToMessageId?: string;
   emailId?: string;
+  /** Durable per-attempt ID, persisted before DATA for reconciliation. */
+  transportMessageId?: string;
   /** Kept in the transport contract while callers migrate from the old adapter. */
   region?: string;
   configurationSetName?: string;
@@ -58,7 +61,11 @@ export async function sendOwnedSmtpEmail({
     .createTransport({ streamTransport: true })
     .sendMail({
       from: { name: parsedFrom.name, address: parsedFrom.address },
-      ...(emailId ? { messageId: `<${emailId}@dz23.local>` } : {}),
+      ...(transportMessageId
+        ? { messageId: transportMessageId }
+        : emailId
+          ? { messageId: `<${emailId}@dz23.local>` }
+          : {}),
       to,
       subject,
       html,
@@ -90,6 +97,7 @@ export async function sendOwnedSmtpEmail({
     envelopeFrom: parsedFrom.address,
     to: [...(to ?? []), ...(cc ?? []), ...(bcc ?? [])],
     emailId,
+    transportMessageId,
   });
 }
 
@@ -99,11 +107,13 @@ export async function sendOwnedSmtpRawEmail({
   envelopeFrom,
   to,
   emailId,
+  transportMessageId,
 }: {
   raw: string;
   envelopeFrom?: string;
   to: string[];
   emailId?: string;
+  transportMessageId?: string;
 }) {
   if (!raw || to.length === 0) throw new Error("SMTP message requires raw content and recipients");
   if (to.some((recipient) => /[\r\n]/.test(recipient))) throw new Error("SMTP recipient is invalid");
@@ -130,9 +140,8 @@ export async function sendOwnedSmtpRawEmail({
       to,
     },
   });
-  const transportMessageId = emailId
-    ? `<${emailId}@dz23.local>`
-    : response.messageId;
-  logger.info({ messageId: transportMessageId }, "Email accepted by DZ23 SMTP");
-  return transportMessageId;
+  const acceptedMessageId = transportMessageId ??
+    (emailId ? `<${emailId}@dz23.local>` : response.messageId);
+  logger.info({ messageId: acceptedMessageId }, "Email accepted by DZ23 SMTP");
+  return acceptedMessageId;
 }

@@ -1614,3 +1614,7 @@ reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
 `EVIDENCE: MCP protocol 1 arquivo/2 testes, Hono capability 1 arquivo/10 testes, typecheck Web/MCP, lint direcionado e diff-check passaram. A integração web local foi SKIPPED por ausência do harness Postgres/Redis; a execução CI do SHA desta fatia é necessária antes de considerar a evidência integrada.`
 
 `EVIDENCE/CI: commit remoto c8f46455312b5f5646c70de74d395ef9cc83c1f3 -> GitHub Actions Web Tests run 50393977662 terminou completed/success em 7m. Typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, MCP, produção, migrations, unitários, tRPC, API e integração passaram; a suíte de integração reportou 35 arquivos PASS e 3 skips esperados. O teste MCP de domínio passou no ambiente Postgres/Redis do CI.`
+
+`CURRENT STATE UPDATE: 2026-12-18, C06 recebeu uma correção de correlação por tentativa: o worker gera <emailId.attempt@dz23.local>, persiste o transportMessageId em DeliveryRecipient antes do DATA e usa o mesmo ID no SMTP. O reconciliador passa a distinguir tentativas sem depender de attempt fornecido pelo consumidor, mantendo queue-ID como evidência do MTA.`
+
+`EVIDENCE: delivery-recipients.unit.test.ts, own-smtp.unit.test.ts, postfix-reconciler.unit.test.ts e email-queue-service.unit.test.ts -> 4 arquivos/35 testes PASS; typecheck, lint direcionado e diff-check PASS. C06 permanece PARTIAL: a correção ainda precisa de ensaio único Postfix real, restart operacional completo, caos combinado e revisão independente no novo SHA.`

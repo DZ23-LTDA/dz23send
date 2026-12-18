@@ -75,7 +75,7 @@ mutante e continuam limitadas às rotas enumeradas.
 | M0    | transporte, auth, leitura e limites             | dois tenants, chave revogada/read-only, build/typecheck                             | VERIFICADO parcialmente                                                                  |
 | M1    | matriz central + `create_domain` + `send_email` | deny-by-default, confirmação, idempotência, audit e Postgres/Redis real descartável | VERIFICADO local                                                                         |
 | M2    | Forward                                         | aliases/destinos/MX/reconciliação, DNS explícito e rollback                         | PARCIAL: API/MCP MX local verificado; DNS externo, reconciliação e homologação pendentes |
-| M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PARCIAL: leitura, labels, rascunhos, envio, resposta e encaminhamento verificados; filtros, provisionamento e anexos via MCP pendentes |
+| M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PARCIAL: leitura, labels, rascunhos, envio, resposta, encaminhamento e contrato de filtros verificados; provisionamento, anexos via MCP e store real ainda pendentes |
 | M4    | hardening operacional                           | rate/quotas, limites completos, timeouts, kill switch e revisão independente        | PENDENTE                                                                                 |
 | M5    | homologação                                     | CI verde, E2E, Oracle autorizada, rollback e aceite do dono                         | PENDENTE                                                                                 |
 
@@ -101,16 +101,39 @@ mutante e continuam limitadas às rotas enumeradas.
 
 ## Próxima fatia
 
-Concluir Mailbox como fatia vertical: provisionamento seguro, filtros Sieve,
-rascunhos, resposta/forward, anexos e envio autenticado pelo MCP. Os rascunhos
+Concluir Mailbox como fatia vertical: provisionamento seguro, integração real
+com o store Stalwart, anexos via MCP e envio autenticado pelo MCP. Os rascunhos
 agora têm API/MCP tenant-scoped com confirmação, idempotência e auditoria; o
 envio usa o mesmo `sendEmail`/`mailboxSendKey` do caminho tRPC e a integração
 real deste novo envio passou no CI `50361028091` para o SHA `9460cdd`. Resposta,
 reply-all e forward agora também estão expostos pela API/MCP com o mesmo contrato
 e passaram na integração CI `50369823461` para o SHA `372bed1`. Em paralelo, validar DNS/MX
 externo, reconciliação e rollback operacional do Forward. As leituras Mailbox e
-criação de labels já têm API/MCP e integração real, mas o bloco não está
-completo enquanto filtros, provisionamento e anexos via MCP não tiverem evidência.
+criação de labels já têm API/MCP e integração real. Filtros Sieve agora têm
+contrato API/MCP verificado e CI verde, mas o bloco não está completo enquanto
+provisionamento, anexos via MCP e execução contra um store Stalwart real não
+tiverem evidência.
+
+## MCP Mailbox — filtros Sieve — 2026-12-18
+
+- A API pública adiciona `GET/POST /api/v1/mailboxes/{mailboxId}/filters`.
+  A leitura e a gravação resolvem a caixa pelo tenant autenticado e recusam
+  caixa inexistente, cross-tenant ou não provisionada no store.
+- O filtro aceito é deliberadamente limitado a `subject`/`from`, operadores
+  `contains`/`is` e ações `archive`/`trash`/`keep`. A compilação reutiliza o
+  caminho Sieve existente e não permite include, redirect, vacation, notify ou
+  comandos arbitrários.
+- O MCP expõe `list_mailbox_filters` e `save_mailbox_filter`. A mutação exige
+  confirmação, idempotency key, HMAC, correlação e auditoria sanitizada.
+- Evidência local: API 6/6, MCP 4 arquivos/12 testes, typecheck Web/MCP,
+  lint Web, build MCP e `git diff --check` passaram.
+- Evidência remota: commit `89308d6`, GitHub Actions Web Tests run
+  `50374301900` terminou success; o job passou typecheck, lint, manifesto,
+  governança, supply-chain, ARM64, MCP, produção, migrations, unitários,
+  tRPC, API e integração.
+- Limite explícito: a suíte atual não promove integração real de filtro no
+  Stalwart porque os fixtures públicos de MCP não possuem credencial/store
+  provisionado. Isso permanece pendência, não é tratado como PASS.
 
 ## MCP Mailbox — resposta e encaminhamento — 2026-12-18
 

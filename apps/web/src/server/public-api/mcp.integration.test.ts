@@ -2,6 +2,7 @@ import { createServer, type Server } from "node:http";
 import { ApiPermission, DomainStatus, Plan } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "~/server/public-api";
+import { env } from "~/env";
 import { addApiKey } from "~/server/service/api-service";
 import { db } from "~/server/db";
 import { createTeam } from "~/test/factories/core";
@@ -17,6 +18,8 @@ const describeIntegration = integrationEnabled ? describe : describe.skip;
 
 let apiFixture: Server | undefined;
 let mcpFixture: Server | undefined;
+const mutableEnv = env as unknown as Record<string, unknown>;
+const originalFromEmail = mutableEnv.FROM_EMAIL;
 
 async function listen(server: Server): Promise<string> {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -93,9 +96,14 @@ describeIntegration("MCP against the real DZ23 public API", () => {
   beforeEach(async () => {
     await resetDatabase();
     await resetRedis();
+    // This suite verifies the MCP/API control plane. Verification-mail SMTP
+    // delivery has its own integration suite and must not create external
+    // egress or depend on the runner's FROM_EMAIL configuration here.
+    mutableEnv.FROM_EMAIL = undefined;
   });
 
   afterAll(async () => {
+    mutableEnv.FROM_EMAIL = originalFromEmail;
     await close(mcpFixture);
     await close(apiFixture);
     await closeIntegrationConnections();

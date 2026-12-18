@@ -1154,7 +1154,7 @@ export function createMcpServer(
                   headers: {
                     "x-dz23-mcp-tool": "forward_mailbox_message",
                     "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-mcp-correlation-id": randomUUID(),
+                    "x-dz23-correlation-id": randomUUID(),
                   },
                 },
               ),

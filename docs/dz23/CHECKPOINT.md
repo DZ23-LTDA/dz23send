@@ -1332,3 +1332,17 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
 - Limite: C01/F0-S6 segue `PARTIAL`; faltam nftables/OCI/pcap, bloqueio
   transacional na VM Oracle e prova de tentativa permitida/bloqueada no
   ambiente real.
+
+### Bloco 2026-12-18 — CI verde com probe de orçamento automatizado
+
+- Commit: `843644a`; push `50221283049` e PR `50221288752` terminaram
+  `success`.
+- Evidência no runner: `Verify mail resource budget` executou exit 0 com
+  `samples=2`, `max_total_rss=0.331GiB`, `budget=12GiB`,
+  `within_budget=True`, serviços `inbound`, `mail-cache`, `postfix`,
+  `rspamd`, `stalwart`, ARC one-shots exit 0 e sete volumes medidos.
+- Correção incorporada: o probe passou a interpretar a última linha do
+  helper Alpine após pull e a falhar explicitamente em erro de volume ou
+  one-shot, em vez de converter falha em zero.
+- Estado: OPS-002/F0-S8 permanece `PARTIAL` por não provar Oracle, carga,
+  custo, swap/zram e alertas de capacidade.

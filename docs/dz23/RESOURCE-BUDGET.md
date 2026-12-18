@@ -21,3 +21,7 @@ O resultado é uma medição de fixture amd64 em repouso, não um SLO ou capacid
 `EVIDENCE: powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -SmtpPort 11049 -SubmissionPort 11611 -BudgetGiB 12 -> samples=3 max_total_rss=0.317GiB budget=12GiB within_budget=True; per_service=inbound=0.021GiB,mail-cache=0.003GiB,postfix=0.004GiB,rspamd=0.276GiB,stalwart=0.011GiB; one_shot=rspamd-arc-init_exit=0,rspamd-arc-key_exit=0; volumes=inbound-spool=4096B,rspamd-data=50057844B,rspamd-arc=5775B,stalwart-data=4096B,stalwart-config=4096B,postfix-logs=5254B,postfix-spool=90145B; exit 0.`
 
 Esta execução usou `--build` para evitar reutilização de imagem local obsoleta e cobriu os serviços, one-shots e volumes da fixture declarados no probe. Continua sendo uma medição local amd64 em repouso; não comprova capacidade, custo ou alertas da VM Oracle.
+
+`EVIDENCE: GitHub Actions run 50221283049, Verify mail resource budget -> samples=2 max_total_rss=0.331GiB budget=12GiB within_budget=True; per_service=inbound=0.021GiB,mail-cache=0.008GiB,postfix=0.004GiB,rspamd=0.286GiB,stalwart=0.011GiB; one_shot=rspamd-arc-init_exit=0,rspamd-arc-key_exit=0; sete volumes medidos; exit 0.`
+
+Esta é a primeira execução automatizada do probe no runner CI. Ela confirma a fixture reproduzível no ambiente do workflow, mas não substitui a medição de shape, carga e alertas da VM Oracle.

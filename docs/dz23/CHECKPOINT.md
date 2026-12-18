@@ -1559,6 +1559,8 @@ reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
 
 `CURRENT STATE UPDATE: a API pública e o MCP agora expõem envio de rascunho existente com confirmação, idempotência, HMAC, auditoria e `MCP_WRITE`; o serviço reutiliza o caminho `sendEmail`com`mailboxSendKey` estável, valida anexos persistidos e promove a mensagem para SENT após a entrega ao fluxo de envio. API 14 arquivos/112 testes, MCP 4 arquivos/12 testes, lint e typechecks locais passaram. A integração real do envio aguarda o CI deste SHA; resposta, encaminhamento, anexos via MCP, filtros e provisionamento continuam pendentes.`
 
+`EVIDENCE/CI: 2026-12-18, commit 9460cdd -> GitHub Actions Web Tests run 50361028091 terminou success. Typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, build MCP, produção, migrations, unitários, tRPC, API e integração passaram; a integração confirmou o envio do rascunho via MCP e a promoção para SENT. A correção deste bloco apenas tornou o teste resiliente ao envelope JSON duplamente serializado. Resposta, encaminhamento, anexos via MCP, filtros e provisionamento continuam pendentes.`
+
 ### UX-001 — contrato de orçamento e bloqueio do harness — 2026-12-18
 
 `CORRECTION/DOCUMENTATION: docs/dz23/WEBMAIL-PERFORMANCE-BUDGET.md define o contrato reproduzível do webmail autenticado: 390x844, 768x1024 e 1280x720; LCP, INP, CLS, TTFB, requests, bytes, busca e abertura de mensagem; ações críticas, revisão manual e conteúdo mínimo do artefato sanitizado. O documento é contrato, não evidência de PASS.`

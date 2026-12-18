@@ -186,6 +186,23 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         });
         payload = { id: 303, name: "new.example.test", status: "PENDING" };
       } else if (
+        request.method === "PUT" &&
+        requestUrl.pathname === "/api/v1/domains/303/verify" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe("domain-verify-001");
+        expect(JSON.parse(requestBody)).toEqual({});
+        expect(request.headers["x-dz23-mcp-tool"]).toBe("verify_domain");
+        payload = { message: "Domain verification started" };
+      } else if (
+        request.method === "DELETE" &&
+        requestUrl.pathname === "/api/v1/domains/303" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe("domain-delete-001");
+        expect(request.headers["x-dz23-mcp-tool"]).toBe("delete_domain");
+        payload = { id: 303, success: true, message: "Domain deleted successfully" };
+      } else if (
         request.method === "POST" &&
         requestUrl.pathname === "/api/v1/forwarding/destinations" &&
         key === keys.writeA
@@ -438,6 +455,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "create_mailbox_draft",
         "create_mailbox_label",
         "create_mx_cutover_plan",
+        "delete_domain",
         "delete_mailbox_draft",
         "forward_mailbox_message",
         "get_domain_status",
@@ -462,6 +480,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "send_email",
         "send_mailbox_draft",
         "update_mailbox_draft",
+        "verify_domain",
         "verify_mx_cutover_plan",
       ]);
 
@@ -616,6 +635,42 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         },
       });
       expect(JSON.stringify(created)).toContain("new.example.test");
+
+      const missingVerifyConfirmation = await writeClient.client.callTool({
+        name: "verify_domain",
+        arguments: { domainId: 303, idempotencyKey: "domain-verify-001" },
+      });
+      expect(missingVerifyConfirmation).toMatchObject({ isError: true });
+      expect(JSON.stringify(missingVerifyConfirmation)).toContain(
+        "confirmationRequired",
+      );
+      const verified = await writeClient.client.callTool({
+        name: "verify_domain",
+        arguments: {
+          domainId: 303,
+          confirm: true,
+          idempotencyKey: "domain-verify-001",
+        },
+      });
+      expect(JSON.stringify(verified)).toContain("verification started");
+
+      const missingDeleteConfirmation = await writeClient.client.callTool({
+        name: "delete_domain",
+        arguments: { domainId: 303, idempotencyKey: "domain-delete-001" },
+      });
+      expect(missingDeleteConfirmation).toMatchObject({ isError: true });
+      expect(JSON.stringify(missingDeleteConfirmation)).toContain(
+        "confirmationRequired",
+      );
+      const deleted = await writeClient.client.callTool({
+        name: "delete_domain",
+        arguments: {
+          domainId: 303,
+          confirm: true,
+          idempotencyKey: "domain-delete-001",
+        },
+      });
+      expect(JSON.stringify(deleted)).toContain("Domain deleted successfully");
 
       const missingSendConfirmation = await writeClient.client.callTool({
         name: "send_email",

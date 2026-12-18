@@ -347,6 +347,9 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       createdDomainArgs,
     );
     expect(JSON.stringify(createdDomain)).toContain("mcp-created.example.test");
+    const createdDomainPayload = parseMcpToolPayload(createdDomain);
+    const createdDomainId = Number(createdDomainPayload.id);
+    expect(createdDomainId).toBeGreaterThan(0);
     const replayedDomain = await callTool(
       mcpUrl,
       mcpWriteKey,
@@ -374,6 +377,105 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       details: expect.objectContaining({
         actor: "mcp",
         operation: "create_domain",
+      }),
+    });
+
+    const readOnlyVerify = await callTool(
+      mcpUrl,
+      mcpReadKey,
+      14,
+      "verify_domain",
+      { domainId: createdDomainId, confirm: true, idempotencyKey: "mcp-domain-verify-readonly-001" },
+    );
+    expect(JSON.stringify(readOnlyVerify)).toContain(
+      "MCP_READ API keys are read-only",
+    );
+
+    const verifyArgs = {
+      domainId: createdDomainId,
+      confirm: true,
+      idempotencyKey: "mcp-domain-verify-tenant-a-001",
+    };
+    const verifiedDomain = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      15,
+      "verify_domain",
+      verifyArgs,
+    );
+    expect(JSON.stringify(verifiedDomain)).toContain(
+      "Domain verification started",
+    );
+    const replayedVerification = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      16,
+      "verify_domain",
+      verifyArgs,
+    );
+    expect(JSON.stringify(replayedVerification)).toContain(
+      "Domain verification started",
+    );
+    await expect(
+      db.domain.findUnique({ where: { id: createdDomainId } }),
+    ).resolves.toMatchObject({ isVerifying: true });
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          teamId: teamA.id,
+          action: "DOMAIN_VERIFICATION_STARTED",
+          resourceId: String(createdDomainId),
+        },
+      }),
+    ).resolves.toMatchObject({
+      details: expect.objectContaining({
+        actor: "mcp",
+        operation: "verify_domain",
+        confirmation: true,
+      }),
+    });
+
+    const deleteArgs = {
+      domainId: createdDomainId,
+      confirm: true,
+      idempotencyKey: "mcp-domain-delete-tenant-a-001",
+    };
+    const deletedDomain = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      17,
+      "delete_domain",
+      deleteArgs,
+    );
+    expect(JSON.stringify(deletedDomain)).toContain(
+      "Domain deleted successfully",
+    );
+    const replayedDeletion = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      18,
+      "delete_domain",
+      deleteArgs,
+    );
+    expect(JSON.stringify(replayedDeletion)).toContain(
+      "Domain deleted successfully",
+    );
+    await expect(
+      db.domain.findUnique({ where: { id: createdDomainId } }),
+    ).resolves.toBeNull();
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          teamId: teamA.id,
+          action: "DOMAIN_DELETED",
+          resourceId: String(createdDomainId),
+        },
+      }),
+    ).resolves.toMatchObject({
+      details: expect.objectContaining({
+        actor: "mcp",
+        operation: "delete_domain",
+        confirmation: true,
       }),
     });
 

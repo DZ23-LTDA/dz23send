@@ -231,3 +231,23 @@ SBOM/Trivy, ARM64, MCP, produção, migrations, unitários, tRPC, API e
 integração. M3 continua PARTIAL: S3/R2 real e homologação Stalwart/Oracle
 externa ainda não foram verificados. O percentual oficial da matriz permanece
 10,83%.
+
+## MCP Send — verificação e remoção de domínio — 2026-12-18
+
+- O MCP agora expõe `verify_domain` para iniciar a verificação DNS do domínio
+  autenticado e `delete_domain` para remoção explícita. A remoção é marcada
+  como destrutiva no contrato MCP.
+- As duas mutações são tenant-scoped e exigem confirmação, idempotency key,
+  HMAC, correlação e capability nomeada no gateway público. O endpoint público
+  grava auditoria sanitizada e recupera o resultado idempotente antes de repetir
+  uma exclusão.
+- A suíte de protocolo validou confirmação obrigatória, headers de ferramenta,
+  payload, isolamento e replay. A suíte web validou a matriz de capability e
+  o comportamento fail-closed de uma chave `MCP_READ`.
+
+EVIDENCE: `pnpm --filter mcp-server exec vitest run src/mcp.integration.test.ts`
+-> 1 arquivo/2 testes PASS; `pnpm --filter web exec vitest run
+src/server/public-api/hono.api.test.ts` -> 1 arquivo/10 testes PASS;
+typecheck Web/MCP, lint direcionado e `git diff --check` PASS. A integração
+Postgres/Redis web foi coletada como SKIPPED localmente por ausência do harness;
+isso não é tratado como PASS e aguarda o CI no SHA publicado.

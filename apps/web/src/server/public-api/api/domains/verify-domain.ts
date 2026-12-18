@@ -1,6 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { PublicAPIApp } from "~/server/public-api/hono";
 import { db } from "~/server/db";
+import { ApiPermission } from "@prisma/client";
+import { IdempotencyService } from "~/server/service/idempotency-service";
+import { appendAuditLog } from "~/server/service/audit-log";
 
 const route = createRoute({
   method: "put",
@@ -87,14 +90,48 @@ function verifyDomain(app: PublicAPIApp) {
       }, 404);
     }
 
-    await db.domain.update({
-      where: { id: domainId },
-      data: { isVerifying: true },
+    const mcpTool = c.req.header("x-dz23-mcp-tool");
+    const mcpConfirmed = c.req.header("x-dz23-mcp-confirmed") === "true";
+    const correlationId = c.req.header("x-dz23-correlation-id");
+    const response = await IdempotencyService.withResourceIdempotency({
+      teamId: team.id,
+      idemKey: c.req.header("Idempotency-Key"),
+      payload: { domainId },
+      operationName: "verify_domain",
+      operation: async () => {
+        await db.domain.update({
+          where: { id: domainId },
+          data: { isVerifying: true },
+        });
+        const safeResponse = { message: "Domain verification started" };
+        await appendAuditLog(db, {
+          teamId: team.id,
+          action: "DOMAIN_VERIFICATION_STARTED",
+          resourceType: "DOMAIN",
+          resourceId: String(domainId),
+          details: {
+            actor:
+              team.apiKey.permission === ApiPermission.MCP_WRITE
+                ? "mcp"
+                : "api",
+            apiKeyId: team.apiKeyId,
+            operation: "verify_domain",
+            ...(mcpTool ? { tool: mcpTool } : {}),
+            ...(mcpTool
+              ? {
+                  confirmation: mcpConfirmed,
+                  decision: mcpConfirmed ? "confirmed" : "not_confirmed",
+                }
+              : {}),
+            ...(correlationId ? { correlationId } : {}),
+          },
+          after: { domainId, isVerifying: true },
+        });
+        return safeResponse;
+      },
     });
 
-    return c.json({
-      message: "Domain verification started",
-    }, 200);
+    return c.json(response, 200);
   });
 }
 

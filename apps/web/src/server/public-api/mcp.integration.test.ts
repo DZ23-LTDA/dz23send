@@ -155,7 +155,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         displayName: "Tenant B inbox",
       },
     });
-    await db.mailboxMessage.create({
+    const mailboxMessageA = await db.mailboxMessage.create({
       data: {
         mailboxId: mailboxA.id,
         messageId: "mcp-mailbox-message-a",
@@ -502,12 +502,12 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       "list_mailbox_messages",
       { mailboxId: mailboxA.id, limit: 10 },
     );
-    const mailboxMessageA = await callTool(
+    const mailboxMessageResultA = await callTool(
       mcpUrl,
       mcpReadKey,
       32,
       "get_mailbox_message",
-      { mailboxId: mailboxA.id, messageId: "mcp-mailbox-message-a" },
+      { mailboxId: mailboxA.id, messageId: mailboxMessageA.id },
     );
     const mailboxesB = await callTool(mcpUrl, keyB, 33, "list_mailboxes");
     expect(JSON.stringify(mailboxesA)).toContain(mailboxA.id);
@@ -517,7 +517,9 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     expect(JSON.stringify(mailboxMessagesA)).not.toContain(
       "mcp-mailbox-message-b",
     );
-    expect(JSON.stringify(mailboxMessageA)).toContain("Tenant A mailbox body");
+    expect(JSON.stringify(mailboxMessageResultA)).toContain(
+      "Tenant A mailbox body",
+    );
     expect(JSON.stringify(mailboxesB)).toContain(mailboxB.id);
     expect(JSON.stringify(mailboxesB)).not.toContain(mailboxA.id);
 

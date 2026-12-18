@@ -109,7 +109,7 @@ EVIDENCE: suíte MCP 4 arquivos/12 testes; API Forward 4/4; typecheck web,
 build/typecheck do MCP, lint direcionado e `git diff --check` passaram. A
 integração real contra Postgres/Redis descartáveis passou 1/1, cobrindo
 criação, revogação, replay, auditoria e isolamento entre dois tenants. O workflow remoto
-`50324796317` passou no SHA `80c7c34` com typecheck, lint, segurança,
+`50329493448` passou no SHA `4f7327c` com typecheck, lint, segurança,
 produção, MCP, migrations, unitários, API e integração. MX público,
 reconciliação, revogação via MCP, DNS, Oracle e homologação externa continuam
 pendentes.

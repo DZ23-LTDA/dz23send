@@ -718,6 +718,64 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       }),
     });
 
+    const replyResult = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      41,
+      "reply_mailbox_message",
+      {
+        mailboxId: mailboxA.id,
+        messageId: mailboxMessageA.id,
+        text: "Resposta MCP",
+        confirm: true,
+        idempotencyKey: "mcp-mailbox-reply-001",
+      },
+    );
+    expect(JSON.stringify(replyResult)).toContain('"folder":"SENT"');
+    const replyAllResult = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      42,
+      "reply_all_mailbox_message",
+      {
+        mailboxId: mailboxA.id,
+        messageId: mailboxMessageA.id,
+        text: "Resposta a todos MCP",
+        confirm: true,
+        idempotencyKey: "mcp-mailbox-reply-all-001",
+      },
+    );
+    expect(JSON.stringify(replyAllResult)).toContain('"folder":"SENT"');
+    const forwardResult = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      43,
+      "forward_mailbox_message",
+      {
+        mailboxId: mailboxA.id,
+        messageId: mailboxMessageA.id,
+        to: ["forwarded@example.test"],
+        note: "Encaminhado MCP",
+        confirm: true,
+        idempotencyKey: "mcp-mailbox-forward-001",
+      },
+    );
+    expect(JSON.stringify(forwardResult)).toContain('"folder":"SENT"');
+    await expect(
+      db.auditLog.findMany({
+        where: {
+          teamId: teamA.id,
+          action: {
+            in: [
+              "MAILBOX_MESSAGE_REPLIED",
+              "MAILBOX_MESSAGE_REPLY_ALL",
+              "MAILBOX_MESSAGE_FORWARDED",
+            ],
+          },
+        },
+      }),
+    ).resolves.toHaveLength(3);
+
     const revokeDestinationArgs = {
       destinationId: destinationId!,
       confirm: true,

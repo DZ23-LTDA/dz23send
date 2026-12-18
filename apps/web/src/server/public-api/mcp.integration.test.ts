@@ -377,6 +377,35 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       }),
     });
 
+    const createdMailboxArgs = {
+      address: "created@mcp-a.example.test",
+      displayName: "Created by MCP",
+      confirm: true,
+      idempotencyKey: "mcp-mailbox-create-tenant-a-001",
+    };
+    const createdMailbox = await callTool(mcpUrl, mcpWriteKey, 16, "create_mailbox", createdMailboxArgs);
+    expect(JSON.stringify(createdMailbox)).toContain("created@mcp-a.example.test");
+    const replayedMailbox = await callTool(mcpUrl, mcpWriteKey, 17, "create_mailbox", createdMailboxArgs);
+    expect(JSON.stringify(replayedMailbox)).toContain("created@mcp-a.example.test");
+    await expect(
+      db.mailbox.count({ where: { teamId: teamA.id, address: "created@mcp-a.example.test" } }),
+    ).resolves.toBe(1);
+    await expect(
+      db.auditLog.findFirst({
+        where: { teamId: teamA.id, action: "MAILBOX_CREATED", resourceType: "Mailbox" },
+      }),
+    ).resolves.toMatchObject({
+      details: expect.objectContaining({
+        actor: "mcp",
+        operation: "create_mailbox",
+        tool: "create_mailbox",
+        confirmation: true,
+        provisionedInStore: expect.any(Boolean),
+      }),
+    });
+    const teamBMailboxes = await callTool(mcpUrl, keyB, 20, "list_mailboxes");
+    expect(JSON.stringify(teamBMailboxes)).not.toContain("created@mcp-a.example.test");
+
     const forwardingDestinationArgs = {
       email: "forward-mcp@example.net",
       confirm: true,

@@ -1502,5 +1502,10 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
   com porta atribuída pelo sistema) e a espera estrita do outbox passou de 6
   para 12 segundos. As asserções de `SENT`, outbox `COMPLETED`, quota
   `COMMITTED` e reconciliação continuam obrigatórias.
-- Estado: reteste do CI pendente; não promover como PASS até ambos os gates
-  atuais terminarem com `completed/success`.
+- Evidência de reteste: commit `1eb6a70` -> GitHub Web Tests push run
+  `50251770253` e pull request run `50251776302`, ambos
+  `completed/success`; a suíte de integração terminou sem a falha C04
+  observada em `50249839912`.
+- Estado: a estabilidade do fixture C04 está verificada neste SHA; isso não
+  promove C04 de `PARTIAL`, pois o requisito ainda exige a prova completa da
+  política única em API, SMTP e webmail em ambiente de lançamento.

@@ -1363,3 +1363,8 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
 - Limite: C12 continua `PARTIAL`; ainda faltam ingestão autenticada,
   persistência, dashboard, monitoramento de postmaster/abuse, DSN/backscatter
   e homologação com mensagens reais.
+- CI do commit: GitHub Actions Push run `50224819927` e Pull Request run
+  `50224814868` terminaram `completed/success`; o workflow executou typecheck,
+  lint, manifesto, supply-chain/Trivy, build, MCP, testes unitários, tRPC, API
+  e integração. A anotação do runner sobre Node.js 20 é aviso de infraestrutura
+  da action, não falha do produto.

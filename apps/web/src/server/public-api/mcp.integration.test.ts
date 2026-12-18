@@ -1,5 +1,5 @@
 import { createServer, type Server } from "node:http";
-import { ApiPermission } from "@prisma/client";
+import { ApiPermission, Plan } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "~/server/public-api";
 import { addApiKey } from "~/server/service/api-service";
@@ -105,10 +105,12 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const teamA = await createTeam({
       name: "MCP API tenant A",
       apiRateLimit: 100,
+      plan: Plan.BASIC,
     });
     const teamB = await createTeam({
       name: "MCP API tenant B",
       apiRateLimit: 100,
+      plan: Plan.BASIC,
     });
     const domainA = await db.domain.create({
       data: {
@@ -173,6 +175,11 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const mcpReadKey = await addApiKey({
       name: "mcp-read-only",
       permission: ApiPermission.MCP_READ,
+      teamId: teamA.id,
+    });
+    const mcpWriteKey = await addApiKey({
+      name: "mcp-write",
+      permission: ApiPermission.MCP_WRITE,
       teamId: teamA.id,
     });
 
@@ -259,6 +266,83 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       "list_domains",
     );
     expect(JSON.stringify(readOnlyResult)).toContain("mcp-a.example.test");
+
+    const createdDomainArgs = {
+      name: "mcp-created.example.test",
+      region: "us-east-1",
+      confirm: true,
+      idempotencyKey: "mcp-domain-create-tenant-a-001",
+    };
+    const createdDomain = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      12,
+      "create_domain",
+      createdDomainArgs,
+    );
+    expect(JSON.stringify(createdDomain)).toContain("mcp-created.example.test");
+    const replayedDomain = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      13,
+      "create_domain",
+      createdDomainArgs,
+    );
+    expect(JSON.stringify(replayedDomain)).toContain(
+      "mcp-created.example.test",
+    );
+    await expect(
+      db.domain.count({
+        where: { teamId: teamA.id, name: "mcp-created.example.test" },
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          teamId: teamA.id,
+          action: "DOMAIN_CREATED",
+          resourceType: "DOMAIN",
+        },
+      }),
+    ).resolves.toMatchObject({
+      details: expect.objectContaining({
+        actor: "mcp",
+        operation: "create_domain",
+      }),
+    });
+
+    const tenantBMutation = await callTool(mcpUrl, keyB, 14, "create_domain", {
+      ...createdDomainArgs,
+      name: "mcp-cross-tenant.example.test",
+      idempotencyKey: "mcp-domain-create-tenant-b-001",
+    });
+    expect(JSON.stringify(tenantBMutation)).toContain(
+      "mcp-cross-tenant.example.test",
+    );
+    await expect(
+      db.domain.count({
+        where: { teamId: teamB.id, name: "mcp-cross-tenant.example.test" },
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      db.domain.count({
+        where: { teamId: teamA.id, name: "mcp-cross-tenant.example.test" },
+      }),
+    ).resolves.toBe(0);
+
+    const readOnlyMutation = await callTool(
+      mcpUrl,
+      mcpReadKey,
+      15,
+      "create_domain",
+      {
+        ...createdDomainArgs,
+        idempotencyKey: "mcp-domain-create-read-only-001",
+      },
+    );
+    expect(JSON.stringify(readOnlyMutation)).toContain(
+      "DZ23 API request failed with status 403",
+    );
 
     const mutationAttempt = await fetch(`${apiUrl}/api/v1/emails`, {
       method: "POST",

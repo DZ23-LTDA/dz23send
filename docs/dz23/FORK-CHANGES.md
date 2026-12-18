@@ -182,9 +182,32 @@ EVIDENCE: `pnpm --filter smtp-server test` -> 4 arquivos / 23 testes aprovados; 
 
 EVIDENCE: `pnpm --filter @dz23/mcp-server test` -> 4 arquivos / 12 testes
 aprovados; `pnpm --filter @dz23/mcp-server build` -> exit 0; build web de
-produção -> exit 0. Idempotência durável no endpoint de domínio e auditoria
-MCP específica permanecem pendentes da próxima fatia; portanto a ADR-007 ainda
-não está homologada como MCP operacional completo.
+produção -> exit 0. A ADR-007 ainda não está homologada como MCP operacional
+completo porque as ferramentas Send/Forward/Mailbox e a revisão independente
+continuam pendentes.
+
+## Idempotência e auditoria da primeira mutação MCP — 2026-12-18
+
+- `apps/web/prisma/schema.prisma` e a migration
+  `20261218113000_generalize_api_idempotency_record`: estendem o registro
+  tenant-scoped existente com operação e resposta JSON para recursos além de
+  e-mail, preservando compatibilidade com registros antigos.
+- `apps/web/src/server/service/idempotency-service.ts`: adiciona replay
+  determinístico, rejeição de payload/operação divergentes e lock fail-closed
+  para operações de recurso.
+- `apps/web/src/server/public-api/api/domains/create-domain.ts`: aplica a
+  idempotência ao domínio e grava audit log sanitizado com origem MCP/API,
+  tenant, chave de API, operação e snapshot não secreto.
+- `apps/web/src/server/service/idempotency-resource.unit.test.ts`: cobre
+  criação/replay, conflito de payload e contenção concorrente.
+
+EVIDENCE: `vitest idempotency-resource.unit.test.ts` -> 3/3; testes de rota
+relacionados -> 10/10; `pnpm --filter web typecheck` -> exit 0; suíte real
+`src/server/public-api/mcp.integration.test.ts` -> 1/1, 89 migrations aplicadas
+em Postgres descartável, dois tenants, replay sem duplicação, audit log
+persistido e MCP_READ bloqueado; teardown limpo. Os gates MCP-IDEMPOTENCY e
+MCP-AUDIT desta primeira mutação estão verificados, mas o conjunto MCP completo
+continua pendente.
 
 ## Reprodução comparável do baseline — 2026-12-16
 

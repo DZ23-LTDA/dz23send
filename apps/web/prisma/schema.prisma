@@ -640,6 +640,8 @@ model ApiIdempotencyRecord {
   idempotencyKey String
   bodyHash       String
   emailIds       Json
+  operation      String?
+  response       Json?
   expiresAt      DateTime
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt

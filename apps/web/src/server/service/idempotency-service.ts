@@ -22,6 +22,14 @@ export type IdempotencyHandlerOptions<TPayload, TResult> = {
   logContext: string;
 };
 
+export type ResourceIdempotencyHandlerOptions<TPayload, TResult> = {
+  teamId: number;
+  idemKey: string | undefined;
+  payload: TPayload;
+  operationName: string;
+  operation: () => Promise<TResult>;
+};
+
 function lockKey(teamId: number, key: string) {
   return redisKey(`idemlock:${teamId}:${key}`);
 }
@@ -158,6 +166,81 @@ export const IdempotencyService = {
       return result;
     } finally {
       // Always release the lock
+      await this.releaseLock(teamId, idemKey);
+    }
+  },
+
+  async withResourceIdempotency<TPayload, TResult>(
+    options: ResourceIdempotencyHandlerOptions<TPayload, TResult>,
+  ): Promise<TResult> {
+    const { teamId, idemKey, payload, operationName, operation } = options;
+    if (idemKey !== undefined && (idemKey.length < 1 || idemKey.length > 256)) {
+      throw new UnsendApiError({
+        code: "BAD_REQUEST",
+        message: "Invalid Idempotency-Key length",
+      });
+    }
+    if (!idemKey) return operation();
+
+    const { bodyHash: payloadHash } = canonicalizePayload(payload);
+    const existing = await db.apiIdempotencyRecord.findUnique({
+      where: { teamId_idempotencyKey: { teamId, idempotencyKey: idemKey } },
+    });
+    if (existing) {
+      if (
+        existing.operation !== operationName ||
+        existing.bodyHash !== payloadHash
+      ) {
+        throw new UnsendApiError({
+          code: "NOT_UNIQUE",
+          message:
+            "Idempotency-Key already used with a different operation or payload",
+        });
+      }
+      if (existing.expiresAt <= new Date() || existing.response === null) {
+        throw new UnsendApiError({
+          code: "NOT_UNIQUE",
+          message:
+            "Request with same Idempotency-Key is in progress. Retry later.",
+        });
+      }
+      return existing.response as TResult;
+    }
+
+    const lockAcquired = await this.acquireLock(teamId, idemKey);
+    if (!lockAcquired) {
+      throw new UnsendApiError({
+        code: "NOT_UNIQUE",
+        message:
+          "Request with same Idempotency-Key is in progress. Retry later.",
+      });
+    }
+
+    try {
+      const result = await operation();
+      const expiresAt = new Date(
+        Date.now() + IDEMPOTENCY_RESULT_TTL_SECONDS * 1000,
+      );
+      await db.apiIdempotencyRecord.upsert({
+        where: { teamId_idempotencyKey: { teamId, idempotencyKey: idemKey } },
+        create: {
+          teamId,
+          idempotencyKey: idemKey,
+          bodyHash: payloadHash,
+          emailIds: [],
+          operation: operationName,
+          response: result as never,
+          expiresAt,
+        },
+        update: {
+          bodyHash: payloadHash,
+          operation: operationName,
+          response: result as never,
+          expiresAt,
+        },
+      });
+      return result;
+    } finally {
       await this.releaseLock(teamId, idemKey);
     }
   },

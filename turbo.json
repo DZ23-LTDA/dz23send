@@ -43,7 +43,8 @@
         "DZ23_DKIM_MASTER_KEY",
         "DZ23_RSPAMD_DKIM_ROOT",
         "DZ23_RSPAMD_CONTROLLER_URL",
-        "DZ23_RSPAMD_CONTROLLER_PASSWORD"
+        "DZ23_RSPAMD_CONTROLLER_PASSWORD",
+        "DZ23_MCP_INTERNAL_SECRET"
       ]
     },
     "lint": {
@@ -118,7 +119,8 @@
         "DZ23_MODULE_MAILBOX_ENABLED",
         "USESEND_API_KEY",
         "UNSEND_API_KEY",
-        "NEXT_PHASE"
+        "NEXT_PHASE",
+        "DZ23_MCP_INTERNAL_SECRET"
       ]
     },
     "dev": {

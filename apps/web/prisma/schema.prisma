@@ -482,6 +482,7 @@ enum ApiPermission {
   FULL
   SENDING
   MCP_READ
+  MCP_WRITE
 }
 
 model ApiKey {

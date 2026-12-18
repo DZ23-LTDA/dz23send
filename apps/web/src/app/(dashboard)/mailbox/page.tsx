@@ -614,8 +614,12 @@ export default function MailboxPage() {
               onChange={(event) => setImapPassword(event.target.value)}
             />
           </div>
-          <label className="flex items-center gap-2 text-sm">
+          <label
+            className="flex items-center gap-2 text-sm"
+            htmlFor="imap-secure"
+          >
             <input
+              id="imap-secure"
               type="checkbox"
               checked={imapSecure}
               onChange={(event) => setImapSecure(event.target.checked)}

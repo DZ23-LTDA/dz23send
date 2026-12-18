@@ -1550,3 +1550,9 @@ reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
 `BLOCKED_ATTEMPT: docker/mail-own/start-mailbox-e2e.ps1 -BootstrapPassword <fixture> -UserPassword <fixture> -WebPort 3012 -SmtpPort 2528 não iniciou a fixture: docker compose falhou ao publicar Redis em 127.0.0.1:6380 (port already allocated), e o seed Prisma não alcançou 127.0.0.1:54329. Nenhum navegador autenticado foi executado e nenhum artefato foi promovido. Próximo passo: tornar as portas do harness parametrizáveis/isoladas e repetir em build de produção.`
 
 `REVIEW/INDEPENDENT: revisão somente leitura confirmou que o painel autenticado ainda não possui trace preservado, suíte Playwright/axe versionada, orçamento formal anterior nem evidência suficiente de teclado completo, leitor de tela, zoom 200% e reflow. UX-001 permanece PARTIAL.`
+
+### Mudança de escopo do MCP — 2026-12-18
+
+`OWNER DECISION: a decisão de MCP somente leitura foi supersedida pelo pedido explícito do dono: MCP operacional, tenant-scoped, para agentes de IA consultarem, criarem e configurarem Send, Forward e Mailbox. ADR-007-mcp-operational-control-plane.md registra os guardrails: confirmação para ações destrutivas/DNS/credenciais/envio/billing, idempotência, auditoria e independência do caminho de e-mail.`
+
+`CURRENT STATE: Plano V8/GOAL V7 e ADR-007 registram o novo escopo. A primeira fatia local adiciona create_domain contra a API pública, MCP_WRITE separado, confirmação e idempotency key; 4 arquivos/12 testes MCP, build MCP e typecheck web passaram. Ainda não é MCP operacional completo: idempotência durável do endpoint de domínio, auditoria MCP específica, negative auth real para MCP_WRITE e homologação externa permanecem pendentes.`

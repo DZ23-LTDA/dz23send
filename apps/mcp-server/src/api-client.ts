@@ -6,10 +6,33 @@ export async function getDz23ApiJson(
   apiKey: string,
   fetcher: typeof fetch = fetch,
 ): Promise<unknown> {
+  return requestDz23ApiJson(baseUrl, path, apiKey, { method: "GET", fetcher });
+}
+
+export async function requestDz23ApiJson(
+  baseUrl: string,
+  path: string,
+  apiKey: string,
+  options: {
+    method: string;
+    body?: unknown;
+    idempotencyKey?: string;
+    fetcher?: typeof fetch;
+  },
+): Promise<unknown> {
   const url = new URL(path, baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`);
-  const response = await fetcher(url, {
-    headers: { Authorization: `Bearer ${apiKey}` },
-  });
+  const fetcher = options.fetcher ?? fetch;
+  const headers: Record<string, string> = {
+    Authorization: `Bearer ${apiKey}`,
+  };
+  if (options.body !== undefined) headers["content-type"] = "application/json";
+  if (options.idempotencyKey)
+    headers["idempotency-key"] = options.idempotencyKey;
+
+  const init: RequestInit = { headers };
+  if (options.method !== "GET") init.method = options.method;
+  if (options.body !== undefined) init.body = JSON.stringify(options.body);
+  const response = await fetcher(url, init);
 
   if (!response.ok) {
     // Do not forward arbitrary upstream response bodies to the MCP client.

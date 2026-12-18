@@ -17,6 +17,7 @@ export async function requestDz23ApiJson(
     method: string;
     body?: unknown;
     idempotencyKey?: string;
+    headers?: Record<string, string>;
     fetcher?: typeof fetch;
   },
 ): Promise<unknown> {
@@ -24,6 +25,7 @@ export async function requestDz23ApiJson(
   const fetcher = options.fetcher ?? fetch;
   const headers: Record<string, string> = {
     Authorization: `Bearer ${apiKey}`,
+    ...options.headers,
   };
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (options.idempotencyKey)

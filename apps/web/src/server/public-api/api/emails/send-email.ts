@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { ProductModule } from "@prisma/client";
+import { ApiPermission, ProductModule } from "@prisma/client";
 import { PublicAPIApp } from "~/server/public-api/hono";
 import { sendEmail } from "~/server/service/email-service";
 import { emailSchema } from "../../schemas/email-schema";
@@ -7,6 +7,8 @@ import { IdempotencyService } from "~/server/service/idempotency-service";
 import { recordOutboundUsage } from "~/server/service/dz23-usage-service";
 import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
 import { UnsendApiError } from "~/server/public-api/api-error";
+import { db } from "~/server/db";
+import { appendAuditLog } from "~/server/service/audit-log";
 
 const route = createRoute({
   method: "post",
@@ -75,14 +77,27 @@ function send(app: PublicAPIApp) {
     };
 
     const idemKey = c.req.header("Idempotency-Key") ?? undefined;
+    const mcpTool = c.req.header("x-dz23-mcp-tool");
+    const mcpConfirmed = c.req.header("x-dz23-mcp-confirmed") === "true";
+    const correlationId = c.req.header("x-dz23-correlation-id");
+    if (
+      team.apiKey.permission === ApiPermission.MCP_WRITE &&
+      (mcpTool !== "send_email" || !mcpConfirmed)
+    ) {
+      throw new UnsendApiError({
+        code: "FORBIDDEN",
+        message: "MCP_WRITE email sending requires confirmation",
+      });
+    }
 
-    const result = await IdempotencyService.withIdempotency<
+    const result = await IdempotencyService.withResourceIdempotency<
       typeof clientPayload,
       { emailId?: string }
     >({
       teamId: team.id,
       idemKey,
       payload: clientPayload,
+      operationName: "send_email",
       operation: async () => {
         const email = await sendEmail({
           ...clientPayload,
@@ -90,13 +105,37 @@ function send(app: PublicAPIApp) {
           apiKeyId: team.apiKeyId,
         });
         if (email?.id) {
-          await recordOutboundUsage(team.id, idemKey ?? `email:${email.id}`, email.id);
+          await recordOutboundUsage(
+            team.id,
+            idemKey ?? `email:${email.id}`,
+            email.id,
+          );
+          await appendAuditLog(db, {
+            teamId: team.id,
+            action: "EMAIL_SENT",
+            resourceType: "EMAIL",
+            resourceId: email.id,
+            details: {
+              actor:
+                team.apiKey.permission === ApiPermission.MCP_WRITE
+                  ? "mcp"
+                  : "api",
+              apiKeyId: team.apiKeyId,
+              operation: "send_email",
+              ...(mcpTool ? { tool: mcpTool } : {}),
+              ...(mcpTool
+                ? {
+                    confirmation: mcpConfirmed,
+                    decision: mcpConfirmed ? "confirmed" : "not_confirmed",
+                  }
+                : {}),
+              ...(correlationId ? { correlationId } : {}),
+            },
+            after: { emailId: email.id },
+          });
         }
         return { emailId: email?.id };
       },
-      extractEmailIds: (result) => (result.emailId ? [result.emailId] : []),
-      formatCachedResponse: (emailIds) => ({ emailId: emailIds[0] }),
-      logContext: "email send",
     });
 
     return c.json(result);

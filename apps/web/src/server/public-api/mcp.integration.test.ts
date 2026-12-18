@@ -1,5 +1,5 @@
 import { createServer, type Server } from "node:http";
-import { ApiPermission, Plan } from "@prisma/client";
+import { ApiPermission, DomainStatus, Plan } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "~/server/public-api";
 import { addApiKey } from "~/server/service/api-service";
@@ -116,6 +116,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       data: {
         teamId: teamA.id,
         name: "mcp-a.example.test",
+        status: DomainStatus.SUCCESS,
         publicKey: "fixture-a",
       },
     });
@@ -123,6 +124,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       data: {
         teamId: teamB.id,
         name: "mcp-b.example.test",
+        status: DomainStatus.SUCCESS,
         publicKey: "fixture-b",
       },
     });
@@ -329,6 +331,87 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         where: { teamId: teamA.id, name: "mcp-cross-tenant.example.test" },
       }),
     ).resolves.toBe(0);
+
+    const sendArgs = {
+      from: "sender@mcp-a.example.test",
+      to: "recipient@example.test",
+      subject: "MCP send integration",
+      text: "accepted by DZ23",
+      confirm: true,
+      idempotencyKey: "mcp-send-tenant-a-001",
+    };
+    const sentEmail = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      16,
+      "send_email",
+      sendArgs,
+    );
+    const replayedEmail = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      17,
+      "send_email",
+      sendArgs,
+    );
+    const sentEmailText = (
+      sentEmail.result as { content?: Array<{ text?: string }> }
+    ).content?.[0]?.text;
+    const sentEmailId = sentEmailText
+      ? (JSON.parse(sentEmailText) as { emailId?: string }).emailId
+      : undefined;
+    const replayedEmailText = (
+      replayedEmail.result as { content?: Array<{ text?: string }> }
+    ).content?.[0]?.text;
+    const replayedEmailId = replayedEmailText
+      ? (JSON.parse(replayedEmailText) as { emailId?: string }).emailId
+      : undefined;
+    expect(sentEmailId, JSON.stringify(sentEmail)).toBeTruthy();
+    expect(replayedEmailId).toBe(sentEmailId);
+    await expect(
+      db.email.count({
+        where: {
+          teamId: teamA.id,
+          subject: "MCP send integration",
+        },
+      }),
+    ).resolves.toBe(1);
+    await expect(
+      db.mailOutbox.count({ where: { emailId: sentEmailId } }),
+    ).resolves.toBe(1);
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          teamId: teamA.id,
+          action: "EMAIL_SENT",
+          resourceId: sentEmailId,
+        },
+      }),
+    ).resolves.toMatchObject({
+      details: expect.objectContaining({
+        actor: "mcp",
+        operation: "send_email",
+        tool: "send_email",
+        confirmation: true,
+        decision: "confirmed",
+      }),
+    });
+
+    const directMcpWriteSend = await fetch(`${apiUrl}/api/v1/emails`, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${mcpWriteKey}`,
+        "Content-Type": "application/json",
+        "Idempotency-Key": "mcp-send-direct-bypass-001",
+      },
+      body: JSON.stringify({
+        from: sendArgs.from,
+        to: sendArgs.to,
+        subject: sendArgs.subject,
+        text: sendArgs.text,
+      }),
+    });
+    expect(directMcpWriteSend.status).toBe(403);
 
     const readOnlyMutation = await callTool(
       mcpUrl,

@@ -7,6 +7,7 @@ import { IdempotencyService } from "~/server/service/idempotency-service";
 import { db } from "~/server/db";
 import { appendAuditLog } from "~/server/service/audit-log";
 import { ApiPermission } from "@prisma/client";
+import { UnsendApiError } from "~/server/public-api/api-error";
 
 const route = createRoute({
   method: "post",
@@ -41,6 +42,18 @@ function createDomain(app: PublicAPIApp) {
     const team = c.var.team;
     assertApiKeyCanCreateDomains(team);
     const body = c.req.valid("json");
+    const mcpTool = c.req.header("x-dz23-mcp-tool");
+    const mcpConfirmed = c.req.header("x-dz23-mcp-confirmed") === "true";
+    const correlationId = c.req.header("x-dz23-correlation-id");
+    if (
+      team.apiKey.permission === ApiPermission.MCP_WRITE &&
+      (mcpTool !== "create_domain" || !mcpConfirmed)
+    ) {
+      throw new UnsendApiError({
+        code: "FORBIDDEN",
+        message: "MCP_WRITE domain provisioning requires confirmation",
+      });
+    }
     const response = await IdempotencyService.withResourceIdempotency({
       teamId: team.id,
       idemKey: c.req.header("Idempotency-Key"),
@@ -65,6 +78,14 @@ function createDomain(app: PublicAPIApp) {
                 : "api",
             apiKeyId: team.apiKeyId,
             operation: "create_domain",
+            ...(mcpTool ? { tool: mcpTool } : {}),
+            ...(mcpTool
+              ? {
+                  confirmation: mcpConfirmed,
+                  decision: mcpConfirmed ? "confirmed" : "not_confirmed",
+                }
+              : {}),
+            ...(correlationId ? { correlationId } : {}),
           },
           after: { id: created.id, name: created.name, region: created.region },
         });

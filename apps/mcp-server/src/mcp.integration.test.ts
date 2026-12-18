@@ -94,6 +94,13 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       let payload: unknown;
       if (
         request.method === "POST" &&
+        requestUrl.pathname === "/api/v1/emails" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe("send-idempotency-001");
+        payload = { emailId: "ema-created-303" };
+      } else if (
+        request.method === "POST" &&
         requestUrl.pathname === "/api/v1/domains" &&
         key === keys.writeA
       ) {
@@ -154,6 +161,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "get_usage",
         "list_domains",
         "list_emails",
+        "send_email",
       ]);
 
       const [tenantA, tenantB] = await Promise.all([
@@ -238,6 +246,34 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         },
       });
       expect(JSON.stringify(created)).toContain("new.example.test");
+
+      const missingSendConfirmation = await writeClient.client.callTool({
+        name: "send_email",
+        arguments: {
+          from: "sender@new.example.test",
+          to: "recipient@example.test",
+          subject: "MCP send confirmation",
+          text: "confirmation required",
+          idempotencyKey: "send-idempotency-001",
+        },
+      });
+      expect(missingSendConfirmation).toMatchObject({ isError: true });
+      expect(JSON.stringify(missingSendConfirmation)).toContain(
+        "confirmationRequired",
+      );
+
+      const sent = await writeClient.client.callTool({
+        name: "send_email",
+        arguments: {
+          from: "sender@new.example.test",
+          to: "recipient@example.test",
+          subject: "MCP send confirmation",
+          text: "confirmed send",
+          confirm: true,
+          idempotencyKey: "send-idempotency-001",
+        },
+      });
+      expect(JSON.stringify(sent)).toContain("ema-created-303");
     } finally {
       await writeClient.transport.close();
     }

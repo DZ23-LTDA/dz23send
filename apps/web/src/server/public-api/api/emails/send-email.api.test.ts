@@ -69,6 +69,8 @@ vi.mock("~/server/service/idempotency-service", () => ({
   IdempotencyService: {
     withIdempotency: ({ operation }: { operation: () => Promise<unknown> }) =>
       operation(),
+    withResourceIdempotency: ({ operation }: { operation: () => Promise<unknown> }) =>
+      operation(),
   },
 }));
 

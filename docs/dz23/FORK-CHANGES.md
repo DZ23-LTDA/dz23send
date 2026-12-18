@@ -212,3 +212,27 @@ continua pendente.
 ## Reprodução comparável do baseline — 2026-12-16
 
 Em worktree isolado apontando para `ab76204`, a instalação congelada, geração normal do Prisma e a sequência serializada reproduziram typecheck, API, tRPC, SMTP, unitários e integração: `typecheck exit 0; API 12/88; tRPC 7/35; SMTP 3/20; unitários 48/528; integração 7/25; 51 migrações`. O estado publicado `fa40343` possui evidência posterior de `97/710` unitários serializados e CI verde nos gates atuais. O ensaio comparável remove a pendência de reprodução do baseline; requisitos de Oracle, produção, ARM64 e homologação externa continuam fora do escopo de F0-S0.
+
+## MCP `send_email` operacional — 2026-12-18
+
+- `apps/mcp-server/src/server.ts`: adiciona `send_email` com paridade do
+  contrato mínimo da API pública, confirmação explícita, idempotency key,
+  limites de entrada e correlation ID.
+- `apps/mcp-server/src/api-client.ts`: permite encaminhar contexto interno
+  controlado sem expor respostas arbitrárias do upstream.
+- `apps/web/src/server/public-api/api/emails/send-email.ts`: usa idempotência
+  namespaced por operação e grava auditoria `EMAIL_SENT` com origem, tool,
+  confirmação, decisão e correlação; `MCP_WRITE` sem contexto confirmado é
+  rejeitado server-side.
+- `apps/web/src/server/public-api/api/domains/create-domain.ts`: aplica o
+  mesmo guard server-side à mutação `create_domain`.
+- `apps/web/src/server/public-api/mcp.integration.test.ts`: prova envio real
+  MCP → API → Postgres/Redis, outbox único, replay do mesmo `emailId`, audit
+  log, isolamento e rejeição de bypass direto da chave `MCP_WRITE`.
+
+EVIDENCE: testes MCP 4 arquivos/12 testes; build MCP exit 0; API send 2/2;
+typecheck web exit 0; suíte real `mcp.integration.test.ts` 1/1 com
+Postgres/Redis descartáveis, domínio SUCCESS, persistência de Email/MailOutbox,
+replay sem duplicação, auditoria confirmada e bypass direto rejeitado. A fatia
+Send está verificada; Forward, Mailbox, matriz global de capacidades e
+homologação externa continuam pendentes.

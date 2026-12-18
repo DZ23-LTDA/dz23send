@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   createServer,
   type IncomingMessage,
@@ -13,11 +14,115 @@ const port = Number(process.env.MCP_PORT ?? 8787);
 const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
 export const MAX_MCP_BODY_BYTES = 1024 * 1024;
 
+const sendEmailInputSchema = {
+  to: z.union([z.string().trim().min(3), z.array(z.string().trim().min(3)).min(1).max(100)]),
+  from: z.string().trim().min(3).max(320),
+  subject: z.string().min(1).max(998).optional(),
+  templateId: z.string().trim().min(1).max(200).optional(),
+  variables: z.record(z.string(), z.string()).optional(),
+  replyTo: z.union([z.string().trim().min(3), z.array(z.string().trim().min(3)).min(1).max(20)]).optional(),
+  cc: z.union([z.string().trim().min(3), z.array(z.string().trim().min(3)).min(1).max(100)]).optional(),
+  bcc: z.union([z.string().trim().min(3), z.array(z.string().trim().min(3)).min(1).max(100)]).optional(),
+  text: z.string().min(1).nullable().optional(),
+  html: z.string().min(1).nullable().optional(),
+  headers: z.record(z.string(), z.string().min(1)).optional(),
+  attachments: z
+    .array(
+      z.object({
+        filename: z.string().trim().min(1).max(255),
+        content: z.string().min(1),
+      }),
+    )
+    .max(10)
+    .optional(),
+  scheduledAt: z.string().datetime({ offset: true }).optional(),
+  inReplyToId: z.string().nullable().optional(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
 export function createMcpServer(
   apiKey: string,
   apiBaseUrlOverride = apiBaseUrl,
 ) {
   const server = new McpServer({ name: "dz23-mcp", version: "0.1.0" });
+
+  server.registerTool(
+    "send_email",
+    {
+      title: "Send an email through DZ23",
+      description:
+        "Send one email from the authenticated organization. Requires explicit confirmation and a unique idempotency key. The authenticated API key determines the tenant and sender authorization.",
+      inputSchema: sendEmailInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ confirm, idempotencyKey, ...payload }) => {
+      if (!confirm) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                confirmationRequired: true,
+                action: "send_email",
+              }),
+            },
+          ],
+        };
+      }
+      if (!payload.subject && !payload.templateId) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                validationError: "Either subject or templateId must be provided.",
+              }),
+            },
+          ],
+        };
+      }
+      if (!payload.text && !payload.html) {
+        return {
+          isError: true,
+          content: [
+            {
+              type: "text",
+              text: JSON.stringify({
+                validationError: "Either text or html content must be provided.",
+              }),
+            },
+          ],
+        };
+      }
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                "/api/v1/emails",
+                apiKey,
+                {
+                  method: "POST",
+                  body: payload,
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "send_email",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
 
   server.registerTool(
     "create_domain",
@@ -61,6 +166,11 @@ export function createMcpServer(
                   method: "POST",
                   body: { name, region },
                   idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "create_domain",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
                 },
               ),
             ),

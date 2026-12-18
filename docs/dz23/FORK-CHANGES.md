@@ -283,6 +283,7 @@ EVIDENCE: `pnpm --filter web exec vitest run -c vitest.config.ts src/server/publ
 
 EVIDENCE: API Forward 4/4; MCP 4 arquivos/12 testes; typecheck web,
 build/typecheck MCP, lint direcionado e diff-check exit 0; integração real
-Postgres/Redis 1/1 com replay, audit log e isolamento tenant-scoped. Esta
-fatia não promove MX/DNS, reconciliação, revogação via MCP ou homologação
-externa.
+Postgres/Redis 1/1 com replay, audit log e isolamento tenant-scoped. O
+workflow GitHub Actions `50324796317` terminou `success` no SHA `80c7c34`.
+Esta fatia não promove MX/DNS, reconciliação, revogação via MCP ou
+homologação externa.

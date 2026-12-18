@@ -176,10 +176,9 @@ EVIDENCE: `pnpm --filter smtp-server test` -> 4 arquivos / 23 testes aprovados; 
   candidata fresca e rollback. Mutations exigem confirmação, idempotency key e
   contexto HMAC; a auditoria é escrita uma única vez dentro da transação do
   serviço e as respostas não expõem `teamId`.
-- Evidência local: API Forward 5/5, MCP 4 arquivos/12 testes, typecheck web/MCP
-  e lint passaram. A integração real desta nova operação foi preparada, mas o
-  runner local marcou o teste como skip por ausência da fixture descartável;
-  DNS/MX externo e reconciliação continuam pendentes.
+- Evidência: API Forward 5/5, MCP 4 arquivos/12 testes, typecheck web/MCP e
+  lint passaram. O CI remoto também executou a integração Postgres/Redis com
+  sucesso; DNS/MX externo e reconciliação continuam pendentes.
 
 ## MCP operacional — 2026-12-18
 

@@ -1545,7 +1545,7 @@ reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
 
 ### MX/MCP tenant-scoped — 2026-12-18
 
-`CURRENT STATE UPDATE: a fatia MX/MCP foi alinhada ao plano operacional: API pública e ferramentas tenant-scoped para listar/inspecionar planos, criar plano, verificar DNS, iniciar paralelo, ativar após DNS candidato fresco e executar rollback. A rota usa idempotência e o serviço grava a auditoria contextual uma única vez dentro da transação; respostas removem teamId. Evidência local: MCP 4 arquivos/12 testes, API Forward 5/5, typecheck web/MCP e lint passaram. A integração real mcp.integration.test.ts foi coletada como 1 skip porque RUN_INTEGRATION/fixture descartável não estava habilitado nesta sessão; não há promoção de DNS/MX externo ou reconciliação.`
+`CURRENT STATE UPDATE: a fatia MX/MCP foi alinhada ao plano operacional: API pública e ferramentas tenant-scoped para listar/inspecionar planos, criar plano, verificar DNS, iniciar paralelo, ativar após DNS candidato fresco e executar rollback. A rota usa idempotência e o serviço grava a auditoria contextual uma única vez dentro da transação; respostas removem teamId. Evidência: MCP 4 arquivos/12 testes, API Forward 5/5, typecheck web/MCP e lint passaram; o CI remoto executou a integração Postgres/Redis com sucesso. DNS/MX externo e reconciliação continuam pendentes.`
 
 ### UX-001 — contrato de orçamento e bloqueio do harness — 2026-12-18
 

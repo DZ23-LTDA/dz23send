@@ -292,6 +292,37 @@ describeIntegration("Postfix recipient reconciliation", () => {
     ).resolves.toBe(2);
   });
 
+  it("does not downgrade an accepted recipient when a stale deferred log is replayed", async () => {
+    await reconcilePostfixLogs(
+      db,
+      [
+        "postfix/cleanup[12]: FINALQ1: message-id=<abc@example.test>",
+        "postfix/smtp[13]: FINALQ1: to=<ok@example.net>, status=sent (250)",
+      ],
+      { attempt: 1 },
+    );
+    await reconcilePostfixLogs(
+      db,
+      [
+        "postfix/smtp[14]: FINALQ1: to=<ok@example.net>, status=deferred (late replay)",
+      ],
+      { attempt: 1 },
+    );
+
+    await expect(
+      db.deliveryRecipient.findUniqueOrThrow({
+        where: {
+          emailId_address_attempt: {
+            emailId,
+            address: "ok@example.net",
+            attempt: 1,
+          },
+        },
+        select: { queueId: true, status: true },
+      }),
+    ).resolves.toEqual({ queueId: "FINALQ1", status: "ACCEPTED" });
+  });
+
   it("reports an ambiguous chunk without finalizing a deferred recipient", async () => {
     const startedAt = new Date("2026-12-13T20:00:00.000Z");
     await db.mailOutbox.create({

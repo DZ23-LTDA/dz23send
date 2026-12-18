@@ -42,33 +42,99 @@ describe("Postfix queue-ID reconciliation", () => {
     );
 
     expect(result).toEqual({ messageRows: 1, deliveryRows: 2 });
-    expect(updateMany).toHaveBeenNthCalledWith(
-      1,
+    expect(updateMany.mock.calls).toEqual(
+      expect.arrayContaining([
+        [
+          expect.objectContaining({
+            where: expect.objectContaining({ attempt: 2 }),
+            data: {
+              queueId: "A8BF92E4CF0",
+              status: "ACCEPTED",
+            },
+          }),
+        ],
+      ]),
+    );
+    expect(updateMany.mock.calls).toEqual(
+      expect.arrayContaining([
+        [
+          expect.objectContaining({
+            where: expect.objectContaining({
+              attempt: 2,
+              AND: expect.arrayContaining([
+                expect.objectContaining({
+                  OR: expect.arrayContaining([
+                    { status: { in: ["SUBMITTING", "DEFERRED"] } },
+                    { status: "ACCEPTED", queueId: null },
+                  ]),
+                }),
+              ]),
+            }),
+            data: {
+              queueId: "A8BF92E4CF0",
+              status: "DEFERRED",
+              errorCode: "POSTFIX_DEFERRED",
+            },
+          }),
+        ],
+      ]),
+    );
+    expect(updateMany.mock.calls).toEqual(
+      expect.arrayContaining([
+        [
+          expect.objectContaining({
+            where: expect.objectContaining({
+              attempt: 2,
+              OR: expect.arrayContaining([
+                {
+                  transportMessageId: {
+                    in: expect.arrayContaining([
+                      "<abc@example.test>",
+                      "abc@example.test",
+                    ]),
+                  },
+                },
+              ]),
+            }),
+            data: {
+              queueId: "A8BF92E4CF0",
+              transportMessageId: "<abc@example.test>",
+            },
+          }),
+        ],
+      ]),
+    );
+    expect(updateMany.mock.calls.length).toBe(3);
+  });
+
+  it("does not let a stale deferred event downgrade a terminal delivery", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 0 });
+    const db = { deliveryRecipient: { updateMany } } as any;
+
+    await reconcilePostfixLogs(
+      db,
+      [
+        "postfix/cleanup[12]: A8BF92E4CF0: message-id=<abc@example.test>",
+        "postfix/smtp[13]: A8BF92E4CF0: to=<ok@example.net>, status=deferred (timeout)",
+      ],
+      { attempt: 1 },
+    );
+
+    const deferredCall = updateMany.mock.calls.find(
+      ([input]) => input.data?.status === "DEFERRED",
+    );
+    expect(deferredCall?.[0]).toEqual(
       expect.objectContaining({
         where: expect.objectContaining({
-          attempt: 2,
-          OR: expect.arrayContaining([
+          AND: expect.arrayContaining([
             {
-              transportMessageId: {
-                in: ["<abc@example.test>", "abc@example.test"],
-              },
+              OR: expect.arrayContaining([
+                { status: { in: ["SUBMITTING", "DEFERRED"] } },
+                { status: "ACCEPTED", queueId: null },
+              ]),
             },
           ]),
         }),
-        data: {
-          queueId: "A8BF92E4CF0",
-          transportMessageId: "<abc@example.test>",
-        },
-      }),
-    );
-    expect(updateMany).toHaveBeenNthCalledWith(
-      3,
-      expect.objectContaining({
-        data: {
-          queueId: "A8BF92E4CF0",
-          status: "DEFERRED",
-          errorCode: "POSTFIX_DEFERRED",
-        },
       }),
     );
   });

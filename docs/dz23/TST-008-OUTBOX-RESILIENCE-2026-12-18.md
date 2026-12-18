@@ -20,9 +20,11 @@ reentrega pode terminar `ACCEPTED`. Cada tentativa deve conservar seu próprio
 pnpm --filter web exec vitest run src/server/mail/postfix-reconciler.integration.test.ts
 ```
 
-O teste `keeps retry queue-IDs separated without duplicating a logical
-recipient` foi executado em fixture descartável `dz23-reconc-test`, com 87
-migrations, e aprovou **1 arquivo / 7 testes**, exit 0. Usa apenas dados
+Os testes `keeps retry queue-IDs separated without duplicating a logical
+recipient` e `does not downgrade an accepted recipient when a stale deferred
+log is replayed` foram executados em fixture descartável
+`dz23-recon-monotonic`, com 87 migrations, e a suíte aprovou **1 arquivo / 8
+testes**, exit 0. Usa apenas dados
 sintéticos e verificou as duas linhas esperadas:
 
 ```json
@@ -32,5 +34,5 @@ sintéticos e verificou as duas linhas esperadas:
 ]
 ```
 
-O replay posterior preservou a contagem em `2`; o teardown removeu containers,
-rede e volumes da fixture.
+O replay posterior preservou a contagem em `2` e não alterou o estado
+`ACCEPTED` final; o teardown removeu containers, rede e volumes da fixture.

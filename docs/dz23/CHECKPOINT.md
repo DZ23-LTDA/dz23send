@@ -1225,3 +1225,18 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
   observáveis e limites explícitos. Nenhum requisito foi promovido a `PASS`.
 - Evidência de consistência: `pnpm authority:verify` deve exigir 15 funções
   únicas; o parser agora ignora separadores Markdown formatados pelo Prettier.
+
+### Bloco 2026-12-18 — estados monotônicos no reconciliador Postfix
+
+- Causa reproduzida: o evento `MESSAGE_ID` podia gravar o `queueId` antes do
+  `DEFERRED`; a aceitação SMTP inicial então parecia uma aceitação terminal.
+  Além disso, replay atrasado não tinha uma regra explícita contra downgrade.
+- Correção: `reconcilePostfixLogs` indexa todos os `MESSAGE_ID`s, aplica os
+  estados de destinatário primeiro e persiste a correlação `queueId` depois.
+  A transição `DEFERRED` aceita `ACCEPTED` somente quando ainda não há
+  `queueId`; estados MTA terminais não são rebaixados.
+- Evidência: fixture descartável `dz23-recon-monotonic`, Postgres/Valkey em
+  `55432/56382`, 87 migrations, Vitest focado **1 arquivo / 8 testes PASS**,
+  exit 0. Typecheck e suíte unitária focada também passaram.
+- Limitação: ainda é ensaio local; não substitui reinício do MTA em Oracle,
+  MX externo ou revisão independente. TST-008 permanece `PARTIAL`.

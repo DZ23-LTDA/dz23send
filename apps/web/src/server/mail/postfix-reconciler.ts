@@ -27,6 +27,20 @@ type QuotaAwarePostfixDb = PostfixAttemptDb & {
 };
 type PostfixCollectorDb = QuotaAwarePostfixDb;
 
+function reconcilableStatuses(status: PostfixDeliveryStatus) {
+  if (status === "ACCEPTED") return ["SUBMITTING", "DEFERRED", "ACCEPTED"];
+  if (status === "BOUNCED") return ["SUBMITTING", "DEFERRED", "BOUNCED"];
+  return {
+    OR: [
+      { status: { in: ["SUBMITTING", "DEFERRED"] } },
+      // SMTP acceptance happens before Postfix emits its queue-ID. Once a
+      // queue-ID exists, a late deferred line must not downgrade a terminal
+      // MTA acceptance observed earlier.
+      { status: "ACCEPTED", queueId: null },
+    ],
+  };
+}
+
 async function settleReconciledQuota(db: QuotaAwarePostfixDb, emailId: string) {
   if (!db.emailQuotaReservation) return;
   await settleEmailQuota(emailId, db as Parameters<typeof settleEmailQuota>[1]);
@@ -117,57 +131,52 @@ export async function reconcilePostfixLogs(
   lines: Iterable<string>,
   input: { attempt?: number },
 ) {
+  const events = [...lines]
+    .map(parsePostfixLogLine)
+    .filter((event): event is PostfixLogEvent => Boolean(event));
   const messageIds = new Map<string, string>();
   let messageRows = 0;
   let deliveryRows = 0;
 
-  for (const line of lines) {
-    const event = parsePostfixLogLine(line);
-    if (!event) continue;
-
+  // Index all Message-ID events before applying recipient status. This keeps
+  // the initial SMTP acceptance distinguishable from a final MTA acceptance:
+  // the deferred update still sees queueId=null, while a replay after a final
+  // accepted row remains terminal.
+  for (const event of events) {
     if (event.kind === "MESSAGE_ID") {
-      const canonical = canonicalMessageId(event.transportMessageId);
-      messageIds.set(event.queueId, canonical);
-      const dz23MessageId = canonical.endsWith("@dz23.local")
-        ? canonical.slice(0, -"@dz23.local".length)
-        : undefined;
-      const result = await db.deliveryRecipient.updateMany({
-        where: {
-          ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
-          OR: [
-            {
-              transportMessageId: {
-                in: messageIdCandidates(event.transportMessageId),
-              },
-            },
-            ...(dz23MessageId ? [{ dz23MessageId }] : []),
-          ],
-        },
-        data: {
-          queueId: event.queueId,
-          transportMessageId: event.transportMessageId,
-        },
-      });
-      messageRows += result.count;
-      continue;
+      messageIds.set(
+        event.queueId,
+        canonicalMessageId(event.transportMessageId),
+      );
     }
+  }
 
+  for (const event of events) {
+    if (event.kind !== "DELIVERY") continue;
     const transportMessageId = messageIds.get(event.queueId);
+    const statusFilter = reconcilableStatuses(event.status);
     const result = await db.deliveryRecipient.updateMany({
       where: {
         ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
         address: event.address,
-        OR: [
-          { queueId: event.queueId },
-          ...(transportMessageId
-            ? [
-                {
-                  transportMessageId: {
-                    in: messageIdCandidates(transportMessageId),
-                  },
-                },
-              ]
-            : []),
+        AND: [
+          Array.isArray(statusFilter)
+            ? { status: { in: statusFilter } }
+            : statusFilter,
+          {
+            OR: [
+              { queueId: event.queueId },
+              ...(transportMessageId
+                ? [
+                    {
+                      transportMessageId: {
+                        in: messageIdCandidates(transportMessageId),
+                      },
+                    },
+                  ]
+                : []),
+            ],
+          },
         ],
       },
       data: {
@@ -179,6 +188,32 @@ export async function reconcilePostfixLogs(
       },
     });
     deliveryRows += result.count;
+  }
+
+  for (const event of events) {
+    if (event.kind !== "MESSAGE_ID") continue;
+    const canonical = canonicalMessageId(event.transportMessageId);
+    const dz23MessageId = canonical.endsWith("@dz23.local")
+      ? canonical.slice(0, -"@dz23.local".length)
+      : undefined;
+    const result = await db.deliveryRecipient.updateMany({
+      where: {
+        ...(input.attempt === undefined ? {} : { attempt: input.attempt }),
+        OR: [
+          {
+            transportMessageId: {
+              in: messageIdCandidates(event.transportMessageId),
+            },
+          },
+          ...(dz23MessageId ? [{ dz23MessageId }] : []),
+        ],
+      },
+      data: {
+        queueId: event.queueId,
+        transportMessageId: event.transportMessageId,
+      },
+    });
+    messageRows += result.count;
   }
 
   return { messageRows, deliveryRows };

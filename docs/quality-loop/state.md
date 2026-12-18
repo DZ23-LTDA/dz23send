@@ -746,3 +746,15 @@ Fixture descartável `dz23-reconc-test` (87 migrations, Postgres/Valkey em
 55432/56382) executou **1 arquivo / 7 testes aprovados**, exit 0, com teardown
 sem recursos restantes. TST-008 segue `PARTIAL`: faltam ensaio de reinício do
 MTA em Oracle/produção, operação externa e revisão independente.
+
+### Atualização 2026-12-18 — estados monotônicos do Postfix reconciler
+
+Foi reproduzida e corrigida uma condição de replay: o `MESSAGE_ID` era
+persistido antes do evento de entrega, fazendo o aceite SMTP inicial parecer
+terminal e permitindo risco de downgrade em logs atrasados. O reconciliador
+agora pré-indexa os Message-ID, aplica os estados por destinatário e só depois
+grava os `queue-ID`s; `DEFERRED` pode evoluir de `ACCEPTED` apenas enquanto o
+`queueId` ainda é nulo, e não rebaixa uma aceitação MTA final.
+Fixture descartável `dz23-recon-monotonic` executou 87 migrations e **8/8
+testes de integração aprovados**, com teardown limpo. TST-008 continua
+`PARTIAL` por não cobrir Oracle/produção, MX externo e revisão independente.

@@ -1346,3 +1346,20 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
   one-shot, em vez de converter falha em zero.
 - Estado: OPS-002/F0-S8 permanece `PARTIAL` por não provar Oracle, carga,
   custo, swap/zram e alertas de capacidade.
+
+### Bloco 2026-12-18 — hardening dos parsers de relatórios DMARC e TLS-RPT
+
+- Objetivo: rejeitar relatórios sintaticamente aceitos, mas semanticamente
+  inválidos, antes de qualquer futura persistência/dashboard.
+- Alterações: o parser DMARC agora exige `policy_evaluated`, valida IP de
+  origem, resultados de autenticação e uma janela temporal positiva de até 31
+  dias; o parser TLS-RPT valida datas parseáveis, ordem e o mesmo limite de
+  janela. Os limites de tamanho e rejeição de DOCTYPE/ENTITY foram mantidos.
+- Evidência local: `pnpm --filter web exec vitest run -c
+  vitest.unit.config.ts src/server/mail/dmarc-report-parser.unit.test.ts
+  src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
+  testes aprovados, exit 0; ESLint direcionado, Prettier e `git diff --check`
+  também terminaram exit 0; typecheck web terminou exit 0.
+- Limite: C12 continua `PARTIAL`; ainda faltam ingestão autenticada,
+  persistência, dashboard, monitoramento de postmaster/abuse, DSN/backscatter
+  e homologação com mensagens reais.

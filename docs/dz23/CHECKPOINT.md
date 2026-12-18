@@ -1294,3 +1294,15 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
   e healthcheck `healthy`; teardown removeu container, volumes e redes.
 - Estado: SEC-002 permanece `PARTIAL`; Postfix, seccomp, usuário/capabilities
   restantes e composição de produção ainda exigem ensaios específicos.
+### Checkpoint 2026-12-18 — init ARC ownership-safe
+
+- Branch/SHA: `dz23/main`, alteração local não commitada após `785f3af`.
+- Objetivo: preparar ownership do volume ARC sem capabilities no gerador Node.
+- Arquivo alterado: `docker/mail-own/compose.yml`.
+- Verificação: `docker compose config --quiet` exit 0; smoke `dz23-rspamd-arc-isolated`
+  confirmou init exit 0, gerador exit 0 como `1000:1000`, chave legível pelo
+  Rspamd, health inicial healthy e rootfs somente leitura.
+- Health pós-restart: PASS no projeto descartável `dz23-rspamd-arc-restart`,
+  com chave presente, `health=healthy` e `ReadonlyRootfs=true`; teardown limpo.
+- Próximo passo exato: atualizar manifest/authority/topology, executar gates,
+  commit atômico e aguardar CI push+PR.

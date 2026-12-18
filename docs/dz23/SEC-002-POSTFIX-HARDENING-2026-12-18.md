@@ -55,6 +55,15 @@ build inbound postfix` — imagens construídas com sucesso.
   QUIT `221`.
 - `docker compose ... restart postfix` — container voltou `healthy`; fila vazia
   após o restart.
+- Smoke descartável `dz23-rspamd-arc-isolated`: init ARC completou com exit 0,
+  `ReadonlyRootfs=true`, `CapDrop=[ALL]` e somente `CHOWN,DAC_OVERRIDE`;
+  gerador completou com exit 0 como `1000:1000`, `ReadonlyRootfs=true` e
+  `CapDrop=[ALL]`; Rspamd ficou `healthy` com `ReadonlyRootfs=true`.
+- A chave foi lida dentro do Rspamd em `/var/lib/rspamd/arc/dz23arc.key`,
+  modo `0644`, UID/GID `1000:1000`, 1679 bytes. O Rspamd foi reiniciado e o
+  segundo `docker compose up -d --wait rspamd` confirmou novamente
+  `health=healthy`, `ReadonlyRootfs=true` e a chave presente; o teardown
+  removeu containers, volumes e redes do projeto.
 
 ## Limitação e próximo passo
 

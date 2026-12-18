@@ -789,3 +789,12 @@ test descartável `dz23-rspamd-hardening` confirmou healthcheck `healthy`,
 `ReadonlyRootfs=true` e teardown completo. SEC-002 segue `PARTIAL`: ainda
 faltam Postfix, seccomp, hardening uniforme e homologação da composição de
 produção.
+### 2026-12-18 — ownership seguro da chave ARC
+
+O compose do mail-own agora usa um volume dedicado `rspamd-arc`. Um init
+temporário root-only com `CAP_CHOWN` e `CAP_DAC_OVERRIDE` prepara ownership
+`1000:1000`; o gerador Node roda como `1000:1000`, rootfs somente leitura e
+`cap_drop: ALL`. Smoke `dz23-rspamd-arc-isolated` confirmou init/key exit 0,
+chave 0644 legível no Rspamd e health inicial healthy. O smoke
+`dz23-rspamd-arc-restart` confirmou health healthy e a chave presente após
+restart; teardown limpo. Nenhuma mudança foi commitada ou enviada.

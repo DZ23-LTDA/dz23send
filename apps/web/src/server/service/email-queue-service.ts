@@ -338,16 +338,20 @@ export class EmailQueueService {
       >,
     );
 
-    const bulkAddPromises: Promise<any>[] = [];
+    const bulkAddPromises: Promise<void>[] = [];
+    const queueErrors: Error[] = [];
 
     for (const groupKey in groupedJobs) {
       const group = groupedJobs[groupKey];
       if (!group || !group.queue) {
-        logger.error(
-          { groupKey, count: group?.jobDetails?.length ?? 0 },
-          `[EmailQueueService]: Queue not found for group during bulk add. Skipping jobs.`,
+        const error = new Error(
+          `Queue not found for group during bulk add: ${groupKey}`,
         );
-        // Optionally: handle these skipped jobs (e.g., mark corresponding emails as failed)
+        queueErrors.push(error);
+        logger.error(
+          { groupKey, count: group?.jobDetails?.length ?? 0, err: error },
+          `[EmailQueueService]: Queue not found for group during bulk add; outbox rows remain pending`,
+        );
         continue;
       }
 
@@ -374,26 +378,38 @@ export class EmailQueueService {
         `[EmailQueueService]: Adding jobs to queue`,
       );
       bulkAddPromises.push(
-        queue
-          .addBulk(bulkData)
-          .then(async () => {
-            await Promise.all(
-              group.jobDetails.map((job) =>
-                markMailOutboxEnqueued(db, job.emailId),
-              ),
-            );
-          })
-          .catch((error) => {
-            logger.error(
-              { err: error, queue: queue.name },
-              `[EmailQueueService]: Redis queue unavailable; bulk mail outbox remains pending`,
-            );
-            throw error;
-          }),
+        queue.addBulk(bulkData).then(async () => {
+          await Promise.all(
+            group.jobDetails.map((job) =>
+              markMailOutboxEnqueued(db, job.emailId),
+            ),
+          );
+        }),
       );
     }
 
-    await Promise.allSettled(bulkAddPromises);
+    const results = await Promise.allSettled(bulkAddPromises);
+    const failures = [
+      ...queueErrors,
+      ...results
+        .filter(
+          (result): result is PromiseRejectedResult =>
+            result.status === "rejected",
+        )
+        .map((result) => result.reason),
+    ];
+    if (failures.length > 0) {
+      for (const failure of failures) {
+        logger.error(
+          { err: failure },
+          `[EmailQueueService]: Redis queue unavailable; bulk mail outbox remains pending`,
+        );
+      }
+      throw new AggregateError(
+        failures,
+        `Failed to enqueue ${failures.length} bulk mail queue group(s)`,
+      );
+    }
     logger.info(
       "[EmailQueueService]: Finished processing bulk queue requests.",
     );

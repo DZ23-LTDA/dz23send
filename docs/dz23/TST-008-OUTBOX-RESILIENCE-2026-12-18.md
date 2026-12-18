@@ -99,3 +99,23 @@ não falha de reconexão BullMQ/Valkey.
 C06 continua `PARTIAL` na matriz global: este ensaio cobre o fixture hermético,
 mas não substitui homologação Oracle, revisão independente formal do requisito
 completo nem prova de produção.
+
+EVIDENCE/CI: o commit publicado `2b565f9596c0da14fa1e8d8d9da4d2aae3c03751`
+foi validado pelo GitHub Actions Web Tests run `50405469184`, concluído com
+`success` em 6m18s. Todos os gates do workflow passaram, incluindo manifesto,
+MCP, build de produção, migrations, unitários, API e integração. A anotação
+restante é apenas o aviso de depreciação do Node 20 nas actions; não há falha
+de projeto.
+
+## Semântica de falha no queueBulk — 2026-12-18
+
+`EmailQueueService.queueBulk` deixou de resolver silenciosamente quando um
+grupo não possui fila regional ou quando `addBulk` falha. O método agora
+aguarda todos os grupos, preserva os rows do outbox como pendentes e lança um
+`AggregateError` com as falhas observadas; os grupos que foram aceitos continuam
+marcados `ENQUEUED`. Foram adicionadas regressões para Redis indisponível e
+região sem fila.
+
+EVIDENCE: `email-queue-service.unit.test.ts` -> 21 testes aprovados; typecheck
+Web, lint Web e `git diff --check` passaram localmente. O CI remoto do novo SHA
+ainda é necessário para promoção desta correção.

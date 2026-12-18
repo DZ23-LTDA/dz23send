@@ -211,6 +211,49 @@ describe("EmailQueueService job options", () => {
     );
   });
 
+  it("surfaces bulk queue failures instead of resolving with pending rows", async () => {
+    mockDb.sesSetting.findMany.mockResolvedValue([]);
+    EmailQueueService.initializeQueue("us-east-1", 14, 100);
+    mockQueueAddBulk.mockRejectedValueOnce(new Error("redis unavailable"));
+
+    await expect(
+      EmailQueueService.queueBulk([
+        {
+          emailId: "email-bulk-redis",
+          teamId: 7,
+          region: "us-east-1",
+          transactional: true,
+        },
+      ]),
+    ).rejects.toThrow("Failed to enqueue 1 bulk mail queue group(s)");
+    expect(mockDb.mailOutbox.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "ENQUEUED" }),
+      }),
+    );
+  });
+
+  it("surfaces a missing regional queue instead of silently skipping the group", async () => {
+    mockDb.sesSetting.findMany.mockResolvedValue([]);
+    EmailQueueService.initializeQueue("us-east-1", 14, 100);
+
+    await expect(
+      EmailQueueService.queueBulk([
+        {
+          emailId: "email-missing-region",
+          teamId: 7,
+          region: "eu-west-1",
+          transactional: true,
+        },
+      ]),
+    ).rejects.toThrow("Failed to enqueue 1 bulk mail queue group(s)");
+    expect(mockDb.mailOutbox.updateMany).not.toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "ENQUEUED" }),
+      }),
+    );
+  });
+
   it("initializes a default owned SMTP queue when SES has no settings", async () => {
     const originalTransport = (env as { DZ23_MAIL_TRANSPORT?: string })
       .DZ23_MAIL_TRANSPORT;

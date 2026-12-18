@@ -275,15 +275,16 @@ EVIDENCE: `pnpm --filter web exec vitest run -c vitest.config.ts src/server/publ
   identificadores internos e tokens de verificação.
 - `apps/mcp-server/src/server.ts`: adiciona as ferramentas
   `list_forwarding_destinations`, `create_forwarding_destination`,
-  `list_forwarding_aliases` e `create_forwarding_alias`. As mutações exigem
-  confirmação, idempotency key e contexto HMAC; leituras permanecem read-only.
+  `list_forwarding_aliases`, `create_forwarding_alias` e
+  `revoke_forwarding_destination`. As mutações exigem confirmação, idempotency
+  key e contexto HMAC; leituras permanecem read-only.
 - `apps/web/src/server/public-api/mcp-capabilities.ts`: registra somente as
   rotas Forward nomeadas na matriz deny-by-default; GETs continuam limitados à
   lista explícita de leitura.
 
 EVIDENCE: API Forward 4/4; MCP 4 arquivos/12 testes; typecheck web,
 build/typecheck MCP, lint direcionado e diff-check exit 0; integração real
-Postgres/Redis 1/1 com replay, audit log e isolamento tenant-scoped. O
+Postgres/Redis 1/1 com criação, revogação, replay, audit log e isolamento tenant-scoped. O
 workflow GitHub Actions `50324796317` terminou `success` no SHA `80c7c34`.
 Esta fatia não promove MX/DNS, reconciliação, revogação via MCP ou
 homologação externa.

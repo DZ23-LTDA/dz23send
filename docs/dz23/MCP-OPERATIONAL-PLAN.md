@@ -17,18 +17,19 @@ uma chave genérica para todas as rotas POST/PUT/PATCH/DELETE.
 
 ## Matriz de capacidades (deny-by-default)
 
-| Módulo                       | Operação MCP                                    | Método/rota pública                    | Permissão                 | Confirmação                             | Estado                                 |
-| ---------------------------- | ----------------------------------------------- | -------------------------------------- | ------------------------- | --------------------------------------- | -------------------------------------- |
-| Todos                        | leitura tenant-scoped                           | GET enumerado em `isMcpReadPath`       | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO para ferramentas existentes |
-| Send                         | `send_email`                                    | `POST /api/v1/emails`                  | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Send                         | `create_domain`                                 | `POST /api/v1/domains`                 | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Forward                      | listar destinos tenant-scoped                   | `GET /api/v1/forwarding/destinations`  | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real     |
-| Forward                      | criar destino                                   | `POST /api/v1/forwarding/destinations` | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Forward                      | listar aliases tenant-scoped                    | `GET /api/v1/forwarding/aliases`       | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real     |
-| Forward                      | criar alias                                     | `POST /api/v1/forwarding/aliases`      | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Forward                      | MX, reconciliação e revogação                   | rota própria nomeada                   | `MCP_WRITE`               | sim para DNS/MX/revogação               | PENDENTE                               |
-| Mailbox                      | caixas, labels, filtros, rascunhos/configuração | rota própria nomeada                   | `MCP_WRITE`               | sim para credencial/exclusão            | NÃO IMPLEMENTADO                       |
-| Billing/credenciais/segredos | qualquer mutação                                | nenhuma rota liberada nesta fase       | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato             |
+| Módulo                       | Operação MCP                                    | Método/rota pública                           | Permissão                 | Confirmação                             | Estado                                 |
+| ---------------------------- | ----------------------------------------------- | --------------------------------------------- | ------------------------- | --------------------------------------- | -------------------------------------- |
+| Todos                        | leitura tenant-scoped                           | GET enumerado em `isMcpReadPath`              | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO para ferramentas existentes |
+| Send                         | `send_email`                                    | `POST /api/v1/emails`                         | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
+| Send                         | `create_domain`                                 | `POST /api/v1/domains`                        | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
+| Forward                      | listar destinos tenant-scoped                   | `GET /api/v1/forwarding/destinations`         | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real     |
+| Forward                      | criar destino                                   | `POST /api/v1/forwarding/destinations`        | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
+| Forward                      | listar aliases tenant-scoped                    | `GET /api/v1/forwarding/aliases`              | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real     |
+| Forward                      | criar alias                                     | `POST /api/v1/forwarding/aliases`             | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
+| Forward                      | revogar destino                                 | `DELETE /api/v1/forwarding/destinations/{id}` | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
+| Forward                      | MX, reconciliação e rollback                    | rota própria nomeada                          | `MCP_WRITE`               | sim para DNS/MX/rollback                | PENDENTE                               |
+| Mailbox                      | caixas, labels, filtros, rascunhos/configuração | rota própria nomeada                          | `MCP_WRITE`               | sim para credencial/exclusão            | NÃO IMPLEMENTADO                       |
+| Billing/credenciais/segredos | qualquer mutação                                | nenhuma rota liberada nesta fase              | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato             |
 
 Implementação da barreira: `apps/web/src/server/public-api/mcp-capabilities.ts`.
 Uma rota mutante nova deve ser adicionada explicitamente à tabela e receber uma
@@ -56,14 +57,14 @@ mutante e continuam limitadas às rotas enumeradas.
 
 ## Fatias e gates
 
-| Fatia | Conteúdo                                        | Aceite mínimo                                                                       | Estado                                                                                  |
-| ----- | ----------------------------------------------- | ----------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| M0    | transporte, auth, leitura e limites             | dois tenants, chave revogada/read-only, build/typecheck                             | VERIFICADO parcialmente                                                                 |
-| M1    | matriz central + `create_domain` + `send_email` | deny-by-default, confirmação, idempotência, audit e Postgres/Redis real descartável | VERIFICADO local                                                                        |
-| M2    | Forward                                         | aliases/destinos/MX/reconciliação, DNS explícito e rollback                         | PARCIAL: API/MCP de leitura e criação verificados; MX/reconciliação/revogação pendentes |
-| M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PENDENTE                                                                                |
-| M4    | hardening operacional                           | rate/quotas, limites completos, timeouts, kill switch e revisão independente        | PENDENTE                                                                                |
-| M5    | homologação                                     | CI verde, E2E, Oracle autorizada, rollback e aceite do dono                         | PENDENTE                                                                                |
+| Fatia | Conteúdo                                        | Aceite mínimo                                                                       | Estado                                                                                   |
+| ----- | ----------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| M0    | transporte, auth, leitura e limites             | dois tenants, chave revogada/read-only, build/typecheck                             | VERIFICADO parcialmente                                                                  |
+| M1    | matriz central + `create_domain` + `send_email` | deny-by-default, confirmação, idempotência, audit e Postgres/Redis real descartável | VERIFICADO local                                                                         |
+| M2    | Forward                                         | aliases/destinos/MX/reconciliação, DNS explícito e rollback                         | PARCIAL: API/MCP de leitura, criação e revogação verificados; MX/reconciliação pendentes |
+| M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PENDENTE                                                                                 |
+| M4    | hardening operacional                           | rate/quotas, limites completos, timeouts, kill switch e revisão independente        | PENDENTE                                                                                 |
+| M5    | homologação                                     | CI verde, E2E, Oracle autorizada, rollback e aceite do dono                         | PENDENTE                                                                                 |
 
 ## Evidência atual
 
@@ -79,13 +80,16 @@ mutante e continuam limitadas às rotas enumeradas.
   `create_forwarding_alias`, com replay sem duplicação, auditoria persistida,
   isolamento tenant-scoped e listagem por MCP; o fixture usa `FROM_EMAIL` vazio
   para não abrir SMTP externo, sem substituir Postgres/Redis por mock.
+- A integração também comprova `revoke_forwarding_destination`: remoção
+  tenant-scoped, replay do mesmo resultado e auditoria sanitizada; a rota
+  recusa cross-tenant em vez de responder sucesso silencioso.
 - CI verde remoto é requisito para publicar o próximo commit; evidência local
   não equivale a homologação Oracle ou produção.
 
 ## Próxima fatia
 
-Concluir Forward como fatia vertical: MX/DNS, reconciliação, revogação com
-confirmação e rollback explícito. A API e as quatro ferramentas MCP de
+Concluir Forward como fatia vertical: MX/DNS, reconciliação e rollback
+explícito. A API e as cinco ferramentas MCP de
 destinos/aliases já estão implementadas e verificadas; não publicar o bloco
 como completo enquanto os fluxos operacionais externos não tiverem evidência.
 
@@ -95,15 +99,16 @@ como completo enquanto os fluxos operacionais externos não tiverem evidência.
   revogar destino; respostas não expõem `teamId`, hash ou token de verificação.
 - Ferramentas MCP: `list_forwarding_destinations`,
   `create_forwarding_destination`, `list_forwarding_aliases` e
-  `create_forwarding_alias`. Criações exigem confirmação, idempotency key,
-  assinatura HMAC do contexto e auditoria sanitizada.
+  `create_forwarding_alias` e `revoke_forwarding_destination`. Criações e
+  revogação exigem confirmação, idempotency key, assinatura HMAC do contexto e
+  auditoria sanitizada; a revogação é marcada como destrutiva no contrato MCP.
 - O caminho de criação usa o `alias-service` existente e preserva a separação
   entre o processo MCP e o runtime de entrega Forward.
 
 EVIDENCE: suíte MCP 4 arquivos/12 testes; API Forward 4/4; typecheck web,
 build/typecheck do MCP, lint direcionado e `git diff --check` passaram. A
 integração real contra Postgres/Redis descartáveis passou 1/1, cobrindo
-criação, replay, auditoria e isolamento entre dois tenants. O workflow remoto
+criação, revogação, replay, auditoria e isolamento entre dois tenants. O workflow remoto
 `50324796317` passou no SHA `80c7c34` com typecheck, lint, segurança,
 produção, MCP, migrations, unitários, API e integração. MX público,
 reconciliação, revogação via MCP, DNS, Oracle e homologação externa continuam

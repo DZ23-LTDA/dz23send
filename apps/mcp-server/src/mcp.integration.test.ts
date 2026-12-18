@@ -196,6 +196,17 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           address: "alias-new@example.test",
           destinationIds: ["dst-created-303"],
         };
+      } else if (
+        request.method === "DELETE" &&
+        requestUrl.pathname ===
+          "/api/v1/forwarding/destinations/dst-created-303" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe("forward-revoke-001");
+        expect(request.headers["x-dz23-mcp-tool"]).toBe(
+          "revoke_forwarding_destination",
+        );
+        payload = { id: "dst-created-303", success: true };
       } else if (requestUrl.pathname === "/api/v1/forwarding/destinations")
         payload = data.forwardingDestinations;
       else if (requestUrl.pathname === "/api/v1/forwarding/aliases")
@@ -259,6 +270,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "list_emails",
         "list_forwarding_aliases",
         "list_forwarding_destinations",
+        "revoke_forwarding_destination",
         "send_email",
       ]);
 
@@ -438,6 +450,28 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         },
       });
       expect(JSON.stringify(createdAlias)).toContain("alias-created-303");
+
+      const missingRevokeConfirmation = await writeClient.client.callTool({
+        name: "revoke_forwarding_destination",
+        arguments: {
+          destinationId: "dst-created-303",
+          idempotencyKey: "forward-revoke-001",
+        },
+      });
+      expect(missingRevokeConfirmation).toMatchObject({ isError: true });
+      expect(JSON.stringify(missingRevokeConfirmation)).toContain(
+        "confirmationRequired",
+      );
+
+      const revokedDestination = await writeClient.client.callTool({
+        name: "revoke_forwarding_destination",
+        arguments: {
+          destinationId: "dst-created-303",
+          confirm: true,
+          idempotencyKey: "forward-revoke-001",
+        },
+      });
+      expect(JSON.stringify(revokedDestination)).toContain("dst-created-303");
     } finally {
       await writeClient.transport.close();
     }

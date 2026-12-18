@@ -22,6 +22,7 @@ describe("forwarding destination verification lifecycle", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     updateMany.mockResolvedValue({ count: 1 });
+    deleteMany.mockResolvedValue({ count: 1 });
   });
 
   it("verifies a live token once and clears the reusable credential", async () => {
@@ -32,27 +33,43 @@ describe("forwarding destination verification lifecycle", () => {
       verificationTokenExpiresAt: new Date(Date.now() + 60_000),
     });
     verifySecureHash.mockResolvedValue(true);
-    update.mockResolvedValue({ id: "destination-1", email: "destination@example.test", verifiedAt: new Date() });
+    update.mockResolvedValue({
+      id: "destination-1",
+      email: "destination@example.test",
+      verifiedAt: new Date(),
+    });
     const { verifyForwardingDestination } = await import("./alias-service");
 
-    await expect(verifyForwardingDestination(7, "destination-1", "token")).resolves.toMatchObject({
+    await expect(
+      verifyForwardingDestination(7, "destination-1", "token"),
+    ).resolves.toMatchObject({
       id: "destination-1",
       email: "destination@example.test",
     });
-    expect(findFirst).toHaveBeenCalledWith({ where: { id: "destination-1", teamId: 7 } });
-    expect(update).toHaveBeenCalledWith(expect.objectContaining({
-      where: { id: "destination-1" },
-      data: { verifiedAt: expect.any(Date), verificationTokenHash: null, verificationTokenExpiresAt: null },
-    }));
-    expect(updateMany).toHaveBeenCalledWith(expect.objectContaining({
-      where: expect.objectContaining({
-        id: "destination-1",
-        teamId: 7,
-        verifiedAt: null,
-        verificationTokenHash: "hash",
-        verificationTokenExpiresAt: { gt: expect.any(Date) },
+    expect(findFirst).toHaveBeenCalledWith({
+      where: { id: "destination-1", teamId: 7 },
+    });
+    expect(update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: "destination-1" },
+        data: {
+          verifiedAt: expect.any(Date),
+          verificationTokenHash: null,
+          verificationTokenExpiresAt: null,
+        },
       }),
-    }));
+    );
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          id: "destination-1",
+          teamId: 7,
+          verifiedAt: null,
+          verificationTokenHash: "hash",
+          verificationTokenExpiresAt: { gt: expect.any(Date) },
+        }),
+      }),
+    );
   });
 
   it("rejects a concurrent second consumption of the same token", async () => {
@@ -66,9 +83,9 @@ describe("forwarding destination verification lifecycle", () => {
     updateMany.mockResolvedValue({ count: 0 });
     const { verifyForwardingDestination } = await import("./alias-service");
 
-    await expect(verifyForwardingDestination(7, "destination-race", "token")).rejects.toThrow(
-      "INVALID_DESTINATION_VERIFICATION",
-    );
+    await expect(
+      verifyForwardingDestination(7, "destination-race", "token"),
+    ).rejects.toThrow("INVALID_DESTINATION_VERIFICATION");
     expect(update).not.toHaveBeenCalled();
   });
 
@@ -81,33 +98,50 @@ describe("forwarding destination verification lifecycle", () => {
     });
     const { verifyForwardingDestination } = await import("./alias-service");
 
-    await expect(verifyForwardingDestination(8, "destination-2", "token")).rejects.toThrow(
-      "INVALID_DESTINATION_VERIFICATION",
-    );
+    await expect(
+      verifyForwardingDestination(8, "destination-2", "token"),
+    ).rejects.toThrow("INVALID_DESTINATION_VERIFICATION");
     expect(verifySecureHash).not.toHaveBeenCalled();
     expect(update).not.toHaveBeenCalled();
   });
 
   it("rotates only pending destinations and revokes within the tenant", async () => {
     findFirst
-      .mockResolvedValueOnce({ id: "destination-3", email: "pending@example.test", verifiedAt: null })
-      .mockResolvedValueOnce({ id: "destination-4", email: "verified@example.test", verifiedAt: new Date() });
+      .mockResolvedValueOnce({
+        id: "destination-3",
+        email: "pending@example.test",
+        verifiedAt: null,
+      })
+      .mockResolvedValueOnce({
+        id: "destination-4",
+        email: "verified@example.test",
+        verifiedAt: new Date(),
+      });
     update.mockResolvedValue({
       id: "destination-3",
       email: "pending@example.test",
       verifiedAt: null,
       createdAt: new Date(),
     });
-    const { revokeForwardingDestination, rotateForwardingDestinationVerification } = await import("./alias-service");
+    const {
+      revokeForwardingDestination,
+      rotateForwardingDestinationVerification,
+    } = await import("./alias-service");
 
-    await expect(rotateForwardingDestinationVerification(9, "destination-3")).resolves.toMatchObject({
+    await expect(
+      rotateForwardingDestinationVerification(9, "destination-3"),
+    ).resolves.toMatchObject({
       destination: { id: "destination-3" },
       verificationToken: expect.any(String),
     });
-    await expect(rotateForwardingDestinationVerification(9, "destination-4")).rejects.toThrow(
-      "DESTINATION_ALREADY_VERIFIED",
-    );
-    await expect(revokeForwardingDestination(9, "destination-3")).resolves.toBeUndefined();
-    expect(deleteMany).toHaveBeenCalledWith({ where: { id: "destination-3", teamId: 9 } });
+    await expect(
+      rotateForwardingDestinationVerification(9, "destination-4"),
+    ).rejects.toThrow("DESTINATION_ALREADY_VERIFIED");
+    await expect(
+      revokeForwardingDestination(9, "destination-3"),
+    ).resolves.toBeUndefined();
+    expect(deleteMany).toHaveBeenCalledWith({
+      where: { id: "destination-3", teamId: 9 },
+    });
   });
 });

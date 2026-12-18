@@ -414,6 +414,50 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       "alias-mcp@example.test",
     );
 
+    const revokeDestinationArgs = {
+      destinationId: destinationId!,
+      confirm: true,
+      idempotencyKey: "mcp-forward-destination-revoke-001",
+    };
+    const revokedDestination = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      24,
+      "revoke_forwarding_destination",
+      revokeDestinationArgs,
+    );
+    const replayedRevocation = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      25,
+      "revoke_forwarding_destination",
+      revokeDestinationArgs,
+    );
+    expect(JSON.stringify(revokedDestination)).toContain(destinationId!);
+    expect(JSON.stringify(replayedRevocation)).toContain(destinationId!);
+    await expect(
+      db.forwardingDestination.count({
+        where: { teamId: teamA.id, id: destinationId! },
+      }),
+    ).resolves.toBe(0);
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          teamId: teamA.id,
+          action: "FORWARDING_DESTINATION_REVOKED",
+          resourceId: destinationId!,
+        },
+      }),
+    ).resolves.toMatchObject({
+      details: expect.objectContaining({
+        actor: "mcp",
+        operation: "revoke_forwarding_destination",
+        tool: "revoke_forwarding_destination",
+        confirmation: true,
+        decision: "confirmed",
+      }),
+    });
+
     const tenantBMutation = await callTool(mcpUrl, keyB, 14, "create_domain", {
       ...createdDomainArgs,
       name: "mcp-cross-tenant.example.test",

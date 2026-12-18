@@ -199,7 +199,10 @@ export async function rotateForwardingDestinationVerification(
 }
 
 export async function revokeForwardingDestination(teamId: number, id: string) {
-  await db.forwardingDestination.deleteMany({ where: { id, teamId } });
+  const result = await db.forwardingDestination.deleteMany({
+    where: { id, teamId },
+  });
+  if (result.count !== 1) throw new Error("DESTINATION_NOT_FOUND");
 }
 
 export async function resolveAliasForwarding(

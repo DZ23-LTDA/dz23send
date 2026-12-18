@@ -72,6 +72,12 @@ const forwardingAliasInputSchema = {
   idempotencyKey: z.string().trim().min(16).max(128),
 };
 
+const forwardingDestinationRevokeInputSchema = {
+  destinationId: z.string().trim().min(1).max(128),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
 function confirmationRequired(action: string) {
   return {
     isError: true,
@@ -340,6 +346,44 @@ export function createMcpServer(
                   idempotencyKey,
                   headers: {
                     "x-dz23-mcp-tool": "create_forwarding_alias",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "revoke_forwarding_destination",
+    {
+      title: "Revoke a DZ23 forwarding destination",
+      description:
+        "Revoke a forwarding destination for the authenticated organization. This removes the destination and its alias associations. Requires explicit confirmation and an idempotency key.",
+      inputSchema: forwardingDestinationRevokeInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    async ({ destinationId, confirm, idempotencyKey }) => {
+      if (!confirm)
+        return confirmationRequired("revoke_forwarding_destination");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/forwarding/destinations/${encodeURIComponent(destinationId)}`,
+                apiKey,
+                {
+                  method: "DELETE",
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "revoke_forwarding_destination",
                     "x-dz23-mcp-confirmed": "true",
                     "x-dz23-correlation-id": randomUUID(),
                   },

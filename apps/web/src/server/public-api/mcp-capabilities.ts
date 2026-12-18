@@ -19,6 +19,11 @@ const MCP_WRITE_OPERATIONS = [
     path: "/api/v1/forwarding/aliases",
     tool: "create_forwarding_alias",
   },
+  {
+    method: "DELETE",
+    path: /^\/api\/v1\/forwarding\/destinations\/[^/]+$/,
+    tool: "revoke_forwarding_destination",
+  },
 ] as const;
 
 const MCP_READ_PATHS = [
@@ -37,7 +42,11 @@ export function isMcpReadPath(method: string, path: string): boolean {
 
 export function getMcpWriteOperation(method: string, path: string) {
   return MCP_WRITE_OPERATIONS.find(
-    (operation) => operation.method === method && operation.path === path,
+    (operation) =>
+      operation.method === method &&
+      (typeof operation.path === "string"
+        ? operation.path === path
+        : operation.path.test(path)),
   );
 }
 

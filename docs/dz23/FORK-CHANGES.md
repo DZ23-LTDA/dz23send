@@ -180,6 +180,19 @@ EVIDENCE: `pnpm --filter smtp-server test` -> 4 arquivos / 23 testes aprovados; 
   lint passaram. O CI remoto também executou a integração Postgres/Redis com
   sucesso; DNS/MX externo e reconciliação continuam pendentes.
 
+## Mailbox/MCP tenant-scoped — 2026-12-18
+
+- A API pública e o MCP agora expõem caixas habilitadas, labels, resumos de
+  mensagens e mensagem detalhada, sempre filtrados pelo tenant autenticado.
+  Conteúdo de mensagem é marcado como não confiável no retorno MCP.
+- `create_mailbox_label` exige confirmação, idempotency key, HMAC e auditoria
+  transacional `MAILBOX_LABEL_CREATED`; não acessa o banco diretamente pelo
+  processo MCP.
+- Evidência local: API Mailbox 2/2, MCP 4 arquivos/12 testes, typecheck web/MCP
+  e lint passaram. A integração real Postgres/Redis foi adicionada ao teste
+  MCP para validar duas caixas, mensagens, isolamento e auditoria; DNS/MX
+  externo e provisionamento/configuração Mailbox restantes continuam pendentes.
+
 ## MCP operacional — 2026-12-18
 
 - `apps/mcp-server/src/server.ts`: adiciona `create_domain` com confirmação

@@ -1,5 +1,5 @@
 import { createServer, type Server } from "node:http";
-import { ApiPermission, DomainStatus, Plan } from "@prisma/client";
+import { ApiPermission, DomainStatus, MailboxFolder, Plan } from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "~/server/public-api";
 import { env } from "~/env";
@@ -134,6 +134,50 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         name: "mcp-b.example.test",
         status: DomainStatus.SUCCESS,
         publicKey: "fixture-b",
+      },
+    });
+    const mailboxA = await db.mailbox.create({
+      data: {
+        teamId: teamA.id,
+        address: "inbox@mcp-a.example.test",
+        displayName: "Tenant A inbox",
+      },
+    });
+    const mailboxB = await db.mailbox.create({
+      data: {
+        teamId: teamB.id,
+        address: "inbox@mcp-b.example.test",
+        displayName: "Tenant B inbox",
+      },
+    });
+    await db.mailboxMessage.create({
+      data: {
+        mailboxId: mailboxA.id,
+        messageId: "mcp-mailbox-message-a",
+        threadId: "mcp-mailbox-thread-a",
+        folder: MailboxFolder.INBOX,
+        from: "sender@example.test",
+        to: [mailboxA.address],
+        cc: [],
+        bcc: [],
+        subject: "Tenant A mailbox message",
+        text: "Tenant A mailbox body",
+        searchText: "tenant a mailbox body",
+      },
+    });
+    await db.mailboxMessage.create({
+      data: {
+        mailboxId: mailboxB.id,
+        messageId: "mcp-mailbox-message-b",
+        threadId: "mcp-mailbox-thread-b",
+        folder: MailboxFolder.INBOX,
+        from: "sender@example.test",
+        to: [mailboxB.address],
+        cc: [],
+        bcc: [],
+        subject: "Tenant B mailbox message",
+        text: "Tenant B mailbox body",
+        searchText: "tenant b mailbox body",
       },
     });
     const emailA = await db.email.create({
@@ -442,6 +486,70 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     );
     expect(JSON.stringify(mxPlansA)).toContain("mcp-a.example.test");
     expect(JSON.stringify(mxPlansB)).not.toContain("mcp-a.example.test");
+
+    const mailboxesA = await callTool(mcpUrl, mcpReadKey, 29, "list_mailboxes");
+    const mailboxLabelsA = await callTool(
+      mcpUrl,
+      mcpReadKey,
+      30,
+      "list_mailbox_labels",
+      { mailboxId: mailboxA.id },
+    );
+    const mailboxMessagesA = await callTool(
+      mcpUrl,
+      mcpReadKey,
+      31,
+      "list_mailbox_messages",
+      { mailboxId: mailboxA.id, limit: 10 },
+    );
+    const mailboxMessageA = await callTool(
+      mcpUrl,
+      mcpReadKey,
+      32,
+      "get_mailbox_message",
+      { mailboxId: mailboxA.id, messageId: "mcp-mailbox-message-a" },
+    );
+    const mailboxesB = await callTool(mcpUrl, keyB, 33, "list_mailboxes");
+    expect(JSON.stringify(mailboxesA)).toContain(mailboxA.id);
+    expect(JSON.stringify(mailboxesA)).not.toContain(mailboxB.id);
+    expect(JSON.stringify(mailboxLabelsA)).toBe("[]");
+    expect(JSON.stringify(mailboxMessagesA)).toContain("mcp-mailbox-message-a");
+    expect(JSON.stringify(mailboxMessagesA)).not.toContain("mcp-mailbox-message-b");
+    expect(JSON.stringify(mailboxMessageA)).toContain("Tenant A mailbox body");
+    expect(JSON.stringify(mailboxesB)).toContain(mailboxB.id);
+    expect(JSON.stringify(mailboxesB)).not.toContain(mailboxA.id);
+
+    const createdMailboxLabel = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      34,
+      "create_mailbox_label",
+      {
+        mailboxId: mailboxA.id,
+        name: "Projetos",
+        color: "#abcdef",
+        confirm: true,
+        idempotencyKey: "mcp-mailbox-label-001",
+      },
+    );
+    expect(JSON.stringify(createdMailboxLabel)).toContain("Projetos");
+    await expect(
+      db.auditLog.findFirst({
+        where: {
+          teamId: teamA.id,
+          action: "MAILBOX_LABEL_CREATED",
+          resourceType: "MailboxLabel",
+        },
+      }),
+    ).resolves.toMatchObject({
+      details: expect.objectContaining({
+        actor: "mcp",
+        operation: "create_mailbox_label",
+        tool: "create_mailbox_label",
+        confirmation: true,
+        decision: "confirmed",
+      }),
+    });
     await expect(
       db.auditLog.findFirst({
         where: {

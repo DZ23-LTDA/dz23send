@@ -1,0 +1,274 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import { ApiPermission, MailboxFolder } from "@prisma/client";
+import { PublicAPIApp } from "~/server/public-api/hono";
+import { IdempotencyService } from "~/server/service/idempotency-service";
+import {
+  createPublicMailboxLabel,
+  getPublicMailboxMessage,
+  listPublicMailboxLabels,
+  listPublicMailboxMessages,
+  listPublicMailboxes,
+} from "~/server/service/mailbox-public-service";
+import { UnsendApiError } from "~/server/public-api/api-error";
+
+const mailboxId = z.object({
+  mailboxId: z
+    .string()
+    .cuid()
+    .openapi({ param: { name: "mailboxId", in: "path" } }),
+});
+
+const messageParams = z.object({
+  mailboxId: z
+    .string()
+    .cuid()
+    .openapi({ param: { name: "mailboxId", in: "path" } }),
+  messageId: z
+    .string()
+    .cuid()
+    .openapi({ param: { name: "messageId", in: "path" } }),
+});
+
+const mailboxSchema = z.object({
+  id: z.string(),
+  address: z.string().email(),
+  displayName: z.string().nullable(),
+  quotaBytes: z.string(),
+  storeProvisionedAt: z.string().datetime().nullable(),
+});
+
+const labelSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  color: z.string().nullable(),
+});
+
+const messageSummarySchema = z.object({
+  id: z.string(),
+  messageId: z.string(),
+  threadId: z.string(),
+  folder: z.nativeEnum(MailboxFolder),
+  from: z.string(),
+  to: z.array(z.string()),
+  subject: z.string(),
+  text: z.string().nullable(),
+  isRead: z.boolean(),
+  isStarred: z.boolean(),
+  createdAt: z.string().datetime(),
+});
+
+const query = z.object({
+  folder: z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX),
+  search: z.string().trim().max(120).optional(),
+  isRead: z.coerce.boolean().optional(),
+  isStarred: z.coerce.boolean().optional(),
+  labelId: z.string().cuid().optional(),
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+});
+
+function iso(value: Date | null) {
+  return value?.toISOString() ?? null;
+}
+
+function mapError(error: unknown): never {
+  const message = error instanceof Error ? error.message : "";
+  if (
+    message === "MAILBOX_NOT_FOUND" ||
+    message === "MAILBOX_MESSAGE_NOT_FOUND"
+  ) {
+    throw new UnsendApiError({
+      code: "NOT_FOUND",
+      message: "Mailbox resource not found",
+    });
+  }
+  throw error;
+}
+
+function contextDetails(
+  c: Parameters<Parameters<PublicAPIApp["openapi"]>[1]>[0],
+  operation: string,
+) {
+  const tool = c.req.header("x-dz23-mcp-tool");
+  const confirmed = c.req.header("x-dz23-mcp-confirmed") === "true";
+  return {
+    actor:
+      c.var.team.apiKey.permission === ApiPermission.MCP_WRITE ? "mcp" : "api",
+    apiKeyId: c.var.team.apiKeyId,
+    operation,
+    ...(tool
+      ? {
+          tool,
+          confirmation: confirmed,
+          decision: confirmed ? "confirmed" : "not_confirmed",
+        }
+      : {}),
+    ...(c.req.header("x-dz23-correlation-id")
+      ? { correlationId: c.req.header("x-dz23-correlation-id") }
+      : {}),
+  };
+}
+
+export default function registerMailboxRoutes(app: PublicAPIApp) {
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/v1/mailboxes",
+      responses: {
+        200: {
+          content: { "application/json": { schema: z.array(mailboxSchema) } },
+          description: "List mailboxes",
+        },
+      },
+    }),
+    async (c) =>
+      c.json(
+        (await listPublicMailboxes(c.var.team.id)).map((mailbox) => ({
+          ...mailbox,
+          storeProvisionedAt: iso(mailbox.storeProvisionedAt),
+        })),
+      ),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/v1/mailboxes/{mailboxId}/labels",
+      request: { params: mailboxId },
+      responses: {
+        200: {
+          content: { "application/json": { schema: z.array(labelSchema) } },
+          description: "List mailbox labels",
+        },
+      },
+    }),
+    async (c) => {
+      try {
+        return c.json(
+          await listPublicMailboxLabels(
+            c.var.team.id,
+            c.req.valid("param").mailboxId,
+          ),
+        );
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/mailboxes/{mailboxId}/labels",
+      request: {
+        params: mailboxId,
+        body: {
+          required: true,
+          content: {
+            "application/json": {
+              schema: z.object({
+                name: z.string().trim().min(1).max(50),
+                color: z
+                  .string()
+                  .regex(/^#[0-9a-fA-F]{6}$/)
+                  .optional(),
+              }),
+            },
+          },
+        },
+      },
+      responses: {
+        200: {
+          content: { "application/json": { schema: labelSchema } },
+          description: "Create mailbox label",
+        },
+      },
+    }),
+    async (c): Promise<any> => {
+      try {
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        const response = await IdempotencyService.withResourceIdempotency({
+          teamId: c.var.team.id,
+          idemKey: c.req.header("Idempotency-Key"),
+          payload: { ...params, ...body },
+          operationName: "create_mailbox_label",
+          operation: () =>
+            createPublicMailboxLabel(
+              c.var.team.id,
+              { ...params, ...body },
+              contextDetails(c, "create_mailbox_label"),
+            ),
+        });
+        return c.json(response);
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/v1/mailboxes/{mailboxId}/messages",
+      request: { params: mailboxId, query },
+      responses: {
+        200: {
+          content: {
+            "application/json": {
+              schema: z.object({
+                data: z.array(messageSummarySchema),
+                count: z.number().int(),
+              }),
+            },
+          },
+          description: "List mailbox messages",
+        },
+      },
+    }),
+    async (c): Promise<any> => {
+      try {
+        const result = await listPublicMailboxMessages(c.var.team.id, {
+          mailboxId: c.req.valid("param").mailboxId,
+          ...c.req.valid("query"),
+        });
+        return c.json({
+          data: result.data.map((message) => ({
+            ...message,
+            createdAt: message.createdAt.toISOString(),
+          })),
+          count: result.count,
+        });
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/v1/mailboxes/{mailboxId}/messages/{messageId}",
+      request: { params: messageParams },
+      responses: {
+        200: {
+          content: { "application/json": { schema: z.any() } },
+          description: "Get mailbox message",
+        },
+      },
+    }),
+    async (c): Promise<any> => {
+      try {
+        return c.json(
+          await getPublicMailboxMessage(
+            c.var.team.id,
+            c.req.valid("param").mailboxId,
+            c.req.valid("param").messageId,
+          ),
+        );
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  );
+}

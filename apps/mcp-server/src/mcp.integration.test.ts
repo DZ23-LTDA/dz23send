@@ -45,6 +45,11 @@ const tenantData = {
         candidateMx: ["mx-a.example.test"],
       },
     ],
+    mailboxes: [{ id: "mailbox-tenant-a", address: "inbox-a@example.test" }],
+    mailboxLabels: [
+      { id: "label-tenant-a", name: "Financeiro", color: "#123456" },
+    ],
+    mailboxMessages: [{ id: "message-tenant-a", subject: "Tenant A message" }],
   },
   tenantB: {
     domains: [{ id: 202, name: "b.example.test", status: "VERIFIED" }],
@@ -74,6 +79,11 @@ const tenantData = {
         candidateMx: ["mx-b.example.test"],
       },
     ],
+    mailboxes: [{ id: "mailbox-tenant-b", address: "inbox-b@example.test" }],
+    mailboxLabels: [
+      { id: "label-tenant-b", name: "Operacional", color: "#654321" },
+    ],
+    mailboxMessages: [{ id: "message-tenant-b", subject: "Tenant B message" }],
   },
 };
 
@@ -261,12 +271,43 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
               : `${action}_mx_cutover`,
         );
         payload = { plan: { id: "mx-plan-created-303", state: action } };
+      } else if (
+        request.method === "POST" &&
+        requestUrl.pathname === "/api/v1/mailboxes/mailbox-tenant-a/labels" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe("mailbox-label-001");
+        expect(request.headers["x-dz23-mcp-tool"]).toBe("create_mailbox_label");
+        payload = {
+          id: "label-created-303",
+          name: "Projetos",
+          color: "#abcdef",
+        };
       } else if (requestUrl.pathname === "/api/v1/forwarding/destinations")
         payload = data.forwardingDestinations;
       else if (requestUrl.pathname === "/api/v1/forwarding/aliases")
         payload = data.forwardingAliases;
       else if (requestUrl.pathname === "/api/v1/forwarding/mx-cutover-plans")
         payload = data.mxCutoverPlans;
+      else if (requestUrl.pathname === "/api/v1/mailboxes")
+        payload = data.mailboxes;
+      else if (
+        /^\/api\/v1\/mailboxes\/[^/]+\/labels$/.test(requestUrl.pathname)
+      )
+        payload = data.mailboxLabels;
+      else if (
+        /^\/api\/v1\/mailboxes\/[^/]+\/messages$/.test(requestUrl.pathname)
+      )
+        payload = {
+          data: data.mailboxMessages,
+          count: data.mailboxMessages.length,
+        };
+      else if (
+        /^\/api\/v1\/mailboxes\/[^/]+\/messages\/[^/]+$/.test(
+          requestUrl.pathname,
+        )
+      )
+        payload = data.mailboxMessages[0];
       else if (
         /^\/api\/v1\/forwarding\/mx-cutover-plans\/[^/]+$/.test(
           requestUrl.pathname,
@@ -327,15 +368,20 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "create_domain",
         "create_forwarding_alias",
         "create_forwarding_destination",
+        "create_mailbox_label",
         "create_mx_cutover_plan",
         "get_domain_status",
         "get_email_status",
+        "get_mailbox_message",
         "get_usage",
         "inspect_mx_cutover_plan",
         "list_domains",
         "list_emails",
         "list_forwarding_aliases",
         "list_forwarding_destinations",
+        "list_mailbox_labels",
+        "list_mailbox_messages",
+        "list_mailboxes",
         "list_mx_cutover_plans",
         "revoke_forwarding_destination",
         "rollback_mx_cutover",
@@ -386,6 +432,25 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           name: "inspect_mx_cutover_plan",
           arguments: { id: "mx-plan-tenant-a" },
         }),
+        tenantAClient.client.callTool({
+          name: "list_mailboxes",
+          arguments: {},
+        }),
+        tenantAClient.client.callTool({
+          name: "list_mailbox_labels",
+          arguments: { mailboxId: "mailbox-tenant-a" },
+        }),
+        tenantAClient.client.callTool({
+          name: "list_mailbox_messages",
+          arguments: { mailboxId: "mailbox-tenant-a", limit: 10 },
+        }),
+        tenantAClient.client.callTool({
+          name: "get_mailbox_message",
+          arguments: {
+            mailboxId: "mailbox-tenant-a",
+            messageId: "message-tenant-a",
+          },
+        }),
       ]);
       const tenantBTools = await Promise.all([
         tenantBClient.client.callTool({
@@ -416,6 +481,14 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           name: "list_mx_cutover_plans",
           arguments: {},
         }),
+        tenantBClient.client.callTool({
+          name: "list_mailboxes",
+          arguments: {},
+        }),
+        tenantBClient.client.callTool({
+          name: "list_mailbox_messages",
+          arguments: { mailboxId: "mailbox-tenant-b" },
+        }),
       ]);
       const tenantAText = JSON.stringify(tenantATools);
       const tenantBText = JSON.stringify(tenantBTools);
@@ -424,12 +497,18 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       expect(tenantAText).toContain("untrustedContent");
       expect(tenantAText).toContain("forward-a@example.test");
       expect(tenantAText).toContain("mx-plan-tenant-a");
+      expect(tenantAText).toContain("mailbox-tenant-a");
+      expect(tenantAText).toContain("message-tenant-a");
+      expect(tenantAText).not.toContain("mailbox-tenant-b");
       expect(tenantAText).not.toContain("mx-plan-tenant-b");
       expect(tenantAText).not.toContain("forward-b@example.test");
       expect(tenantBText).toContain("tenantB");
       expect(tenantBText).not.toContain("tenantA");
       expect(tenantBText).toContain("forward-b@example.test");
       expect(tenantBText).toContain("mx-plan-tenant-b");
+      expect(tenantBText).toContain("mailbox-tenant-b");
+      expect(tenantBText).toContain("message-tenant-b");
+      expect(tenantBText).not.toContain("mailbox-tenant-a");
       expect(tenantBText).not.toContain("mx-plan-tenant-a");
       expect(tenantBText).not.toContain("forward-a@example.test");
     } finally {
@@ -586,6 +665,27 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         });
         expect(JSON.stringify(result)).toContain("mx-plan-created-303");
       }
+
+      const missingLabelConfirmation = await writeClient.client.callTool({
+        name: "create_mailbox_label",
+        arguments: {
+          mailboxId: "mailbox-tenant-a",
+          name: "Projetos",
+          idempotencyKey: "mailbox-label-001",
+        },
+      });
+      expect(missingLabelConfirmation).toMatchObject({ isError: true });
+      const createdLabel = await writeClient.client.callTool({
+        name: "create_mailbox_label",
+        arguments: {
+          mailboxId: "mailbox-tenant-a",
+          name: "Projetos",
+          color: "#abcdef",
+          confirm: true,
+          idempotencyKey: "mailbox-label-001",
+        },
+      });
+      expect(JSON.stringify(createdLabel)).toContain("label-created-303");
     } finally {
       await writeClient.transport.close();
     }

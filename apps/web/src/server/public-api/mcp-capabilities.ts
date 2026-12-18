@@ -49,6 +49,11 @@ const MCP_WRITE_OPERATIONS = [
     path: /^\/api\/v1\/forwarding\/mx-cutover-plans\/[^/]+\/rollback$/,
     tool: "rollback_mx_cutover",
   },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/mailboxes\/[^/]+\/labels$/,
+    tool: "create_mailbox_label",
+  },
 ] as const;
 
 const MCP_READ_PATHS = [
@@ -57,6 +62,7 @@ const MCP_READ_PATHS = [
   /^\/api\/v1\/forwarding\/destinations$/,
   /^\/api\/v1\/forwarding\/aliases$/,
   /^\/api\/v1\/forwarding\/mx-cutover-plans(?:\/[^/]+)?$/,
+  /^\/api\/v1\/mailboxes(?:\/[^/]+)?(?:\/labels|\/messages(?:\/[^/]+)?)?$/,
   /^\/api\/v1\/analytics\/email-time-series$/,
 ] as const;
 

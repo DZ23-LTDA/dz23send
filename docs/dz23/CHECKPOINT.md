@@ -1547,6 +1547,10 @@ reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
 
 `CURRENT STATE UPDATE: a fatia MX/MCP foi alinhada ao plano operacional: API pública e ferramentas tenant-scoped para listar/inspecionar planos, criar plano, verificar DNS, iniciar paralelo, ativar após DNS candidato fresco e executar rollback. A rota usa idempotência e o serviço grava a auditoria contextual uma única vez dentro da transação; respostas removem teamId. Evidência: MCP 4 arquivos/12 testes, API Forward 5/5, typecheck web/MCP e lint passaram; o CI remoto executou a integração Postgres/Redis com sucesso. DNS/MX externo e reconciliação continuam pendentes.`
 
+### Mailbox/MCP tenant-scoped — 2026-12-18
+
+`CURRENT STATE UPDATE: API pública e MCP agora listam caixas habilitadas, labels, resumos de mensagens e mensagem detalhada tenant-scoped; create_mailbox_label exige confirmação, idempotência, HMAC e auditoria transacional. API Mailbox 2/2, MCP 4 arquivos/12 testes, typecheck web/MCP e lint passaram. A integração real Postgres/Redis foi estendida para duas caixas/mensagens e isolamento; provisionamento, filtros, rascunhos, anexos e envio pelo MCP permanecem pendentes.`
+
 ### UX-001 — contrato de orçamento e bloqueio do harness — 2026-12-18
 
 `CORRECTION/DOCUMENTATION: docs/dz23/WEBMAIL-PERFORMANCE-BUDGET.md define o contrato reproduzível do webmail autenticado: 390x844, 768x1024 e 1280x720; LCP, INP, CLS, TTFB, requests, bytes, busca e abertura de mensagem; ações críticas, revisão manual e conteúdo mínimo do artefato sanitizado. O documento é contrato, não evidência de PASS.`

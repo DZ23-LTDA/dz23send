@@ -34,7 +34,9 @@ uma chave genérica para todas as rotas POST/PUT/PATCH/DELETE.
 | Forward                      | iniciar paralelo                               | `POST .../{id}/parallel`                       | `MCP_WRITE`               | sim                                     | VERIFICADO local                         |
 | Forward                      | ativar após DNS candidato                      | `POST .../{id}/activate`                       | `MCP_WRITE`               | sim                                     | VERIFICADO local; MX externo pendente    |
 | Forward                      | rollback do plano                              | `POST .../{id}/rollback`                       | `MCP_WRITE`               | sim                                     | VERIFICADO local; rollback externo pendente |
-| Mailbox                      | caixas, labels, filtros, rascunhos/configuração | rota própria nomeada                          | `MCP_WRITE`               | sim para credencial/exclusão            | NÃO IMPLEMENTADO                       |
+| Mailbox                      | listar caixas, labels e mensagens              | `GET /api/v1/mailboxes/...`                   | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real     |
+| Mailbox                      | criar label                                     | `POST /api/v1/mailboxes/{id}/labels`          | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
+| Mailbox                      | provisionar caixas, filtros, rascunhos e envio | rota própria nomeada                          | `MCP_WRITE`               | sim para credencial/envio               | PENDENTE                               |
 | Billing/credenciais/segredos | qualquer mutação                                | nenhuma rota liberada nesta fase              | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato             |
 
 Implementação da barreira: `apps/web/src/server/public-api/mcp-capabilities.ts`.
@@ -94,10 +96,11 @@ mutante e continuam limitadas às rotas enumeradas.
 
 ## Próxima fatia
 
-Concluir Forward como fatia vertical: executar a integração real do MX/MCP,
-validar DNS/MX externo, reconciliação e rollback operacional. A API e as doze
-ferramentas MCP de Send/Forward implementadas nesta etapa não promovem o bloco
-como completo enquanto os fluxos externos não tiverem evidência.
+Concluir Mailbox como fatia vertical: provisionamento seguro, filtros Sieve,
+rascunhos, resposta/forward, anexos e envio autenticado pelo MCP. Em paralelo,
+validar DNS/MX externo, reconciliação e rollback operacional do Forward. As
+leituras Mailbox e criação de labels já têm API/MCP e integração real, mas o
+bloco não está completo enquanto as mutações restantes não tiverem evidência.
 
 ## MCP Forward — API e ferramentas básicas — 2026-12-18
 

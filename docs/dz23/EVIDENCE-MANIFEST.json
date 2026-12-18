@@ -4,9 +4,49 @@
   "generatedBy": "scripts/evidence-manifest.mjs",
   "files": [
     {
+      "path": ".github/workflows/test-web.yml",
+      "bytes": 6535,
+      "sha256": "3d8bb7adb88789c7936544ed6d10e9e6044ca869c8929a5ec25d0c2f2f46d60f"
+    },
+    {
       "path": "apps/web/public/.well-known/security.txt",
       "bytes": 244,
       "sha256": "f33a01660de1e6924d8714c27ca0578eba4de59a81324387bd783fff18a09689"
+    },
+    {
+      "path": "docker/mail-own/compose.collector.yml",
+      "bytes": 2185,
+      "sha256": "af3655d9b3aa408ae77e1790e05d7f8db233bd91afa33ee867a756dcc47ea47c"
+    },
+    {
+      "path": "docker/mail-own/compose.controlled-mx.yml",
+      "bytes": 1716,
+      "sha256": "a8e333964c38534c8014515b2117f75a482f47bc68a1f2c0778c624a8140df3f"
+    },
+    {
+      "path": "docker/mail-own/compose.forwarding.yml",
+      "bytes": 4648,
+      "sha256": "8bf0017e99cbf89f9b2ac4e55633f78f9cad85d9c8001da076ead2ee524e3882"
+    },
+    {
+      "path": "docker/mail-own/compose.yml",
+      "bytes": 6244,
+      "sha256": "41d395cb58a76edb42d54399d63ad51c5afdc3f1ffb74f4c219528c776215221"
+    },
+    {
+      "path": "docker/mail-own/inbound.Dockerfile",
+      "bytes": 1240,
+      "sha256": "f57721088a00e081688004373c87eeb97b9de28ae4c3a5194ca2d1669f22805f"
+    },
+    {
+      "path": "docker/mail-own/postfix/Dockerfile",
+      "bytes": 466,
+      "sha256": "5e5494d45bce93547d1b260fb09ea388ebfd15eb682dd5fc0cbe871e3b5a698d"
+    },
+    {
+      "path": "docker/mail-own/probe-resource-budget.ps1",
+      "bytes": 4779,
+      "sha256": "79f2c39d8e051bb54112692d8582932974643fea2e1eca8bf2427bcde83808c7"
     },
     {
       "path": "docs/dz23/AUDIT-RETENTION.md",
@@ -20,8 +60,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 276691,
-      "sha256": "208cc92fdf9b7b44f1b446a1f1cfd842f7bfd4dcd90b9d19a0ea83db41738a55"
+      "bytes": 277377,
+      "sha256": "c15832b399c1b87c466e9da2aed787b8e8dc7e435e28204d34b3de3fffb7990f"
     },
     {
       "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
@@ -107,6 +147,26 @@
       "path": "docs/quality-loop/state.md",
       "bytes": 99638,
       "sha256": "617d1324fb1c5a67b2ab2e60d8f22b584b6db68c0d5ba9406836b8b9b895bd7e"
+    },
+    {
+      "path": "scripts/verify-egress-dependencies.mjs",
+      "bytes": 2102,
+      "sha256": "96049341dc96d404419c212a4ee01847a355e5ffb821da7ddc95243226215e72"
+    },
+    {
+      "path": "scripts/verify-mail-topology-contract.mjs",
+      "bytes": 2891,
+      "sha256": "f21b7a2f70aff8c09badca49f15cd6dcdaea184dd49cca5389abf291f5a916d7"
+    },
+    {
+      "path": "scripts/verify-supply-chain-policy.mjs",
+      "bytes": 4176,
+      "sha256": "949568fde337e25ffe8667a8faf218dc1bad97ec38b4de580af92cedd94b45a5"
+    },
+    {
+      "path": "scripts/verify-topology-spike.mjs",
+      "bytes": 534,
+      "sha256": "69477474e3218e684f96a0288569287067b91b53b8d4418ea2b2342be486031f"
     }
   ]
 }

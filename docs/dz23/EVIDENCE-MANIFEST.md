@@ -13,7 +13,7 @@ node scripts/evidence-manifest.mjs generate
 Verificar integridade:
 
 ```text
-pnpm evidence:manifest
+pnpm evidence:manifest verify
 ```
 
 O verificador exige o conjunto fechado de arquivos definido pelo script e falha se qualquer arquivo for alterado, removido ou adicionado fora da lista. Isso comprova integridade dos artefatos selecionados; não transforma evidência sintética em homologação de produção.

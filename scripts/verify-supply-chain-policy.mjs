@@ -4,6 +4,17 @@ const composePath = "docker/mail-own/compose.yml";
 const productionComposePath = "docker/prod/compose.yml";
 const workflowPath = ".github/workflows/test-web.yml";
 const spdxPath = "docs/dz23/runtime-components.spdx.json";
+const staticRuntimeFiles = [
+  "docker/mail-own/compose.yml",
+  "docker/mail-own/compose.forwarding.yml",
+  "docker/mail-own/compose.collector.yml",
+  "docker/mail-own/compose.controlled-mx.yml",
+  "docker/prod/compose.yml",
+  "docker/prod/compose.mail-own.yml",
+  "docker/mail-own/inbound.Dockerfile",
+  "docker/mail-own/postfix/Dockerfile",
+  ".github/workflows/test-web.yml",
+];
 const requiredImages = new Map([
   [
     "rspamd/rspamd",
@@ -31,6 +42,9 @@ const compose = await readFile(composePath, "utf8");
 const productionCompose = await readFile(productionComposePath, "utf8");
 const workflow = await readFile(workflowPath, "utf8");
 const spdx = JSON.parse(await readFile(spdxPath, "utf8"));
+const staticRuntimeSources = await Promise.all(
+  staticRuntimeFiles.map(async (path) => [path, await readFile(path, "utf8")]),
+);
 
 if (!workflow.includes("zricethezav/gitleaks:v8.24.2")) {
   fail("gitleaks must be pinned to v8.24.2");
@@ -52,6 +66,21 @@ if (
   !workflow.includes("--platform linux/arm64")
 ) {
   fail("ARM64 smoke build is not present in the continuous CI workflow");
+}
+
+for (const [path, source] of staticRuntimeSources) {
+  for (const line of source.split(/\r?\n/)) {
+    const imageMatch = line.match(/^\s*image:\s*(\S+)/);
+    const fromMatch = line.match(/^\s*FROM(?:\s+--platform=\S+)?\s+(\S+)/i);
+    const reference = imageMatch?.[1] ?? fromMatch?.[1];
+    if (!reference || reference.startsWith("${")) continue;
+    if (!reference.includes("@sha256:")) fail(`${path} contains an unpinned image reference: ${reference}`);
+  }
+}
+
+const resourceProbe = await readFile("docker/mail-own/probe-resource-budget.ps1", "utf8");
+if (!resourceProbe.includes("alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc")) {
+  fail("resource budget helper image is not pinned");
 }
 
 const packages = new Map((spdx.packages ?? []).map((pkg) => [pkg.name, pkg]));
@@ -78,5 +107,5 @@ for (const [image, digest] of requiredImages) {
 }
 
 console.log(
-  `supply-chain policy verified: ${requiredImages.size} runtime images pinned, gitleaks/Syft/Trivy pinned`,
+  `supply-chain policy verified: ${requiredImages.size} SPDX runtime images and all static runtime references pinned, gitleaks/Syft/Trivy pinned`,
 );

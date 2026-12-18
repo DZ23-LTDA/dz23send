@@ -87,13 +87,18 @@ try {
   $oneShotRows = @()
   foreach ($service in $oneShotServices) {
     $container = docker compose -p $project -f $composeFile ps -aq $service
-    $exitCode = if ($container) { docker inspect $container --format '{{.State.ExitCode}}' } else { "missing" }
+    if (-not $container) { throw "Resource budget probe did not find one-shot service: $service" }
+    $exitCode = docker inspect $container --format '{{.State.ExitCode}}'
+    if ($LASTEXITCODE -ne 0 -or $exitCode -ne "0") { throw "Resource budget one-shot failed: $service exit=$exitCode" }
     $oneShotRows += "$service`_exit=$exitCode"
   }
   $volumeRows = @()
   foreach ($volume in $volumes) {
-    $container = docker run --rm -v "${volume}:/data:ro" alpine:3.20 du -sb /data 2>$null
-    $bytes = if ($container -match "^(\d+)") { [int64]$Matches[1] } else { [int64]0 }
+    $container = docker run --rm -v "${volume}:/data:ro" alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc du -sb /data 2>&1
+    if ($LASTEXITCODE -ne 0 -or $container -notmatch "^(\d+)") {
+      throw "Resource budget volume measurement failed: $volume output=$container"
+    }
+    $bytes = [int64]$Matches[1]
     $volumeRows += "$volume=$bytes"
   }
   $budgetBytes = [int64]$BudgetGiB * 1GB

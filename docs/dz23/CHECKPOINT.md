@@ -1319,3 +1319,16 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
   sete volumes observados.
 - Estado: OPS-002/F0-S8 continua `PARTIAL`; a medição é local amd64 em
   repouso e não comprova capacidade, custo ou alertas Oracle.
+
+### Bloco 2026-12-18 — contrato de topologia de egress da composição de produção
+
+- Objetivo: tornar verificável que somente o Postfix possui `mta-egress` e
+  que web/usesend permanece na rede interna `mail`.
+- Arquivos: `scripts/verify-mail-topology-contract.mjs`, `package.json` e
+  `docs/dz23/EGRESS-POLICY.md`.
+- Evidência: `pnpm topology:verify` passou com ADR e composição de produção:
+  `usesend=[default,mail]`, `postfix=[mail,mta-egress]`,
+  `mailInternal=true`, `mtaEgressConsumers=[postfix]`, exit 0.
+- Limite: C01/F0-S6 segue `PARTIAL`; faltam nftables/OCI/pcap, bloqueio
+  transacional na VM Oracle e prova de tentativa permitida/bloqueada no
+  ambiente real.

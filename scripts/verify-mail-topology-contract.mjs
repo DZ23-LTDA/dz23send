@@ -1,0 +1,76 @@
+import { spawnSync } from "node:child_process";
+
+const files = [
+  "docker/prod/compose.yml",
+  "docker/mail-own/compose.yml",
+  "docker/prod/compose.mail-own.yml",
+];
+
+const environment = {
+  ...process.env,
+  POSTGRES_USER: "ci",
+  POSTGRES_PASSWORD: "ci",
+  POSTGRES_DB: "ci",
+  DATABASE_URL: "postgresql://ci:ci@postgres:5432/ci",
+  NEXTAUTH_URL: "http://localhost:3000",
+  NEXTAUTH_SECRET: "ci-secret",
+  AWS_DEFAULT_REGION: "us-east-1",
+  DZ23_DKIM_MASTER_KEY: "ci-dkim-master-key",
+  FROM_EMAIL: "noreply@example.test",
+  GITHUB_ID: "ci",
+  GITHUB_SECRET: "ci",
+  REDIS_URL: "redis://redis:6379",
+  SMTP_HOST: "postfix",
+  DZ23_USESEND_IMAGE: "ghcr.io/dz23/usesend@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  RUSTFS_ACCESS_KEY: "ci",
+  RUSTFS_SECRET_KEY: "ci-secret",
+  MINIO_ROOT_USER: "ci",
+  MINIO_ROOT_PASSWORD: "ci-secret",
+  S3_COMPATIBLE_BUCKET: "ci",
+};
+
+const result = spawnSync("docker", ["compose", ...files.flatMap((file) => ["-f", file]), "config", "--format", "json"], {
+  cwd: new URL("..", import.meta.url),
+  env: environment,
+  encoding: "utf8",
+});
+
+if (result.status !== 0) {
+  console.error(result.stderr || result.stdout);
+  process.exit(result.status ?? 1);
+}
+
+const config = JSON.parse(result.stdout);
+const services = config.services ?? {};
+const networks = config.networks ?? {};
+const networkNames = (service) => Object.keys(services[service]?.networks ?? {});
+const violations = [];
+
+if (!networkNames("usesend").includes("mail") || networkNames("usesend").includes("mta-egress")) {
+  violations.push("usesend must use internal mail and must not use mta-egress");
+}
+if (!networkNames("postfix").includes("mail") || !networkNames("postfix").includes("mta-egress")) {
+  violations.push("postfix must use mail and mta-egress");
+}
+for (const service of ["inbound", "rspamd", "stalwart"]) {
+  if (!networkNames(service).includes("mail") || networkNames(service).includes("mta-egress")) {
+    violations.push(`${service} must use mail and must not use mta-egress`);
+  }
+}
+if (networks.mail?.internal !== true) violations.push("mail network must be internal");
+if (networks["mta-egress"]?.internal === true) violations.push("mta-egress must remain externally routable for MX delivery");
+if (services.usesend?.pull_policy !== "never") violations.push("usesend must use pull_policy=never");
+if (!String(services.usesend?.image ?? "").includes("@sha256:")) violations.push("usesend image must be digest-pinned");
+
+if (violations.length > 0) {
+  console.error(JSON.stringify({ violations }, null, 2));
+  process.exit(1);
+}
+
+console.log(JSON.stringify({
+  usesendNetworks: networkNames("usesend"),
+  postfixNetworks: networkNames("postfix"),
+  mailInternal: networks.mail.internal,
+  mtaEgressConsumers: Object.entries(services).filter(([name]) => networkNames(name).includes("mta-egress")).map(([name]) => name),
+  violations: 0,
+}));

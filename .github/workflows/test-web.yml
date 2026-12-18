@@ -59,7 +59,7 @@ jobs:
       postgres:
         # Use Google's public Docker Hub mirror to avoid CI-wide Docker Hub
         # auth rate limits while keeping the upstream PostgreSQL major version.
-        image: mirror.gcr.io/library/postgres:16
+        image: mirror.gcr.io/library/postgres:16@sha256:a58e0deb74f7f4e9241cabc21dc18b9ba9d1e6d311fe099edbfd52fc8692c811
         env:
           POSTGRES_USER: usesend
           POSTGRES_PASSWORD: password
@@ -73,7 +73,7 @@ jobs:
           --health-retries 20
       redis:
         # Same upstream Redis major version through the public mirror.
-        image: mirror.gcr.io/library/redis:7
+        image: mirror.gcr.io/library/redis:7@sha256:6b645a37f49b0546582468706b32e71a8b7fbb5ba4583d0f9e27a8004716b738
         ports:
           - 6379:6379
         options: >-
@@ -126,6 +126,9 @@ jobs:
 
       - name: Verify topology ADR
         run: pnpm topology:verify
+
+      - name: Verify mail resource budget
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-resource-budget.ps1 -Samples 2 -SampleSeconds 1 -SmtpPort 11049 -SubmissionPort 11611 -BudgetGiB 12
 
       - name: Verify responsible disclosure policy
         run: pnpm security-txt:verify

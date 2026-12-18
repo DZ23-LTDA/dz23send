@@ -97,6 +97,13 @@ async function callTool(
   });
 }
 
+function parseMcpToolPayload(result: unknown): Record<string, unknown> {
+  const content = (result as { result?: { content?: Array<{ text?: string }> } })
+    .result?.content;
+  const text = content?.[0]?.text;
+  return text ? (JSON.parse(text) as Record<string, unknown>) : {};
+}
+
 describeIntegration("MCP against the real DZ23 public API", () => {
   beforeEach(async () => {
     await resetDatabase();
@@ -731,7 +738,9 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         idempotencyKey: "mcp-mailbox-reply-001",
       },
     );
-    expect(JSON.stringify(replyResult)).toContain('"folder":"SENT"');
+    expect(parseMcpToolPayload(replyResult)).toMatchObject({
+      message: { folder: "SENT" },
+    });
     const replyAllResult = await callTool(
       mcpUrl,
       mcpWriteKey,
@@ -745,7 +754,9 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         idempotencyKey: "mcp-mailbox-reply-all-001",
       },
     );
-    expect(JSON.stringify(replyAllResult)).toContain('"folder":"SENT"');
+    expect(parseMcpToolPayload(replyAllResult)).toMatchObject({
+      message: { folder: "SENT" },
+    });
     const forwardResult = await callTool(
       mcpUrl,
       mcpWriteKey,
@@ -760,7 +771,9 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         idempotencyKey: "mcp-mailbox-forward-001",
       },
     );
-    expect(JSON.stringify(forwardResult)).toContain('"folder":"SENT"');
+    expect(parseMcpToolPayload(forwardResult)).toMatchObject({
+      message: { folder: "SENT" },
+    });
     await expect(
       db.auditLog.findMany({
         where: {

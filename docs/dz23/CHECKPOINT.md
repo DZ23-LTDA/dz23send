@@ -1509,3 +1509,15 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
 - Estado: a estabilidade do fixture C04 está verificada neste SHA; isso não
   promove C04 de `PARTIAL`, pois o requisito ainda exige a prova completa da
   política única em API, SMTP e webmail em ambiente de lançamento.
+
+### Correção de consistência da política de privacidade
+
+- Achado: `/privacy` ainda declarava Simple Analytics depois da remoção do
+  script e da chamada externa no marketing.
+- Correção: removidas as declarações de analytics inexistentes; a política
+  agora descreve somente metadados transitórios de segurança/confiabilidade,
+  conta e dados de e-mail compatíveis com a implementação atual.
+- Evidência: `pnpm --filter marketing lint` e
+  `pnpm --filter marketing build` passaram; busca em `apps/marketing/src` e
+  `apps/marketing/out` não encontrou `Simple Analytics`,
+  `simpleanalyticscdn`, `api.github.com` ou `GITHUB_TOKEN`.

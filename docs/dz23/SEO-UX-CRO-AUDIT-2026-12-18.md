@@ -21,6 +21,9 @@ Q10.
   Simple Analytics e a consulta à API do GitHub para estrelas. O link para o
   repositório permanece, mas a página não rastreia o visitante nem depende de
   uma API externa para renderizar.
+- Política de privacidade alinhada ao comportamento real: removidas as
+  referências a Simple Analytics e à coleta de métricas de analytics que não
+  existem mais no marketing.
 
 ## Evidência local
 
@@ -29,6 +32,8 @@ Q10.
   `/robots.txt` e `/sitemap.xml`.
 - Busca estática em `apps/marketing/src` e `apps/marketing/out` não encontrou
   `simpleanalyticscdn`, `api.github.com` ou `GITHUB_TOKEN`.
+- A mesma busca no HTML exportado, incluindo `/privacy`, não encontrou
+  referências residuais ao provedor removido.
 - Build de verificação com `NEXT_PUBLIC_SITE_URL=https://marketing.dz23.test`,
   `NEXT_PUBLIC_APP_URL=https://app.dz23.test` e
   `NEXT_PUBLIC_DOCS_URL=https://docs.dz23.test` — HTML exportado contém

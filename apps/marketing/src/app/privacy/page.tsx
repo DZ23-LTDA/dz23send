@@ -49,13 +49,11 @@ export default function PrivacyPage() {
           <ul className="list-disc pl-5 space-y-2 text-muted-foreground">
             <li>
               <span className="text-foreground">
-                Usage and device data (marketing site):
+                Marketing site usage:
               </span>{" "}
-              We use Simple Analytics to understand overall traffic and usage
-              patterns (e.g., pages visited, referrers, device type). Simple
-              Analytics is a privacy‑friendly analytics provider and does not
-              use cookies for tracking. Data is aggregated and not used to
-              identify you.
+              The marketing site does not load a third-party analytics or
+              advertising tracker. Our infrastructure may still process basic
+              request metadata transiently for security and reliability.
             </li>
             <li>
               <span className="text-foreground">Server and security logs:</span>{" "}
@@ -79,9 +77,7 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-medium">How We Use Information</h2>
           <ul className="list-disc pl-5 space-y-2 text-muted-foreground">
             <li>Operate, secure, and maintain the marketing site and app.</li>
-            <li>
-              Understand aggregated usage to improve performance and content.
-            </li>
+            <li>Improve performance and content using operational signals.</li>
             <li>
               Deliver transactional emails related to your account or use.
             </li>
@@ -94,9 +90,9 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-medium">Legal Bases</h2>
           <p className="text-muted-foreground">
             Where applicable (e.g., in the EEA/UK), we rely on legitimate
-            interests to operate and secure our services and to measure
-            aggregated site usage, and on your consent for marketing emails. We
-            may rely on contract and legal obligation where relevant.
+            interests to operate and secure our services, and on your consent
+            for marketing emails. We may rely on contract and legal obligation
+            where relevant.
           </p>
         </section>
 
@@ -111,11 +107,6 @@ export default function PrivacyPage() {
               <span className="text-foreground">Hosting:</span> configured
               infrastructure providers for serving content, networking, and
               security.
-            </li>
-            <li>
-              <span className="text-foreground">Analytics:</span> Simple
-              Analytics for aggregated, privacy‑friendly usage metrics on the
-              marketing site.
             </li>
             <li>
               <span className="text-foreground">Email delivery:</span> We send
@@ -134,15 +125,14 @@ export default function PrivacyPage() {
           <h2 className="text-xl font-medium">Retention</h2>
           <p className="text-muted-foreground">
             We retain information only for as long as necessary to fulfill the
-            purposes described in this policy, including security, analytics,
-            and legal compliance. Aggregated analytics do not identify
-            individuals.
+            purposes described in this policy, including security and legal
+            compliance.
           </p>
           <p className="text-muted-foreground">
             The content of emails you send through DZ23 (HTML, text, attachments
             and headers) is kept for at least 90 days after sending and then
-            deleted. Delivery status, events and analytics are kept for as long
-            as your account exists.
+            deleted. Delivery status and events are kept for as long as your
+            account exists.
           </p>
         </section>
 

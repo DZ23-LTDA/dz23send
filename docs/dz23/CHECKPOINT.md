@@ -1385,3 +1385,6 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
 - Limite: C06 continua `PARTIAL`; ainda falta isolar `queue-ID` entre
   tentativas quando o consumidor não recebe `attempt`, além do ensaio combinado
   de supressão, múltiplos destinatários, restart, perda de cache e replay.
+- CI do SHA `da3e17d`: Push run `50229091223` e Pull Request run
+  `50229096953` terminaram `completed/success`; typecheck, lint, manifesto,
+  supply-chain/Trivy, build, MCP, unitários, tRPC, API e integração passaram.

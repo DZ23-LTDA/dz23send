@@ -99,3 +99,10 @@ não falha de reconexão BullMQ/Valkey.
 C06 continua `PARTIAL` na matriz global: este ensaio cobre o fixture hermético,
 mas não substitui homologação Oracle, revisão independente formal do requisito
 completo nem prova de produção.
+
+EVIDENCE/CI: o commit publicado `2b565f9596c0da14fa1e8d8d9da4d2aae3c03751`
+foi validado pelo GitHub Actions Web Tests run `50405469184`, concluído com
+`success` em 6m18s. Todos os gates do workflow passaram, incluindo manifesto,
+MCP, build de produção, migrations, unitários, API e integração. A anotação
+restante é apenas o aviso de depreciação do Node 20 nas actions; não há falha
+de projeto.

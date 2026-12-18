@@ -1223,5 +1223,5 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
   e um envelope SRS tenant-bound no E2E local.
 - Correção: as duas linhas foram alinhadas para `PARTIAL`, com caminhos
   observáveis e limites explícitos. Nenhum requisito foi promovido a `PASS`.
-- Evidência de consistência: `pnpm authority:verify` deve continuar exigindo
-  15 funções únicas; o manifesto será regenerado após esta alteração.
+- Evidência de consistência: `pnpm authority:verify` deve exigir 15 funções
+  únicas; o parser agora ignora separadores Markdown formatados pelo Prettier.

@@ -10,7 +10,10 @@ import {
   markDeliveryAccepted,
   stageDeliveryRecipients,
 } from "./delivery-recipients";
-import { reconcilePostfixLogs } from "./postfix-reconciler";
+import {
+  reconcilePostfixChunk,
+  reconcilePostfixLogs,
+} from "./postfix-reconciler";
 import { consumePostfixLogChunk } from "./postfix-log-cursor";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
@@ -225,6 +228,68 @@ describeIntegration("Postfix recipient reconciliation", () => {
     await expect(
       db.mailOutbox.count({ where: { emailId, status: "COMPLETED" } }),
     ).resolves.toBe(1);
+  });
+
+  it("keeps retry queue-IDs separated without duplicating a logical recipient", async () => {
+    await stageDeliveryRecipients(db, {
+      emailId,
+      teamId,
+      attempt: 2,
+      recipients: {
+        to: ["later@example.net"],
+        cc: [],
+        bcc: [],
+      },
+    });
+    await markDeliveryAccepted(db, {
+      emailId,
+      attempt: 2,
+      transportMessageId: "<retry@example.test>",
+    });
+
+    const firstAttempt = await reconcilePostfixChunk(
+      db,
+      [
+        "postfix/cleanup[12]: FIRSTQ1: message-id=<abc@example.test>",
+        "postfix/smtp[13]: FIRSTQ1: to=<later@example.net>, status=deferred (timeout)",
+      ],
+      { attempt: 1 },
+    );
+    const retryAttempt = await reconcilePostfixChunk(
+      db,
+      [
+        "postfix/cleanup[14]: RETRYQ2: message-id=<retry@example.test>",
+        "postfix/smtp[15]: RETRYQ2: to=<later@example.net>, status=sent (250)",
+      ],
+      { attempt: 2 },
+    );
+
+    expect(firstAttempt.deliveryRows).toBe(1);
+    expect(retryAttempt.deliveryRows).toBe(1);
+    await expect(
+      db.deliveryRecipient.findMany({
+        where: { emailId, address: "later@example.net" },
+        orderBy: { attempt: "asc" },
+        select: { attempt: true, queueId: true, status: true },
+      }),
+    ).resolves.toEqual([
+      { attempt: 1, queueId: "FIRSTQ1", status: "DEFERRED" },
+      { attempt: 2, queueId: "RETRYQ2", status: "ACCEPTED" },
+    ]);
+
+    await reconcilePostfixChunk(
+      db,
+      [
+        "postfix/cleanup[14]: RETRYQ2: message-id=<retry@example.test>",
+        "postfix/smtp[15]: RETRYQ2: to=<later@example.net>, status=sent (250)",
+      ],
+      { attempt: 2 },
+    );
+    await expect(
+      db.deliveryRecipient.count({
+        where: { emailId, address: "later@example.net" },
+      }),
+    ).resolves.toBe(2);
   });
 
   it("reports an ambiguous chunk without finalizing a deferred recipient", async () => {

@@ -1198,3 +1198,19 @@ Próximo risco: SMTP é concluído antes da publicação SENT JMAP; falha entre 
   fortalece `PROD-MAIL-INTEGRATION`, mas continua `PARTIAL`: digest GHCR,
   build limpo, Oracle, firewall/egress, DNS/PTR, TCP25 e entrega externa não
   foram verificados.
+
+### Bloco 2026-12-18 — TST-008 reconciliação entre tentativas
+
+- Objetivo: provar que duas tentativas do mesmo `EmailId` mantêm `queue-ID`s
+  distintos e que o replay do segundo trecho não cria uma terceira linha para
+  o mesmo destinatário lógico.
+- Alteração: `postfix-reconciler.integration.test.ts` adicionou o cenário
+  `keeps retry queue-IDs separated without duplicating a logical recipient`;
+  `docs/dz23/TST-008-OUTBOX-RESILIENCE-2026-12-18.md` registra o critério e a
+  limitação da evidência.
+- Evidência local: fixture descartável `dz23-reconc-test`, Postgres/Valkey em
+  `55432/56382`, 87 migrations, Vitest direcionado **1 arquivo / 7 testes
+  aprovados**, exit 0. Resultado observado: tentativa 1 `FIRSTQ1/DEFERRED`,
+  tentativa 2 `RETRYQ2/ACCEPTED`, contagem final de linhas `2` após replay.
+- Limitação: não é prova de MTA reiniciado em Oracle, produção, MX externo ou
+  revisão independente; TST-008 permanece `PARTIAL`.

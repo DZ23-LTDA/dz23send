@@ -728,9 +728,21 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
   EVIDENCE/PARTIAL: 2026-12-17, `docker/prod/compose.mail-own.yml` passou a exigir `DZ23_USESEND_IMAGE` e `pull_policy: never`, sem build; `docker/prod/compose.mail-own-build.yml` isola a compilação controlada; `.github/workflows/publish-dz23-image.yml` publica a imagem própria no GHCR por SHA com cache BuildKit. Os dois modos passaram `docker compose config --quiet`; workflow, digest GHCR real e execução Oracle ainda não verificados.
   EVIDENCE/PARTIAL: 2026-12-17, rota pública `apps/web/src/app/legal/source/page.tsx` + `docs/dz23/SOURCE-OFFER.md` -> mecanismo implementado para identificar repositório, SHA servido e inventário SPDX sem sessão. `C10` permanece PARTIAL: Q08, revisão jurídica, notices completos e digest do artefato publicado ainda não verificados.
   EVIDENCE/PARTIAL: 2026-12-17, fixture `dz23-prod-mail-runtime-20261217` com `docker/mail-own/compose.yml`, `docker/prod/compose.yml` e `docker/prod/compose.mail-own.yml` + `up -d --no-build --wait` -> nove serviços saudáveis; `usesend` usou `dz23send/usesend-owned:fixture`, redes `default,mail`, CLI Prisma empacotado sem `pnpx`/Corepack/registry nos logs, Rspamd sem portas publicadas e volume DKIM RW. `down -v --remove-orphans` removeu recursos. `PROD-MAIL-INTEGRATION` continua PARTIAL por digest GHCR, build limpo, Oracle, egress/firewall, DNS/PTR/TCP25 e entrega externa ausentes.
+
 ## Atualização 2026-12-17 — isolamento global de filas na integração
 
 - Causa reproduzida: fixtures compartilhavam Postgres/Valkey enquanto workers BullMQ de Email, Webhook e Contact permaneciam ativos; teardown prematuro podia deixar handlers em voo ou falhar ao fechar uma instância não compatível.
 - Correção: `apps/web/src/test/integration/helpers.ts` centraliza o reset dos workers/queues, fecha graciosamente com limite de 5s, desconecta como fallback, filtra objetos pela interface real, limpa mapas/estado e serializa `TRUNCATE` + catálogo com advisory lock; o C04 reutiliza o helper.
 - EVIDENCE: `pnpm --filter web test:integration` com Postgres/Valkey descartáveis → 36 arquivos PASS, 3 SKIP; 91 testes PASS, 12 SKIP; exit 0. Testes focados C04 4/4, cleanup 6/6 e caos Valkey 2/2; typecheck, Prettier e diff-check PASS.
 - Limitação: isto prova apenas a estabilidade da suíte de integração local. Não promove requisitos de produção/Oracle/DNS/MX/entregabilidade nem altera o progresso estrito da matriz.
+
+### Atualização 2026-12-18 — reconciliação de `queue-ID` entre tentativas
+
+O ensaio integrado `postfix-reconciler.integration.test.ts` agora cobre o
+mesmo destinatário em duas tentativas do mesmo `EmailId`: a primeira termina
+`DEFERRED` com `FIRSTQ1`, a segunda termina `ACCEPTED` com `RETRYQ2`, e o replay
+do log da segunda tentativa mantém exatamente duas linhas, uma por tentativa.
+Fixture descartável `dz23-reconc-test` (87 migrations, Postgres/Valkey em
+55432/56382) executou **1 arquivo / 7 testes aprovados**, exit 0, com teardown
+sem recursos restantes. TST-008 segue `PARTIAL`: faltam ensaio de reinício do
+MTA em Oracle/produção, operação externa e revisão independente.

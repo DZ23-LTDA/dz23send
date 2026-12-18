@@ -1474,3 +1474,17 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
   request run 50246775351 terminaram completed/success; os gates incluíram
   typecheck, lint, manifesto, políticas, secrets scan, SBOM, Trivy, smoke
   ARM64, MCP, build de produção, testes unitários, tRPC, API e integração.`
+
+### Redução de dependências externas no marketing
+
+- Correção: `apps/marketing/src/app/layout.tsx` deixou de carregar
+  Simple Analytics; `GitHubStarsButton.tsx` deixou de consultar a API do
+  GitHub e agora mantém somente o link para o repositório com o rótulo
+  `Código aberto`.
+- Evidência: `pnpm --filter marketing lint` e
+  `pnpm --filter marketing build` terminaram com exit 0; busca em
+  `apps/marketing/src` e `apps/marketing/out` não encontrou
+  `simpleanalyticscdn`, `api.github.com` ou `GITHUB_TOKEN`.
+- Impacto: elimina rastreamento e dependência de API externa no marketing;
+  não altera o envio, encaminhamento ou caixas de e-mail. C01 e a fronteira
+  de terceiros continuam `PARTIAL` até a prova de egress de todos os serviços.

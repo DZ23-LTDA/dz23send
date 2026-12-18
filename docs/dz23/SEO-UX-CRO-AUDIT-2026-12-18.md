@@ -17,12 +17,18 @@ Q10.
 - CTAs convertidos para links sem elementos interativos aninhados.
 - Copy principal e calculadora ajustados para português e volume, sem preço
   não aprovado.
+- Removidas as chamadas externas de runtime do marketing: o script de
+  Simple Analytics e a consulta à API do GitHub para estrelas. O link para o
+  repositório permanece, mas a página não rastreia o visitante nem depende de
+  uma API externa para renderizar.
 
 ## Evidência local
 
 - `pnpm --filter marketing lint` — exit 0.
 - `pnpm --filter marketing build` — export estático concluído, incluindo
   `/robots.txt` e `/sitemap.xml`.
+- Busca estática em `apps/marketing/src` e `apps/marketing/out` não encontrou
+  `simpleanalyticscdn`, `api.github.com` ou `GITHUB_TOKEN`.
 - Build de verificação com `NEXT_PUBLIC_SITE_URL=https://marketing.dz23.test`,
   `NEXT_PUBLIC_APP_URL=https://app.dz23.test` e
   `NEXT_PUBLIC_DOCS_URL=https://docs.dz23.test` — HTML exportado contém

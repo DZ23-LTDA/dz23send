@@ -1,7 +1,6 @@
 import "./globals.css";
 
 import type { Metadata } from "next";
-import Script from "next/script";
 import { MarketingThemeProvider } from "../components/ThemeProviderClient";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3001";
@@ -72,9 +71,6 @@ export default function RootLayout({
       suppressHydrationWarning
       className="scroll-smooth bg-background"
     >
-      {process.env.NODE_ENV === "production" && (
-        <Script src="https://scripts.simpleanalyticscdn.com/latest.js" />
-      )}
       <body className="font-mono bg-background">
         <script
           type="application/ld+json"

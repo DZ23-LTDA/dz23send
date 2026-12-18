@@ -174,6 +174,32 @@ describe("Postfix queue-ID reconciliation", () => {
     );
   });
 
+  it("uses the durable per-attempt transport id without a caller-supplied attempt", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const findMany = vi
+      .fn()
+      .mockResolvedValue([{ emailId: "email-1", attempt: 2 }]);
+    const db = { deliveryRecipient: { updateMany, findMany } } as any;
+
+    await expect(
+      reconcilePostfixLogs(
+        db,
+        [
+          "postfix/cleanup[12]: A8BF92E4CF0: message-id=<email-1.2@dz23.local>",
+          "postfix/smtp[13]: A8BF92E4CF0: to=<ok@example.net>, status=sent (250)",
+        ],
+        {},
+      ),
+    ).resolves.toEqual({ messageRows: 1, deliveryRows: 1 });
+
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ emailId: "email-1", attempt: 2 }),
+        data: expect.objectContaining({ queueId: "A8BF92E4CF0" }),
+      }),
+    );
+  });
+
   it("does not update multiple attempts when the log lacks an unambiguous attempt", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 2 });
     const findMany = vi.fn().mockResolvedValue([

@@ -98,6 +98,33 @@ describe("sendRawEmail own SMTP transport", () => {
     });
   });
 
+  it("uses the durable per-attempt transport id in the RFC message", async () => {
+    const renderSendMail = vi.fn().mockResolvedValue({
+      message: Readable.from([Buffer.from("From: sender@example.test\r\n\r\nbody")]),
+    });
+    createTransport
+      .mockReset()
+      .mockReturnValueOnce({ sendMail: renderSendMail })
+      .mockReturnValueOnce({
+        sendMail: vi.fn().mockResolvedValue({ messageId: "<smtp-response@example.test>" }),
+      });
+    const { sendOwnedSmtpEmail } = await import("~/server/mail/owned-smtp");
+
+    await sendOwnedSmtpEmail({
+      from: "sender@example.test",
+      to: ["recipient@example.test"],
+      text: "body",
+      emailId: "email-fixture-1",
+      transportMessageId: "<email-fixture-1.2@dz23.local>",
+    });
+
+    expect(renderSendMail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        messageId: "<email-fixture-1.2@dz23.local>",
+      }),
+    );
+  });
+
   it("submits an inbound raw message with a null envelope sender", async () => {
     const sendMail = vi.fn().mockResolvedValue({ messageId: "<raw-forward@example.test>" });
     createTransport.mockReset().mockReturnValueOnce({ sendMail });

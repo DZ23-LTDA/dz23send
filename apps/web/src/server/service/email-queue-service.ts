@@ -7,6 +7,7 @@ import { db } from "../db";
 import { sendOwnedSmtpEmail } from "../mail/owned-smtp";
 import {
   markDeliveryAccepted,
+  markDeliverySubmissionStarted,
   stageDeliveryRecipients,
 } from "../mail/delivery-recipients";
 import {
@@ -695,6 +696,13 @@ async function executeEmail(job: QueueEmailJob) {
       recipients: { to: email.to, cc: email.cc ?? [], bcc: email.bcc ?? [] },
     });
 
+    const transportMessageId = `<${email.id}.${attempt}@dz23.local>`;
+    await markDeliverySubmissionStarted(db, {
+      emailId: email.id,
+      attempt,
+      transportMessageId,
+    });
+
     const submissionMarker = await markMailOutboxSubmissionStarted(
       db,
       email.id,
@@ -720,6 +728,7 @@ async function executeEmail(job: QueueEmailJob) {
       isBulk,
       inReplyToMessageId: job.data.inReplyToMessageId ?? inReplyToMessageId,
       emailId: email.id,
+      transportMessageId,
       sesTenantId: domain?.sesTenantId,
       headers: customHeaders,
     });

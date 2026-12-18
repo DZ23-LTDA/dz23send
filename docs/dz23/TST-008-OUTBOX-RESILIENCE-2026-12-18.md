@@ -37,3 +37,20 @@ sintéticos e verificou as duas linhas esperadas:
 O replay posterior preservou a contagem em `2` e não alterou o estado
 `ACCEPTED` final. A transição final também limpa `errorCode` residual de um
 deferred anterior; o teardown removeu containers, rede e volumes da fixture.
+
+## Correção de correlação por tentativa
+
+O caminho de envio agora gera um Message-ID determinístico por tentativa,
+`<emailId.attempt@dz23.local>`, persiste esse identificador nas linhas de
+`DeliveryRecipient` antes do início do DATA SMTP e o fornece explicitamente ao
+transport. Assim, uma tentativa 2 não reutiliza o Message-ID da tentativa 1 e
+o reconciliador pode localizar a linha correta mesmo quando o consumidor não
+recebe `attempt` como parâmetro.
+
+EVIDENCE: `delivery-recipients.unit.test.ts`, `own-smtp.unit.test.ts`,
+`postfix-reconciler.unit.test.ts` e `email-queue-service.unit.test.ts` -> 4
+arquivos / 35 testes aprovados; typecheck web, lint direcionado e
+`git diff --check` passaram. Esta correção melhora a segurança da correlação,
+mas não promove C06: ainda faltam o ensaio único com Postfix real, reinício
+operacional completo, perda de cache combinada e revisão independente do novo
+SHA.

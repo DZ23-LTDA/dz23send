@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   expandDeliveryRecipients,
   markDeliveryAccepted,
+  markDeliverySubmissionStarted,
   stageDeliveryRecipients,
 } from "./delivery-recipients";
 
@@ -75,6 +76,27 @@ describe("delivery recipient correlation", () => {
         status: "ACCEPTED",
         transportMessageId: "<owned-smtp@example.test>",
       },
+    });
+  });
+
+  it("persists the per-attempt transport id before DATA", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const db = { deliveryRecipient: { updateMany } } as any;
+
+    await markDeliverySubmissionStarted(db, {
+      emailId: "email-1",
+      attempt: 2,
+      transportMessageId: "<email-1.2@dz23.local>",
+    });
+
+    expect(updateMany).toHaveBeenCalledWith({
+      where: {
+        emailId: "email-1",
+        attempt: 2,
+        status: "SUBMITTING",
+        transportMessageId: null,
+      },
+      data: { transportMessageId: "<email-1.2@dz23.local>" },
     });
   });
 });

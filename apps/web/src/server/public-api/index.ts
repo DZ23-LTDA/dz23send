@@ -32,7 +32,11 @@ import emailTimeSeries from "./api/analytics/email-time-series";
 import reputationMetricsData from "./api/analytics/reputation-metrics-data";
 import bulkAddContactsHandle from "./api/contacts/bulk-add-contacts";
 import bulkDeleteContacts from "./api/contacts/bulk-delete-contacts";
-
+import getForwardingDestinations from "./api/forwarding/get-destinations";
+import createForwardingDestination from "./api/forwarding/create-destination";
+import revokeForwardingDestination from "./api/forwarding/revoke-destination";
+import getForwardingAliases from "./api/forwarding/get-aliases";
+import createForwardingAlias from "./api/forwarding/create-alias";
 
 export const app = getApp();
 
@@ -80,5 +84,12 @@ deleteCampaignHandle(app);
 /**Analytics related APIs */
 emailTimeSeries(app);
 reputationMetricsData(app);
+
+/**Forwarding related APIs */
+getForwardingDestinations(app);
+createForwardingDestination(app);
+revokeForwardingDestination(app);
+getForwardingAliases(app);
+createForwardingAlias(app);
 
 export default app;

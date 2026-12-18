@@ -15,7 +15,9 @@ export async function CodeBlock(props: Props) {
     lang: props.lang,
     themes: {
       dark: "catppuccin-mocha",
-      light: "catppuccin-latte",
+      // The light palette must keep syntax tokens readable on the marketing
+      // surface. github-light has stronger contrast than catppuccin-latte.
+      light: "github-light",
     },
   });
 

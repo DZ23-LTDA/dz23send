@@ -36,9 +36,14 @@ Q10.
   servidor dev.
 - Screenshots: `artifacts/seo-ux-cro-desktop.png` e
   `artifacts/seo-ux-cro-mobile.png`.
+- axe-core 4.12.1, regras WCAG 2.0/2.1/2.2 A/AA: landing page sem violações
+  em 1440x900 claro (`28` passes), 390x844 claro (`25` passes) e 1440x900
+  escuro (`27` passes); `/docs` sem violações em 390x1200 (`23` passes).
+  A paleta clara do bloco de código foi trocada de `catppuccin-latte` para
+  `github-light` após o primeiro ensaio encontrar `color-contrast` sério.
 
 ## Não verificado
 
-Ainda não foram executados axe, Lighthouse, teclado em todos os breakpoints,
+Ainda não foram executados Lighthouse, teclado em todos os breakpoints,
 contraste claro/escuro, métricas LCP/INP/CLS de campo e funil real de
 conversão. Portanto, SEO/UX/CRO permanece `PARTIAL`, não `PASS`.

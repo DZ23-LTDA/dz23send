@@ -1444,3 +1444,17 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
   não foram executados; SEO/UX/CRO permanece `PARTIAL`.
 - CI do commit `09c1af9`: Push run `50241374281` e Pull Request run
   `50241368527` terminaram `completed/success`.
+
+### Correção UX-001 — contraste WCAG no bloco de código
+
+- Achado: axe-core encontrou `color-contrast` de impacto `serious` nos tokens
+  do bloco de código em tema claro, causado pela paleta `catppuccin-latte`.
+- Correção: `packages/ui/src/code-block.tsx` passou a usar `github-light` no
+  tema claro; o tema escuro permaneceu `catppuccin-mocha`.
+- Evidência: axe-core 4.12.1 passou sem violações na landing page em
+  1440x900 claro (28 passes), 390x844 claro (25 passes) e 1440x900 escuro
+  (27 passes), e em `/docs` 390x1200 (23 passes). Lint e build do marketing
+  também passaram.
+- Limitação: UX-001 continua `PARTIAL`; keyboard completo, Lighthouse,
+  contraste revisado manualmente, orçamento de performance e funil real ainda
+  não foram homologados.

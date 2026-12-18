@@ -1306,3 +1306,16 @@ inspect` confirmou `ReadonlyRootfs=true`, `Tmpfs={"/run":"","/tmp":""}`
   com chave presente, `health=healthy` e `ReadonlyRootfs=true`; teardown limpo.
 - Próximo passo exato: atualizar manifest/authority/topology, executar gates,
   commit atômico e aguardar CI push+PR.
+
+### Bloco 2026-12-18 — orçamento com cobertura completa da fixture
+
+- Branch/SHA: `dz23/main`, alteração local não commitada.
+- Objetivo: ampliar o probe de recursos para incluir `inbound`, os one-shots
+  ARC e todos os volumes persistentes da fixture; forçar build limpo para
+  evitar imagem local obsoleta.
+- Evidência: `probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1
+  -SmtpPort 11049 -SubmissionPort 11611 -BudgetGiB 12` terminou exit 0 com
+  `max_total_rss=0.317GiB`, `within_budget=True`, one-shots ARC exit 0 e os
+  sete volumes observados.
+- Estado: OPS-002/F0-S8 continua `PARTIAL`; a medição é local amd64 em
+  repouso e não comprova capacidade, custo ou alertas Oracle.

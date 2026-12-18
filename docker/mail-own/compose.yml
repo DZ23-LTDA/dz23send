@@ -112,7 +112,7 @@ services:
       retries: 24
 
   rspamd-arc-key:
-    image: node:24.22.3-alpine3.24
+    image: node:24.22.3-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
     user: "1000:1000"
     security_opt:
       - no-new-privileges:true
@@ -140,7 +140,7 @@ services:
         condition: service_completed_successfully
 
   rspamd-arc-init:
-    image: node:24.22.3-alpine3.24
+    image: node:24.22.3-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
     user: "0:0"
     security_opt:
       - no-new-privileges:true

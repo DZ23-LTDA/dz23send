@@ -15,3 +15,9 @@ O probe [probe-resource-budget.ps1](../../docker/mail-own/probe-resource-budget.
 `EVIDENCE: 2026-12-17, probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -BudgetGiB 12 -SmtpPort 11049 -SubmissionPort 11611 -> samples=3 max_total_rss=0.311GiB budget=12GiB within_budget=True; per_service=mail-cache=0.004GiB,postfix=0.004GiB,rspamd=0.282GiB,stalwart=0.022GiB; volumes observados; exit 0 e teardown concluído.`
 
 O resultado é uma medição de fixture amd64 em repouso, não um SLO ou capacidade de produção. Faltam inventário da VM/tenancy Oracle, carga piloto, picos sob mensagens, política de swap/zram, alertas de disco 70/85/95%, custo e modelo de caixas × quota × índice × spool × backup.
+
+## Atualização 2026-12-18 — cobertura ampliada e build limpo
+
+`EVIDENCE: powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -SmtpPort 11049 -SubmissionPort 11611 -BudgetGiB 12 -> samples=3 max_total_rss=0.317GiB budget=12GiB within_budget=True; per_service=inbound=0.021GiB,mail-cache=0.003GiB,postfix=0.004GiB,rspamd=0.276GiB,stalwart=0.011GiB; one_shot=rspamd-arc-init_exit=0,rspamd-arc-key_exit=0; volumes=inbound-spool=4096B,rspamd-data=50057844B,rspamd-arc=5775B,stalwart-data=4096B,stalwart-config=4096B,postfix-logs=5254B,postfix-spool=90145B; exit 0.`
+
+Esta execução usou `--build` para evitar reutilização de imagem local obsoleta e cobriu os serviços, one-shots e volumes da fixture declarados no probe. Continua sendo uma medição local amd64 em repouso; não comprova capacidade, custo ou alertas da VM Oracle.

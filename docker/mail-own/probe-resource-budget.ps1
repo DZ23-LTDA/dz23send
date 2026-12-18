@@ -10,7 +10,19 @@ param(
 $ErrorActionPreference = "Stop"
 $composeFile = Join-Path $PSScriptRoot "compose.yml"
 $project = "mail-own"
-$services = @("postfix", "rspamd", "mail-cache", "stalwart")
+# Persistent services are sampled. The ARC init/key services are one-shot jobs
+# and are reported separately by Compose rather than mixed into steady-state RSS.
+$services = @("inbound", "postfix", "rspamd", "mail-cache", "stalwart")
+$oneShotServices = @("rspamd-arc-init", "rspamd-arc-key")
+$volumes = @(
+  "mail-own_inbound-spool",
+  "mail-own_rspamd-data",
+  "mail-own_rspamd-arc",
+  "mail-own_stalwart-data",
+  "mail-own_stalwart-config",
+  "mail-own_postfix-logs",
+  "mail-own_postfix-spool"
+)
 
 function Convert-MemoryToBytes {
   param([string]$Value)
@@ -47,7 +59,9 @@ try {
   Remove-Resources
   $env:POSTFIX_SMTP_PORT = "$SmtpPort"
   $env:POSTFIX_SUBMISSION_PORT = "$SubmissionPort"
-  docker compose -p $project -f $composeFile up -d --wait | Out-Null
+  # Build the local inbound/Postfix images so the measurement cannot reuse a
+  # stale image from a previous checkout or an older hardening revision.
+  docker compose -p $project -f $composeFile up -d --build --wait | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "Resource budget compose failed" }
   $maxTotalBytes = [int64]0
   $maxByService = @{}
@@ -70,8 +84,14 @@ try {
     throw "Resource budget probe did not observe services: $($missingServices -join ', ')"
   }
 
+  $oneShotRows = @()
+  foreach ($service in $oneShotServices) {
+    $container = docker compose -p $project -f $composeFile ps -aq $service
+    $exitCode = if ($container) { docker inspect $container --format '{{.State.ExitCode}}' } else { "missing" }
+    $oneShotRows += "$service`_exit=$exitCode"
+  }
   $volumeRows = @()
-  foreach ($volume in @("mail-own_stalwart-data", "mail-own_stalwart-config", "mail-own_rspamd-data", "mail-own_postfix-logs")) {
+  foreach ($volume in $volumes) {
     $container = docker run --rm -v "${volume}:/data:ro" alpine:3.20 du -sb /data 2>$null
     $bytes = if ($container -match "^(\d+)") { [int64]$Matches[1] } else { [int64]0 }
     $volumeRows += "$volume=$bytes"
@@ -79,7 +99,7 @@ try {
   $budgetBytes = [int64]$BudgetGiB * 1GB
   $withinBudget = $maxTotalBytes -lt $budgetBytes
   $serviceText = ($maxByService.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$(Format-GiB $_.Value)GiB" }) -join ","
-  Write-Output "samples=$Samples max_total_rss=$(Format-GiB $maxTotalBytes)GiB budget=${BudgetGiB}GiB within_budget=$withinBudget per_service=$serviceText volumes=$($volumeRows -join ',')"
+  Write-Output "samples=$Samples max_total_rss=$(Format-GiB $maxTotalBytes)GiB budget=${BudgetGiB}GiB within_budget=$withinBudget per_service=$serviceText one_shot=$($oneShotRows -join ',') volumes=$($volumeRows -join ',')"
   if (-not $withinBudget) { throw "Mail fixture exceeded resource budget" }
 } finally {
   Remove-Resources

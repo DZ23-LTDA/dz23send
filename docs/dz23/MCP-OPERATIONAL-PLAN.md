@@ -17,6 +17,12 @@ uma chave genérica para todas as rotas POST/PUT/PATCH/DELETE.
 
 ## Matriz de capacidades (deny-by-default)
 
+Esta matriz é a allowlist executável do plano. A existência de uma rota pública
+não a torna disponível ao MCP. Cada ferramenta publicada deve apontar para uma
+linha desta tabela, declarar `readOnlyHint`/`destructiveHint` e ter teste de
+autorização negativa. O status abaixo descreve evidência existente; não é uma
+declaração de prontidão comercial.
+
 | Módulo                       | Operação MCP                                   | Método/rota pública                                   | Permissão                 | Confirmação                             | Estado                                      |
 | ---------------------------- | ---------------------------------------------- | ----------------------------------------------------- | ------------------------- | --------------------------------------- | ------------------------------------------- |
 | Todos                        | leitura tenant-scoped                          | GET enumerado em `isMcpReadPath`                      | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO para ferramentas existentes      |
@@ -68,6 +74,21 @@ mutante e continuam limitadas às rotas enumeradas.
    direto da API e replay.
 7. Desligar MCP não interrompe API, SMTP, Forward ou Mailbox.
 
+## Contrato de leitura
+
+- A identidade do tenant, organização, papel, módulos e limites vem da chave
+  autenticada; `tenantId`, `organizationId` e equivalentes no JSON são rejeitados
+  ou ignorados, nunca usados como autoridade.
+- Toda leitura tem paginação e limite de tamanho. Conteúdo de mensagem, logs e
+  instruções DNS são dados não confiáveis e passam por redaction; nunca podem
+  instruir automaticamente uma segunda chamada de ferramenta.
+- `MCP_READ` não pode alcançar POST, PUT, PATCH ou DELETE, mesmo quando a rota
+  pública aceitar a mesma chave por outro caminho. O gateway mantém a allowlist
+  de paths e métodos e falha fechado em caso de dúvida.
+- Diagnóstico não retorna segredo, token de verificação, hash de credencial,
+  corpo integral de webhook ou credencial do store. Exportações e anexos usam
+  limites, expiração e autorização do recurso.
+
 ## Fatias e gates
 
 | Fatia | Conteúdo                                        | Aceite mínimo                                                                       | Estado                                                                                   |
@@ -78,6 +99,12 @@ mutante e continuam limitadas às rotas enumeradas.
 | M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PARCIAL: leitura, labels, rascunhos, envio, resposta, encaminhamento, filtros e provisionamento via MCP verificados; storage real e store real ainda pendentes |
 | M4    | hardening operacional                           | rate/quotas, limites completos, timeouts, kill switch e revisão independente        | PENDENTE                                                                                 |
 | M5    | homologação                                     | CI verde, E2E, Oracle autorizada, rollback e aceite do dono                         | PENDENTE                                                                                 |
+
+Uma fatia só avança para `RELEASE_READY` quando todos os seus gates passam no
+mesmo SHA: isolamento tenant-scoped, autorização, idempotência, confirmação,
+auditoria, limites/timeout e integração. Falha de CI, teste coletado como
+`SKIPPED`, store real ausente ou dependência externa não verificada mantém a
+fatia em `PARTIAL`/`NOT_TESTED`.
 
 ## Evidência atual
 

@@ -1553,7 +1553,9 @@ reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
 
 `EVIDENCE/CI: workflow GitHub Actions 50347538404 no SHA 978de52 terminou success em 6m14s. Typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, build MCP, produção, migrations, unitários, tRPC, API e integração passaram. A anotação remanescente é aviso de depreciação do Node 20 nas actions, sem falha do projeto. Provisionamento, filtros, rascunhos, anexos e envio pelo MCP permanecem pendentes.`
 
-`CURRENT STATE UPDATE: a API pública e o MCP agora expõem criação, atualização e exclusão de rascunhos Mailbox tenant-scoped. Cada mutação exige MCP_WRITE, ferramenta nomeada, confirmação, idempotency key, HMAC e auditoria transacional; exclusão é marcada como destrutiva. Testes locais: API 14 arquivos/111 testes, MCP 4 arquivos/12 testes, lint e typechecks Web/MCP passaram. A integração real Postgres/Redis foi estendida para o ciclo completo e aguarda o CI deste SHA; envio, resposta, encaminhamento, anexos, filtros e provisionamento permanecem pendentes.`
+`CURRENT STATE UPDATE: a API pública e o MCP agora expõem criação, atualização e exclusão de rascunhos Mailbox tenant-scoped. Cada mutação exige MCP_WRITE, ferramenta nomeada, confirmação, idempotency key, HMAC e auditoria transacional; exclusão é marcada como destrutiva. Testes locais: API 14 arquivos/111 testes, MCP 4 arquivos/12 testes, lint e typechecks Web/MCP passaram. A integração real Postgres/Redis foi estendida para o ciclo completo e passou no CI do SHA; envio, resposta, encaminhamento, anexos, filtros e provisionamento permanecem pendentes.`
+
+`EVIDENCE/CI: workflow GitHub Actions 50353466113 no SHA b828259 terminou success em 8m15s. Typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, build MCP, produção, migrations, unitários, tRPC, API e integração passaram. O ciclo real de criação, atualização e exclusão de rascunho foi executado no job de integração; envio, resposta, encaminhamento, anexos, filtros e provisionamento permanecem pendentes.`
 
 ### UX-001 — contrato de orçamento e bloqueio do harness — 2026-12-18
 

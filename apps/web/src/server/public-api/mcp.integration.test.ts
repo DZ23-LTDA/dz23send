@@ -1,5 +1,10 @@
 import { createServer, type Server } from "node:http";
-import { ApiPermission, DomainStatus, MailboxFolder, Plan } from "@prisma/client";
+import {
+  ApiPermission,
+  DomainStatus,
+  MailboxFolder,
+  Plan,
+} from "@prisma/client";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "~/server/public-api";
 import { env } from "~/env";
@@ -478,12 +483,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       27,
       "list_mx_cutover_plans",
     );
-    const mxPlansB = await callTool(
-      mcpUrl,
-      keyB,
-      28,
-      "list_mx_cutover_plans",
-    );
+    const mxPlansB = await callTool(mcpUrl, keyB, 28, "list_mx_cutover_plans");
     expect(JSON.stringify(mxPlansA)).toContain("mcp-a.example.test");
     expect(JSON.stringify(mxPlansB)).not.toContain("mcp-a.example.test");
 
@@ -512,9 +512,11 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const mailboxesB = await callTool(mcpUrl, keyB, 33, "list_mailboxes");
     expect(JSON.stringify(mailboxesA)).toContain(mailboxA.id);
     expect(JSON.stringify(mailboxesA)).not.toContain(mailboxB.id);
-    expect(JSON.stringify(mailboxLabelsA)).toBe("[]");
+    expect(JSON.stringify(mailboxLabelsA)).toContain('"text":"[]"');
     expect(JSON.stringify(mailboxMessagesA)).toContain("mcp-mailbox-message-a");
-    expect(JSON.stringify(mailboxMessagesA)).not.toContain("mcp-mailbox-message-b");
+    expect(JSON.stringify(mailboxMessagesA)).not.toContain(
+      "mcp-mailbox-message-b",
+    );
     expect(JSON.stringify(mailboxMessageA)).toContain("Tenant A mailbox body");
     expect(JSON.stringify(mailboxesB)).toContain(mailboxB.id);
     expect(JSON.stringify(mailboxesB)).not.toContain(mailboxA.id);

@@ -106,16 +106,4 @@ foi validado pelo GitHub Actions Web Tests run `50405469184`, concluído com
 MCP, build de produção, migrations, unitários, API e integração. A anotação
 restante é apenas o aviso de depreciação do Node 20 nas actions; não há falha
 de projeto.
-
-## Semântica de falha no queueBulk — 2026-12-18
-
-`EmailQueueService.queueBulk` deixou de resolver silenciosamente quando um
-grupo não possui fila regional ou quando `addBulk` falha. O método agora
-aguarda todos os grupos, preserva os rows do outbox como pendentes e lança um
-`AggregateError` com as falhas observadas; os grupos que foram aceitos continuam
-marcados `ENQUEUED`. Foram adicionadas regressões para Redis indisponível e
-região sem fila.
-
-EVIDENCE: `email-queue-service.unit.test.ts` -> 21 testes aprovados; typecheck
-Web, lint Web e `git diff --check` passaram localmente. O CI remoto do novo SHA
-ainda é necessário para promoção desta correção.
+`CURRENT STATE UPDATE: EmailQueueService.queueBulk agora falha fechado quando addBulk falha ou quando um grupo não possui fila regional; Promise.allSettled não mascara mais a falha. Os rows não aceitos permanecem PENDING e os grupos aceitos seguem ENQUEUED. Regressões locais: email-queue-service.unit.test.ts 21/21, typecheck Web, lint Web e diff-check PASS. O novo SHA ainda aguarda CI remoto.`

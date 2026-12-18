@@ -25,6 +25,17 @@ NET_BIND_SERVICE,SETGID,SETUID,SYS_CHROOT`, SMTP `220/250/250/221`, fila
   Oracle continuam pendentes. Percentual oficial não muda.
 - Próximo passo: gates locais, manifesto, commit/push e CI verde do novo SHA.
 
+## Bloco 2026-12-18 — SEC-002 Rspamd ARC init probe
+
+- Probe negativo: `rspamd-arc-key` com `read_only` e `cap_drop: ALL` falhou em
+  `EACCES` ao criar `/var/lib/rspamd/arc`, porque o init roda como `node` e o
+  volume novo é root-owned.
+- Correção: alteração experimental revertida antes de commit; o init funcional
+  permanece intacto. Não conceder root/capabilities extras sem ownership
+  provisionado explicitamente.
+- Estado: SEC-002 permanece `PARTIAL`; evidência registrada no artefato de
+  hardening do Postfix.
+
 ## Bloco 2026-12-17 — TST-004 integration fixture isolation
 
 - SHA de trabalho: `3b94174` + correção local não commitada; branch `dz23/main`; publicação autorizada `codex/dz23send-v5-f0`.

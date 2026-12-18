@@ -39,6 +39,11 @@ estado funcional anterior.
 - `docker exec <postfix> postqueue -p` — `Mail queue is empty`.
 - Dois probes descartáveis com capabilities reduzidas falharam fechado no
   startup; os projetos, volumes e redes foram removidos.
+- Probe do init `rspamd-arc-key` com `read_only`/`cap_drop: ALL` também foi
+  revertido: o usuário `node` recebeu `EACCES` ao criar
+  `/var/lib/rspamd/arc` no volume novo root-owned. Não foi concedido root nem
+  capability adicional; ownership precisa ser resolvido por init separado ou
+  volume previamente provisionado.
 - `docker compose -p dz23-postfix-final-probe -f docker/mail-own/compose.yml
 build inbound postfix` — imagens construídas com sucesso.
 - `docker compose ... up -d --wait postfix rspamd` — Postfix saudável.

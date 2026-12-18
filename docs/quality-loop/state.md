@@ -15,6 +15,11 @@
   SEC-002 continua `PARTIAL` por hardening uniforme, seccomp, produção e
   Oracle pendentes; percentual oficial permanece 10,83%.
 
+- Probe negativo 2026-12-18 — SEC-002/Rspamd ARC init: `read_only` +
+  `cap_drop: ALL` no `rspamd-arc-key` falhou com `EACCES` ao criar
+  `/var/lib/rspamd/arc`; alteração revertida sem commit. O usuário `node` e o
+  volume root-owned exigem ownership provisionado antes de qualquer hardening.
+
 - Evidência parcial 2026-12-17 — COM-001: benchmark datado criado com fontes oficiais de Resend, ImprovMX, Google Workspace, Zoho Mail, Migadu, Postmark e Amazon SES; preços, limites e escopo foram registrados sem claim de deliverability ou paridade. COM-001 promovido de NOT_TESTED para PARTIAL; revisão Product/Finance, modelo de custo Oracle e aprovação de preço continuam pendentes. Contagem atual: 13 PASS / 83 PARTIAL / 24 NOT_TESTED; progresso estrito 10,83%.
 
 - Reconciliação de matriz 2026-12-17 — TST-004: `docs/dz23/TST-004-AUTONOMY-2026-12-17.md` já registrava probe local de egress e `pnpm egress:verify` com exit 0; a matriz foi corrigida de NOT_TESTED para PARTIAL. A evidência não prova pcap/nftables/OCI, máquina limpa ou produção. Contagem: 13 PASS / 81 PARTIAL / 26 NOT_TESTED; progresso estrito permanece 10,83%.

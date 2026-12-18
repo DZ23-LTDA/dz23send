@@ -75,7 +75,7 @@ mutante e continuam limitadas às rotas enumeradas.
 | M0    | transporte, auth, leitura e limites             | dois tenants, chave revogada/read-only, build/typecheck                             | VERIFICADO parcialmente                                                                  |
 | M1    | matriz central + `create_domain` + `send_email` | deny-by-default, confirmação, idempotência, audit e Postgres/Redis real descartável | VERIFICADO local                                                                         |
 | M2    | Forward                                         | aliases/destinos/MX/reconciliação, DNS explícito e rollback                         | PARCIAL: API/MCP MX local verificado; DNS externo, reconciliação e homologação pendentes |
-| M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PARCIAL: leitura, labels, rascunhos, envio, resposta, encaminhamento e contrato de filtros verificados; provisionamento, anexos via MCP e store real ainda pendentes |
+| M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PARCIAL: leitura, labels, rascunhos, envio, resposta, encaminhamento, filtros e anexos via MCP verificados; provisionamento e store real ainda pendentes |
 | M4    | hardening operacional                           | rate/quotas, limites completos, timeouts, kill switch e revisão independente        | PENDENTE                                                                                 |
 | M5    | homologação                                     | CI verde, E2E, Oracle autorizada, rollback e aceite do dono                         | PENDENTE                                                                                 |
 
@@ -101,18 +101,35 @@ mutante e continuam limitadas às rotas enumeradas.
 
 ## Próxima fatia
 
-Concluir Mailbox como fatia vertical: provisionamento seguro, integração real
-com o store Stalwart, anexos via MCP e envio autenticado pelo MCP. Os rascunhos
+Concluir Mailbox como fatia vertical: provisionamento seguro e integração real
+com o store Stalwart. Os rascunhos
 agora têm API/MCP tenant-scoped com confirmação, idempotência e auditoria; o
 envio usa o mesmo `sendEmail`/`mailboxSendKey` do caminho tRPC e a integração
 real deste novo envio passou no CI `50361028091` para o SHA `9460cdd`. Resposta,
 reply-all e forward agora também estão expostos pela API/MCP com o mesmo contrato
 e passaram na integração CI `50369823461` para o SHA `372bed1`. Em paralelo, validar DNS/MX
 externo, reconciliação e rollback operacional do Forward. As leituras Mailbox e
-criação de labels já têm API/MCP e integração real. Filtros Sieve agora têm
-contrato API/MCP verificado e CI verde, mas o bloco não está completo enquanto
-provisionamento, anexos via MCP e execução contra um store Stalwart real não
+criação de labels já têm API/MCP e integração real. Filtros Sieve e anexos via
+MCP agora têm contrato API/MCP verificado e CI verde, mas o bloco não está
+completo enquanto provisionamento e execução contra um store Stalwart real não
 tiverem evidência.
+
+## MCP Mailbox — anexos de rascunho — 2026-12-18
+
+- O fluxo é dividido em duas etapas: `create_mailbox_attachment_upload` gera
+  URL assinada e chave de storage tenant-scoped; depois do upload,
+  `add_mailbox_attachment` valida chave, tamanho, MIME, ZIP/GZIP e registra o
+  objeto no rascunho.
+- O registro exige confirmação, idempotency key, HMAC, correlação e auditoria.
+  O MCP não transporta o binário no JSON e o limite de 25 MiB é aplicado no
+  servidor; a URL assinada expira em 3600 segundos.
+- Evidência local: API 7/7, MCP 4 arquivos/12 testes, typecheck Web/MCP,
+  lint direcionado, build MCP e `git diff --check` passaram.
+- Evidência remota: commit `59cc7a3`, run `50378779183` terminou success após
+  rerun; typecheck, lint, manifesto, governança, supply-chain, ARM64, MCP,
+  produção, migrations, unitários, tRPC, API e integração passaram.
+- Limite explícito: ainda não há evidência de upload/registro contra storage
+  S3/R2 real nem de provisionamento Mailbox/Stalwart no fluxo MCP.
 
 ## MCP Mailbox — filtros Sieve — 2026-12-18
 

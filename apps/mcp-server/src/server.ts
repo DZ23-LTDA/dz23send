@@ -125,6 +125,17 @@ const mailboxLabelInputSchema = {
   idempotencyKey: z.string().trim().min(16).max(128),
 };
 
+const mailboxFilterInputSchema = {
+  mailboxId: z.string().trim().min(1).max(128),
+  name: z.string().trim().min(1).max(128),
+  field: z.enum(["subject", "from"]),
+  operator: z.enum(["contains", "is"]),
+  value: z.string().trim().min(1).max(998),
+  action: z.enum(["archive", "trash", "keep"]),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
 const mailboxDraftCreateInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   to: z.array(z.string().trim().email()).max(100),
@@ -847,6 +858,31 @@ export function createMcpServer(
   );
 
   server.registerTool(
+    "list_mailbox_filters",
+    {
+      title: "List mailbox filters",
+      description:
+        "List active Sieve filters for one enabled mailbox in the authenticated tenant.",
+      inputSchema: mailboxIdInputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ mailboxId }) => ({
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            await getDz23ApiJson(
+              apiBaseUrlOverride,
+              `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/filters`,
+              apiKey,
+            ),
+          ),
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
     "get_mailbox_message",
     {
       title: "Get a mailbox message",
@@ -898,6 +934,44 @@ export function createMcpServer(
                   idempotencyKey,
                   headers: {
                     "x-dz23-mcp-tool": "create_mailbox_label",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "save_mailbox_filter",
+    {
+      title: "Save a mailbox filter",
+      description:
+        "Create or update a bounded Sieve filter for one mailbox. Requires confirmation and an idempotency key.",
+      inputSchema: mailboxFilterInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ mailboxId, name, field, operator, value, action, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("save_mailbox_filter");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/filters`,
+                apiKey,
+                {
+                  method: "POST",
+                  body: { name, field, operator, value, action },
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "save_mailbox_filter",
                     "x-dz23-mcp-confirmed": "true",
                     "x-dz23-correlation-id": randomUUID(),
                   },

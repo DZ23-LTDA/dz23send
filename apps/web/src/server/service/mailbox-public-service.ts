@@ -9,6 +9,10 @@ import {
 } from "~/server/mail/mailbox-search";
 import { sendEmail } from "~/server/service/email-service";
 import { appendStalwartSentMessage } from "~/server/mail/stalwart-message-sending";
+import {
+  listMailboxSieveScripts,
+  saveMailboxSieveFilter,
+} from "~/server/mail/stalwart-sieve";
 import { forwardedText, uniqueMailboxRecipients } from "~/server/api/routers/mailbox-recipients";
 import {
   MAX_MAILBOX_ATTACHMENT_BYTES,
@@ -107,6 +111,67 @@ export async function listPublicMailboxes(teamId: number) {
     ...mailbox,
     quotaBytes: mailbox.quotaBytes.toString(),
   }));
+}
+
+async function findMailboxStoreIdentity(teamId: number, mailboxId: string) {
+  const mailbox = await db.mailbox.findFirst({
+    where: { id: mailboxId, teamId, enabled: true },
+    select: {
+      storeAccountId: true,
+      storeCredentialCiphertext: true,
+    },
+  });
+  if (!mailbox) throw new Error("MAILBOX_NOT_FOUND");
+  return mailbox;
+}
+
+export async function listPublicMailboxSieveScripts(
+  teamId: number,
+  mailboxId: string,
+) {
+  return listMailboxSieveScripts(await findMailboxStoreIdentity(teamId, mailboxId));
+}
+
+export async function savePublicMailboxSieveFilter(
+  teamId: number,
+  input: {
+    mailboxId: string;
+    name: string;
+    field: "subject" | "from";
+    operator: "contains" | "is";
+    value: string;
+    action: "archive" | "trash" | "keep";
+  },
+  auditContext: MailboxAuditContext = {},
+) {
+  const script = await saveMailboxSieveFilter(
+    await findMailboxStoreIdentity(teamId, input.mailboxId),
+    {
+      name: input.name,
+      filter: {
+        field: input.field,
+        operator: input.operator,
+        value: input.value,
+        action: input.action,
+      },
+    },
+  );
+  await appendAuditLog(db, {
+    teamId,
+    action: "MAILBOX_SIEVE_FILTER_SAVED",
+    resourceType: "Mailbox",
+    resourceId: input.mailboxId,
+    details: {
+      ...auditContext,
+      mailboxId: input.mailboxId,
+      filterName: input.name,
+      field: input.field,
+      operator: input.operator,
+      action: input.action,
+    },
+    after: { id: script?.id, name: script?.name, isActive: script?.isActive },
+  });
+  return script;
 }
 
 async function findMailbox(teamId: number, mailboxId: string) {

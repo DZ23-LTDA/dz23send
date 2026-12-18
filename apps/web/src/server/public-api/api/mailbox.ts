@@ -9,6 +9,8 @@ import {
   getPublicMailboxMessage,
   listPublicMailboxLabels,
   listPublicMailboxMessages,
+  listPublicMailboxSieveScripts,
+  savePublicMailboxSieveFilter,
   listPublicMailboxes,
   forwardPublicMailboxMessage,
   replyAllPublicMailboxMessage,
@@ -75,6 +77,20 @@ const replyBody = z.object({
 const forwardBody = z.object({
   to: z.array(z.string().email()).min(1).max(100),
   note: z.string().max(2_000_000).default(""),
+});
+
+const sieveFilterBody = z.object({
+  name: z.string().trim().min(1).max(128),
+  field: z.enum(["subject", "from"]),
+  operator: z.enum(["contains", "is"]),
+  value: z.string().trim().min(1).max(998),
+  action: z.enum(["archive", "trash", "keep"]),
+});
+
+const sieveScriptSchema = z.object({
+  id: z.string(),
+  name: z.string().optional(),
+  isActive: z.boolean().optional(),
 });
 
 const draftBody = z.object({
@@ -148,6 +164,18 @@ function mapError(error: unknown): never {
       message: "No reply-all recipients",
     });
   }
+  if (message === "Mailbox is not provisioned in the Stalwart store") {
+    throw new UnsendApiError({
+      code: "SERVICE_UNAVAILABLE",
+      message: "Mailbox store is not provisioned",
+    });
+  }
+  if (message === "Sieve command is not allowed for mailbox filters") {
+    throw new UnsendApiError({
+      code: "BAD_REQUEST",
+      message: "Mailbox filter command is not allowed",
+    });
+  }
   throw error;
 }
 
@@ -194,6 +222,74 @@ export default function registerMailboxRoutes(app: PublicAPIApp) {
           storeProvisionedAt: iso(mailbox.storeProvisionedAt),
         })),
       ),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/v1/mailboxes/{mailboxId}/filters",
+      request: { params: mailboxId },
+      responses: {
+        200: {
+          content: { "application/json": { schema: z.array(sieveScriptSchema) } },
+          description: "List mailbox Sieve filters",
+        },
+      },
+    }),
+    async (c): Promise<any> => {
+      try {
+        return c.json(
+          await listPublicMailboxSieveScripts(
+            c.var.team.id,
+            c.req.valid("param").mailboxId,
+          ),
+        );
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/mailboxes/{mailboxId}/filters",
+      request: {
+        params: mailboxId,
+        body: {
+          required: true,
+          content: { "application/json": { schema: sieveFilterBody } },
+        },
+      },
+      responses: {
+        200: {
+          content: { "application/json": { schema: sieveScriptSchema } },
+          description: "Save mailbox Sieve filter",
+        },
+      },
+    }),
+    async (c): Promise<any> => {
+      try {
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        return c.json(
+          await IdempotencyService.withResourceIdempotency({
+            teamId: c.var.team.id,
+            idemKey: c.req.header("Idempotency-Key"),
+            payload: { ...params, ...body },
+            operationName: "save_mailbox_filter",
+            operation: () =>
+              savePublicMailboxSieveFilter(
+                c.var.team.id,
+                { ...params, ...body },
+                contextDetails(c, "save_mailbox_filter"),
+              ),
+          }),
+        );
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
   );
 
   app.openapi(

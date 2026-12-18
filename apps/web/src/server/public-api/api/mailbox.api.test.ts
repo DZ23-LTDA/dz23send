@@ -5,6 +5,8 @@ const mocks = vi.hoisted(() => ({
   redis: { incr: vi.fn(), expire: vi.fn(), ttl: vi.fn(), set: vi.fn() },
   listPublicMailboxes: vi.fn(),
   listPublicMailboxLabels: vi.fn(),
+  listPublicMailboxSieveScripts: vi.fn(),
+  savePublicMailboxSieveFilter: vi.fn(),
   createPublicMailboxLabel: vi.fn(),
   createPublicMailboxDraft: vi.fn(),
   updatePublicMailboxDraft: vi.fn(),
@@ -31,6 +33,8 @@ vi.mock("~/server/service/idempotency-service", () => ({
 vi.mock("~/server/service/mailbox-public-service", () => ({
   listPublicMailboxes: mocks.listPublicMailboxes,
   listPublicMailboxLabels: mocks.listPublicMailboxLabels,
+  listPublicMailboxSieveScripts: mocks.listPublicMailboxSieveScripts,
+  savePublicMailboxSieveFilter: mocks.savePublicMailboxSieveFilter,
   createPublicMailboxLabel: mocks.createPublicMailboxLabel,
   createPublicMailboxDraft: mocks.createPublicMailboxDraft,
   updatePublicMailboxDraft: mocks.updatePublicMailboxDraft,
@@ -120,6 +124,62 @@ describe("public Mailbox API", () => {
       expect.objectContaining({
         actor: "api",
         operation: "create_mailbox_label",
+      }),
+    );
+  });
+
+  it("lists and saves Sieve filters through tenant-scoped operations", async () => {
+    mocks.listPublicMailboxSieveScripts.mockResolvedValue([
+      { id: "sieve-1", name: "Finance", isActive: true },
+    ]);
+    mocks.savePublicMailboxSieveFilter.mockResolvedValue({
+      id: "sieve-1",
+      name: "Finance",
+      isActive: true,
+    });
+    const app = getApp();
+    registerMailboxRoutes(app);
+    const base = `http://localhost/api/v1/mailboxes/${mailboxId}/filters`;
+    const listed = await app.request(base, {
+      headers: { Authorization: "Bearer full-key" },
+    });
+    expect(listed.status).toBe(200);
+    await expect(listed.json()).resolves.toEqual([
+      { id: "sieve-1", name: "Finance", isActive: true },
+    ]);
+
+    const saved = await app.request(base, {
+      method: "POST",
+      headers: {
+        Authorization: "Bearer full-key",
+        "Content-Type": "application/json",
+        "Idempotency-Key": "mailbox-filter-save-001",
+        "x-dz23-mcp-tool": "save_mailbox_filter",
+        "x-dz23-mcp-confirmed": "true",
+      },
+      body: JSON.stringify({
+        name: "Finance",
+        field: "subject",
+        operator: "contains",
+        value: "invoice",
+        action: "archive",
+      }),
+    });
+    expect(saved.status).toBe(200);
+    expect(mocks.savePublicMailboxSieveFilter).toHaveBeenCalledWith(
+      42,
+      {
+        mailboxId,
+        name: "Finance",
+        field: "subject",
+        operator: "contains",
+        value: "invoice",
+        action: "archive",
+      },
+      expect.objectContaining({
+        operation: "save_mailbox_filter",
+        tool: "save_mailbox_filter",
+        confirmation: true,
       }),
     );
   });

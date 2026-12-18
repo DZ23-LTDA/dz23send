@@ -56,6 +56,7 @@ jobs:
       AUTH_EMAIL_RATE_LIMIT: "5"
       RUN_INTEGRATION: "true"
       DZ23_DKIM_MASTER_KEY: ci-dkim-master-key-01234567890123456789012345
+      DZ23_MCP_INTERNAL_SECRET: ci-mcp-internal-secret-012345678901234567890
     services:
       postgres:
         # Use Google's public Docker Hub mirror to avoid CI-wide Docker Hub

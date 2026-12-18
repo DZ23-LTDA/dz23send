@@ -1,3 +1,5 @@
+import { createMcpRequestSignature } from "./mcp-signature.js";
+
 type JsonRecord = Record<string, unknown>;
 
 export async function getDz23ApiJson(
@@ -30,6 +32,32 @@ export async function requestDz23ApiJson(
   if (options.body !== undefined) headers["content-type"] = "application/json";
   if (options.idempotencyKey)
     headers["idempotency-key"] = options.idempotencyKey;
+
+  const mcpTool = headers["x-dz23-mcp-tool"];
+  if (mcpTool) {
+    const secret = process.env.DZ23_MCP_INTERNAL_SECRET;
+    if (!secret || secret.length < 32) {
+      throw new Error("DZ23_MCP_INTERNAL_SECRET is required for MCP writes");
+    }
+    const body = options.body === undefined ? "" : JSON.stringify(options.body);
+    const correlationId = headers["x-dz23-correlation-id"];
+    if (!correlationId) {
+      throw new Error("MCP write correlation ID is required");
+    }
+    const signature = createMcpRequestSignature({
+      secret,
+      method: options.method,
+      path: url.pathname,
+      body,
+      tool: mcpTool,
+      confirmed: headers["x-dz23-mcp-confirmed"] === "true",
+      correlationId,
+      idempotencyKey: options.idempotencyKey,
+    });
+    headers["x-dz23-mcp-timestamp"] = signature.timestamp;
+    headers["x-dz23-mcp-nonce"] = signature.nonce;
+    headers["x-dz23-mcp-signature"] = signature.signature;
+  }
 
   const init: RequestInit = { headers };
   if (options.method !== "GET") init.method = options.method;

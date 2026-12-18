@@ -11,6 +11,18 @@ const MCP_WRITE_OPERATIONS = [
   { method: "POST", path: "/api/v1/emails", tool: "send_email" },
 ] as const;
 
+const MCP_READ_PATHS = [
+  /^\/api\/v1\/domains(?:\/[^/]+)?$/,
+  /^\/api\/v1\/emails(?:\/[^/]+)?$/,
+  /^\/api\/v1\/analytics\/email-time-series$/,
+] as const;
+
+export function isMcpReadPath(method: string, path: string): boolean {
+  return (
+    method === "GET" && MCP_READ_PATHS.some((pattern) => pattern.test(path))
+  );
+}
+
 export function getMcpWriteOperation(method: string, path: string) {
   return MCP_WRITE_OPERATIONS.find(
     (operation) => operation.method === method && operation.path === path,
@@ -32,7 +44,7 @@ export function assertMcpCapability({
 }):
   | { allowed: true; operation?: (typeof MCP_WRITE_OPERATIONS)[number] }
   | { allowed: false; reason: string } {
-  if (permission === ApiPermission.MCP_READ && method !== "GET") {
+  if (permission === ApiPermission.MCP_READ && !isMcpReadPath(method, path)) {
     return { allowed: false, reason: "MCP_READ API keys are read-only" };
   }
 
@@ -40,7 +52,7 @@ export function assertMcpCapability({
     return { allowed: true };
   }
 
-  if (method === "GET") {
+  if (isMcpReadPath(method, path)) {
     return { allowed: true };
   }
 

@@ -11,6 +11,8 @@ import { UnsendApiError } from "./api-error";
 import { ApiPermission, Team } from "@prisma/client";
 import { logger } from "../logger/log";
 import { assertMcpCapability } from "./mcp-capabilities";
+import { verifyMcpRequestSignature } from "./mcp-signature";
+import { getRedis } from "~/server/redis";
 
 // Define AppEnv for Hono context
 export type AppEnv = {
@@ -97,6 +99,40 @@ export function getApp() {
         code: "FORBIDDEN",
         message: mcpCapability.reason,
       });
+    }
+    if (mcpCapability.operation) {
+      const signature = await verifyMcpRequestSignature({
+        method: c.req.method,
+        path: c.req.path,
+        body: new Uint8Array(await c.req.raw.clone().arrayBuffer()),
+        tool: c.req.header("x-dz23-mcp-tool"),
+        confirmed: c.req.header("x-dz23-mcp-confirmed") === "true",
+        correlationId: c.req.header("x-dz23-correlation-id"),
+        idempotencyKey: c.req.header("idempotency-key"),
+        timestamp: c.req.header("x-dz23-mcp-timestamp"),
+        nonce: c.req.header("x-dz23-mcp-nonce"),
+        signature: c.req.header("x-dz23-mcp-signature"),
+        secret: env.DZ23_MCP_INTERNAL_SECRET,
+      });
+      if (!signature.valid) {
+        throw new UnsendApiError({
+          code: "FORBIDDEN",
+          message: signature.reason,
+        });
+      }
+      const replay = await getRedis().set(
+        signature.replayKey,
+        "1",
+        "EX",
+        300,
+        "NX",
+      );
+      if (replay !== "OK") {
+        throw new UnsendApiError({
+          code: "FORBIDDEN",
+          message: "MCP request was already used",
+        });
+      }
     }
     if (
       permission === ApiPermission.SENDING &&

@@ -7,6 +7,7 @@ const { mockGetTeamFromToken, mockRedis } = vi.hoisted(() => ({
     incr: vi.fn(),
     expire: vi.fn(),
     ttl: vi.fn(),
+    set: vi.fn(),
   },
 }));
 
@@ -31,6 +32,8 @@ describe("public API Hono middleware", () => {
     mockRedis.incr.mockReset();
     mockRedis.expire.mockReset();
     mockRedis.ttl.mockReset();
+    mockRedis.set.mockReset();
+    mockRedis.set.mockResolvedValue("OK");
   });
 
   it("publishes a DZ23SEND OpenAPI 3.1 contract with the send route", async () => {

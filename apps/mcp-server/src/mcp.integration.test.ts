@@ -1,7 +1,7 @@
 import { createServer, type Server } from "node:http";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createMcpHttpServer } from "./server.js";
 
 const keys = {
@@ -35,6 +35,11 @@ const tenantData = {
 
 let apiFixture: Server | undefined;
 let mcpFixture: Server | undefined;
+
+beforeAll(() => {
+  process.env.DZ23_MCP_INTERNAL_SECRET =
+    "integration-only-mcp-internal-secret-32-bytes-minimum";
+});
 
 async function listen(server: Server): Promise<string> {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));

@@ -17,18 +17,24 @@ uma chave genérica para todas as rotas POST/PUT/PATCH/DELETE.
 
 ## Matriz de capacidades (deny-by-default)
 
-| Módulo                       | Operação MCP                                    | Método/rota pública                 | Permissão                 | Confirmação                             | Estado                                 |
-| ---------------------------- | ----------------------------------------------- | ----------------------------------- | ------------------------- | --------------------------------------- | -------------------------------------- |
-| Todos                        | leitura tenant-scoped                           | GET permitido pelo contrato público | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO para ferramentas existentes |
-| Send                         | `send_email`                                    | `POST /api/v1/emails`               | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Send                         | `create_domain`                                 | `POST /api/v1/domains`              | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
-| Forward                      | aliases, destinos, MX, reconciliação            | rota própria nomeada                | `MCP_WRITE`               | sim para DNS/MX/revogação               | NÃO IMPLEMENTADO                       |
-| Mailbox                      | caixas, labels, filtros, rascunhos/configuração | rota própria nomeada                | `MCP_WRITE`               | sim para credencial/exclusão            | NÃO IMPLEMENTADO                       |
-| Billing/credenciais/segredos | qualquer mutação                                | nenhuma rota liberada nesta fase    | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato             |
+| Módulo                       | Operação MCP                                    | Método/rota pública              | Permissão                 | Confirmação                             | Estado                                 |
+| ---------------------------- | ----------------------------------------------- | -------------------------------- | ------------------------- | --------------------------------------- | -------------------------------------- |
+| Todos                        | leitura tenant-scoped                           | GET enumerado em `isMcpReadPath` | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO para ferramentas existentes |
+| Send                         | `send_email`                                    | `POST /api/v1/emails`            | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
+| Send                         | `create_domain`                                 | `POST /api/v1/domains`           | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
+| Forward                      | aliases, destinos, MX, reconciliação            | rota própria nomeada             | `MCP_WRITE`               | sim para DNS/MX/revogação               | NÃO IMPLEMENTADO                       |
+| Mailbox                      | caixas, labels, filtros, rascunhos/configuração | rota própria nomeada             | `MCP_WRITE`               | sim para credencial/exclusão            | NÃO IMPLEMENTADO                       |
+| Billing/credenciais/segredos | qualquer mutação                                | nenhuma rota liberada nesta fase | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato             |
 
 Implementação da barreira: `apps/web/src/server/public-api/mcp-capabilities.ts`.
 Uma rota mutante nova deve ser adicionada explicitamente à tabela e receber uma
 ferramenta MCP correspondente antes de aceitar `MCP_WRITE`.
+
+O contexto mutante também exige assinatura HMAC interna com timestamp, nonce,
+hash do corpo, ferramenta, confirmação, correlação e idempotency key. O nonce é
+reservado em Redis com `NX` para rejeitar replay; ausência do segredo, assinatura
+inválida ou Redis indisponível falha fechado. Leituras não carregam esse contexto
+mutante e continuam limitadas às rotas enumeradas.
 
 ## Contrato obrigatório de ferramenta mutante
 
@@ -57,12 +63,14 @@ ferramenta MCP correspondente antes de aceitar `MCP_WRITE`.
 
 ## Evidência atual
 
-- `pnpm --filter web exec vitest run -c vitest.config.ts src/server/public-api/hono.api.test.ts`
-  → 9/9 testes, incluindo deny-by-default de `MCP_WRITE`.
+- `pnpm --filter web exec vitest run -c vitest.config.ts src/server/public-api/hono.api.test.ts src/server/public-api/mcp-signature.unit.test.ts`
+  → 11/11 testes, incluindo deny-by-default de `MCP_WRITE` e assinatura HMAC.
 - `pnpm --filter web typecheck` → exit 0.
-- A integração real anterior de `send_email` comprovou persistência em
-  Postgres/Redis descartáveis, replay sem duplicação, auditoria e rejeição de
-  bypass sem contexto MCP.
+- `pnpm --filter @dz23/mcp-server test` → 4 arquivos/12 testes; build e
+  typecheck do servidor MCP → exit 0.
+- A integração real `mcp.integration.test.ts` comprovou 1/1 contra
+  Postgres/Redis descartáveis, incluindo `create_domain`, `send_email`,
+  isolamento entre tenants e rejeição de replay/bypass do contexto MCP.
 - CI verde remoto é requisito para publicar o próximo commit; evidência local
   não equivale a homologação Oracle ou produção.
 

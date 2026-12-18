@@ -251,4 +251,18 @@ homologação externa continuam pendentes.
   nenhum handler é alcançado.
 - O plano executável foi registrado em `docs/dz23/MCP-OPERATIONAL-PLAN.md`.
 
+## Autenticação do contexto mutante MCP — 2026-12-18
+
+- `apps/mcp-server/src/mcp-signature.ts` e `apps/web/src/server/public-api/mcp-signature.ts`
+  definem o contrato HMAC com método, rota, hash do corpo, ferramenta,
+  confirmação, correlação, idempotency key, timestamp e nonce.
+- `apps/web/src/server/public-api/hono.ts` verifica o contexto antes do handler
+  e reserva o nonce em Redis com `NX`; assinatura forjada, replay, segredo
+  ausente e Redis indisponível falham fechado.
+- A leitura foi restringida a rotas explícitas por `isMcpReadPath`; `MCP_WRITE`
+  não é mais aceito como passe geral para qualquer GET.
+- Evidência local: web focado 11/11, MCP 4 arquivos/12 testes, typecheck/build
+  do MCP exit 0 e integração real Postgres/Redis descartável 1/1. O segredo de
+  produção ainda precisa ser provisionado fora do GitHub e homologado.
+
 EVIDENCE: `pnpm --filter web exec vitest run -c vitest.config.ts src/server/public-api/hono.api.test.ts` -> 9/9; `pnpm --filter web typecheck` -> exit 0. A matriz global e a homologação externa continuam sem promoção.

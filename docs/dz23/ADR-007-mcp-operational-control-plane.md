@@ -43,6 +43,11 @@ permissões ou módulos da chave recebida.
   por módulo permanecem aplicáveis.
 - O caminho Send/Forward/Mailbox continua funcionando se o servidor MCP estiver
   indisponível.
+- Toda mutação MCP é autenticada também por contexto HMAC interno com timestamp,
+  nonce, hash do corpo, ferramenta, confirmação, correlação e idempotency key;
+  o nonce é reservado em Redis com `NX` e replay, assinatura inválida, segredo
+  ausente ou Redis indisponível falham fechado. Leitura não pode usar uma rota
+  fora da lista explícita de `isMcpReadPath`.
 
 ## Evolução a partir do MCP read-only
 
@@ -67,8 +72,9 @@ do aceite comercial final.
 Estado atual: M0 e a primeira parte de M1 estão implementados. O servidor
 preserva as ferramentas de leitura e expõe `create_domain` e `send_email` com
 `MCP_WRITE`, confirmação, idempotência e auditoria. A API aplica uma matriz
-central deny-by-default em `mcp-capabilities.ts`: GET continua disponível para
-leitura, mas toda mutação não nomeada é recusada antes do handler. Forward,
+central deny-by-default em `mcp-capabilities.ts`: somente GETs enumerados são
+leitura, mutações passam por assinatura HMAC/replay guard e toda mutação não
+nomeada é recusada antes do handler. Forward,
 Mailbox, credenciais, DNS/MX completo, billing, hardening e homologação ainda
 estão pendentes. O plano executável está em
 `docs/dz23/MCP-OPERATIONAL-PLAN.md`; esta ADR não declara o MCP completo nem

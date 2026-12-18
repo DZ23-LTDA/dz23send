@@ -56,6 +56,7 @@ const {
     name: string;
     processor: Processor;
     opts: any;
+    handlers: Record<string, (...args: any[]) => void>;
   }>,
 }));
 
@@ -71,8 +72,13 @@ vi.mock("bullmq", () => ({
   },
   Worker: class {
     public close = vi.fn(async () => undefined);
+    private handlers: Record<string, (...args: any[]) => void> = {};
+    public on(event: string, handler: (...args: any[]) => void) {
+      this.handlers[event] = handler;
+      return this;
+    }
     constructor(name: string, processor: Processor, opts: any) {
-      workers.push({ name, processor, opts });
+      workers.push({ name, processor, opts, handlers: this.handlers });
     }
   },
 }));
@@ -186,6 +192,37 @@ describe("EmailQueueService job options", () => {
         opts: expect.objectContaining({ jobId: "email-2", ...retryOptions }),
       }),
     ]);
+  });
+
+  it("registers worker lifecycle and failure observability", () => {
+    EmailQueueService.initializeQueue("us-east-1", 14, 100);
+
+    expect(workers).toHaveLength(2);
+    for (const worker of workers) {
+      expect(Object.keys(worker.handlers).sort()).toEqual([
+        "closed",
+        "error",
+        "failed",
+        "ready",
+        "stalled",
+      ]);
+      worker.handlers.error!(new Error("redis disconnected"));
+      worker.handlers.failed!({ id: "job-1" }, new Error("send failed"));
+      worker.handlers.stalled!("job-2");
+    }
+
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ queue: "us-east-1-transaction" }),
+      expect.stringContaining("BullMQ worker error"),
+    );
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job-1" }),
+      expect.stringContaining("BullMQ job failed"),
+    );
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      expect.objectContaining({ jobId: "job-2" }),
+      expect.stringContaining("BullMQ job stalled"),
+    );
   });
 
   it("keeps the durable outbox pending when Redis enqueue fails", async () => {

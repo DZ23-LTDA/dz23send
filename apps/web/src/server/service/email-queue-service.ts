@@ -96,6 +96,41 @@ export function isThrottledSendError(error: any): boolean {
   );
 }
 
+function attachWorkerObservability(worker: Worker, queueName: string) {
+  worker.on("ready", () => {
+    logger.info(
+      { queue: queueName },
+      "[EmailQueueService]: BullMQ worker ready",
+    );
+  });
+  worker.on("error", (error) => {
+    logger.error(
+      { queue: queueName, err: error },
+      "[EmailQueueService]: BullMQ worker error",
+    );
+  });
+  worker.on("failed", (job, error) => {
+    logger.error(
+      { queue: queueName, jobId: job?.id, err: error },
+      "[EmailQueueService]: BullMQ job failed",
+    );
+  });
+  worker.on("stalled", (jobId) => {
+    logger.warn(
+      { queue: queueName, jobId },
+      "[EmailQueueService]: BullMQ job stalled",
+    );
+  });
+  worker.on("closed", () => {
+    logger.info(
+      { queue: queueName },
+      "[EmailQueueService]: BullMQ worker closed",
+    );
+  });
+
+  return worker;
+}
+
 function createQueueAndWorker(region: string, quota: number, suffix: string) {
   const connection = getRedis();
 
@@ -109,12 +144,15 @@ function createQueueAndWorker(region: string, quota: number, suffix: string) {
 
   // TODO: Add team context to job data when queueing
   const worker = env.DZ23_MODULE_SEND_ENABLED
-    ? new Worker(queueName, createWorkerHandler(executeEmailOnce), {
-        concurrency: quota,
-        connection,
-        prefix: BULL_PREFIX,
-        skipVersionCheck: true,
-      })
+    ? attachWorkerObservability(
+        new Worker(queueName, createWorkerHandler(executeEmailOnce), {
+          concurrency: quota,
+          connection,
+          prefix: BULL_PREFIX,
+          skipVersionCheck: true,
+        }),
+        queueName,
+      )
     : undefined;
 
   return { queue, worker };

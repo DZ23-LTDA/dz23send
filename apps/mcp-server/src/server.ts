@@ -169,6 +169,21 @@ const mailboxDraftSendInputSchema = {
   idempotencyKey: z.string().trim().min(16).max(128),
 };
 
+const mailboxAttachmentUploadInputSchema = {
+  mailboxId: z.string().trim().min(1).max(128),
+  messageId: z.string().trim().min(1).max(128),
+  filename: z.string().trim().min(1).max(255),
+  mimeType: z.string().trim().min(3).max(120),
+  sizeBytes: z.number().int().positive().max(25 * 1024 * 1024),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+const mailboxAttachmentAddInputSchema = {
+  ...mailboxAttachmentUploadInputSchema,
+  storageKey: z.string().trim().min(1).max(512),
+};
+
 const mailboxReplyInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   messageId: z.string().trim().min(1).max(128),
@@ -1097,6 +1112,82 @@ export function createMcpServer(
                   idempotencyKey,
                   headers: {
                     "x-dz23-mcp-tool": "delete_mailbox_draft",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "create_mailbox_attachment_upload",
+    {
+      title: "Create a mailbox attachment upload URL",
+      description:
+        "Create a tenant-scoped signed upload URL for an attachment on an existing mailbox draft. Requires confirmation and an idempotency key.",
+      inputSchema: mailboxAttachmentUploadInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ mailboxId, messageId, filename, mimeType, sizeBytes, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("create_mailbox_attachment_upload");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/drafts/${encodeURIComponent(messageId)}/attachments/upload-url`,
+                apiKey,
+                {
+                  method: "POST",
+                  body: { filename, mimeType, sizeBytes },
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "create_mailbox_attachment_upload",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "add_mailbox_attachment",
+    {
+      title: "Attach an uploaded object to a mailbox draft",
+      description:
+        "Validate and attach a previously uploaded object to a tenant-scoped mailbox draft. Requires confirmation and an idempotency key.",
+      inputSchema: mailboxAttachmentAddInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ mailboxId, messageId, filename, mimeType, sizeBytes, storageKey, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("add_mailbox_attachment");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/drafts/${encodeURIComponent(messageId)}/attachments`,
+                apiKey,
+                {
+                  method: "POST",
+                  body: { filename, mimeType, sizeBytes, storageKey },
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "add_mailbox_attachment",
                     "x-dz23-mcp-confirmed": "true",
                     "x-dz23-correlation-id": randomUUID(),
                   },

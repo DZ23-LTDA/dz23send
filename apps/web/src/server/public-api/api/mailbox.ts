@@ -4,6 +4,8 @@ import { PublicAPIApp } from "~/server/public-api/hono";
 import { IdempotencyService } from "~/server/service/idempotency-service";
 import {
   createPublicMailboxLabel,
+  createPublicMailboxAttachmentUpload,
+  addPublicMailboxAttachment,
   createPublicMailboxDraft,
   deletePublicMailboxDraft,
   getPublicMailboxMessage,
@@ -97,6 +99,19 @@ const draftBody = z.object({
   to: z.array(z.string().email()).max(100),
   subject: z.string().max(998).default(""),
   text: z.string().max(2_000_000).default(""),
+});
+
+const attachmentBody = z.object({
+  filename: z.string().trim().min(1).max(255),
+  mimeType: z.string().trim().refine((value) => /^[A-Za-z0-9!#$%&'*+.^`|~-]+\/[A-Za-z0-9!#$%&'*+.^`|~-]+$/.test(value), "Invalid attachment MIME type"),
+  sizeBytes: z.number().int().positive().max(25 * 1024 * 1024),
+});
+
+const attachmentRecordSchema = z.object({
+  id: z.string(),
+  filename: z.string(),
+  mimeType: z.string(),
+  sizeBytes: z.number(),
 });
 
 const messageSummarySchema = z.object({
@@ -204,6 +219,59 @@ function contextDetails(
 }
 
 export default function registerMailboxRoutes(app: PublicAPIApp) {
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/mailboxes/{mailboxId}/drafts/{messageId}/attachments/upload-url",
+      request: { params: messageParams, body: { required: true, content: { "application/json": { schema: attachmentBody } } } },
+      responses: { 200: { content: { "application/json": { schema: z.object({ uploadUrl: z.string().url(), storageKey: z.string(), expiresIn: z.number() }) } }, description: "Create mailbox attachment upload URL" } },
+    }),
+    async (c): Promise<any> => {
+      try {
+        const params = c.req.valid("param");
+        return c.json(
+          await IdempotencyService.withResourceIdempotency({
+            teamId: c.var.team.id,
+            idemKey: c.req.header("Idempotency-Key"),
+            payload: { ...params, ...c.req.valid("json") },
+            operationName: "create_mailbox_attachment_upload",
+            operation: () =>
+              createPublicMailboxAttachmentUpload(c.var.team.id, {
+                ...params,
+                ...c.req.valid("json"),
+              }),
+          }),
+        );
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/mailboxes/{mailboxId}/drafts/{messageId}/attachments",
+      request: { params: messageParams, body: { required: true, content: { "application/json": { schema: attachmentBody.extend({ storageKey: z.string().min(1).max(512) }) } } } },
+      responses: { 200: { content: { "application/json": { schema: attachmentRecordSchema } }, description: "Attach uploaded object to mailbox draft" } },
+    }),
+    async (c): Promise<any> => {
+      try {
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        return c.json(await IdempotencyService.withResourceIdempotency({
+          teamId: c.var.team.id,
+          idemKey: c.req.header("Idempotency-Key"),
+          payload: { ...params, ...body },
+          operationName: "add_mailbox_attachment",
+          operation: () => addPublicMailboxAttachment(c.var.team.id, { ...params, ...body }, contextDetails(c, "add_mailbox_attachment")),
+        }));
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  );
+
   app.openapi(
     createRoute({
       method: "get",

@@ -26,6 +26,7 @@ const trackedFiles = [
   "docs/dz23/PROD-MAIL-INTEGRATION.md",
   "docs/dz23/SOURCE-OFFER.md",
   "docs/dz23/SEO-UX-CRO-AUDIT-2026-12-18.md",
+  "docs/dz23/WEBMAIL-PERFORMANCE-BUDGET.md",
   "docs/dz23/SRS.md",
   "docs/dz23/FWD-ROUTING.md",
   "docker/mail-own/compose.yml",

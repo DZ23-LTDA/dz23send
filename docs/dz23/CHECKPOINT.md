@@ -1471,9 +1471,9 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
 ### CI do checkpoint UX-001
 
 - `EVIDENCE: commit eaef6aa -> GitHub Web Tests push run 50246767953 e pull
-  request run 50246775351 terminaram completed/success; os gates incluíram
-  typecheck, lint, manifesto, políticas, secrets scan, SBOM, Trivy, smoke
-  ARM64, MCP, build de produção, testes unitários, tRPC, API e integração.`
+request run 50246775351 terminaram completed/success; os gates incluíram
+typecheck, lint, manifesto, políticas, secrets scan, SBOM, Trivy, smoke
+ARM64, MCP, build de produção, testes unitários, tRPC, API e integração.`
 
 ### Redução de dependências externas no marketing
 
@@ -1495,7 +1495,7 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
   mesmo SHA (`50249832898`) terminou `success`.
 - Evidência do log: o cenário C04
   `carries an authenticated webmail draft through quota, outbox, MTA and
-  reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
+reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
   unitários e os outros gates concluíram. O log mostrou o worker iniciando
   enquanto o fixture SMTP ainda não registrava aceite.
 - Correção aplicada no fixture C04: a porta MTA deixou de ser fixa (`listen`
@@ -1542,3 +1542,11 @@ src/server/mail/tls-rpt-parser.unit.test.ts --reporter=dot` -> 2 arquivos / 5
 - Limitação: execução sem throttling e sem coleta de campo; não é Lighthouse
   nem comprova a meta de LCP em 4G/dispositivo intermediário. UX-001 segue
   `PARTIAL` até Lighthouse, leitor de tela, zoom/reflow e performance real.
+
+### UX-001 — contrato de orçamento e bloqueio do harness — 2026-12-18
+
+`CORRECTION/DOCUMENTATION: docs/dz23/WEBMAIL-PERFORMANCE-BUDGET.md define o contrato reproduzível do webmail autenticado: 390x844, 768x1024 e 1280x720; LCP, INP, CLS, TTFB, requests, bytes, busca e abertura de mensagem; ações críticas, revisão manual e conteúdo mínimo do artefato sanitizado. O documento é contrato, não evidência de PASS.`
+
+`BLOCKED_ATTEMPT: docker/mail-own/start-mailbox-e2e.ps1 -BootstrapPassword <fixture> -UserPassword <fixture> -WebPort 3012 -SmtpPort 2528 não iniciou a fixture: docker compose falhou ao publicar Redis em 127.0.0.1:6380 (port already allocated), e o seed Prisma não alcançou 127.0.0.1:54329. Nenhum navegador autenticado foi executado e nenhum artefato foi promovido. Próximo passo: tornar as portas do harness parametrizáveis/isoladas e repetir em build de produção.`
+
+`REVIEW/INDEPENDENT: revisão somente leitura confirmou que o painel autenticado ainda não possui trace preservado, suíte Playwright/axe versionada, orçamento formal anterior nem evidência suficiente de teclado completo, leitor de tela, zoom 200% e reflow. UX-001 permanece PARTIAL.`

@@ -78,3 +78,10 @@ leitor de tela, zoom/reflow, contraste revisado manualmente, métricas
 LCP/INP/CLS de campo e funil real de conversão. A checagem de teclado acima é
 somente uma verificação automatizada no viewport mobile do export estático.
 Portanto, SEO/UX/CRO permanece `PARTIAL`, não `PASS`.
+
+## Contrato do webmail autenticado
+
+O contrato de medição do webmail autenticado está em
+`docs/dz23/WEBMAIL-PERFORMANCE-BUDGET.md`. Ele define limites para LCP, INP,
+CLS, TTFB, requests, bytes, busca e abertura de mensagem; os valores ainda
+não estão aceitos como evidência do UX-001.

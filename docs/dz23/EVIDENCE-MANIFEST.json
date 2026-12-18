@@ -65,8 +65,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 289331,
-      "sha256": "91ea80b560e9ec8306e0bacfb88dfc507f0f5d0d75b44836beec2039a7470ec5"
+      "bytes": 290516,
+      "sha256": "5a84650218014e4896b8e9454c4fee4a14db311423cc344b30140183ea348942"
     },
     {
       "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
@@ -105,8 +105,8 @@
     },
     {
       "path": "docs/dz23/SEO-UX-CRO-AUDIT-2026-12-18.md",
-      "bytes": 4568,
-      "sha256": "ab29c779517d142edda141e963649bea8ae026df663472b672e5191728e7fc07"
+      "bytes": 4860,
+      "sha256": "d5bdd4f2eac1c7418a3d114c0cd1586a30dee9a4a15fd9ac1feeb178160a86d9"
     },
     {
       "path": "docs/dz23/SOURCE-OFFER.md",
@@ -152,6 +152,11 @@
       "path": "docs/dz23/TST-008-COVERAGE-2026-12-17.md",
       "bytes": 775,
       "sha256": "33450f87757189bb21afeb0540c066dc62157b10a598059bcf0ddd1c2a41d3d6"
+    },
+    {
+      "path": "docs/dz23/WEBMAIL-PERFORMANCE-BUDGET.md",
+      "bytes": 3702,
+      "sha256": "984f866df77601dba6fc5c1b2327e7961a8e9c863ab6bc7e1871171d8f7c0457"
     },
     {
       "path": "docs/quality-loop/state.md",

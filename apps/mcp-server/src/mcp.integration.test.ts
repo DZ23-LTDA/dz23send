@@ -283,6 +283,51 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           name: "Projetos",
           color: "#abcdef",
         };
+      } else if (
+        request.method === "POST" &&
+        requestUrl.pathname === "/api/v1/mailboxes/mailbox-tenant-a/drafts" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe("mailbox-draft-001");
+        expect(request.headers["x-dz23-mcp-tool"]).toBe("create_mailbox_draft");
+        expect(JSON.parse(requestBody)).toEqual({
+          to: ["recipient@example.test"],
+          subject: "MCP draft",
+          text: "draft body",
+        });
+        payload = {
+          id: "draft-created-303",
+          messageId: "draft-message-303",
+          subject: "MCP draft",
+          folder: "DRAFTS",
+        };
+      } else if (
+        request.method === "PATCH" &&
+        requestUrl.pathname ===
+          "/api/v1/mailboxes/mailbox-tenant-a/drafts/draft-created-303" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe(
+          "mailbox-draft-update-001",
+        );
+        expect(request.headers["x-dz23-mcp-tool"]).toBe("update_mailbox_draft");
+        payload = {
+          id: "draft-created-303",
+          messageId: "draft-message-303",
+          subject: "MCP draft updated",
+          folder: "DRAFTS",
+        };
+      } else if (
+        request.method === "DELETE" &&
+        requestUrl.pathname ===
+          "/api/v1/mailboxes/mailbox-tenant-a/drafts/draft-created-303" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe(
+          "mailbox-draft-delete-001",
+        );
+        expect(request.headers["x-dz23-mcp-tool"]).toBe("delete_mailbox_draft");
+        payload = { deleted: true, id: "draft-created-303" };
       } else if (requestUrl.pathname === "/api/v1/forwarding/destinations")
         payload = data.forwardingDestinations;
       else if (requestUrl.pathname === "/api/v1/forwarding/aliases")
@@ -368,8 +413,10 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "create_domain",
         "create_forwarding_alias",
         "create_forwarding_destination",
+        "create_mailbox_draft",
         "create_mailbox_label",
         "create_mx_cutover_plan",
+        "delete_mailbox_draft",
         "get_domain_status",
         "get_email_status",
         "get_mailbox_message",
@@ -386,6 +433,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "revoke_forwarding_destination",
         "rollback_mx_cutover",
         "send_email",
+        "update_mailbox_draft",
         "verify_mx_cutover_plan",
       ]);
 
@@ -686,6 +734,51 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         },
       });
       expect(JSON.stringify(createdLabel)).toContain("label-created-303");
+
+      const missingDraftConfirmation = await writeClient.client.callTool({
+        name: "create_mailbox_draft",
+        arguments: {
+          mailboxId: "mailbox-tenant-a",
+          to: ["recipient@example.test"],
+          idempotencyKey: "mailbox-draft-001",
+        },
+      });
+      expect(missingDraftConfirmation).toMatchObject({ isError: true });
+      const createdDraft = await writeClient.client.callTool({
+        name: "create_mailbox_draft",
+        arguments: {
+          mailboxId: "mailbox-tenant-a",
+          to: ["recipient@example.test"],
+          subject: "MCP draft",
+          text: "draft body",
+          confirm: true,
+          idempotencyKey: "mailbox-draft-001",
+        },
+      });
+      expect(JSON.stringify(createdDraft)).toContain("draft-created-303");
+      const updatedDraft = await writeClient.client.callTool({
+        name: "update_mailbox_draft",
+        arguments: {
+          mailboxId: "mailbox-tenant-a",
+          messageId: "draft-created-303",
+          to: ["recipient@example.test"],
+          subject: "MCP draft updated",
+          text: "updated body",
+          confirm: true,
+          idempotencyKey: "mailbox-draft-update-001",
+        },
+      });
+      expect(JSON.stringify(updatedDraft)).toContain("MCP draft updated");
+      const deletedDraft = await writeClient.client.callTool({
+        name: "delete_mailbox_draft",
+        arguments: {
+          mailboxId: "mailbox-tenant-a",
+          messageId: "draft-created-303",
+          confirm: true,
+          idempotencyKey: "mailbox-draft-delete-001",
+        },
+      });
+      expect(JSON.stringify(deletedDraft)).toContain("draft-created-303");
     } finally {
       await writeClient.transport.close();
     }

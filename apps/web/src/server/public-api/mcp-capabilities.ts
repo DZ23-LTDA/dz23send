@@ -54,6 +54,21 @@ const MCP_WRITE_OPERATIONS = [
     path: /^\/api\/v1\/mailboxes\/[^/]+\/labels$/,
     tool: "create_mailbox_label",
   },
+  {
+    method: "POST",
+    path: /^\/api\/v1\/mailboxes\/[^/]+\/drafts$/,
+    tool: "create_mailbox_draft",
+  },
+  {
+    method: "PATCH",
+    path: /^\/api\/v1\/mailboxes\/[^/]+\/drafts\/[^/]+$/,
+    tool: "update_mailbox_draft",
+  },
+  {
+    method: "DELETE",
+    path: /^\/api\/v1\/mailboxes\/[^/]+\/drafts\/[^/]+$/,
+    tool: "delete_mailbox_draft",
+  },
 ] as const;
 
 const MCP_READ_PATHS = [

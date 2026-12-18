@@ -6,6 +6,9 @@ const mocks = vi.hoisted(() => ({
   listPublicMailboxes: vi.fn(),
   listPublicMailboxLabels: vi.fn(),
   createPublicMailboxLabel: vi.fn(),
+  createPublicMailboxDraft: vi.fn(),
+  updatePublicMailboxDraft: vi.fn(),
+  deletePublicMailboxDraft: vi.fn(),
   listPublicMailboxMessages: vi.fn(),
   getPublicMailboxMessage: vi.fn(),
   withResourceIdempotency: vi.fn(),
@@ -25,6 +28,9 @@ vi.mock("~/server/service/mailbox-public-service", () => ({
   listPublicMailboxes: mocks.listPublicMailboxes,
   listPublicMailboxLabels: mocks.listPublicMailboxLabels,
   createPublicMailboxLabel: mocks.createPublicMailboxLabel,
+  createPublicMailboxDraft: mocks.createPublicMailboxDraft,
+  updatePublicMailboxDraft: mocks.updatePublicMailboxDraft,
+  deletePublicMailboxDraft: mocks.deletePublicMailboxDraft,
   listPublicMailboxMessages: mocks.listPublicMailboxMessages,
   getPublicMailboxMessage: mocks.getPublicMailboxMessage,
 }));
@@ -108,5 +114,92 @@ describe("public Mailbox API", () => {
         operation: "create_mailbox_label",
       }),
     );
+  });
+
+  it("creates, updates, and deletes a draft through tenant-scoped idempotency", async () => {
+    const messageId = "cjld2cyuq0000t3rmniod1ft";
+    const draft = {
+      id: messageId,
+      messageId: "draft-1",
+      subject: "Rascunho",
+      folder: "DRAFTS",
+      updatedAt: createdAt,
+    };
+    mocks.createPublicMailboxDraft.mockResolvedValue(draft);
+    mocks.updatePublicMailboxDraft.mockResolvedValue({
+      ...draft,
+      subject: "Atualizado",
+    });
+    mocks.deletePublicMailboxDraft.mockResolvedValue({
+      deleted: true,
+      id: messageId,
+    });
+    const app = getApp();
+    registerMailboxRoutes(app);
+    const base = `http://localhost/api/v1/mailboxes/${mailboxId}`;
+    const commonHeaders = {
+      Authorization: "Bearer full-key",
+      "Content-Type": "application/json",
+      "Idempotency-Key": "mailbox-draft-operation-001",
+    };
+
+    const created = await app.request(`${base}/drafts`, {
+      method: "POST",
+      headers: commonHeaders,
+      body: JSON.stringify({
+        to: ["recipient@example.test"],
+        subject: "Rascunho",
+        text: "Conteúdo",
+      }),
+    });
+    expect(created.status).toBe(200);
+    expect(mocks.createPublicMailboxDraft).toHaveBeenCalledWith(
+      42,
+      {
+        mailboxId,
+        to: ["recipient@example.test"],
+        subject: "Rascunho",
+        text: "Conteúdo",
+      },
+      expect.objectContaining({ operation: "create_mailbox_draft" }),
+    );
+
+    const updated = await app.request(`${base}/drafts/${messageId}`, {
+      method: "PATCH",
+      headers: {
+        ...commonHeaders,
+        "Idempotency-Key": "mailbox-draft-update-001",
+      },
+      body: JSON.stringify({
+        to: ["updated@example.test"],
+        subject: "Atualizado",
+        text: "Novo conteúdo",
+      }),
+    });
+    expect(updated.status).toBe(200);
+    expect(mocks.updatePublicMailboxDraft).toHaveBeenCalledWith(
+      42,
+      {
+        mailboxId,
+        messageId,
+        to: ["updated@example.test"],
+        subject: "Atualizado",
+        text: "Novo conteúdo",
+      },
+      expect.objectContaining({ operation: "update_mailbox_draft" }),
+    );
+
+    const deleted = await app.request(`${base}/drafts/${messageId}`, {
+      method: "DELETE",
+      headers: {
+        Authorization: "Bearer full-key",
+        "Idempotency-Key": "mailbox-draft-delete-001",
+      },
+    });
+    expect(deleted.status).toBe(200);
+    await expect(deleted.json()).resolves.toEqual({
+      deleted: true,
+      id: messageId,
+    });
   });
 });

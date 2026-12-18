@@ -36,6 +36,7 @@ uma chave genérica para todas as rotas POST/PUT/PATCH/DELETE.
 | Forward                      | rollback do plano                              | `POST .../{id}/rollback`                       | `MCP_WRITE`               | sim                                     | VERIFICADO local; rollback externo pendente |
 | Mailbox                      | listar caixas, labels e mensagens              | `GET /api/v1/mailboxes/...`                   | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real     |
 | Mailbox                      | criar label                                     | `POST /api/v1/mailboxes/{id}/labels`          | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real     |
+| Mailbox                      | criar, atualizar e excluir rascunho             | `POST/PATCH/DELETE /api/v1/mailboxes/{id}/drafts...` | `MCP_WRITE`         | sim; exclusão é destrutiva              | VERIFICADO local; integração CI pendente |
 | Mailbox                      | provisionar caixas, filtros, rascunhos e envio | rota própria nomeada                          | `MCP_WRITE`               | sim para credencial/envio               | PENDENTE                               |
 | Billing/credenciais/segredos | qualquer mutação                                | nenhuma rota liberada nesta fase              | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato             |
 
@@ -97,10 +98,12 @@ mutante e continuam limitadas às rotas enumeradas.
 ## Próxima fatia
 
 Concluir Mailbox como fatia vertical: provisionamento seguro, filtros Sieve,
-rascunhos, resposta/forward, anexos e envio autenticado pelo MCP. Em paralelo,
-validar DNS/MX externo, reconciliação e rollback operacional do Forward. As
-leituras Mailbox e criação de labels já têm API/MCP e integração real, mas o
-bloco não está completo enquanto as mutações restantes não tiverem evidência.
+rascunhos, resposta/forward, anexos e envio autenticado pelo MCP. Os rascunhos
+agora têm API/MCP tenant-scoped com confirmação, idempotência e auditoria; a
+integração real está aguardando o CI deste SHA. Em paralelo, validar DNS/MX
+externo, reconciliação e rollback operacional do Forward. As leituras Mailbox e
+criação de labels já têm API/MCP e integração real, mas o bloco não está
+completo enquanto as mutações restantes não tiverem evidência.
 
 ## MCP Forward — API e ferramentas básicas — 2026-12-18
 

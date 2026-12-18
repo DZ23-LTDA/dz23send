@@ -125,6 +125,32 @@ const mailboxLabelInputSchema = {
   idempotencyKey: z.string().trim().min(16).max(128),
 };
 
+const mailboxDraftCreateInputSchema = {
+  mailboxId: z.string().trim().min(1).max(128),
+  to: z.array(z.string().trim().email()).max(100),
+  subject: z.string().max(998).optional(),
+  text: z.string().max(2_000_000).optional(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+const mailboxDraftUpdateInputSchema = {
+  mailboxId: z.string().trim().min(1).max(128),
+  messageId: z.string().trim().min(1).max(128),
+  to: z.array(z.string().trim().email()).max(100),
+  subject: z.string().max(998).optional(),
+  text: z.string().max(2_000_000).optional(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+const mailboxDraftDeleteInputSchema = {
+  mailboxId: z.string().trim().min(1).max(128),
+  messageId: z.string().trim().min(1).max(128),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
 function confirmationRequired(action: string) {
   return {
     isError: true,
@@ -848,6 +874,131 @@ export function createMcpServer(
                   idempotencyKey,
                   headers: {
                     "x-dz23-mcp-tool": "create_mailbox_label",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "create_mailbox_draft",
+    {
+      title: "Create a mailbox draft",
+      description:
+        "Create a draft in one enabled mailbox. Requires confirmation and an idempotency key; the draft is not sent.",
+      inputSchema: mailboxDraftCreateInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ mailboxId, to, subject, text, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("create_mailbox_draft");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/drafts`,
+                apiKey,
+                {
+                  method: "POST",
+                  body: {
+                    to,
+                    subject: subject ?? "",
+                    text: text ?? "",
+                  },
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "create_mailbox_draft",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "update_mailbox_draft",
+    {
+      title: "Update a mailbox draft",
+      description:
+        "Update the recipients and content of an unsent mailbox draft. Requires confirmation and an idempotency key.",
+      inputSchema: mailboxDraftUpdateInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({
+      mailboxId,
+      messageId,
+      to,
+      subject,
+      text,
+      confirm,
+      idempotencyKey,
+    }) => {
+      if (!confirm) return confirmationRequired("update_mailbox_draft");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/drafts/${encodeURIComponent(messageId)}`,
+                apiKey,
+                {
+                  method: "PATCH",
+                  body: { to, subject: subject ?? "", text: text ?? "" },
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "update_mailbox_draft",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "delete_mailbox_draft",
+    {
+      title: "Delete a mailbox draft",
+      description:
+        "Permanently delete an unsent mailbox draft. Requires explicit confirmation and an idempotency key.",
+      inputSchema: mailboxDraftDeleteInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    async ({ mailboxId, messageId, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("delete_mailbox_draft");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/drafts/${encodeURIComponent(messageId)}`,
+                apiKey,
+                {
+                  method: "DELETE",
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "delete_mailbox_draft",
                     "x-dz23-mcp-confirmed": "true",
                     "x-dz23-correlation-id": randomUUID(),
                   },

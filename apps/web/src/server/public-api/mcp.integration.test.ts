@@ -554,6 +554,92 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         decision: "confirmed",
       }),
     });
+
+    const readOnlyDraftMutation = await callTool(
+      mcpUrl,
+      mcpReadKey,
+      38,
+      "create_mailbox_draft",
+      {
+        mailboxId: mailboxA.id,
+        to: ["blocked@example.test"],
+        confirm: true,
+        idempotencyKey: "mcp-readonly-draft-001",
+      },
+    );
+    expect(readOnlyDraftMutation).toMatchObject({
+      result: { isError: true },
+    });
+
+    const createdMailboxDraft = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      35,
+      "create_mailbox_draft",
+      {
+        mailboxId: mailboxA.id,
+        to: ["recipient@example.test"],
+        subject: "MCP draft",
+        text: "Draft body",
+        confirm: true,
+        idempotencyKey: "mcp-mailbox-draft-create-001",
+      },
+    );
+    const createdMailboxDraftText = (
+      createdMailboxDraft.result as { content?: Array<{ text?: string }> }
+    ).content?.[0]?.text;
+    const createdMailboxDraftPayload = createdMailboxDraftText
+      ? (JSON.parse(createdMailboxDraftText) as { id?: string })
+      : {};
+    expect(createdMailboxDraftPayload.id).toBeTruthy();
+    const draftId = createdMailboxDraftPayload.id!;
+    const updatedMailboxDraft = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      36,
+      "update_mailbox_draft",
+      {
+        mailboxId: mailboxA.id,
+        messageId: draftId,
+        to: ["updated-recipient@example.test"],
+        subject: "MCP draft updated",
+        text: "Updated draft body",
+        confirm: true,
+        idempotencyKey: "mcp-mailbox-draft-update-001",
+      },
+    );
+    expect(JSON.stringify(updatedMailboxDraft)).toContain("MCP draft updated");
+    const deletedMailboxDraft = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      37,
+      "delete_mailbox_draft",
+      {
+        mailboxId: mailboxA.id,
+        messageId: draftId,
+        confirm: true,
+        idempotencyKey: "mcp-mailbox-draft-delete-001",
+      },
+    );
+    expect(JSON.stringify(deletedMailboxDraft)).toContain(draftId);
+    await expect(
+      db.mailboxMessage.findUnique({ where: { id: draftId } }),
+    ).resolves.toBeNull();
+    await expect(
+      db.auditLog.findMany({
+        where: {
+          teamId: teamA.id,
+          resourceId: draftId,
+          action: {
+            in: [
+              "MAILBOX_DRAFT_CREATED",
+              "MAILBOX_DRAFT_UPDATED",
+              "MAILBOX_DRAFT_DELETED",
+            ],
+          },
+        },
+      }),
+    ).resolves.toHaveLength(3);
     await expect(
       db.auditLog.findFirst({
         where: {

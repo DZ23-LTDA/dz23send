@@ -4,10 +4,13 @@ import { PublicAPIApp } from "~/server/public-api/hono";
 import { IdempotencyService } from "~/server/service/idempotency-service";
 import {
   createPublicMailboxLabel,
+  createPublicMailboxDraft,
+  deletePublicMailboxDraft,
   getPublicMailboxMessage,
   listPublicMailboxLabels,
   listPublicMailboxMessages,
   listPublicMailboxes,
+  updatePublicMailboxDraft,
 } from "~/server/service/mailbox-public-service";
 import { UnsendApiError } from "~/server/public-api/api-error";
 
@@ -43,6 +46,20 @@ const labelSchema = z.object({
   color: z.string().nullable(),
 });
 
+const draftSchema = z.object({
+  id: z.string(),
+  messageId: z.string(),
+  subject: z.string(),
+  folder: z.literal(MailboxFolder.DRAFTS),
+  updatedAt: z.string().datetime(),
+});
+
+const draftBody = z.object({
+  to: z.array(z.string().email()).max(100),
+  subject: z.string().max(998).default(""),
+  text: z.string().max(2_000_000).default(""),
+});
+
 const messageSummarySchema = z.object({
   id: z.string(),
   messageId: z.string(),
@@ -71,11 +88,22 @@ function iso(value: Date | null) {
   return value?.toISOString() ?? null;
 }
 
+function serializeDraft<T extends { updatedAt: Date | string }>(draft: T) {
+  return {
+    ...draft,
+    updatedAt:
+      draft.updatedAt instanceof Date
+        ? draft.updatedAt.toISOString()
+        : new Date(draft.updatedAt).toISOString(),
+  };
+}
+
 function mapError(error: unknown): never {
   const message = error instanceof Error ? error.message : "";
   if (
     message === "MAILBOX_NOT_FOUND" ||
-    message === "MAILBOX_MESSAGE_NOT_FOUND"
+    message === "MAILBOX_MESSAGE_NOT_FOUND" ||
+    message === "DRAFT_NOT_FOUND"
   ) {
     throw new UnsendApiError({
       code: "NOT_FOUND",
@@ -128,6 +156,127 @@ export default function registerMailboxRoutes(app: PublicAPIApp) {
           storeProvisionedAt: iso(mailbox.storeProvisionedAt),
         })),
       ),
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/v1/mailboxes/{mailboxId}/drafts",
+      request: {
+        params: mailboxId,
+        body: {
+          required: true,
+          content: { "application/json": { schema: draftBody } },
+        },
+      },
+      responses: {
+        200: {
+          content: { "application/json": { schema: draftSchema } },
+          description: "Create mailbox draft",
+        },
+      },
+    }),
+    async (c): Promise<any> => {
+      try {
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        const response = await IdempotencyService.withResourceIdempotency({
+          teamId: c.var.team.id,
+          idemKey: c.req.header("Idempotency-Key"),
+          payload: { ...params, ...body },
+          operationName: "create_mailbox_draft",
+          operation: () =>
+            createPublicMailboxDraft(
+              c.var.team.id,
+              { ...params, ...body },
+              contextDetails(c, "create_mailbox_draft"),
+            ),
+        });
+        return c.json(serializeDraft(response));
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "patch",
+      path: "/v1/mailboxes/{mailboxId}/drafts/{messageId}",
+      request: {
+        params: messageParams,
+        body: {
+          required: true,
+          content: { "application/json": { schema: draftBody } },
+        },
+      },
+      responses: {
+        200: {
+          content: { "application/json": { schema: draftSchema } },
+          description: "Update mailbox draft",
+        },
+      },
+    }),
+    async (c): Promise<any> => {
+      try {
+        const params = c.req.valid("param");
+        const body = c.req.valid("json");
+        const response = await IdempotencyService.withResourceIdempotency({
+          teamId: c.var.team.id,
+          idemKey: c.req.header("Idempotency-Key"),
+          payload: { ...params, ...body },
+          operationName: "update_mailbox_draft",
+          operation: () =>
+            updatePublicMailboxDraft(
+              c.var.team.id,
+              { ...params, ...body },
+              contextDetails(c, "update_mailbox_draft"),
+            ),
+        });
+        return c.json(serializeDraft(response));
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/v1/mailboxes/{mailboxId}/drafts/{messageId}",
+      request: { params: messageParams },
+      responses: {
+        200: {
+          content: {
+            "application/json": {
+              schema: z.object({ deleted: z.literal(true), id: z.string() }),
+            },
+          },
+          description: "Delete mailbox draft",
+        },
+      },
+    }),
+    async (c): Promise<any> => {
+      try {
+        const params = c.req.valid("param");
+        return c.json(
+          await IdempotencyService.withResourceIdempotency({
+            teamId: c.var.team.id,
+            idemKey: c.req.header("Idempotency-Key"),
+            payload: params,
+            operationName: "delete_mailbox_draft",
+            operation: () =>
+              deletePublicMailboxDraft(
+                c.var.team.id,
+                params,
+                contextDetails(c, "delete_mailbox_draft"),
+              ),
+          }),
+        );
+      } catch (error) {
+        throw mapError(error);
+      }
+    },
   );
 
   app.openapi(

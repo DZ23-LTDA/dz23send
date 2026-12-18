@@ -38,6 +38,9 @@ uma chave genérica para todas as rotas POST/PUT/PATCH/DELETE.
 | Mailbox                      | criar label                                    | `POST /api/v1/mailboxes/{id}/labels`                  | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
 | Mailbox                      | criar, atualizar e excluir rascunho            | `POST/PATCH/DELETE /api/v1/mailboxes/{id}/drafts...`  | `MCP_WRITE`               | sim; exclusão é destrutiva              | VERIFICADO local + integração real          |
 | Mailbox                      | enviar rascunho                                | `POST /api/v1/mailboxes/{id}/drafts/{messageId}/send` | `MCP_WRITE`               | sim; efeito de envio                    | VERIFICADO local + integração CI real       |
+| Mailbox                      | responder mensagem                             | `POST /api/v1/mailboxes/{id}/messages/{messageId}/reply` | `MCP_WRITE`            | sim; efeito de envio                    | VERIFICADO local + integração CI real       |
+| Mailbox                      | responder a todos                              | `POST /api/v1/mailboxes/{id}/messages/{messageId}/reply-all` | `MCP_WRITE`         | sim; efeito de envio                    | VERIFICADO local + integração CI real       |
+| Mailbox                      | encaminhar mensagem                            | `POST /api/v1/mailboxes/{id}/messages/{messageId}/forward` | `MCP_WRITE`         | sim; efeito de envio                    | VERIFICADO local + integração CI real       |
 | Mailbox                      | provisionar caixas, filtros, rascunhos e envio | rota própria nomeada                                  | `MCP_WRITE`               | sim para credencial/envio               | PENDENTE                                    |
 | Billing/credenciais/segredos | qualquer mutação                               | nenhuma rota liberada nesta fase                      | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato                  |
 
@@ -72,7 +75,7 @@ mutante e continuam limitadas às rotas enumeradas.
 | M0    | transporte, auth, leitura e limites             | dois tenants, chave revogada/read-only, build/typecheck                             | VERIFICADO parcialmente                                                                  |
 | M1    | matriz central + `create_domain` + `send_email` | deny-by-default, confirmação, idempotência, audit e Postgres/Redis real descartável | VERIFICADO local                                                                         |
 | M2    | Forward                                         | aliases/destinos/MX/reconciliação, DNS explícito e rollback                         | PARCIAL: API/MCP MX local verificado; DNS externo, reconciliação e homologação pendentes |
-| M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PENDENTE                                                                                 |
+| M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PARCIAL: leitura, labels, rascunhos, envio, resposta e encaminhamento verificados; filtros, provisionamento e anexos via MCP pendentes |
 | M4    | hardening operacional                           | rate/quotas, limites completos, timeouts, kill switch e revisão independente        | PENDENTE                                                                                 |
 | M5    | homologação                                     | CI verde, E2E, Oracle autorizada, rollback e aceite do dono                         | PENDENTE                                                                                 |
 
@@ -102,10 +105,32 @@ Concluir Mailbox como fatia vertical: provisionamento seguro, filtros Sieve,
 rascunhos, resposta/forward, anexos e envio autenticado pelo MCP. Os rascunhos
 agora têm API/MCP tenant-scoped com confirmação, idempotência e auditoria; o
 envio usa o mesmo `sendEmail`/`mailboxSendKey` do caminho tRPC e a integração
-real deste novo envio passou no CI `50361028091` para o SHA `9460cdd`. Em paralelo, validar DNS/MX
+real deste novo envio passou no CI `50361028091` para o SHA `9460cdd`. Resposta,
+reply-all e forward agora também estão expostos pela API/MCP com o mesmo contrato
+e passaram na integração CI `50369823461` para o SHA `372bed1`. Em paralelo, validar DNS/MX
 externo, reconciliação e rollback operacional do Forward. As leituras Mailbox e
 criação de labels já têm API/MCP e integração real, mas o bloco não está
-completo enquanto as mutações restantes não tiverem evidência.
+completo enquanto filtros, provisionamento e anexos via MCP não tiverem evidência.
+
+## MCP Mailbox — resposta e encaminhamento — 2026-12-18
+
+- A API pública adiciona `reply`, `reply-all` e `forward` tenant-scoped para
+  mensagens existentes. Cada operação valida a caixa e a mensagem no servidor,
+  usa chave de envio estável, `sendEmail`, append SENT no Stalwart quando
+  configurado, promoção transacional para `SENT` e auditoria sanitizada.
+- As ferramentas MCP nomeadas são `reply_mailbox_message`,
+  `reply_all_mailbox_message` e `forward_mailbox_message`; todas exigem
+  confirmação, idempotency key, assinatura HMAC, correlação e autorização
+  `MCP_WRITE`. Forward preserva anexos persistidos e rejeita falhas de
+  attachment fechado.
+- A integração real comprovou as três operações, o envelope MCP, a pasta
+  `SENT` e as três ações de auditoria no tenant correto. Uma falha intermediária
+  foi corrigida no header de correlação do forward e o CI final passou.
+
+EVIDENCE/CI: commit `372bed1`, GitHub Actions `50369823461`, todos os gates
+completed/success: typecheck, lint, manifesto, governança, supply-chain, ARM64,
+MCP, build de produção, migrations, unitários, tRPC, API e integração. Filtros,
+provisionamento e anexos enviados diretamente via MCP continuam pendentes.
 
 ## MCP Forward — API e ferramentas básicas — 2026-12-18
 

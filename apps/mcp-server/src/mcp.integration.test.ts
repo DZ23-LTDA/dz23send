@@ -23,6 +23,20 @@ const tenantData = {
     },
     usage: { tenant: "tenantA", sent: 3 },
     emails: [{ id: "ema-101", status: "DELIVERED" }],
+    forwardingDestinations: [
+      {
+        id: "dst-tenant-a",
+        email: "forward-a@example.test",
+        status: "VERIFIED",
+      },
+    ],
+    forwardingAliases: [
+      {
+        id: "alias-tenant-a",
+        address: "alias-a@example.test",
+        destinationIds: ["dst-tenant-a"],
+      },
+    ],
   },
   tenantB: {
     domains: [{ id: 202, name: "b.example.test", status: "VERIFIED" }],
@@ -30,6 +44,20 @@ const tenantData = {
     email: { id: "emb-202", status: "DELIVERED", body: "tenant B content" },
     usage: { tenant: "tenantB", sent: 7 },
     emails: [{ id: "emb-202", status: "DELIVERED" }],
+    forwardingDestinations: [
+      {
+        id: "dst-tenant-b",
+        email: "forward-b@example.test",
+        status: "VERIFIED",
+      },
+    ],
+    forwardingAliases: [
+      {
+        id: "alias-tenant-b",
+        address: "alias-b@example.test",
+        destinationIds: ["dst-tenant-b"],
+      },
+    ],
   },
 };
 
@@ -76,8 +104,11 @@ afterEach(async () => {
 });
 
 describe("DZ23 MCP protocol and tenant isolation", () => {
+  // The public route implementation is intentionally outside this MCP slice.
+  // This fixture protects the agreed paths and payloads at the MCP boundary;
+  // the web API's own route tests remain the source of truth for persistence.
   it("lists read and operational tools and isolates every tool by tenant", async () => {
-    apiFixture = createServer((request, response) => {
+    apiFixture = createServer(async (request, response) => {
       const authorization = request.headers.authorization;
       const key = authorization?.replace(/^Bearer\s+/i, "");
       const tenant =
@@ -96,6 +127,13 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
 
       const data = tenantData[tenant];
       const requestUrl = new URL(request.url ?? "/", "http://fixture");
+      const requestBody = await new Promise<string>((resolve) => {
+        const chunks: Buffer[] = [];
+        request.on("data", (chunk: Buffer) => chunks.push(chunk));
+        request.on("end", () =>
+          resolve(Buffer.concat(chunks).toString("utf8")),
+        );
+      });
       let payload: unknown;
       if (
         request.method === "POST" &&
@@ -103,6 +141,12 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         key === keys.writeA
       ) {
         expect(request.headers["idempotency-key"]).toBe("send-idempotency-001");
+        expect(JSON.parse(requestBody)).toMatchObject({
+          from: "sender@new.example.test",
+          to: "recipient@example.test",
+          subject: "MCP send confirmation",
+          text: "confirmed send",
+        });
         payload = { emailId: "ema-created-303" };
       } else if (
         request.method === "POST" &&
@@ -110,8 +154,53 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         key === keys.writeA
       ) {
         expect(request.headers["idempotency-key"]).toBe("idempotency-key-002");
+        expect(JSON.parse(requestBody)).toEqual({
+          name: "new.example.test",
+          region: "us-east-1",
+        });
         payload = { id: 303, name: "new.example.test", status: "PENDING" };
-      } else if (requestUrl.pathname === "/api/v1/domains")
+      } else if (
+        request.method === "POST" &&
+        requestUrl.pathname === "/api/v1/forwarding/destinations" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe(
+          "forward-destination-001",
+        );
+        expect(JSON.parse(requestBody)).toEqual({
+          email: "forward-new@example.test",
+        });
+        expect(request.headers["x-dz23-mcp-tool"]).toBe(
+          "create_forwarding_destination",
+        );
+        payload = {
+          id: "dst-created-303",
+          email: "forward-new@example.test",
+          status: "PENDING",
+        };
+      } else if (
+        request.method === "POST" &&
+        requestUrl.pathname === "/api/v1/forwarding/aliases" &&
+        key === keys.writeA
+      ) {
+        expect(request.headers["idempotency-key"]).toBe("forward-alias-001");
+        expect(JSON.parse(requestBody)).toEqual({
+          address: "alias-new@example.test",
+          destinationIds: ["dst-created-303"],
+        });
+        expect(request.headers["x-dz23-mcp-tool"]).toBe(
+          "create_forwarding_alias",
+        );
+        payload = {
+          id: "alias-created-303",
+          address: "alias-new@example.test",
+          destinationIds: ["dst-created-303"],
+        };
+      } else if (requestUrl.pathname === "/api/v1/forwarding/destinations")
+        payload = data.forwardingDestinations;
+      else if (requestUrl.pathname === "/api/v1/forwarding/aliases")
+        payload = data.forwardingAliases;
+      else if (requestUrl.pathname === "/api/v1/domains")
         payload = data.domains;
       else if (
         requestUrl.pathname === "/api/v1/domains/101" &&
@@ -161,11 +250,15 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       const listedTools = await tenantAClient.client.listTools();
       expect(listedTools.tools.map((tool) => tool.name).sort()).toEqual([
         "create_domain",
+        "create_forwarding_alias",
+        "create_forwarding_destination",
         "get_domain_status",
         "get_email_status",
         "get_usage",
         "list_domains",
         "list_emails",
+        "list_forwarding_aliases",
+        "list_forwarding_destinations",
         "send_email",
       ]);
 
@@ -196,6 +289,14 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           name: "list_emails",
           arguments: { page: 1, limit: 20 },
         }),
+        tenantAClient.client.callTool({
+          name: "list_forwarding_destinations",
+          arguments: {},
+        }),
+        tenantAClient.client.callTool({
+          name: "list_forwarding_aliases",
+          arguments: {},
+        }),
       ]);
       const tenantBTools = await Promise.all([
         tenantBClient.client.callTool({
@@ -214,14 +315,26 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           name: "list_emails",
           arguments: { page: 1, limit: 20 },
         }),
+        tenantBClient.client.callTool({
+          name: "list_forwarding_destinations",
+          arguments: {},
+        }),
+        tenantBClient.client.callTool({
+          name: "list_forwarding_aliases",
+          arguments: {},
+        }),
       ]);
       const tenantAText = JSON.stringify(tenantATools);
       const tenantBText = JSON.stringify(tenantBTools);
       expect(tenantAText).toContain("tenantA");
       expect(tenantAText).not.toContain("tenantB");
       expect(tenantAText).toContain("untrustedContent");
+      expect(tenantAText).toContain("forward-a@example.test");
+      expect(tenantAText).not.toContain("forward-b@example.test");
       expect(tenantBText).toContain("tenantB");
       expect(tenantBText).not.toContain("tenantA");
+      expect(tenantBText).toContain("forward-b@example.test");
+      expect(tenantBText).not.toContain("forward-a@example.test");
     } finally {
       await tenantAClient.transport.close();
       await tenantBClient.transport.close();
@@ -279,6 +392,52 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         },
       });
       expect(JSON.stringify(sent)).toContain("ema-created-303");
+
+      const missingDestinationConfirmation = await writeClient.client.callTool({
+        name: "create_forwarding_destination",
+        arguments: {
+          email: "forward-new@example.test",
+          idempotencyKey: "forward-destination-001",
+        },
+      });
+      expect(missingDestinationConfirmation).toMatchObject({ isError: true });
+      expect(JSON.stringify(missingDestinationConfirmation)).toContain(
+        "confirmationRequired",
+      );
+
+      const createdDestination = await writeClient.client.callTool({
+        name: "create_forwarding_destination",
+        arguments: {
+          email: "forward-new@example.test",
+          confirm: true,
+          idempotencyKey: "forward-destination-001",
+        },
+      });
+      expect(JSON.stringify(createdDestination)).toContain("dst-created-303");
+
+      const missingAliasConfirmation = await writeClient.client.callTool({
+        name: "create_forwarding_alias",
+        arguments: {
+          address: "alias-new@example.test",
+          destinationIds: ["dst-created-303"],
+          idempotencyKey: "forward-alias-001",
+        },
+      });
+      expect(missingAliasConfirmation).toMatchObject({ isError: true });
+      expect(JSON.stringify(missingAliasConfirmation)).toContain(
+        "confirmationRequired",
+      );
+
+      const createdAlias = await writeClient.client.callTool({
+        name: "create_forwarding_alias",
+        arguments: {
+          address: "alias-new@example.test",
+          destinationIds: ["dst-created-303"],
+          confirm: true,
+          idempotencyKey: "forward-alias-001",
+        },
+      });
+      expect(JSON.stringify(createdAlias)).toContain("alias-created-303");
     } finally {
       await writeClient.transport.close();
     }

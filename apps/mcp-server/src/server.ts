@@ -15,14 +15,32 @@ const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
 export const MAX_MCP_BODY_BYTES = 1024 * 1024;
 
 const sendEmailInputSchema = {
-  to: z.union([z.string().trim().min(3), z.array(z.string().trim().min(3)).min(1).max(100)]),
+  to: z.union([
+    z.string().trim().min(3),
+    z.array(z.string().trim().min(3)).min(1).max(100),
+  ]),
   from: z.string().trim().min(3).max(320),
   subject: z.string().min(1).max(998).optional(),
   templateId: z.string().trim().min(1).max(200).optional(),
   variables: z.record(z.string(), z.string()).optional(),
-  replyTo: z.union([z.string().trim().min(3), z.array(z.string().trim().min(3)).min(1).max(20)]).optional(),
-  cc: z.union([z.string().trim().min(3), z.array(z.string().trim().min(3)).min(1).max(100)]).optional(),
-  bcc: z.union([z.string().trim().min(3), z.array(z.string().trim().min(3)).min(1).max(100)]).optional(),
+  replyTo: z
+    .union([
+      z.string().trim().min(3),
+      z.array(z.string().trim().min(3)).min(1).max(20),
+    ])
+    .optional(),
+  cc: z
+    .union([
+      z.string().trim().min(3),
+      z.array(z.string().trim().min(3)).min(1).max(100),
+    ])
+    .optional(),
+  bcc: z
+    .union([
+      z.string().trim().min(3),
+      z.array(z.string().trim().min(3)).min(1).max(100),
+    ])
+    .optional(),
   text: z.string().min(1).nullable().optional(),
   html: z.string().min(1).nullable().optional(),
   headers: z.record(z.string(), z.string().min(1)).optional(),
@@ -40,6 +58,31 @@ const sendEmailInputSchema = {
   confirm: z.boolean().default(false),
   idempotencyKey: z.string().trim().min(16).max(128),
 };
+
+const forwardingDestinationInputSchema = {
+  email: z.string().trim().email().max(320),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+const forwardingAliasInputSchema = {
+  address: z.string().trim().email().max(320),
+  destinationIds: z.array(z.string().trim().min(1).max(128)).min(1).max(10),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+function confirmationRequired(action: string) {
+  return {
+    isError: true,
+    content: [
+      {
+        type: "text" as const,
+        text: JSON.stringify({ confirmationRequired: true, action }),
+      },
+    ],
+  };
+}
 
 export function createMcpServer(
   apiKey: string,
@@ -78,7 +121,8 @@ export function createMcpServer(
             {
               type: "text",
               text: JSON.stringify({
-                validationError: "Either subject or templateId must be provided.",
+                validationError:
+                  "Either subject or templateId must be provided.",
               }),
             },
           ],
@@ -91,7 +135,8 @@ export function createMcpServer(
             {
               type: "text",
               text: JSON.stringify({
-                validationError: "Either text or html content must be provided.",
+                validationError:
+                  "Either text or html content must be provided.",
               }),
             },
           ],
@@ -168,6 +213,133 @@ export function createMcpServer(
                   idempotencyKey,
                   headers: {
                     "x-dz23-mcp-tool": "create_domain",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "list_forwarding_destinations",
+    {
+      title: "List DZ23 forwarding destinations",
+      description:
+        "List forwarding destinations visible to the authenticated DZ23 organization.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    async () => ({
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            await getDz23ApiJson(
+              apiBaseUrlOverride,
+              "/api/v1/forwarding/destinations",
+              apiKey,
+            ),
+          ),
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
+    "list_forwarding_aliases",
+    {
+      title: "List DZ23 forwarding aliases",
+      description:
+        "List forwarding aliases visible to the authenticated DZ23 organization.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    async () => ({
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            await getDz23ApiJson(
+              apiBaseUrlOverride,
+              "/api/v1/forwarding/aliases",
+              apiKey,
+            ),
+          ),
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
+    "create_forwarding_destination",
+    {
+      title: "Create a DZ23 forwarding destination",
+      description:
+        "Create a forwarding destination for the authenticated organization. Requires explicit confirmation and an idempotency key.",
+      inputSchema: forwardingDestinationInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ email, confirm, idempotencyKey }) => {
+      if (!confirm)
+        return confirmationRequired("create_forwarding_destination");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                "/api/v1/forwarding/destinations",
+                apiKey,
+                {
+                  method: "POST",
+                  body: { email },
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "create_forwarding_destination",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "create_forwarding_alias",
+    {
+      title: "Create a DZ23 forwarding alias",
+      description:
+        "Create a forwarding alias for the authenticated organization. Requires explicit confirmation and an idempotency key.",
+      inputSchema: forwardingAliasInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ address, destinationIds, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("create_forwarding_alias");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                "/api/v1/forwarding/aliases",
+                apiKey,
+                {
+                  method: "POST",
+                  body: { address, destinationIds },
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "create_forwarding_alias",
                     "x-dz23-mcp-confirmed": "true",
                     "x-dz23-correlation-id": randomUUID(),
                   },

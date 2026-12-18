@@ -61,3 +61,41 @@ Typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, MCP,
 produção, migrations, unitários, tRPC, API e integração passaram. O CI verde
 valida a regressão do código, mas não transforma os testes opt-in Postfix/Oracle
 em execução comprovada.
+
+## Ensaio hermético C05/C06 após correção — 2026-12-18
+
+O harness `docker/mail-own/probe-mail-outbox-real-postfix.ps1` foi executado
+com Postgres e Valkey descartáveis (`dz23-c06-attempt-test5`), Postfix real
+(`dz23-c06-attempt-mail5`) e portas isoladas. O teste que antes procurava o
+Message-ID legado foi corrigido para ler o `transportMessageId` persistido na
+linha `DeliveryRecipient` da tentativa 1.
+
+Resultado do ensaio:
+
+```text
+EVIDENCE_C05 queueId=DD4594B2345 emailId=cmxtkvjdm0004r79okp1a6b17
+mailOutbox=COMPLETED deliveryRecipient=ACCEPTED attempts=1
+mailOutboxCount=1 deliveryRecipientCount=1 valkeyFlushed=true
+valkeyRestarted=true externalWorkerTerminated=true replacementWorkerStarted=true
+
+EVIDENCE_C06 queueId=9F0DE4B275 submittedRecipients=2
+suppressedWithoutQueueId=1 deliveryRows=1 replayResolved=0
+```
+
+O resultado comprova, no fixture real, perda/limpeza do Valkey, reinício,
+terminação do worker original, inicialização do substituto, reconciliação de
+queue-ID e ausência de duplicação; também comprova supressão antes da
+submissão e reconciliação de múltiplos destinatários. Os `ECONNREFUSED`
+observados durante a janela em que o Valkey estava parado são parte do caos e
+foram seguidos de recuperação bem-sucedida; não houve falha do teste.
+
+EVIDENCE: comando executado com `-TestProject dz23-c06-attempt-test5`
+`-MailProject dz23-c06-attempt-mail5` `-PostgresPort 50123`
+`-RedisPort 50124` `-SmtpPort 11123` `-SubmissionPort 11623` terminou exit 0;
+os projetos nomeados foram removidos pelo `finally` do harness. A revisão
+independente confirmou que o hang anterior era uma expectativa stale do teste,
+não falha de reconexão BullMQ/Valkey.
+
+C06 continua `PARTIAL` na matriz global: este ensaio cobre o fixture hermético,
+mas não substitui homologação Oracle, revisão independente formal do requisito
+completo nem prova de produção.

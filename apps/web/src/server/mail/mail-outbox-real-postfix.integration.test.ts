@@ -861,7 +861,16 @@ describeRealMta("durable outbox against real Postfix", () => {
         })
       ).map(({ id }) => id);
       expect(initialDeliveryRecipientIds).toHaveLength(1);
-      transportMessageId = `<${email.id}@dz23.local>`;
+      transportMessageId = await waitFor<string | null>(
+        async () => {
+          const row = await db.deliveryRecipient.findFirst({
+            where: { emailId: email.id, attempt: 1 },
+            select: { transportMessageId: true },
+          });
+          return row?.transportMessageId ?? null;
+        },
+        (value) => value !== null,
+      );
       flushRedisDatabase(redisContainer);
       dockerContainer("stop", redisContainer);
       redisStopped = true;

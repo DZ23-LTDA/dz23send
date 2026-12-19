@@ -42,6 +42,19 @@ Regra de status: CI verde comprova o SHA e os testes que o workflow executou;
 não converte dependência externa em `PASS` e não altera automaticamente a
 matriz oficial do projeto.
 
+### Rate-limit MCP — evidência fechada no SHA atual
+
+O boundary público reutiliza o rate-limit Redis tenant-scoped da API para
+chaves `MCP_READ` e `MCP_WRITE`; não há um contador em memória separado que
+divergiria entre réplicas. O teste unitário verifica limite, cabeçalhos e
+resposta `429`; o teste de integração verifica duas chamadas `MCP_READ` com o
+mesmo tenant contra Postgres/Redis descartáveis.
+
+EVIDENCE: `hono.api.test.ts` — 11/11 testes PASS localmente; workflow
+`50442194352` no SHA `07f72589af575947a4c7e54bc2d7c120ab6be5b7` — `success`,
+incluindo API e integração. Quota de produto, cliente MCP real, desligamento
+sem impacto no e-mail e revisão independente continuam pendentes.
+
 ## Objetivo e limites
 
 O MCP é um plano de controle sobre a API pública DZ23. Ele nunca acessa banco,
@@ -210,8 +223,9 @@ assinatura HMAC/replay guard e auditoria.
 M2/M3 continuam `PARTIAL`: DNS/MX externo, storage/store real e homologação
 Oracle ainda não foram comprovados. M4/M5 continuam pendentes. O hardening de
 payload, timeout e kill switch já está implementado e coberto localmente; o
-que falta no M4 é medir quota/rate-limit, exercitar desligamento com tráfego
-real e obter revisão independente. O CI `50440125339` do SHA atual está verde,
+rate-limit tenant-scoped agora também tem evidência de integração. O que falta
+no M4 é medir quota, exercitar desligamento com tráfego real e obter revisão
+independente. O CI `50442194352` do SHA atual está verde,
 mas não substitui esses gates MCP.
 
 O gateway MCP agora aplica `MAX_MCP_BODY_BYTES = 1 MiB`, aceita o kill switch

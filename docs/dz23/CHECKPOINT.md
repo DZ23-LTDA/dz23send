@@ -1762,3 +1762,23 @@ anotação é a depreciação futura do Node 20 nas actions.
 `STATUS`: a correção está `IMPLEMENTED` e `LOCAL_VERIFIED`; `HOMOLOGATED` e
 `RELEASE_READY` continuam pendentes de revisão independente e
 segredos/store/Oracle de produção.
+
+### MCP — rate-limit tenant-scoped — 2026-12-19
+
+`IMPLEMENTATION/EVIDENCE`: o boundary público continua usando o rate-limit
+Redis tenant-scoped da API para chamadas com chaves `MCP_READ` e `MCP_WRITE`;
+não foi criado contador em memória separado. O teste unitário agora cobre duas
+chamadas MCP de leitura, cabeçalhos `X-RateLimit-*`, resposta `429` e
+`Retry-After`. O teste de integração cobre o mesmo fluxo com Postgres/Redis
+descartáveis.
+
+`EVIDENCE`: `apps/web/src/server/public-api/hono.api.test.ts` → 11/11 testes
+PASS localmente; typecheck e Prettier PASS. `hono.integration.test.ts` foi
+coletado como SKIPPED localmente por ausência do harness, sem ser promovido a
+PASS. GitHub Actions Web Tests `50442194352`, SHA
+`07f72589af575947a4c7e54bc2d7c120ab6be5b7`, terminou `completed/success`,
+incluindo API e integração.
+
+`STATUS`: rate-limit MCP `VERIFICADO`; quota de produto, cliente MCP real,
+teste de desligamento sem impacto nos módulos de e-mail e revisão independente
+continuam pendentes. A matriz oficial permanece inalterada.

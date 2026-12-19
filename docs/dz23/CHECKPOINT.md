@@ -2608,3 +2608,20 @@ confirmam preservação do token/secret autorizado e remoção de `teamId`,
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). Falta CI deste SHA, revisão independente e homologação dos gates
 externos; esta correção não promove requisitos da matriz automaticamente.
+
+## Checkpoint — DTOs de respostas mutantes Send, domínio e Forward/MX — 2026-12-19
+
+`CORRECTION`: as respostas mutantes de `send_email`, criação/verificação/
+remoção de domínio, destinos e aliases de Forward e criação/comandos de MX
+cutover agora passam por uma allowlist Zod comum. IDs, estados, mensagens,
+destinatários e plano MX necessários permanecem disponíveis; campos upstream
+inesperados não são serializados para o agente.
+
+`EVIDENCE/LOCAL`: `@dz23/mcp-server` `4 arquivos / 20 testes`, Prettier,
+typecheck, build e `git diff --check` terminaram com exit 0. A integração
+tenant-scoped existente exercita as respostas de Send, domínio, Forward e MX
+com fixture sintética e continuou aprovada.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). Falta CI deste SHA, revisar respostas mutantes de Mailbox/attachments
+com contratos próprios, revisão independente e homologação externa.

@@ -791,6 +791,34 @@ const mcpSuppressionDeleteSchema = z.object({
   removed: z.boolean().optional(),
 });
 
+const mcpSafeMutationSchema = z.object({
+  id: z.union([z.string(), z.number()]).optional(),
+  emailId: z.string().optional(),
+  name: z.string().optional(),
+  email: z.string().optional(),
+  address: z.string().optional(),
+  status: z.string().optional(),
+  state: z.string().optional(),
+  success: z.boolean().optional(),
+  deleted: z.boolean().optional(),
+  removed: z.boolean().optional(),
+  message: z.string().optional(),
+  destinationIds: z.array(z.string()).optional(),
+  plan: mcpMxCutoverPlanSchema.optional(),
+  observedMx: z
+    .array(
+      z.object({
+        exchange: z.string().optional(),
+        priority: z.number().optional(),
+      }),
+    )
+    .optional(),
+});
+
+function parseSafeMutationResponse(value: unknown) {
+  return mcpSafeMutationSchema.parse(value);
+}
+
 const mailboxLabelInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   name: z.string().trim().min(1).max(50),
@@ -982,20 +1010,22 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(
-                apiBaseUrlOverride,
-                "/api/v1/emails",
-                apiKey,
-                {
-                  method: "POST",
-                  body: payload,
-                  idempotencyKey,
-                  headers: {
-                    "x-dz23-mcp-tool": "send_email",
-                    "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-correlation-id": randomUUID(),
+              parseSafeMutationResponse(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  "/api/v1/emails",
+                  apiKey,
+                  {
+                    method: "POST",
+                    body: payload,
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": "send_email",
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
                   },
-                },
+                ),
               ),
             ),
           },
@@ -1038,20 +1068,22 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(
-                apiBaseUrlOverride,
-                "/api/v1/domains",
-                apiKey,
-                {
-                  method: "POST",
-                  body: { name, region },
-                  idempotencyKey,
-                  headers: {
-                    "x-dz23-mcp-tool": "create_domain",
-                    "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-correlation-id": randomUUID(),
+              parseSafeMutationResponse(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  "/api/v1/domains",
+                  apiKey,
+                  {
+                    method: "POST",
+                    body: { name, region },
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": "create_domain",
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
                   },
-                },
+                ),
               ),
             ),
           },
@@ -1076,20 +1108,22 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(
-                apiBaseUrlOverride,
-                `/api/v1/domains/${domainId}/verify`,
-                apiKey,
-                {
-                  method: "PUT",
-                  body: {},
-                  idempotencyKey,
-                  headers: {
-                    "x-dz23-mcp-tool": "verify_domain",
-                    "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-correlation-id": randomUUID(),
+              parseSafeMutationResponse(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  `/api/v1/domains/${domainId}/verify`,
+                  apiKey,
+                  {
+                    method: "PUT",
+                    body: {},
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": "verify_domain",
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
                   },
-                },
+                ),
               ),
             ),
           },
@@ -1114,19 +1148,21 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(
-                apiBaseUrlOverride,
-                `/api/v1/domains/${domainId}`,
-                apiKey,
-                {
-                  method: "DELETE",
-                  idempotencyKey,
-                  headers: {
-                    "x-dz23-mcp-tool": "delete_domain",
-                    "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-correlation-id": randomUUID(),
+              parseSafeMutationResponse(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  `/api/v1/domains/${domainId}`,
+                  apiKey,
+                  {
+                    method: "DELETE",
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": "delete_domain",
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
                   },
-                },
+                ),
               ),
             ),
           },
@@ -1208,20 +1244,22 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(
-                apiBaseUrlOverride,
-                "/api/v1/forwarding/destinations",
-                apiKey,
-                {
-                  method: "POST",
-                  body: { email },
-                  idempotencyKey,
-                  headers: {
-                    "x-dz23-mcp-tool": "create_forwarding_destination",
-                    "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-correlation-id": randomUUID(),
+              parseSafeMutationResponse(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  "/api/v1/forwarding/destinations",
+                  apiKey,
+                  {
+                    method: "POST",
+                    body: { email },
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": "create_forwarding_destination",
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
                   },
-                },
+                ),
               ),
             ),
           },
@@ -1246,20 +1284,22 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(
-                apiBaseUrlOverride,
-                "/api/v1/forwarding/aliases",
-                apiKey,
-                {
-                  method: "POST",
-                  body: { address, destinationIds },
-                  idempotencyKey,
-                  headers: {
-                    "x-dz23-mcp-tool": "create_forwarding_alias",
-                    "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-correlation-id": randomUUID(),
+              parseSafeMutationResponse(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  "/api/v1/forwarding/aliases",
+                  apiKey,
+                  {
+                    method: "POST",
+                    body: { address, destinationIds },
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": "create_forwarding_alias",
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
                   },
-                },
+                ),
               ),
             ),
           },
@@ -1285,19 +1325,21 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(
-                apiBaseUrlOverride,
-                `/api/v1/forwarding/destinations/${encodeURIComponent(destinationId)}`,
-                apiKey,
-                {
-                  method: "DELETE",
-                  idempotencyKey,
-                  headers: {
-                    "x-dz23-mcp-tool": "revoke_forwarding_destination",
-                    "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-correlation-id": randomUUID(),
+              parseSafeMutationResponse(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  `/api/v1/forwarding/destinations/${encodeURIComponent(destinationId)}`,
+                  apiKey,
+                  {
+                    method: "DELETE",
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": "revoke_forwarding_destination",
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
                   },
-                },
+                ),
               ),
             ),
           },
@@ -1376,20 +1418,22 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(
-                apiBaseUrlOverride,
-                "/api/v1/forwarding/mx-cutover-plans",
-                apiKey,
-                {
-                  method: "POST",
-                  body,
-                  idempotencyKey,
-                  headers: {
-                    "x-dz23-mcp-tool": "create_mx_cutover_plan",
-                    "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-correlation-id": randomUUID(),
+              parseSafeMutationResponse(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  "/api/v1/forwarding/mx-cutover-plans",
+                  apiKey,
+                  {
+                    method: "POST",
+                    body,
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": "create_mx_cutover_plan",
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
                   },
-                },
+                ),
               ),
             ),
           },
@@ -1423,19 +1467,21 @@ export function createMcpServer(
             {
               type: "text",
               text: JSON.stringify(
-                await requestDz23ApiJson(
-                  apiBaseUrlOverride,
-                  `/api/v1/forwarding/mx-cutover-plans/${encodeURIComponent(id)}/${action}`,
-                  apiKey,
-                  {
-                    method: "POST",
-                    idempotencyKey,
-                    headers: {
-                      "x-dz23-mcp-tool": tool,
-                      "x-dz23-mcp-confirmed": "true",
-                      "x-dz23-correlation-id": randomUUID(),
+                parseSafeMutationResponse(
+                  await requestDz23ApiJson(
+                    apiBaseUrlOverride,
+                    `/api/v1/forwarding/mx-cutover-plans/${encodeURIComponent(id)}/${action}`,
+                    apiKey,
+                    {
+                      method: "POST",
+                      idempotencyKey,
+                      headers: {
+                        "x-dz23-mcp-tool": tool,
+                        "x-dz23-mcp-confirmed": "true",
+                        "x-dz23-correlation-id": randomUUID(),
+                      },
                     },
-                  },
+                  ),
                 ),
               ),
             },

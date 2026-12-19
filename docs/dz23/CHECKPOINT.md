@@ -16,9 +16,17 @@
 - Evidência local: inbound `6` arquivos / `51` testes, web direcionado `2`
   arquivos / `9` testes, typecheck web, build TypeScript inbound, ESLint web e
   `git diff --check` concluídos com exit 0.
-- CI do novo SHA ainda não foi executado; portanto esta fatia está
-  `LOCAL_VERIFIED`, não `RELEASE_READY`. C12 continua `PARTIAL` e o percentual
-  oficial permanece `10,83%` (13 PASS / 85 PARTIAL / 22 NOT_TESTED).
+- CI: GitHub Actions Web Tests `50506560326`, SHA `7387715c`,
+  `completed/success`; typecheck, lint, manifesto, governança, egress,
+  autoridade, topologia, disclosure, secrets, supply-chain, SBOM, Trivy,
+  ARM64, MCP, produção, migrations, unit, tRPC, API, integração e cleanup
+  passaram. A anotação existente é somente a depreciação futura do Node 20
+  nas actions.
+- Estado: esta fatia está `LOCAL_VERIFIED` + `CI_VERIFIED`; não é ainda
+  `RELEASE_READY` porque interoperabilidade MTA/MX pública, homologação
+  independente e critérios externos de C12 continuam pendentes. C12 continua
+  `PARTIAL` e o percentual oficial permanece `10,83%` (13 PASS / 85 PARTIAL /
+  22 NOT_TESTED).
 
 ## Bloco 2026-12-19 — parser seguro de bounce correlacionável
 

@@ -2684,7 +2684,12 @@ e 5/5 testes aprovados, incluindo rejeição de `UPDATE` e `DELETE` pela trigger
 Prettier, ESLint, `prisma validate` e `git diff --check` também passaram; a
 fixture Postgres/Redis foi removida após o ensaio.
 
-`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+`EVIDENCE/CI`: o commit `a31f05514336878daf0ab7ba6da9806dc9aba77b` passou no
+GitHub Actions `Web Tests`, run `50552640255`, com todos os gates verdes,
+incluindo migration/schema, typecheck, lint, MCP, build de produção, unit,
+tRPC, API e integração.
+
+`STATUS`: `IMPLEMENTED/CI_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). SEC-008 ainda exige decisão formal de retenção, restore/export
 homologados e revisão independente antes de PASS.
 

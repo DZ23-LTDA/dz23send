@@ -17,14 +17,28 @@ Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.m
 
 ## Estado consolidado deste SHA
 
-**SHA:** `9790ddd45debe628a0016c756510e3a0cd82e8a2`
+**SHA:** `76e5325bc3d1f67de902209f602a27bf3a351d8e`
 **Branch:** `dz23/main`
-**CI:** GitHub Actions Web Tests `50448017920` — `completed/success`
+**CI:** GitHub Actions Web Tests `50464779051` — `completed/success`
 
 O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
 governança, segurança/supply-chain, build de produção, testes MCP, unitários,
 tRPC, API e integração. Isso fecha o gate de integração contínua do MCP; não
 é homologação de DNS/MX público, S3/R2, Stalwart ou Oracle.
+
+### Segurança de escopo de webhooks — 2026-12-19
+
+O serviço de webhooks agora recebe o `domainId` efetivo da chave de API e
+rejeita qualquer leitura ou mutação fora do domínio autorizado. Chaves
+restritas também não podem criar webhook global ou multi-domínio. A regressão
+unitária cobre criação no domínio próprio, criação global proibida e atualização
+de outro domínio proibida. A verificação local passou typecheck, Prettier,
+`git diff --check` e 26 testes do serviço; o workflow `50464779051` confirmou
+typecheck, lint, build, testes MCP, unitários, API e integração no mesmo SHA.
+
+Isso fecha somente a correção de autorização de webhook. Auditoria de headers
+MCP em rotas não-MCP, mensagens de erro genéricas e entrega/rotação real de
+webhook continuam em revisão; não promove o produto a `RELEASE_READY`.
 
 ### Estado por camada
 

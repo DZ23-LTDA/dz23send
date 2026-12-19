@@ -1883,3 +1883,27 @@ anotação é a depreciação futura do Node 20 nas actions.
 real. M4 segue `PARTIAL` por tráfego operacional externo de Forward/Mailbox,
 carga/limites de produção Oracle/MX, revisão independente e homologação
 operacional. O percentual oficial da matriz permanece `10,83%`.
+
+### Segurança — escopo de webhook por chave restrita — 2026-12-19
+
+`CORRECTION/LOCAL`: `apps/web/src/server/service/webhook-service.ts` passou a
+validar o domínio autorizado da chave em listagem, leitura, criação, atualização,
+status e exclusão. Uma chave restrita só pode criar webhook do próprio domínio;
+seleção global ou multi-domínio e qualquer recurso de outro domínio falham
+fechado. `apps/web/src/server/public-api/api/webhooks.ts` encaminha o
+`domainId` autenticado ao serviço.
+
+`EVIDENCE/LOCAL`: `pnpm exec prettier --write` nos arquivos alterados, teste
+unitário focado do serviço (`1` arquivo, `26` testes), `pnpm --filter web exec
+tsc --noEmit --pretty false` e `git diff --check` terminaram com exit 0.
+
+`EVIDENCE/CI`: commit `76e5325bc3d1f67de902209f602a27bf3a351d8e` -> GitHub
+Actions Web Tests `50464779051` terminou `completed/success` em 8m09s. O job
+passou typecheck, lint, manifesto, change control, governança, egress,
+autoridade, topologia, disclosure, secrets, supply-chain, SBOM, Trivy, ARM64,
+MCP, build de produção, migrations, unitários, tRPC, API e integração.
+
+`STATUS`: autorização de webhook por domínio `VERIFICADA` para o contrato
+implementado. SEC-02 (metadados de headers MCP em rotas não-MCP), SEC-03
+(mensagens de erro) e a entrega/rotação real de webhook permanecem pendentes;
+o percentual oficial da matriz permanece `10,83%`.

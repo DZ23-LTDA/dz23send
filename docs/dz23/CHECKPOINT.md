@@ -1782,3 +1782,18 @@ incluindo API e integração.
 `STATUS`: rate-limit MCP `VERIFICADO`; quota de produto, cliente MCP real,
 teste de desligamento sem impacto nos módulos de e-mail e revisão independente
 continuam pendentes. A matriz oficial permanece inalterada.
+
+### MCP — isolamento do kill switch Send — 2026-12-19
+
+`EVIDENCE`: `hono.api.test.ts` agora verifica que
+`DZ23_MODULE_SEND_ENABLED=false` rejeita uma chamada de chave `MCP_READ` com
+`503 SERVICE_UNAVAILABLE`, não alcança o handler, e em seguida permite a mesma
+rota para uma chave API `FULL`. O teste terminou 12/12 PASS localmente, com
+typecheck e Prettier aprovados. GitHub Actions Web Tests `50443255849`, SHA
+`f1a8e0265c64a497a29a372871fbe9d37e84fd5c`, terminou `completed/success`,
+incluindo API e integração.
+
+`STATUS`: isolamento do kill switch Send `VERIFICADO`; a prova equivalente
+para Forward e Mailbox com tráfego real, quota de produto, cliente MCP real e
+revisão independente continuam pendentes. A matriz oficial permanece
+inalterada.

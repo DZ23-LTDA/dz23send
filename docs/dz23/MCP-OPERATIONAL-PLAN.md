@@ -50,10 +50,15 @@ divergiria entre réplicas. O teste unitário verifica limite, cabeçalhos e
 resposta `429`; o teste de integração verifica duas chamadas `MCP_READ` com o
 mesmo tenant contra Postgres/Redis descartáveis.
 
-EVIDENCE: `hono.api.test.ts` — 11/11 testes PASS localmente; workflow
-`50442194352` no SHA `07f72589af575947a4c7e54bc2d7c120ab6be5b7` — `success`,
-incluindo API e integração. Quota de produto, cliente MCP real, desligamento
-sem impacto no e-mail e revisão independente continuam pendentes.
+EVIDENCE: `hono.api.test.ts` — 12/12 testes PASS localmente; workflow
+`50443255849` no SHA `f1a8e0265c64a497a29a372871fbe9d37e84fd5c` — `success`,
+incluindo API e integração. Quota de produto, cliente MCP real e revisão
+independente continuam pendentes.
+
+O teste de isolamento confirma que `DZ23_MODULE_SEND_ENABLED=false` retorna
+`503` somente para uma chave MCP e deixa a mesma rota disponível para uma chave
+API `FULL`. Assim, o kill switch do plano de controle não interrompe o caminho
+normal de Send; o mesmo padrão deve ser homologado para Forward e Mailbox.
 
 ## Objetivo e limites
 
@@ -223,9 +228,10 @@ assinatura HMAC/replay guard e auditoria.
 M2/M3 continuam `PARTIAL`: DNS/MX externo, storage/store real e homologação
 Oracle ainda não foram comprovados. M4/M5 continuam pendentes. O hardening de
 payload, timeout e kill switch já está implementado e coberto localmente; o
-rate-limit tenant-scoped agora também tem evidência de integração. O que falta
-no M4 é medir quota, exercitar desligamento com tráfego real e obter revisão
-independente. O CI `50442194352` do SHA atual está verde,
+rate-limit tenant-scoped agora também tem evidência de integração, e o
+isolamento do kill switch Send foi verificado. O que falta no M4 é medir quota,
+exercitar Forward/Mailbox com tráfego real e obter revisão independente. O CI
+`50443255849` do SHA atual está verde,
 mas não substitui esses gates MCP.
 
 O gateway MCP agora aplica `MAX_MCP_BODY_BYTES = 1 MiB`, aceita o kill switch

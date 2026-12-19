@@ -4,6 +4,17 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### Persistência de relatórios de autenticação — 2026-12-19
+
+O caminho de Send agora possui um serviço reutilizável para ingerir DMARC
+Aggregate e TLS-RPT depois que a caixa/role autenticada entregar o documento.
+O serviço exige `teamId` + `domainId` autorizados, rejeita DMARC cujo domínio
+publicado não corresponde ao domínio tenant-scoped e usa upsert por tipo e
+`reportId` para reentregas. XML/JSON bruto, IPs de origem e credenciais não
+ficam persistidos; somente totais e resumo sanitizado vão para
+`MailAuthReport`. Esta fatia ainda não conecta automaticamente a caixa
+`postmaster@`/`tlsrpt@` nem expõe dashboard, portanto C12 permanece `PARTIAL`.
+
 > **Reconciliação de estado — 2026-12-19:** este plano substitui o trecho
 > histórico que dizia que o MCP era somente leitura. O MCP operacional já tem
 > fatias verificadas de Send, Forward e Mailbox; o status continua por fatia e

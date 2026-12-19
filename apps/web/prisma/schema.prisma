@@ -186,6 +186,35 @@ model Team {
   manualPayments         ManualPayment[]
   billingLedgerEntries   BillingLedgerEntry[]
   mxCutoverPlans         MxCutoverPlan[]
+  mailAuthReports        MailAuthReport[]
+}
+
+enum MailAuthReportType {
+  DMARC
+  TLS_RPT
+}
+
+/// Sanitized, tenant-scoped authentication telemetry. Raw report documents
+/// are parsed at ingestion and are never persisted in this table.
+model MailAuthReport {
+  id                 String             @id @default(cuid())
+  teamId             Int
+  domainId           Int
+  type               MailAuthReportType
+  reportId           String
+  organizationName   String
+  periodStart        DateTime
+  periodEnd          DateTime
+  recordCount        Int                @default(0)
+  successfulSessions Int                @default(0)
+  failedSessions     Int                @default(0)
+  summary            Json
+  createdAt          DateTime           @default(now())
+  team               Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  domain             Domain             @relation(fields: [domainId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, type, reportId])
+  @@index([teamId, domainId, periodEnd])
 }
 
 /// Durable Stripe webhook delivery state. The event id is the provider's
@@ -425,30 +454,31 @@ enum DomainStatus {
 }
 
 model Domain {
-  id            Int          @id @default(autoincrement())
-  name          String       @unique
-  teamId        Int
-  status        DomainStatus @default(PENDING)
-  region        String       @default("us-east-1")
-  clickTracking Boolean      @default(false)
-  openTracking  Boolean      @default(false)
-  publicKey     String
+  id                Int              @id @default(autoincrement())
+  name              String           @unique
+  teamId            Int
+  status            DomainStatus     @default(PENDING)
+  region            String           @default("us-east-1")
+  clickTracking     Boolean          @default(false)
+  openTracking      Boolean          @default(false)
+  publicKey         String
   /// Public DNS token used by the DZ23-owned domain verification flow.
   /// Legacy SES domains keep this nullable and continue using SES verification.
   verificationToken String?
-  dkimSelector  String?      @default("usesend")
-  dkimStatus    String?
-  spfDetails    String?
-  dmarcAdded    Boolean      @default(false)
-  errorMessage  String?
-  subdomain     String?
-  sesTenantId   String?
-  isVerifying   Boolean      @default(false)
-  createdAt     DateTime     @default(now())
-  updatedAt     DateTime     @updatedAt
-  team          Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  apiKeys       ApiKey[]
-  dkimKeys      DkimKey[]
+  dkimSelector      String?          @default("usesend")
+  dkimStatus        String?
+  spfDetails        String?
+  dmarcAdded        Boolean          @default(false)
+  errorMessage      String?
+  subdomain         String?
+  sesTenantId       String?
+  isVerifying       Boolean          @default(false)
+  createdAt         DateTime         @default(now())
+  updatedAt         DateTime         @updatedAt
+  team              Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  apiKeys           ApiKey[]
+  dkimKeys          DkimKey[]
+  mailAuthReports   MailAuthReport[]
 }
 
 enum DkimKeyState {

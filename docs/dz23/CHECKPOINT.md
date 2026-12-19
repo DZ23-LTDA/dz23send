@@ -1,5 +1,23 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — persistência sanitizada de DMARC/TLS-RPT
+
+- `apps/web/src/server/mail/mail-auth-report-service.ts` transforma os
+  parsers existentes em ingestão persistente tenant-scoped: exige domínio da
+  própria equipe, deduplica por `(teamId, type, reportId)` e guarda somente
+  agregados sanitizados, nunca o documento bruto.
+- Schema/migração: `MailAuthReport` com índice tenant/domínio/período e enum
+  `DMARC`/`TLS_RPT`; testes unitários cobrem persistência, totais, idempotência
+  e rejeição de domínio de outro tenant.
+- Evidência local: `prisma format` e `prisma validate` com `DATABASE_URL`
+  sintética, ESLint direcionado, `git diff --check` e 1 arquivo/3 testes
+  unitários passaram com exit 0. `prisma generate` completo ficou bloqueado
+  localmente por `EPERM` no engine Windows; `generate --no-engine` atualizou os
+  tipos, e o typecheck final ainda aguarda conclusão no ambiente local.
+- Estado: C12 continua `PARTIAL`: falta conectar a caixa/role de relatórios,
+  autenticar a ingestão automática e entregar dashboard homologado. Percentual
+  oficial permanece `10,83%` (13 PASS / 85 PARTIAL / 22 NOT_TESTED).
+
 ## Bloco 2026-12-19 — estado de erro da lista de caixas no webmail
 
 - `apps/web/src/app/(dashboard)/mailbox/page.tsx` agora diferencia carregamento

@@ -28,6 +28,7 @@ import { countMailboxes } from "../utils/from-address";
 import { createWorkerHandler, TeamJob } from "../queue/bullmq-context";
 import { LimitService } from "./limit-service";
 import { commitEmailQuota, releaseEmailQuota } from "./email-quota-reservation";
+import { WebhookService } from "./webhook-service";
 import {
   BUILT_IN_CONTACT_VARIABLES,
   replaceContactVariables,
@@ -837,6 +838,33 @@ async function executeEmail(job: QueueEmailJob) {
         teamId: email.teamId,
       },
     });
+    try {
+      await WebhookService.emit(
+        email.teamId,
+        "email.sent",
+        {
+          id: email.id,
+          status: "SENT",
+          from: email.from,
+          to: email.to,
+          occurredAt: new Date().toISOString(),
+          campaignId: email.campaignId,
+          contactId: email.contactId,
+          domainId: email.domainId,
+          subject: email.subject,
+          metadata: {
+            transport: "smtp",
+            transportMessageId: messageId,
+          },
+        },
+        { domainId: email.domainId },
+      );
+    } catch (error) {
+      logger.error(
+        { error, emailId: email.id },
+        "[EmailQueueService]: Failed to emit owned SMTP sent webhook",
+      );
+    }
   } catch (error: any) {
     if (quotaReserved && !submissionStarted) {
       await releaseEmailQuota(email.id).catch((releaseError) => {

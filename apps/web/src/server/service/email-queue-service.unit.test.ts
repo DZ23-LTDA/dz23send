@@ -9,6 +9,7 @@ const {
   mockSendRawEmail,
   mockCheckEmailLimit,
   mockGetConfigurationSetName,
+  mockWebhookEmit,
   workers,
 } = vi.hoisted(() => ({
   mockDb: {
@@ -52,6 +53,7 @@ const {
           ? "open"
           : "general",
   ),
+  mockWebhookEmit: vi.fn(),
   workers: [] as Array<{
     name: string;
     processor: Processor;
@@ -97,6 +99,9 @@ vi.mock("~/utils/ses-utils", () => ({
 }));
 vi.mock("~/server/service/limit-service", () => ({
   LimitService: { checkEmailLimit: mockCheckEmailLimit },
+}));
+vi.mock("~/server/service/webhook-service", () => ({
+  WebhookService: { emit: mockWebhookEmit },
 }));
 vi.mock("~/server/queue/bullmq-context", () => ({
   createWorkerHandler: (handler: any) => handler,
@@ -561,6 +566,43 @@ describe("EmailQueueService send retries", () => {
         teamId: email.teamId,
       },
     });
+    expect(mockWebhookEmit).toHaveBeenCalledWith(
+      email.teamId,
+      "email.sent",
+      expect.objectContaining({
+        id: email.id,
+        status: "SENT",
+        from: email.from,
+        to: email.to,
+        metadata: {
+          transport: "smtp",
+          transportMessageId: "ses-message-id",
+        },
+      }),
+      { domainId: email.domainId },
+    );
+  });
+
+  it("keeps an accepted SMTP delivery SENT when webhook emission fails", async () => {
+    mockSendRawEmail.mockResolvedValueOnce("ses-message-id");
+    mockWebhookEmit.mockRejectedValueOnce(new Error("webhook queue down"));
+
+    await expect(process({ attemptsMade: 0, attempts: 3 })).resolves.toBeUndefined();
+
+    expect(mockDb.email.update).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ latestStatus: "SENT" }),
+      }),
+    );
+    expect(mockDb.emailEvent.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ status: "SENT" }),
+      }),
+    );
+    expect(mockLogger.error).toHaveBeenCalledWith(
+      expect.objectContaining({ emailId: email.id }),
+      expect.stringContaining("owned SMTP sent webhook"),
+    );
   });
 
   it.each([

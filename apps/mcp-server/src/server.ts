@@ -165,6 +165,34 @@ const suppressionDeleteInputSchema = {
   idempotencyKey: z.string().trim().min(16).max(128),
 };
 
+const webhookListInputSchema = {};
+const webhookIdInputSchema = { webhookId: z.string().trim().min(1).max(128) };
+const webhookCreateInputSchema = {
+  url: z.string().url().max(2048),
+  description: z.string().max(500).nullable().optional(),
+  eventTypes: z.array(z.string().trim().min(1).max(100)).max(100),
+  domainIds: z.array(z.number().int().positive()).max(100).optional(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+const webhookUpdateInputSchema = {
+  webhookId: z.string().trim().min(1).max(128),
+  url: z.string().url().max(2048).optional(),
+  description: z.string().max(500).nullable().optional(),
+  eventTypes: z.array(z.string().trim().min(1).max(100)).max(100).optional(),
+  domainIds: z.array(z.number().int().positive()).max(100).optional(),
+  rotateSecret: z.boolean().optional(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+const webhookStatusInputSchema = {
+  webhookId: z.string().trim().min(1).max(128),
+  status: z.enum(["ACTIVE", "PAUSED"]),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+const webhookDeleteInputSchema = { ...webhookIdInputSchema, confirm: z.boolean().default(false), idempotencyKey: z.string().trim().min(16).max(128) };
+
 const mailboxMessagesInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   folder: z
@@ -835,6 +863,29 @@ export function createMcpServer(
       )) }],
     }),
   );
+
+  server.registerTool("list_webhooks", { title: "List DZ23 webhooks", description: "List tenant-scoped webhook configurations without signing secrets.", inputSchema: webhookListInputSchema, annotations: { readOnlyHint: true } }, async () => ({ content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(apiBaseUrlOverride, "/api/v1/webhooks", apiKey)) }] }));
+  server.registerTool("get_webhook", { title: "Get a DZ23 webhook", description: "Read one tenant-scoped webhook configuration without its signing secret.", inputSchema: webhookIdInputSchema, annotations: { readOnlyHint: true } }, async ({ webhookId }) => ({ content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(apiBaseUrlOverride, `/api/v1/webhooks/${encodeURIComponent(webhookId)}`, apiKey)) }] }));
+  server.registerTool("create_webhook", { title: "Create a DZ23 webhook", description: "Create a tenant-scoped webhook and return its signing secret once. Requires confirmation and an idempotency key.", inputSchema: webhookCreateInputSchema }, async ({ url, description, eventTypes, domainIds, confirm, idempotencyKey }) => {
+    if (!confirm) return confirmationRequired("create_webhook");
+    const result = await requestDz23ApiJson(apiBaseUrlOverride, "/api/v1/webhooks", apiKey, { method: "POST", body: { url, description, eventTypes, domainIds }, headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "create_webhook", "x-dz23-mcp-confirmed": "true" } });
+    return { content: [{ type: "text", text: JSON.stringify(result) }] };
+  });
+  server.registerTool("update_webhook", { title: "Update a DZ23 webhook", description: "Update a tenant-scoped webhook; a new signing secret is returned only when rotated.", inputSchema: webhookUpdateInputSchema }, async ({ webhookId, url, description, eventTypes, domainIds, rotateSecret, confirm, idempotencyKey }) => {
+    if (!confirm) return confirmationRequired("update_webhook");
+    const result = await requestDz23ApiJson(apiBaseUrlOverride, `/api/v1/webhooks/${encodeURIComponent(webhookId)}`, apiKey, { method: "PATCH", body: { url, description, eventTypes, domainIds, rotateSecret }, headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "update_webhook", "x-dz23-mcp-confirmed": "true" } });
+    return { content: [{ type: "text", text: JSON.stringify(result) }] };
+  });
+  server.registerTool("set_webhook_status", { title: "Set DZ23 webhook status", description: "Pause or activate a tenant-scoped webhook. Requires confirmation and an idempotency key.", inputSchema: webhookStatusInputSchema }, async ({ webhookId, status, confirm, idempotencyKey }) => {
+    if (!confirm) return confirmationRequired("set_webhook_status");
+    const result = await requestDz23ApiJson(apiBaseUrlOverride, `/api/v1/webhooks/${encodeURIComponent(webhookId)}/status`, apiKey, { method: "POST", body: { status }, headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "set_webhook_status", "x-dz23-mcp-confirmed": "true" } });
+    return { content: [{ type: "text", text: JSON.stringify(result) }] };
+  });
+  server.registerTool("delete_webhook", { title: "Delete a DZ23 webhook", description: "Delete a tenant-scoped webhook. This is destructive and requires confirmation and an idempotency key.", inputSchema: webhookDeleteInputSchema }, async ({ webhookId, confirm, idempotencyKey }) => {
+    if (!confirm) return confirmationRequired("delete_webhook");
+    const result = await requestDz23ApiJson(apiBaseUrlOverride, `/api/v1/webhooks/${encodeURIComponent(webhookId)}`, apiKey, { method: "DELETE", headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "delete_webhook", "x-dz23-mcp-confirmed": "true" } });
+    return { content: [{ type: "text", text: JSON.stringify(result) }] };
+  });
 
   server.registerTool(
     "create_suppression",

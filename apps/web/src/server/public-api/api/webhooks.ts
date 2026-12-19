@@ -1,0 +1,104 @@
+import { createRoute, z } from "@hono/zod-openapi";
+import { ApiPermission, WebhookStatus } from "@prisma/client";
+import { WebhookEvents } from "@usesend/lib/src/webhook/webhook-events";
+
+import { db } from "~/server/db";
+import { PublicAPIApp } from "~/server/public-api/hono";
+import { WebhookService } from "~/server/service/webhook-service";
+import { IdempotencyService } from "~/server/service/idempotency-service";
+import { appendAuditLog } from "~/server/service/audit-log";
+
+const eventType = z.enum(WebhookEvents);
+const webhookFields = {
+  url: z.string().url().max(2048),
+  description: z.string().max(500).nullable().optional(),
+  eventTypes: z.array(eventType).max(100),
+  domainIds: z.array(z.number().int().positive()).max(100).optional(),
+};
+const webhookResponse = z.object({
+  id: z.string(), url: z.string(), description: z.string().nullable(),
+  eventTypes: z.array(z.string()), domainIds: z.array(z.number()),
+  status: z.nativeEnum(WebhookStatus), createdAt: z.union([z.string(), z.date()]),
+  updatedAt: z.union([z.string(), z.date()]),
+});
+const webhookWithSecretResponse = webhookResponse.extend({ secret: z.string() });
+
+function safeWebhook(webhook: { id: string; url: string; description: string | null; eventTypes: string[]; domainIds: number[]; status: WebhookStatus; createdAt: Date; updatedAt: Date }) {
+  return { id: webhook.id, url: webhook.url, description: webhook.description, eventTypes: webhook.eventTypes, domainIds: webhook.domainIds, status: webhook.status, createdAt: webhook.createdAt, updatedAt: webhook.updatedAt };
+}
+
+function auditDetails(team: { apiKeyId: number; apiKey: { permission?: ApiPermission } }, operation: string, c: any) {
+  const tool = c.req.header("x-dz23-mcp-tool");
+  const confirmed = c.req.header("x-dz23-mcp-confirmed") === "true";
+  return { actor: team.apiKey.permission === ApiPermission.MCP_WRITE ? "mcp" : "api", apiKeyId: team.apiKeyId, operation, ...(tool ? { tool, confirmation: confirmed, decision: confirmed ? "confirmed" : "not_confirmed" } : {}), ...(c.req.header("x-dz23-correlation-id") ? { correlationId: c.req.header("x-dz23-correlation-id") } : {}) };
+}
+
+const listRoute = createRoute({ method: "get", path: "/v1/webhooks", responses: { 200: { content: { "application/json": { schema: z.array(webhookResponse) } }, description: "List tenant-scoped webhooks" } } });
+const getRoute = createRoute({ method: "get", path: "/v1/webhooks/{webhookId}", request: { params: z.object({ webhookId: z.string().min(1).max(128) }) }, responses: { 200: { content: { "application/json": { schema: webhookResponse } }, description: "Get a tenant-scoped webhook" } } });
+const createRouteDefinition = createRoute({ method: "post", path: "/v1/webhooks", request: { body: { required: true, content: { "application/json": { schema: z.object(webhookFields) } } } }, responses: { 200: { content: { "application/json": { schema: webhookWithSecretResponse } }, description: "Create a webhook and return its signing secret once" } } });
+const updateRoute = createRoute({
+  method: "patch", path: "/v1/webhooks/{webhookId}",
+  request: {
+    params: z.object({ webhookId: z.string().min(1).max(128) }),
+    body: {
+      required: true,
+      content: {
+        "application/json": {
+          schema: z.object({ url: webhookFields.url.optional(), description: webhookFields.description, eventTypes: webhookFields.eventTypes.optional(), domainIds: webhookFields.domainIds, rotateSecret: z.boolean().optional() }),
+        },
+      },
+    },
+  },
+  responses: { 200: { content: { "application/json": { schema: webhookResponse.extend({ secret: z.string().optional() }) } }, description: "Update a webhook; return a rotated secret only when rotated" } },
+});
+const statusRoute = createRoute({
+  method: "post", path: "/v1/webhooks/{webhookId}/status",
+  request: { params: z.object({ webhookId: z.string().min(1).max(128) }), body: { required: true, content: { "application/json": { schema: z.object({ status: z.nativeEnum(WebhookStatus) }) } } } },
+  responses: { 200: { content: { "application/json": { schema: webhookResponse } }, description: "Change webhook status" } },
+});
+const deleteRoute = createRoute({
+  method: "delete", path: "/v1/webhooks/{webhookId}",
+  request: { params: z.object({ webhookId: z.string().min(1).max(128) }) },
+  responses: { 200: { content: { "application/json": { schema: z.object({ id: z.string(), deleted: z.boolean() }) } }, description: "Delete a webhook" } },
+});
+
+export default function registerWebhookRoutes(app: PublicAPIApp) {
+  app.openapi(listRoute, async (c) => c.json((await WebhookService.listWebhooks(c.var.team.id)).map(safeWebhook)));
+  app.openapi(getRoute, async (c) => c.json(safeWebhook(await WebhookService.getWebhook({ id: c.req.valid("param").webhookId, teamId: c.var.team.id }))));
+  app.openapi(createRouteDefinition, async (c) => {
+    const team = c.var.team; const body = c.req.valid("json");
+    const response = await IdempotencyService.withResourceIdempotency({ teamId: team.id, idemKey: c.req.header("Idempotency-Key"), payload: body, operationName: "create_webhook", operation: async () => {
+      const webhook = await WebhookService.createWebhook({ ...body, description: body.description ?? undefined, teamId: team.id, userId: undefined });
+      await appendAuditLog(db, { teamId: team.id, action: "WEBHOOK_CREATED", resourceType: "WEBHOOK", resourceId: webhook.id, details: auditDetails(team, "create_webhook", c), after: safeWebhook(webhook) });
+      return { ...safeWebhook(webhook), secret: webhook.secret };
+    } });
+    return c.json(response);
+  });
+  app.openapi(updateRoute, async (c) => {
+    const team = c.var.team; const { webhookId } = c.req.valid("param"); const body = c.req.valid("json");
+    const response = await IdempotencyService.withResourceIdempotency({ teamId: team.id, idemKey: c.req.header("Idempotency-Key"), payload: { webhookId, ...body }, operationName: "update_webhook", operation: async () => {
+      const webhook = await WebhookService.updateWebhook({ id: webhookId, teamId: team.id, ...body });
+      await appendAuditLog(db, { teamId: team.id, action: "WEBHOOK_UPDATED", resourceType: "WEBHOOK", resourceId: webhook.id, details: auditDetails(team, "update_webhook", c), after: safeWebhook(webhook) });
+      return { ...safeWebhook(webhook), ...(body.rotateSecret ? { secret: webhook.secret } : {}) };
+    } });
+    return c.json(response);
+  });
+  app.openapi(statusRoute, async (c) => {
+    const team = c.var.team; const { webhookId } = c.req.valid("param"); const body = c.req.valid("json");
+    const response = await IdempotencyService.withResourceIdempotency({ teamId: team.id, idemKey: c.req.header("Idempotency-Key"), payload: { webhookId, ...body }, operationName: "set_webhook_status", operation: async () => {
+      const webhook = await WebhookService.setWebhookStatus({ id: webhookId, teamId: team.id, status: body.status });
+      await appendAuditLog(db, { teamId: team.id, action: "WEBHOOK_STATUS_CHANGED", resourceType: "WEBHOOK", resourceId: webhook.id, details: auditDetails(team, "set_webhook_status", c), after: { status: webhook.status } });
+      return safeWebhook(webhook);
+    } });
+    return c.json(response);
+  });
+  app.openapi(deleteRoute, async (c) => {
+    const team = c.var.team; const { webhookId } = c.req.valid("param");
+    const response = await IdempotencyService.withResourceIdempotency({ teamId: team.id, idemKey: c.req.header("Idempotency-Key"), payload: { webhookId }, operationName: "delete_webhook", operation: async () => {
+      const webhook = await WebhookService.deleteWebhook({ id: webhookId, teamId: team.id });
+      await appendAuditLog(db, { teamId: team.id, action: "WEBHOOK_DELETED", resourceType: "WEBHOOK", resourceId: webhook.id, details: auditDetails(team, "delete_webhook", c), after: { id: webhook.id, deleted: true } });
+      return { id: webhook.id, deleted: true };
+    } });
+    return c.json(response);
+  });
+}

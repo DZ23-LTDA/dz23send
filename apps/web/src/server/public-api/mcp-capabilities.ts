@@ -5,7 +5,7 @@ export type McpModuleSwitches = Record<ProductModule, boolean>;
 /** Resolve the product boundary for a public API path before a MCP call runs. */
 export function getMcpModuleForPath(path: string): ProductModule | undefined {
   if (
-    /^\/api\/v1\/(?:domains|emails|analytics|templates|suppressions)\b/.test(path) ||
+    /^\/api\/v1\/(?:domains|emails|analytics|templates|suppressions|webhooks)\b/.test(path) ||
     path === "/api/v1/emails"
   ) {
     return ProductModule.SEND;
@@ -49,6 +49,10 @@ const MCP_WRITE_OPERATIONS = [
     path: /^\/api\/v1\/suppressions\/[^/]+$/,
     tool: "delete_suppression",
   },
+  { method: "POST", path: "/api/v1/webhooks", tool: "create_webhook" },
+  { method: "PATCH", path: /^\/api\/v1\/webhooks\/[^/]+$/, tool: "update_webhook" },
+  { method: "POST", path: /^\/api\/v1\/webhooks\/[^/]+\/status$/, tool: "set_webhook_status" },
+  { method: "DELETE", path: /^\/api\/v1\/webhooks\/[^/]+$/, tool: "delete_webhook" },
   {
     method: "PATCH",
     path: /^\/api\/v1\/templates\/[^/]+$/,
@@ -167,6 +171,7 @@ const MCP_READ_PATHS = [
   /^\/api\/v1\/analytics\/email-time-series$/,
   /^\/api\/v1\/templates(?:\/[^/]+)?$/,
   /^\/api\/v1\/suppressions(?:\/[^/]+)?$/,
+  /^\/api\/v1\/webhooks(?:\/[^/]+)?$/,
 ] as const;
 
 export function isMcpReadPath(method: string, path: string): boolean {

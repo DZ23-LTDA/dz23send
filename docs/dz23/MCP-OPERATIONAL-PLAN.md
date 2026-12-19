@@ -356,3 +356,17 @@ LOCAL_VERIFIED, não RELEASE_READY. EVIDENCE/CI: commit `30ecf244` e workflow
 manifesto, segurança/supply-chain, ARM64, MCP, produção, migrations, unitários,
 tRPC, API e integração passaram. A anotação restante é somente a depreciação
 do Node 20 nas actions.`
+
+### MCP Send — webhooks — 2026-12-19
+
+`CURRENT STATE UPDATE: a API pública tenant-scoped adicionou GET/POST/PATCH/
+DELETE /api/v1/webhooks e POST /api/v1/webhooks/{id}/status. Listagem e leitura
+removem o signing secret; criação retorna o segredo uma única vez e rotação
+somente devolve o novo segredo na resposta da rotação. O MCP adicionou
+list_webhooks, get_webhook, create_webhook, update_webhook, set_webhook_status e
+delete_webhook. Mutações exigem confirmação explícita, idempotency key, HMAC,
+correlação e auditoria; a exclusão é destrutiva e URLs continuam validadas pelo
+Outbound URL Guard. Evidência local: Web typecheck/lint, MCP 4 arquivos/14
+testes, MCP typecheck/build e git diff --check PASS. Teste de rota com banco
+real, entrega real assinada, rotação/replay observado e CI deste SHA ainda
+pendentes; portanto permanece IMPLEMENTED / LOCAL_VERIFIED.`

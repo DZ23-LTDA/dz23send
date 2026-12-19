@@ -41,6 +41,7 @@ import registerMxCutoverRoutes from "./api/forwarding/mx-cutover";
 import registerMailboxRoutes from "./api/mailbox";
 import registerTemplateRoutes from "./api/templates";
 import registerSuppressionRoutes from "./api/suppressions";
+import registerWebhookRoutes from "./api/webhooks";
 
 export const app = getApp();
 
@@ -99,5 +100,6 @@ registerMxCutoverRoutes(app);
 registerMailboxRoutes(app);
 registerTemplateRoutes(app);
 registerSuppressionRoutes(app);
+registerWebhookRoutes(app);
 
 export default app;

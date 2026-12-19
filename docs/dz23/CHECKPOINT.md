@@ -1709,3 +1709,14 @@ Web typecheck/lint, MCP 4 arquivos/14 testes, MCP typecheck/build e
 git diff --check PASS. EVIDENCE/CI: commit `30ecf244` e workflow `50429755546`
 terminaram `completed/success`; todos os gates do workflow passaram. Integração
 SES e homologação externa continuam pendentes.`
+
+### MCP Send — webhooks — 2026-12-19
+
+`CURRENT STATE UPDATE: a API pública tenant-scoped adicionou GET/POST/PATCH/
+DELETE /api/v1/webhooks e POST /api/v1/webhooks/{id}/status. O MCP adicionou
+list_webhooks, get_webhook, create_webhook, update_webhook,
+set_webhook_status e delete_webhook. Secrets não aparecem em list/get; criação
+e rotação retornam o secret somente naquela resposta. Mutações têm confirmação,
+idempotência, HMAC/correlação e auditoria, e a URL usa o guard existente.
+Evidência local: Web typecheck/lint, MCP 4 arquivos/14 testes, MCP
+typecheck/build e git diff --check PASS. CI e integração real ainda pendentes.`

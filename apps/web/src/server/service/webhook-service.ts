@@ -330,7 +330,7 @@ export class WebhookService {
 
   private static async createWebhookUnlocked(params: {
     teamId: number;
-    userId: number;
+    userId?: number;
     url: string;
     description?: string;
     eventTypes: string[];

@@ -31,8 +31,8 @@ services:
       POSTFIX_INBOUND_TRANSPORT_DOMAIN: example.test
       POSTFIX_INBOUND_HOST: controlled-mx
       POSTFIX_INBOUND_PORT: 25
-      POSTFIX_INBOUND_RECIPIENTS: inbox@example.test,second@example.test,accepted@example.test,deferred@example.test,bounced@example.test,postmaster@example.test,abuse@example.test
-      POSTFIX_FORWARDING_RECIPIENTS: inbox@example.test,second@example.test,accepted@example.test,deferred@example.test,bounced@example.test,postmaster@example.test,abuse@example.test
+      POSTFIX_INBOUND_RECIPIENTS: inbox@example.test,second@example.test,accepted@example.test,deferred@example.test,bounced@example.test,postmaster@example.test,abuse@example.test,tlsrpt@example.test
+      POSTFIX_FORWARDING_RECIPIENTS: inbox@example.test,second@example.test,accepted@example.test,deferred@example.test,bounced@example.test,postmaster@example.test,abuse@example.test,tlsrpt@example.test
       POSTFIX_MAILBOX_RECIPIENTS: ""
       POSTFIX_MODULE_FORWARD_ENABLED: ${DZ23_MODULE_FORWARD_ENABLED:-true}
       POSTFIX_MODULE_MAILBOX_ENABLED: ${DZ23_MODULE_MAILBOX_ENABLED:-true}

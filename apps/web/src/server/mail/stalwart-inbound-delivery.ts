@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { decryptMailboxCredential } from "./mailbox-store-crypto";
 import { jmapMethodResult, StalwartJmapClient } from "./stalwart-jmap";
+import { ingestAuthenticationReportFromMailbox } from "./mail-auth-report-ingestion";
 
 export const MAX_INBOUND_MAILBOX_BYTES = 25 * 1024 * 1024;
 const INBOUND_DELIVERY_LEASE_MS = 30_000;
@@ -16,7 +17,9 @@ export type InboundMailboxInput = {
 };
 
 function stableMessageId(input: InboundMailboxInput) {
-  const headerMessageId = input.raw.match(/^message-id\s*:\s*(<[^>\r\n]+>|[^\r\n]+)/im)?.[1]?.trim();
+  const headerMessageId = input.raw
+    .match(/^message-id\s*:\s*(<[^>\r\n]+>|[^\r\n]+)/im)?.[1]
+    ?.trim();
   const normalized = headerMessageId || input.messageId.trim();
   if (normalized) return normalized;
   const digest = createHash("sha256").update(input.raw).digest("hex");
@@ -42,7 +45,12 @@ export async function deliverInboundMailbox(
 
   const mailbox = await db.mailbox.findFirst({
     where: { id: input.mailboxId, teamId: input.teamId, enabled: true },
-    select: { id: true, address: true, storeAccountId: true, storeCredentialCiphertext: true },
+    select: {
+      id: true,
+      address: true,
+      storeAccountId: true,
+      storeCredentialCiphertext: true,
+    },
   });
   if (!mailbox?.storeAccountId || !mailbox.storeCredentialCiphertext) {
     throw new Error("MAILBOX_STORE_NOT_CONFIGURED");
@@ -69,11 +77,18 @@ export async function deliverInboundMailbox(
     select: { status: true, storeEmailId: true, updatedAt: true },
   });
   if (delivery.status === "COMPLETED" && delivery.storeEmailId) {
-    return { status: "ALREADY_DELIVERED" as const, storeEmailId: delivery.storeEmailId };
+    return {
+      status: "ALREADY_DELIVERED" as const,
+      storeEmailId: delivery.storeEmailId,
+    };
   }
 
   let claimed = false;
-  for (let attempt = 0; attempt < INBOUND_DELIVERY_WAIT_ATTEMPTS; attempt += 1) {
+  for (
+    let attempt = 0;
+    attempt < INBOUND_DELIVERY_WAIT_ATTEMPTS;
+    attempt += 1
+  ) {
     const staleBefore = new Date(Date.now() - INBOUND_DELIVERY_LEASE_MS);
     const claim = await db.inboundMailboxDelivery.updateMany({
       where: {
@@ -95,7 +110,10 @@ export async function deliverInboundMailbox(
       select: { status: true, storeEmailId: true, updatedAt: true },
     });
     if (delivery?.status === "COMPLETED" && delivery.storeEmailId) {
-      return { status: "ALREADY_DELIVERED" as const, storeEmailId: delivery.storeEmailId };
+      return {
+        status: "ALREADY_DELIVERED" as const,
+        storeEmailId: delivery.storeEmailId,
+      };
     }
     await waitForInboundDelivery(INBOUND_DELIVERY_WAIT_MS);
   }
@@ -107,23 +125,33 @@ export async function deliverInboundMailbox(
       baseUrl,
     );
     const session = await client.session();
-    const accountId = session.primaryAccounts?.["urn:ietf:params:jmap:mail"] as string | undefined;
+    const accountId = session.primaryAccounts?.["urn:ietf:params:jmap:mail"] as
+      string | undefined;
     if (!accountId || accountId !== mailbox.storeAccountId) {
       throw new Error("MAILBOX_STORE_IDENTITY_MISMATCH");
     }
 
     const mailboxes = jmapMethodResult(
-      await client.call(["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"], [[
-        "Mailbox/get",
-        { accountId, ids: null, properties: ["id", "role"] },
-        "inbound-mailboxes",
-      ]]),
+      await client.call(
+        ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"],
+        [
+          [
+            "Mailbox/get",
+            { accountId, ids: null, properties: ["id", "role"] },
+            "inbound-mailboxes",
+          ],
+        ],
+      ),
       "inbound-mailboxes",
     ).list as Array<{ id: string; role?: string }> | undefined;
     const inbox = mailboxes?.find((candidate) => candidate.role === "inbox");
     if (!inbox) throw new Error("MAILBOX_INBOX_NOT_FOUND");
 
-    const existing = await client.findEmailByMessageId(accountId, inbox.id, messageId);
+    const existing = await client.findEmailByMessageId(
+      accountId,
+      inbox.id,
+      messageId,
+    );
     if (existing) {
       await db.inboundMailboxDelivery.update({
         where: { mailboxId_messageId: { mailboxId: mailbox.id, messageId } },
@@ -137,14 +165,31 @@ export async function deliverInboundMailbox(
       Buffer.from(input.raw, "utf8"),
       "message/rfc822",
     );
-    const imported = await client.importEmail(accountId, blobId, { [inbox.id]: true });
-    const created = (imported.created as Record<string, { id?: string }> | undefined)?.importedEmail;
+    const imported = await client.importEmail(accountId, blobId, {
+      [inbox.id]: true,
+    });
+    const created = (
+      imported.created as Record<string, { id?: string }> | undefined
+    )?.importedEmail;
     if (!created?.id) throw new Error("MAILBOX_STORE_IMPORT_MISSING_ID");
+    const reportIngestion = await ingestAuthenticationReportFromMailbox(
+      {
+        teamId: input.teamId,
+        mailboxAddress: mailbox.address,
+        raw: input.raw,
+      },
+      db,
+    );
     await db.inboundMailboxDelivery.update({
       where: { mailboxId_messageId: { mailboxId: mailbox.id, messageId } },
       data: { status: "COMPLETED", storeEmailId: created.id },
     });
-    return { status: "DELIVERED" as const, storeEmailId: created.id, mailboxId: mailbox.id };
+    return {
+      status: "DELIVERED" as const,
+      storeEmailId: created.id,
+      mailboxId: mailbox.id,
+      reportIngestion,
+    };
   } catch (error) {
     await db.inboundMailboxDelivery.updateMany({
       where: {

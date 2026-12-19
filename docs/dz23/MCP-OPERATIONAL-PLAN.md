@@ -15,6 +15,16 @@ ficam persistidos; somente totais e resumo sanitizado vão para
 `MailAuthReport`. Esta fatia ainda não conecta automaticamente a caixa
 `postmaster@`/`tlsrpt@` nem expõe dashboard, portanto C12 permanece `PARTIAL`.
 
+### Ingestão MIME pelas caixas de role — 2026-12-19
+
+O endpoint interno de entrega ao Mailbox agora identifica anexos DMARC XML/
+gzip em `postmaster@` e TLS-RPT JSON/gzip em `tlsrpt@`, sempre depois de
+validar que a caixa pertence ao tenant e que o domínio existe nessa equipe.
+O import para o store continua idempotente; a ingestão usa o mesmo `reportId`
+deduplicado e não grava o RFC822 bruto. A fixture Postfix inclui a role
+`tlsrpt@example.test`. Dashboard, monitoramento operacional e homologação
+externa continuam pendentes, então a fatia permanece `PARTIAL`.
+
 > **Reconciliação de estado — 2026-12-19:** este plano substitui o trecho
 > histórico que dizia que o MCP era somente leitura. O MCP operacional já tem
 > fatias verificadas de Send, Forward e Mailbox; o status continua por fatia e

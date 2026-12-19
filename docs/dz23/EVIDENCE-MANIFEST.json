@@ -20,8 +20,8 @@
     },
     {
       "path": "docker/mail-own/compose.controlled-mx.yml",
-      "bytes": 1716,
-      "sha256": "a8e333964c38534c8014515b2117f75a482f47bc68a1f2c0778c624a8140df3f"
+      "bytes": 1756,
+      "sha256": "49165136d77863d617e563f579a7572b6dc22fd9beac599cbaf88c7f3b29bcb5"
     },
     {
       "path": "docker/mail-own/compose.forwarding.yml",
@@ -30,8 +30,8 @@
     },
     {
       "path": "docker/mail-own/compose.yml",
-      "bytes": 6244,
-      "sha256": "41d395cb58a76edb42d54399d63ad51c5afdc3f1ffb74f4c219528c776215221"
+      "bytes": 6316,
+      "sha256": "c60c4b3d689785359e4d81d4387b75eb1c319d63efd285146da7abe1d9466f72"
     },
     {
       "path": "docker/mail-own/inbound.Dockerfile",
@@ -70,8 +70,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 334873,
-      "sha256": "19d7ea8c3cdf52299697ab1bd12eaebae967f9cc134e89219c1eed654123136c"
+      "bytes": 335966,
+      "sha256": "e80f103515aa63e7339b4df927822cb1fcce7123f6c07901915618e1a503ee69"
     },
     {
       "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",

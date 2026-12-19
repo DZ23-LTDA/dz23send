@@ -1,5 +1,23 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — ingestão autenticada de relatórios por role mailbox
+
+- `mail-auth-report-ingestion.ts` agora analisa em memória os anexos MIME
+  entregues às caixas tenant-scoped `postmaster@` (DMARC) e `tlsrpt@`
+  (TLS-RPT), resolve o domínio pela equipe autenticada e delega a persistência
+  sanitizada ao serviço de relatórios.
+- `stalwart-inbound-delivery.ts` executa essa ingestão depois da importação
+  idempotente no store, retornando o resultado sanitizado sem expor o conteúdo
+  do relatório. Caixas comuns ficam fora do fluxo de relatórios.
+- As fixtures Postfix/inbound passaram a aceitar `tlsrpt@example.test` junto
+  de `postmaster@` e `abuse@`.
+- Evidência local: 3 arquivos / 7 testes unitários, ESLint, typecheck e
+  `git diff --check` passaram; a suíte completa de CI ainda é necessária para
+  homologar a alteração.
+- Estado: C12 continua `PARTIAL`: a ingestão role/MIME está implementada, mas
+  faltam dashboard, monitoramento de `postmaster@`/`abuse@`, DSN/backscatter e
+  homologação de produção. Percentual oficial permanece `10,83%`.
+
 ## Bloco 2026-12-19 — persistência sanitizada de DMARC/TLS-RPT
 
 - `apps/web/src/server/mail/mail-auth-report-service.ts` transforma os

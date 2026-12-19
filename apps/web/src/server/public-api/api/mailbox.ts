@@ -273,10 +273,14 @@ export default function registerMailboxRoutes(app: PublicAPIApp) {
             payload: { ...params, ...c.req.valid("json") },
             operationName: "create_mailbox_attachment_upload",
             operation: () =>
-              createPublicMailboxAttachmentUpload(c.var.team.id, {
-                ...params,
-                ...c.req.valid("json"),
-              }),
+              createPublicMailboxAttachmentUpload(
+                c.var.team.id,
+                {
+                  ...params,
+                  ...c.req.valid("json"),
+                },
+                contextDetails(c, "create_mailbox_attachment_upload"),
+              ),
           }),
         );
       } catch (error) {

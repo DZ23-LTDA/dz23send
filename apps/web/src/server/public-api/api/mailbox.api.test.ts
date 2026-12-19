@@ -38,7 +38,8 @@ vi.mock("~/server/service/mailbox-public-service", () => ({
   listPublicMailboxLabels: mocks.listPublicMailboxLabels,
   listPublicMailboxSieveScripts: mocks.listPublicMailboxSieveScripts,
   savePublicMailboxSieveFilter: mocks.savePublicMailboxSieveFilter,
-  createPublicMailboxAttachmentUpload: mocks.createPublicMailboxAttachmentUpload,
+  createPublicMailboxAttachmentUpload:
+    mocks.createPublicMailboxAttachmentUpload,
   addPublicMailboxAttachment: mocks.addPublicMailboxAttachment,
   createPublicMailboxLabel: mocks.createPublicMailboxLabel,
   createPublicMailboxDraft: mocks.createPublicMailboxDraft,
@@ -477,11 +478,24 @@ describe("public Mailbox API", () => {
     expect(attach.status).toBe(200);
     expect(mocks.createPublicMailboxAttachmentUpload).toHaveBeenCalledWith(
       42,
-      { mailboxId, messageId, filename: "file.txt", mimeType: "text/plain", sizeBytes: 4 },
+      {
+        mailboxId,
+        messageId,
+        filename: "file.txt",
+        mimeType: "text/plain",
+        sizeBytes: 4,
+      },
+      expect.objectContaining({
+        operation: "create_mailbox_attachment_upload",
+      }),
     );
     expect(mocks.addPublicMailboxAttachment).toHaveBeenCalledWith(
       42,
-      expect.objectContaining({ mailboxId, messageId, storageKey: expect.any(String) }),
+      expect.objectContaining({
+        mailboxId,
+        messageId,
+        storageKey: expect.any(String),
+      }),
       expect.objectContaining({ operation: "add_mailbox_attachment" }),
     );
   });

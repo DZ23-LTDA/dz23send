@@ -2304,6 +2304,7 @@ incluindo MCP, produção, unitários, API, integração e cleanup.
 MAILBOX. M4 ainda permanece `PARTIAL` por carga/limites de produção, revisão
 independente e homologação operacional; percentual oficial `10,83%`.
 `EVIDENCE/CI: 2026-12-19, commits bee5efaa + 352269c6 + 21374b6d + 8e8c22e5 -> o SMTP próprio persiste EmailEvent=SENT e emite email.sent com domainId; o dispatcher é carregado lazy para não criar worker durante imports de testes/API; falha de webhook não muda entrega aceita para FAILED; e a reconciliação Postfix reutiliza o mesmo helper após transição condicional da outbox, evitando replay duplicado. Worker local 39/39, API 14 arquivos/119 testes, typecheck/lint/diff-check PASS; GitHub Actions Web Tests 50477625193 completed/success em todos os gates, incluindo integração.`
+
 ## Checkpoint — listener LMTP interno verificado — 2026-12-19
 
 `EVIDENCE: docker/mail-own/probe-stalwart-provision.ps1 -SearchCount 1 ->
@@ -2418,3 +2419,32 @@ revisão independente ainda são necessárias para promover C12.
 `NEXT`: regenerar o manifesto, executar os gates gerais, publicar somente se
 o CI remoto passar e depois adicionar evidência de integração com Postgres e
 replay idempotente.
+
+`CI`: workflow GitHub Actions `Web Tests` para o commit `228d63b2b127a4808a862aeb37b7f0a47852430f`, run `50526012058`, terminou `success`.
+
+## Checkpoint — auditoria adversarial DSN e MCP — 2026-12-19
+
+`DSN-FIX`: revisão independente encontrou que o caminho `ACCEPTED + BOUNCED`
+marcava o banco como `FAILED`, mas ainda poderia emitir `email.sent`. A
+condição foi corrigida para emitir o webhook somente quando não houver bounce;
+regressão unitária confirma `21 testes` nos serviços DSN/outbox/reconciler e
+que nenhum webhook de sucesso é emitido após bounce.
+
+`MCP-FIX`: `create_mailbox_attachment_upload` agora recebe `auditContext`,
+gera a URL antes do registro e grava somente metadados sanitizados no
+`AuditLog` — tenant, ator, mailbox, draft, nome, MIME, tamanho, expiração e
+storage key; a URL assinada/token nunca entra na auditoria. Teste de serviço
+dedicado e API mailbox passaram.
+
+`F0-HARDENING`: o probe Stalwart passou a falhar se `lmtp_greeting`,
+`runtime_read_only` ou `restore_read_only` falharem. Probe efêmero local,
+parser PowerShell, verificadores de topologia/egress e teardown passaram; F0-S4
+continua `PARTIAL` por ARM64, licença, isolamento formal e homologação externa.
+
+`EVIDENCE/LOCAL`: serviço MCP de upload `1 arquivo / 1 teste`, API mailbox
+`1 arquivo / 8 testes`, DSN/outbox/reconciler `3 arquivos / 21 testes`, ESLint
+direcionado e TypeScript web terminaram com exit 0; `git diff --check` passou.
+
+`STATUS`: percentual oficial permanece `10,83%` (`13/120`). O MCP geral ainda
+é `PARTIAL`: descoberta estática de capabilities, DTO/redaction de respostas,
+rate limit distribuído e integração de todas as 49 tools continuam pendentes.

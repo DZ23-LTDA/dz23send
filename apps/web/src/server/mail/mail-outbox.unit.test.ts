@@ -1,6 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-vi.mock("../service/owned-smtp-webhook", () => ({
+const { emitOwnedSmtpSentWebhook } = vi.hoisted(() => ({
   emitOwnedSmtpSentWebhook: vi.fn(),
+}));
+vi.mock("../service/owned-smtp-webhook", () => ({
+  emitOwnedSmtpSentWebhook,
 }));
 import {
   claimRecoverableMailOutbox,
@@ -313,6 +316,7 @@ describe("mail outbox", () => {
         data: { transport: "smtp", reason: "POSTFIX_BOUNCED" },
       },
     });
+    expect(emitOwnedSmtpSentWebhook).not.toHaveBeenCalled();
   });
 
   it("keeps terminal and dispatch transitions explicit", async () => {

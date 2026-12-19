@@ -16,7 +16,10 @@ import {
   listMailboxSieveScripts,
   saveMailboxSieveFilter,
 } from "~/server/mail/stalwart-sieve";
-import { forwardedText, uniqueMailboxRecipients } from "~/server/api/routers/mailbox-recipients";
+import {
+  forwardedText,
+  uniqueMailboxRecipients,
+} from "~/server/api/routers/mailbox-recipients";
 import {
   MAX_MAILBOX_ATTACHMENT_BYTES,
   isSafeAttachmentMimeType,
@@ -143,7 +146,9 @@ export async function listPublicMailboxSieveScripts(
   teamId: number,
   mailboxId: string,
 ) {
-  return listMailboxSieveScripts(await findMailboxStoreIdentity(teamId, mailboxId));
+  return listMailboxSieveScripts(
+    await findMailboxStoreIdentity(teamId, mailboxId),
+  );
 }
 
 export async function savePublicMailboxSieveFilter(
@@ -447,6 +452,7 @@ export async function updatePublicMailboxDraft(
 export async function createPublicMailboxAttachmentUpload(
   teamId: number,
   input: PublicMailboxAttachmentInput,
+  auditContext: MailboxAuditContext = {},
 ) {
   const draft = await findPublicDraft(teamId, input.mailboxId, input.messageId);
   if (!draft) throw new Error("DRAFT_NOT_FOUND");
@@ -461,10 +467,28 @@ export async function createPublicMailboxAttachmentUpload(
     throw new Error("MAILBOX_ATTACHMENT_SIZE_MISMATCH");
   }
   const storageKey = `mailbox-attachments/${teamId}/${input.mailboxId}/${input.messageId}/${randomUUID()}-${safeAttachmentName(input.filename)}`;
+  const expiresIn = 3600;
+  const uploadUrl = await getDocumentUploadUrl(storageKey, input.mimeType);
+  await appendAuditLog(db, {
+    teamId,
+    action: "MAILBOX_ATTACHMENT_UPLOAD_URL_CREATED",
+    resourceType: "MailboxMessage",
+    resourceId: input.messageId,
+    details: {
+      ...auditContext,
+      mailboxId: input.mailboxId,
+      messageId: input.messageId,
+      filename: safeAttachmentName(input.filename),
+      mimeType: input.mimeType,
+      sizeBytes: input.sizeBytes,
+      expiresIn,
+      storageKey,
+    },
+  });
   return {
-    uploadUrl: await getDocumentUploadUrl(storageKey, input.mimeType),
+    uploadUrl,
     storageKey,
-    expiresIn: 3600,
+    expiresIn,
   };
 }
 
@@ -792,8 +816,14 @@ export async function replyPublicMailboxMessage(
     attachments: [],
   });
   return finalizePublicMailboxAction(
-    teamId, input, pending.id, email.id, stalwartSent?.emailId,
-    "MAILBOX_MESSAGE_REPLIED", auditContext, original.threadId,
+    teamId,
+    input,
+    pending.id,
+    email.id,
+    stalwartSent?.emailId,
+    "MAILBOX_MESSAGE_REPLIED",
+    auditContext,
+    original.threadId,
   );
 }
 
@@ -804,29 +834,49 @@ export async function replyAllPublicMailboxMessage(
 ) {
   const original = await findPublicMailboxActionContext(teamId, input);
   const recipients = uniqueMailboxRecipients(
-    [original.from, ...original.to, ...original.cc], original.mailbox.address,
+    [original.from, ...original.to, ...original.cc],
+    original.mailbox.address,
   );
   if (recipients.length === 0) throw new Error("NO_REPLY_ALL_RECIPIENTS");
   const subject = replySubject(original.subject);
   const sendKey = `reply-all:${original.messageId}:${input.text}`;
   const pending = await ensurePendingPublicMailboxMessage(teamId, {
-    mailboxId: input.mailboxId, sendKey, threadId: original.threadId,
-    from: original.mailbox.address, to: recipients, subject, text: input.text,
+    mailboxId: input.mailboxId,
+    sendKey,
+    threadId: original.threadId,
+    from: original.mailbox.address,
+    to: recipients,
+    subject,
+    text: input.text,
   });
   const email = await sendEmail({
-    teamId, mailboxSendKey: sendKey, from: original.mailbox.address,
-    to: recipients, subject, text: input.text, storeBody: true,
+    teamId,
+    mailboxSendKey: sendKey,
+    from: original.mailbox.address,
+    to: recipients,
+    subject,
+    text: input.text,
+    storeBody: true,
     inReplyToMessageId: original.messageId,
   });
   const stalwartSent = await appendStalwartSentMessage({
-    mailbox: original.mailbox, idempotencyKey: sendKey, to: recipients,
-    subject, text: input.text,
+    mailbox: original.mailbox,
+    idempotencyKey: sendKey,
+    to: recipients,
+    subject,
+    text: input.text,
     inReplyTo: original.storeMessageId ? [original.storeMessageId] : null,
     attachments: [],
   });
   return finalizePublicMailboxAction(
-    teamId, input, pending.id, email.id, stalwartSent?.emailId,
-    "MAILBOX_MESSAGE_REPLY_ALL", auditContext, original.threadId,
+    teamId,
+    input,
+    pending.id,
+    email.id,
+    stalwartSent?.emailId,
+    "MAILBOX_MESSAGE_REPLY_ALL",
+    auditContext,
+    original.threadId,
   );
 }
 
@@ -838,43 +888,78 @@ export async function forwardPublicMailboxMessage(
   const original = await findPublicMailboxActionContext(teamId, input, true);
   const subject = forwardSubject(original.subject);
   const text = forwardedText({
-    from: original.from, to: original.to, cc: original.cc,
-    subject: original.subject, date: original.createdAt, text: original.text,
+    from: original.from,
+    to: original.to,
+    cc: original.cc,
+    subject: original.subject,
+    date: original.createdAt,
+    text: original.text,
     note: input.note,
   });
   const sendKey = `forward:${input.messageId}:${input.to.join(",")}:${input.note}`;
-  const storedAttachments = await Promise.all(original.attachments.map(async (attachment) => {
-    const bytes = await getDocumentBytes(attachment.storageKey);
-    if (bytes.length !== attachment.sizeBytes || bytes.length > MAX_MAILBOX_ATTACHMENT_BYTES)
-      throw new Error("MAILBOX_ATTACHMENT_SIZE_MISMATCH");
-    try {
-      validateAttachmentPayload(bytes, attachment.filename, attachment.mimeType);
-    } catch {
-      throw new Error("MAILBOX_ATTACHMENT_INVALID");
-    }
-    return { ...attachment, bytes };
-  }));
+  const storedAttachments = await Promise.all(
+    original.attachments.map(async (attachment) => {
+      const bytes = await getDocumentBytes(attachment.storageKey);
+      if (
+        bytes.length !== attachment.sizeBytes ||
+        bytes.length > MAX_MAILBOX_ATTACHMENT_BYTES
+      )
+        throw new Error("MAILBOX_ATTACHMENT_SIZE_MISMATCH");
+      try {
+        validateAttachmentPayload(
+          bytes,
+          attachment.filename,
+          attachment.mimeType,
+        );
+      } catch {
+        throw new Error("MAILBOX_ATTACHMENT_INVALID");
+      }
+      return { ...attachment, bytes };
+    }),
+  );
   const pending = await ensurePendingPublicMailboxMessage(teamId, {
-    mailboxId: input.mailboxId, sendKey, threadId: `thread-${randomUUID()}`,
-    from: original.mailbox.address, to: input.to, subject, text,
+    mailboxId: input.mailboxId,
+    sendKey,
+    threadId: `thread-${randomUUID()}`,
+    from: original.mailbox.address,
+    to: input.to,
+    subject,
+    text,
   });
   const email = await sendEmail({
-    teamId, mailboxSendKey: sendKey, from: original.mailbox.address,
-    to: input.to, subject, text,
+    teamId,
+    mailboxSendKey: sendKey,
+    from: original.mailbox.address,
+    to: input.to,
+    subject,
+    text,
     attachments: storedAttachments.map(({ filename, bytes }) => ({
-      filename, content: bytes.toString("base64"),
-    })), storeBody: true,
+      filename,
+      content: bytes.toString("base64"),
+    })),
+    storeBody: true,
   });
   const stalwartSent = await appendStalwartSentMessage({
-    mailbox: original.mailbox, idempotencyKey: sendKey, to: input.to,
-    subject, text,
+    mailbox: original.mailbox,
+    idempotencyKey: sendKey,
+    to: input.to,
+    subject,
+    text,
     attachments: storedAttachments.map(({ filename, mimeType, bytes }) => ({
-      filename, mimeType, bytes,
+      filename,
+      mimeType,
+      bytes,
     })),
   });
   return finalizePublicMailboxAction(
-    teamId, input, pending.id, email.id, stalwartSent?.emailId,
-    "MAILBOX_MESSAGE_FORWARDED", auditContext, pending.threadId,
+    teamId,
+    input,
+    pending.id,
+    email.id,
+    stalwartSent?.emailId,
+    "MAILBOX_MESSAGE_FORWARDED",
+    auditContext,
+    pending.threadId,
     storedAttachments.map(({ filename, mimeType, sizeBytes, storageKey }) => ({
       filename,
       mimeType,

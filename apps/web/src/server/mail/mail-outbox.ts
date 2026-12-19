@@ -287,7 +287,7 @@ export async function resolveAmbiguousMailOutbox(
     return true;
   });
 
-  if (resolved) {
+  if (resolved && !hasBounce) {
     const email = await db.email.findUnique({
       where: { id: input.emailId },
       select: {

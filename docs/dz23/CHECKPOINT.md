@@ -1842,3 +1842,24 @@ unitários, tRPC, API e integração passaram. A anotação restante é a
 depreciação futura do Node 20 nas actions. A evidência fecha Send, Mailbox
 draft e Forward no boundary MCP; M4 segue PARTIAL por carga/produção,
 consumidor externo e revisão independente.`
+
+### MCP — quota diária concorrente no boundary MCP — 2026-12-19
+
+`CURRENT STATE UPDATE`: o teste integrado agora executa duas chamadas
+`send_email` simultâneas pelo HTTP MCP real, com a mesma chave tenant-scoped
+`MCP_WRITE` e a cota diária já esgotada. O contrato permite aceitação
+assíncrona ou rejeição síncrona legítima, mas o teste comprova que não há
+ultrapassagem de `sent=1`; os emails persistidos terminam `FAILED` com
+`EMAIL_DAILY_LIMIT_REACHED`.
+
+`EVIDENCE/CI`: commit `18f795c050ecc06074389111b41b913baedb8671` -> GitHub
+Actions Web Tests `50460447587` terminou `completed/success` em 8m29s.
+Typecheck, lint, manifesto, change control, governança, egress, autoridade,
+topologia, disclosure, secrets, supply-chain, SBOM, Trivy, ARM64, MCP, build
+de produção, migrations, unitários, tRPC, API e integração passaram. A única
+anotação é a depreciação futura do Node 20 nas actions.
+
+`STATUS`: concorrência da quota no boundary MCP `VERIFICADA` para cota
+esgotada. Não equivale a teste de carga de produção, limites Oracle/MX,
+consumidor MCP externo específico ou revisão independente; M4 continua
+`PARTIAL` e o percentual oficial da matriz permanece 10,83%.`

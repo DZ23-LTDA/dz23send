@@ -539,3 +539,24 @@ depreciação futura do Node 20 nas actions.
 boundary MCP assíncrono. Forward/Mailbox ainda não provam carga concorrente,
 limites de produção Oracle/MX, consumidor MCP externo específico ou revisão
 independente; M4 permanece `PARTIAL`.
+
+### MCP — quota diária concorrente no boundary MCP — 2026-12-19
+
+`IMPLEMENTATION/EVIDENCE`: o teste integrado dispara duas chamadas
+`send_email` simultâneas pelo HTTP MCP real, usando a mesma chave tenant-scoped
+`MCP_WRITE` e uma cota diária já esgotada. O teste aceita tanto a aceitação
+assíncrona quanto a rejeição síncrona legítima de uma chamada, mas exige que
+nenhum envio ultrapasse `sent=1`; os emails materializados terminam `FAILED`
+com `EMAIL_DAILY_LIMIT_REACHED`.
+
+`EVIDENCE`: `apps/web/src/server/public-api/mcp.integration.test.ts`; GitHub
+Actions Web Tests `50460447587`, SHA
+`18f795c050ecc06074389111b41b913baedb8671` — `completed/success` em 8m29s;
+typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, MCP,
+produção, migrations, unitários, tRPC, API e integração passaram. A única
+anotação é a depreciação futura do Node 20 nas actions.
+
+`STATUS`: concorrência da quota no boundary MCP `VERIFICADA` para o cenário de
+cota esgotada. Isso não é teste de carga de produção nem prova limites Oracle,
+MX, consumidor MCP externo específico ou revisão independente; M4 permanece
+`PARTIAL`.

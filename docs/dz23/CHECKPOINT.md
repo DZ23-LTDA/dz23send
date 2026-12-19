@@ -1831,3 +1831,14 @@ unitários, tRPC, API e integração passaram. A anotação restante é a
 depreciação futura do Node 20 nas actions. A evidência fecha Send e Mailbox
 no boundary MCP; M4 segue PARTIAL por Forward, carga/produção, consumidor
 externo e revisão independente.`
+
+`EVIDENCE/CI: 2026-12-19, mcp.integration.test.ts + GitHub Actions Web Tests
+50451485729 no SHA c657da7892a42bfd00c584aec8d6ee67de3cff5c -> completed/success.
+O teste criou uma mensagem de entrada, chamou forward_mailbox_message por
+MCP_WRITE com a cota diária já usada e aguardou FAILED no worker com
+emailEvent.reason=EMAIL_DAILY_LIMIT_REACHED. Typecheck, lint, manifesto,
+governança, segurança/supply-chain, ARM64, MCP, produção, migrations,
+unitários, tRPC, API e integração passaram. A anotação restante é a
+depreciação futura do Node 20 nas actions. A evidência fecha Send, Mailbox
+draft e Forward no boundary MCP; M4 segue PARTIAL por carga/produção,
+consumidor externo e revisão independente.`

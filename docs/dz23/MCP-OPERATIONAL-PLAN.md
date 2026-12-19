@@ -519,3 +519,23 @@ depreciação futura do Node 20 nas actions.
 Forward, limites de produção Oracle/MX, carga concorrente, consumidor MCP
 externo específico e revisão independente continuam pendentes; M4 permanece
 `PARTIAL`.
+
+### MCP — quota diária no encaminhamento de Mailbox — 2026-12-19
+
+`IMPLEMENTATION/EVIDENCE`: `forward_mailbox_message` compartilha o mesmo
+serviço público e o mesmo worker de envio. O teste integrado cria uma mensagem
+de entrada, encaminha por uma chave tenant-scoped `MCP_WRITE` com a cota diária
+já consumida, confirma aceitação assíncrona e aguarda o worker emitir
+`EMAIL_DAILY_LIMIT_REACHED` no estado terminal `FAILED`.
+
+`EVIDENCE`: `apps/web/src/server/public-api/mcp.integration.test.ts`; GitHub
+Actions Web Tests `50451485729`, SHA
+`c657da7892a42bfd00c584aec8d6ee67de3cff5c` — `completed/success`; typecheck,
+lint, manifesto, governança, segurança/supply-chain, ARM64, MCP, produção,
+migrations, unitários, tRPC, API e integração passaram. A única anotação é a
+depreciação futura do Node 20 nas actions.
+
+`STATUS`: quota diária de Send, Mailbox draft e Forward `VERIFICADA` no
+boundary MCP assíncrono. Forward/Mailbox ainda não provam carga concorrente,
+limites de produção Oracle/MX, consumidor MCP externo específico ou revisão
+independente; M4 permanece `PARTIAL`.

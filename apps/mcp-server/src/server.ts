@@ -706,6 +706,7 @@ const mcpMxCutoverOperationSchema = z.object({
         priority: z.number().optional(),
       }),
     )
+    .nullable()
     .optional(),
   previousMatches: z.boolean().optional(),
   candidateMatches: z.boolean().optional(),
@@ -812,6 +813,7 @@ const mcpSafeMutationSchema = z.object({
         priority: z.number().optional(),
       }),
     )
+    .nullable()
     .optional(),
 });
 

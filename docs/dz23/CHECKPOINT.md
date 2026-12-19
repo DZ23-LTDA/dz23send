@@ -2625,3 +2625,24 @@ com fixture sintética e continuou aprovada.
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). Falta CI deste SHA, revisar respostas mutantes de Mailbox/attachments
 com contratos próprios, revisão independente e homologação externa.
+
+## Checkpoint — correção do replay de Forward/MX com `observedMx: null` — 2026-12-19
+
+`ROOT_CAUSE`: o CI do commit `8719d322` falhou no teste de integração de
+isolamento de tenants durante o replay idempotente de um alias de Forward. A
+resposta válida do upstream continha `observedMx: null`, mas os DTOs MCP
+aceitavam apenas array e convertiam esse caso em erro de validação.
+
+`CORRECTION`: `mcpSafeMutationSchema` e
+`mcpMxCutoverOperationSchema` agora aceitam `observedMx` como array ou null,
+mantendo a allowlist Zod e sem remover campos nem desabilitar testes.
+
+`EVIDENCE/LOCAL`: `@dz23/mcp-server` `4 arquivos / 20 testes` aprovados,
+typecheck, build e `git diff --check` terminaram com exit 0. O teste de
+integração web foi iniciado, mas os 7 testes foram pulados pela configuração
+local (`1 arquivo skipped`); a confirmação final depende do CI com a
+infraestrutura completa.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). Próximo gate: manifesto, commit, push e CI deste SHA. Mailbox/
+attachments, revisão independente e homologação externa continuam pendentes.

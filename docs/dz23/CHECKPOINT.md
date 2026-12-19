@@ -1753,9 +1753,12 @@ src/server/public-api/mcp.integration.test.ts` → 1 arquivo / 1 teste aprovado,
 incluindo `create_api_key`, token de uso único, replay `NOT_UNIQUE`, uma linha
 persistida, listagem sem token e isolamento entre tenants; teardown removeu
 containers, volumes e rede. Testes locais adicionais: Web 113 arquivos / 782
-testes aprovados; MCP server 4 arquivos / 14 testes aprovados. O CI remoto deste
-novo SHA ainda precisa ser executado antes de publicar a alteração.
+testes aprovados; MCP server 4 arquivos / 14 testes aprovados. GitHub Actions
+Web Tests run `50438814822` no SHA `85bcbc3a3d0a949d5641118f4dcc96394098c6d4`
+terminou `completed/success`, com typecheck, lint, manifesto, governança,
+supply-chain, MCP, build, unit, tRPC, API e integração aprovados. A única
+anotação é a depreciação futura do Node 20 nas actions.
 
 `STATUS`: a correção está `IMPLEMENTED` e `LOCAL_VERIFIED`; `HOMOLOGATED` e
-`RELEASE_READY` continuam pendentes de CI verde no SHA, revisão independente e
+`RELEASE_READY` continuam pendentes de revisão independente e
 segredos/store/Oracle de produção.

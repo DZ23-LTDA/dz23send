@@ -1,5 +1,24 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — seleção explícita de tenant e CI verde
+
+- Usuários pertencentes a múltiplos tenants não usam mais o primeiro tenant
+  arbitrariamente: `teamProcedure` exige seleção explícita e valida o vínculo
+  no servidor por `teamId_userId`.
+- A seleção é persistida em cookie assinado, HttpOnly, SameSite=Lax, com rota
+  autenticada para definir/remover o tenant; o dashboard exibe `TeamPicker` com
+  estados de carregamento, erro e confirmação.
+- Evidência local: suíte de API `11 passed, 3 skipped; 57 passed, 12 skipped`,
+  testes direcionados de seleção/cookie 8/8, ESLint, typecheck e diff check.
+- CI: GitHub Actions Web Tests `50496712252`, SHA `1688379f`,
+  `completed/success`; typecheck, lint, manifesto, governança,
+  supply-chain, ARM64, MCP, produção, migrations, unit, tRPC, API e integração
+  aprovados.
+- Estado: C12 continua `PARTIAL`; DSN/backscatter autenticado, homologação
+  externa/produção e inspeção visual autenticada permanecem pendentes.
+- Percentual oficial permanece `10,83%`; este bloco corrige uma falha de
+  isolamento e adiciona evidência, mas não promove C12 a PASS.
+
 ## Bloco 2026-12-19 — alertas persistentes das roles operacionais
 
 - `mail-role-monitoring-job.ts` executa a cada 15 minutos quando Redis está

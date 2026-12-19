@@ -4,6 +4,23 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### Seleção explícita de tenant no dashboard — 2026-12-19
+
+O contexto web não escolhe mais arbitrariamente o primeiro tenant de um usuário
+multi-tenant. `teamProcedure` exige uma seleção assinada quando há mais de uma
+associação, valida a associação no servidor e rejeita a ausência de seleção com
+`TEAM_SELECTION_REQUIRED`. A rota autenticada `/api/team/active` define ou
+remove o cookie HttpOnly; o `TeamPicker` orienta a escolha sem expor dados de
+outros tenants.
+
+Evidência: suíte de API local com 57 testes aprovados e 12 skips existentes,
+testes direcionados de seleção/cookie 8/8, e CI Web Tests
+`50496712252` no SHA `1688379f`, `completed/success`, com todos os gates de
+typecheck, lint, segurança, build, MCP, unit, tRPC, API e integração aprovados.
+Esta correção fortalece o isolamento do dashboard, mas não altera o percentual
+oficial nem promove C12: DSN/backscatter autenticado e homologação externa /
+produção continuam pendentes.
+
 ### Alertas persistentes das roles operacionais — 2026-12-19
 
 O worker `mail-role-monitoring-job.ts` verifica periodicamente as caixas
@@ -71,9 +88,9 @@ externa continuam pendentes, então a fatia permanece `PARTIAL`.
 
 ## Estado consolidado deste SHA
 
-**SHA:** `444df4a784114b035d268c87d99b3e3641b80c3c`
+**SHA:** `1688379f4dcae5bc0fcf7e7fd59c027f39dc6e28`
 **Branch:** `dz23/main`
-**CI:** GitHub Actions Web Tests `50491115463` — `completed/success`
+**CI:** GitHub Actions Web Tests `50496712252` — `completed/success`
 
 O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
 governança, segurança/supply-chain, build de produção, testes MCP, unitários,

@@ -1698,3 +1698,12 @@ destrutiva e HTML/conteúdo é limitado a 2 MiB. Evidência local: Web typecheck
 lint, 17 testes direcionados, MCP 4 arquivos/14 testes, MCP typecheck/build e
 diff-check PASS. CI deste SHA e integração Postgres/store para persistência ainda
 pendentes. API keys, webhooks e supressões ainda não são ferramentas MCP.`
+
+### MCP Send — suppressions — 2026-12-19
+
+`CURRENT STATE UPDATE: a API pública tenant-scoped adicionou GET/POST/DELETE
+/api/v1/suppressions e o MCP adicionou list_suppressions, create_suppression e
+delete_suppression. Mutação exige confirmação, idempotência, HMAC/correlação e
+auditoria; a implementação reutiliza SuppressionService. Evidência local:
+Web typecheck/lint, MCP 4 arquivos/14 testes, MCP typecheck/build e
+git diff --check PASS. CI remoto e integração SES/banco real ainda pendentes.`

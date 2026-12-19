@@ -339,3 +339,16 @@ EVIDENCE/CI: commit remoto `c8f46455312b5f5646c70de74d395ef9cc83c1f3` ->
 GitHub Actions Web Tests run `50393977662` terminou `completed/success` em 7m.
 O workflow passou todos os gates, incluindo MCP, API e integração; a suíte de
 integração reportou 35 arquivos PASS e 3 skips esperados.
+
+### MCP Send — suppressions — 2026-12-19
+
+`CURRENT STATE UPDATE: a API pública tenant-scoped adicionou GET/POST/DELETE
+/api/v1/suppressions, reutilizando SuppressionService para preservar a política
+de entregabilidade e a remoção best-effort no SES. O MCP adicionou
+list_suppressions, create_suppression e delete_suppression; as mutações exigem
+confirmação explícita, idempotency key, assinatura HMAC, correlação e auditoria
+sanitizada. A listagem é somente leitura e não expõe teamId. Evidência local:
+Web typecheck/lint, MCP 4 arquivos/14 testes, MCP typecheck/build e
+git diff --check PASS. CI remoto, testes de rota da API com banco real e
+integração SES ainda pendentes; portanto a fatia permanece IMPLEMENTED /
+LOCAL_VERIFIED, não RELEASE_READY.`

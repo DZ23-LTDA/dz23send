@@ -145,6 +145,26 @@ const templateDeleteInputSchema = {
   idempotencyKey: z.string().trim().min(16).max(128),
 };
 
+const suppressionListInputSchema = {
+  page: z.number().int().min(1).max(10_000).optional(),
+  limit: z.number().int().min(1).max(100).optional(),
+  search: z.string().trim().max(320).optional(),
+  reason: z.enum(["HARD_BOUNCE", "COMPLAINT", "MANUAL"]).optional(),
+};
+
+const suppressionCreateInputSchema = {
+  email: z.string().trim().email().max(320),
+  reason: z.enum(["HARD_BOUNCE", "COMPLAINT", "MANUAL"]).default("MANUAL"),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+const suppressionDeleteInputSchema = {
+  email: z.string().trim().email().max(320),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
 const mailboxMessagesInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   folder: z
@@ -797,6 +817,58 @@ export function createMcpServer(
         },
       ],
     }),
+  );
+
+  server.registerTool(
+    "list_suppressions",
+    {
+      title: "List DZ23 suppressions",
+      description: "List suppression records visible to the authenticated tenant.",
+      inputSchema: suppressionListInputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ page, limit, search, reason }) => ({
+      content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/suppressions?page=${page ?? 1}&limit=${limit ?? 20}${search ? `&search=${encodeURIComponent(search)}` : ""}${reason ? `&reason=${reason}` : ""}`,
+        apiKey,
+      )) }],
+    }),
+  );
+
+  server.registerTool(
+    "create_suppression",
+    {
+      title: "Create a DZ23 suppression",
+      description: "Suppress a recipient for the authenticated tenant. Requires confirmation and an idempotency key.",
+      inputSchema: suppressionCreateInputSchema,
+    },
+    async ({ email, reason, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("create_suppression");
+      const result = await requestDz23ApiJson(apiBaseUrlOverride, "/api/v1/suppressions", apiKey, {
+        method: "POST",
+        body: { email, reason },
+        headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "create_suppression", "x-dz23-mcp-confirmed": "true" },
+      });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    },
+  );
+
+  server.registerTool(
+    "delete_suppression",
+    {
+      title: "Delete a DZ23 suppression",
+      description: "Remove a recipient suppression for the authenticated tenant. Requires confirmation and an idempotency key.",
+      inputSchema: suppressionDeleteInputSchema,
+    },
+    async ({ email, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("delete_suppression");
+      const result = await requestDz23ApiJson(apiBaseUrlOverride, `/api/v1/suppressions/${encodeURIComponent(email)}`, apiKey, {
+        method: "DELETE",
+        headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "delete_suppression", "x-dz23-mcp-confirmed": "true" },
+      });
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    },
   );
 
   server.registerTool(

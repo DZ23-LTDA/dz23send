@@ -23,6 +23,7 @@ $restoreDataVolume = "dz23-stalwart-probe-restore-data"
 $restoreConfigVolume = "dz23-stalwart-probe-restore-config"
 $bootstrapPort = 18082
 $httpsPort = 18444
+$lmtpPort = 12424
 $restoreHttpsPort = 18445
 
 function Invoke-Jmap {
@@ -194,6 +195,30 @@ function Test-TlsProtocol {
   return $false
 }
 
+function Invoke-LmtpGreetingProbe {
+  param([int]$Port)
+
+  for ($attempt = 0; $attempt -lt 20; $attempt++) {
+    $tcp = New-Object System.Net.Sockets.TcpClient
+    $reader = $null
+    try {
+      $tcp.ReceiveTimeout = 5000
+      $tcp.SendTimeout = 5000
+      $tcp.Connect("127.0.0.1", $Port)
+      $reader = New-Object System.IO.StreamReader($tcp.GetStream(), [System.Text.Encoding]::ASCII, $false, 1024, $true)
+      $greeting = Read-LineWithTimeout $reader
+      if ($greeting -match '^220\s') { return $true }
+    } catch {
+      # Listener startup can accept and close a socket while the registry settles.
+    } finally {
+      if ($reader) { $reader.Dispose() }
+      if ($tcp) { $tcp.Dispose() }
+    }
+    Start-Sleep -Milliseconds 500
+  }
+  throw "LMTP listener did not provide a 220 greeting after bounded retries"
+}
+
 function Remove-ProbeResources {
   docker rm -f $bootstrapContainer $runtimeContainer $restoreContainer 2>$null | Out-Null
   docker volume rm -f $dataVolume $configVolume $restoreDataVolume $restoreConfigVolume 2>$null | Out-Null
@@ -249,6 +274,7 @@ try {
     -p "${httpsPort}:443" `
     -p "19994:993" `
     -p "14191:4190" `
+    -p "${lmtpPort}:24" `
     --read-only `
     --tmpfs "/tmp" `
     -v "${dataVolume}:/var/lib/stalwart" `
@@ -271,6 +297,47 @@ try {
     }
   }
   if ($null -eq $session) { throw "Timed out waiting for Stalwart runtime JMAP session" }
+
+  $lmtpListenerSet = @{
+    methodCalls = @(, @(
+        "x:NetworkListener/set",
+        @{ create = @{ lmtp = @{ name = "dz23-lmtp"; protocol = "lmtp"; bind = @{ "0.0.0.0:24" = $true }; useTls = $false; implicitTls = $false; overrideProxyTrustedNetworks = @{}; tlsDisableCipherSuites = @{}; tlsDisableProtocols = @{} } } },
+        "lmtp1"
+      ))
+    using = @("urn:ietf:params:jmap:core", "urn:stalwart:jmap")
+  } | ConvertTo-Json -Depth 16 -Compress
+  $lmtpListenerResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" $adminCredential $lmtpListenerSet -Tls
+  $lmtpListenerCreated = $null -ne $lmtpListenerResponse.methodResponses[0][1].created.lmtp.id
+  if (-not $lmtpListenerCreated) { throw "Stalwart LMTP listener was not created" }
+
+  $lmtpAuthSet = @{
+    methodCalls = @(, @(
+        "x:MtaStageAuth/set",
+        @{ update = @{ singleton = @{ require = @{ else = "local_port != 25 && protocol != 'lmtp'" } } } },
+        "lmtp2"
+      ))
+    using = @("urn:ietf:params:jmap:core", "urn:stalwart:jmap")
+  } | ConvertTo-Json -Depth 16 -Compress
+  $lmtpAuthResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" $adminCredential $lmtpAuthSet -Tls
+  $lmtpAuthConfigured = $null -eq $lmtpAuthResponse.methodResponses[0][1].notUpdated -and $null -ne $lmtpAuthResponse.methodResponses[0][1].updated
+  if (-not $lmtpAuthConfigured) { throw "Stalwart LMTP AUTH policy was not updated" }
+
+  docker restart $runtimeContainer | Out-Null
+  Wait-TcpPort $httpsPort
+  Wait-TcpPort $lmtpPort
+  $lmtpGreetingOk = Invoke-LmtpGreetingProbe $lmtpPort
+  if (-not $lmtpGreetingOk) { throw "Stalwart LMTP greeting probe failed" }
+
+  $session = $null
+  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+    try {
+      $session = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/session" $adminCredential "" -Tls -Get
+      break
+    } catch {
+      Start-Sleep -Seconds 1
+    }
+  }
+  if ($null -eq $session) { throw "Timed out waiting for Stalwart JMAP after LMTP restart" }
 
   $domainSet = @{
     methodCalls = @(, @(
@@ -571,7 +638,7 @@ try {
   $domainError = if ($domainResponse.methodResponses[0][1].notCreated) { ($domainResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $accountError = if ($accountResponse.methodResponses[0][1].notCreated) { ($accountResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $crossTenantError = if ($crossTenantResult.type) { $crossTenantResult.type } else { "" }
-  Write-Output "search_count=$SearchCount bulk_created=$bulkCreatedCount bulk_elapsed_ms=$bulkElapsedMs fts_elapsed_ms=$ftsElapsedMs fts_p95_ms=$ftsP95Ms fts_samples=$($ftsLatenciesMs.Count) fts_unaccent=$ftsUnaccentOk fts_stemming=$ftsStemmingOk session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk runtime_read_only=$runtimeReadOnly restart_recovered=$restartOk restore_read_only=$restoreReadOnly restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
+  Write-Output "search_count=$SearchCount bulk_created=$bulkCreatedCount bulk_elapsed_ms=$bulkElapsedMs fts_elapsed_ms=$ftsElapsedMs fts_p95_ms=$ftsP95Ms fts_samples=$($ftsLatenciesMs.Count) fts_unaccent=$ftsUnaccentOk fts_stemming=$ftsStemmingOk session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk lmtp_listener_created=$lmtpListenerCreated lmtp_auth_configured=$lmtpAuthConfigured lmtp_greeting=$lmtpGreetingOk runtime_read_only=$runtimeReadOnly restart_recovered=$restartOk restore_read_only=$restoreReadOnly restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
   if (-not ($sessionOk -and $tls12Ok -and $tls13Ok -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $quotaOk -and $ftsOk -and $isolationOk -and $restartOk -and $restoreOk -and $imapOk -and $sieveOk)) {
     throw "Stalwart provisioning acceptance failed"
   }

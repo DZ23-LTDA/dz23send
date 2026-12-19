@@ -66,6 +66,18 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 
 `EVIDENCE: fixture Stalwart v1.2.4 efêmera + x:NetworkListener/set(protocol=lmtp, bind=0.0.0.0:24) + x:MtaStageAuth/set(require com exceção protocol=lmtp) + restart -> objeto de listener e atualização de AUTH aceitos, mas a conexão TCP em 24 não entregou greeting LMTP nem resposta após o restart; o ensaio foi descartado e F0-S3/F0-S4 permanecem PARTIAL/NOT_TESTED para Postfix→LMTP.`
 
+`EVIDENCE: 2026-12-19, probe-stalwart-provision.ps1 -SearchCount 1 ->
+lmtp_listener_created=True, lmtp_auth_configured=True, lmtp_greeting=True,
+session_https=True, tls12=True, tls13=True, user_session_https=True,
+domain_created=True, accounts_created=True, mailbox_read=True,
+email_created=True, quota_enforced=True, fts_ptbr=True,
+isolation_cross_account=True, restart_recovered=True,
+restore_user_session_and_fts=True, imap_tls_login_select=True,
+managesieve_tls_auth_list=True; exit 0 e fixture/volumes removidos.
+O probe agora comprova o listener LMTP interno persistido após restart e a
+exceção de AUTH recomendada, mas ainda não executa uma transação completa
+Postfix→LMTP nem promove F0-S3/F0-S4 a PASS.`
+
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).
 
 ## Reexecução do probe — 2026-12-19

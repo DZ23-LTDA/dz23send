@@ -2304,3 +2304,17 @@ incluindo MCP, produção, unitários, API, integração e cleanup.
 MAILBOX. M4 ainda permanece `PARTIAL` por carga/limites de produção, revisão
 independente e homologação operacional; percentual oficial `10,83%`.
 `EVIDENCE/CI: 2026-12-19, commits bee5efaa + 352269c6 + 21374b6d + 8e8c22e5 -> o SMTP próprio persiste EmailEvent=SENT e emite email.sent com domainId; o dispatcher é carregado lazy para não criar worker durante imports de testes/API; falha de webhook não muda entrega aceita para FAILED; e a reconciliação Postfix reutiliza o mesmo helper após transição condicional da outbox, evitando replay duplicado. Worker local 39/39, API 14 arquivos/119 testes, typecheck/lint/diff-check PASS; GitHub Actions Web Tests 50477625193 completed/success em todos os gates, incluindo integração.`
+## Checkpoint — listener LMTP interno verificado — 2026-12-19
+
+`EVIDENCE: docker/mail-own/probe-stalwart-provision.ps1 -SearchCount 1 ->
+lmtp_listener_created=True, lmtp_auth_configured=True, lmtp_greeting=True,
+session_https=True, tls12=True, tls13=True, user_session_https=True,
+domain_created=True, accounts_created=True, mailbox_read=True,
+email_created=True, quota_enforced=True, fts_ptbr=True,
+isolation_cross_account=True, restart_recovered=True,
+restore_user_session_and_fts=True, imap_tls_login_select=True,
+managesieve_tls_auth_list=True; exit 0 e fixture/volumes removidos.`
+
+O listener LMTP interno e a política AUTH foram verificados após restart.
+Uma transação completa Postfix→LMTP→caixa ainda não foi aceita; F0-S3/F0-S4
+continuam `PARTIAL` até esse ensaio e revisão independente.

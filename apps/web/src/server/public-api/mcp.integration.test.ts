@@ -115,6 +115,10 @@ function parseMcpToolPayload(result: unknown): Record<string, unknown> {
 
 describeIntegration("MCP against the real DZ23 public API", () => {
   beforeEach(async () => {
+    await close(mcpFixture);
+    await close(apiFixture);
+    mcpFixture = undefined;
+    apiFixture = undefined;
     await resetDatabase();
     await resetRedis();
     // Keep the web env snapshot and the MCP client process env identical. The
@@ -1195,5 +1199,82 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     );
 
     expect(domainA.teamId).toBe(teamA.id);
+  });
+
+  it("applies the public daily send quota to MCP send_email", async () => {
+    const team = await createTeam({
+      name: "MCP quota team",
+      apiRateLimit: 100,
+      dailyEmailLimit: 1,
+      plan: Plan.BASIC,
+    });
+    await db.domain.create({
+      data: {
+        teamId: team.id,
+        name: "mcp-quota.example.test",
+        status: DomainStatus.SUCCESS,
+        publicKey: "mcp-quota-key",
+      },
+    });
+    const mcpWriteKey = await addApiKey({
+      name: "mcp-quota-write",
+      permission: ApiPermission.MCP_WRITE,
+      teamId: team.id,
+    });
+
+    apiFixture = createServer(async (request, response) => {
+      const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
+      const body =
+        request.method === "GET" || request.method === "HEAD"
+          ? undefined
+          : await new Promise<Buffer>((resolve, reject) => {
+              const chunks: Buffer[] = [];
+              request.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+              request.on("end", () => resolve(Buffer.concat(chunks)));
+              request.on("error", reject);
+            });
+      const upstream = await app.fetch(
+        new Request(
+          `http://127.0.0.1${requestUrl.pathname}${requestUrl.search}`,
+          {
+            method: request.method,
+            headers: new Headers(request.headers as Record<string, string>),
+            body: body?.length ? new Uint8Array(body) : undefined,
+          },
+        ),
+      );
+      response.writeHead(upstream.status, Object.fromEntries(upstream.headers));
+      response.end(Buffer.from(await upstream.arrayBuffer()));
+    });
+    const apiUrl = await listen(apiFixture);
+    mcpFixture = createMcpHttpServer(apiUrl);
+    const mcpUrl = await listen(mcpFixture);
+
+    const first = await callTool(mcpUrl, mcpWriteKey, 1, "send_email", {
+      from: "sender@mcp-quota.example.test",
+      to: "recipient@example.test",
+      subject: "MCP quota first",
+      text: "first message",
+      confirm: true,
+      idempotencyKey: "mcp-quota-send-first-001",
+    });
+    expect(JSON.stringify(first)).not.toContain("isError");
+
+    const second = await callTool(mcpUrl, mcpWriteKey, 2, "send_email", {
+      from: "sender@mcp-quota.example.test",
+      to: "recipient@example.test",
+      subject: "MCP quota second",
+      text: "second message",
+      confirm: true,
+      idempotencyKey: "mcp-quota-send-second-001",
+    });
+    expect(JSON.stringify(second)).toContain("isError");
+    expect(JSON.stringify(second)).toMatch(/daily|limit|quota/i);
+
+    await expect(
+      db.email.count({
+        where: { teamId: team.id, subject: { startsWith: "MCP quota" } },
+      }),
+    ).resolves.toBe(1);
   });
 });

@@ -92,4 +92,34 @@ describeIntegration("Hono public API integration", () => {
     expect(first.status).toBe(200);
     expect(second.status).toBe(429);
   });
+
+  it("enforces the same tenant rate limit for MCP read calls", async () => {
+    const team = await createTeam({
+      name: "MCP rate team",
+      apiRateLimit: 1,
+    });
+    const apiKey = await addApiKey({
+      name: "mcp-rate-key",
+      permission: ApiPermission.MCP_READ,
+      teamId: team.id,
+    });
+
+    const app = getApp();
+    app.get("/v1/domains", (c) => c.json({ ok: true }));
+
+    const headers = {
+      Authorization: `Bearer ${apiKey}`,
+    };
+    const first = await app.request("http://localhost/api/v1/domains", {
+      headers,
+    });
+    const second = await app.request("http://localhost/api/v1/domains", {
+      headers,
+    });
+
+    expect(first.status).toBe(200);
+    expect(first.headers.get("X-RateLimit-Limit")).toBe("1");
+    expect(second.status).toBe(429);
+    expect(second.headers.get("Retry-After")).toBeTruthy();
+  });
 });

@@ -101,6 +101,34 @@ describe("public API Hono middleware", () => {
     });
   });
 
+  it("applies the tenant rate limit to MCP read calls", async () => {
+    mockGetTeamFromToken.mockResolvedValue({
+      id: 1,
+      apiRateLimit: 1,
+      apiKeyId: 11,
+      apiKey: { domainId: null, permission: "MCP_READ" },
+    });
+    mockRedis.incr.mockResolvedValueOnce(1).mockResolvedValueOnce(2);
+    mockRedis.expire.mockResolvedValue(1);
+    mockRedis.ttl.mockResolvedValue(1);
+
+    const app = getApp();
+    app.get("/v1/domains", (c) => c.json({ ok: true }));
+    const headers = { Authorization: "Bearer mcp-read-key" };
+
+    const first = await app.request("http://localhost/api/v1/domains", {
+      headers,
+    });
+    const second = await app.request("http://localhost/api/v1/domains", {
+      headers,
+    });
+
+    expect(first.status).toBe(200);
+    expect(first.headers.get("X-RateLimit-Limit")).toBe("1");
+    expect(second.status).toBe(429);
+    expect(second.headers.get("Retry-After")).toBe("1");
+  });
+
   it("fails closed when Redis rate limiting is unavailable", async () => {
     mockGetTeamFromToken.mockResolvedValue({
       id: 1,

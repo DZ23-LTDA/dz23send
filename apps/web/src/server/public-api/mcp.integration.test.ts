@@ -1751,4 +1751,93 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       await transport.close();
     }
   });
+
+  it("serves an official client write against the real public API", async () => {
+    const team = await createTeam({
+      name: "MCP official write client team",
+      apiRateLimit: 100,
+      plan: Plan.BASIC,
+    });
+    await db.domain.create({
+      data: {
+        teamId: team.id,
+        name: "mcp-official-write.example.test",
+        status: DomainStatus.SUCCESS,
+        publicKey: "mcp-official-write-key",
+      },
+    });
+    const mcpWriteKey = await addApiKey({
+      name: "mcp-official-client-write",
+      permission: ApiPermission.MCP_WRITE,
+      teamId: team.id,
+    });
+
+    apiFixture = createServer(async (request, response) => {
+      const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
+      const body =
+        request.method === "GET" || request.method === "HEAD"
+          ? undefined
+          : await new Promise<Buffer>((resolve, reject) => {
+              const chunks: Buffer[] = [];
+              request.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+              request.on("end", () => resolve(Buffer.concat(chunks)));
+              request.on("error", reject);
+            });
+      const upstream = await app.fetch(
+        new Request(
+          `http://127.0.0.1${requestUrl.pathname}${requestUrl.search}`,
+          {
+            method: request.method,
+            headers: new Headers(request.headers as Record<string, string>),
+            body: body?.length ? new Uint8Array(body) : undefined,
+          },
+        ),
+      );
+      response.writeHead(upstream.status, Object.fromEntries(upstream.headers));
+      response.end(Buffer.from(await upstream.arrayBuffer()));
+    });
+    const apiUrl = await listen(apiFixture);
+    mcpFixture = createMcpHttpServer(apiUrl);
+    const mcpUrl = await listen(mcpFixture);
+    const client = new Client({
+      name: "dz23-external-write-consumer-proof",
+      version: "1.0.0",
+    });
+    const transport = new StreamableHTTPClientTransport(
+      new URL(`${mcpUrl}/mcp`),
+      { requestInit: { headers: { Authorization: `Bearer ${mcpWriteKey}` } } },
+    );
+    const subject = "MCP official client write integration";
+
+    try {
+      await client.connect(transport);
+      const result = await client.callTool({
+        name: "send_email",
+        arguments: {
+          from: "sender@mcp-official-write.example.test",
+          to: "recipient@example.test",
+          subject,
+          text: "accepted by the official MCP client",
+          confirm: true,
+          idempotencyKey: "mcp-official-client-write-001",
+        },
+      });
+      const resultText = (result.content as Array<{ text?: string }>)[0]?.text;
+      const emailId = resultText
+        ? (JSON.parse(resultText) as { emailId?: string }).emailId
+        : undefined;
+      expect(emailId, JSON.stringify(result)).toBeTruthy();
+      await expect(
+        db.email.findFirst({
+          where: { id: emailId, teamId: team.id, subject },
+        }),
+      ).resolves.toMatchObject({
+        id: emailId,
+        teamId: team.id,
+        subject,
+      });
+    } finally {
+      await transport.close();
+    }
+  });
 });

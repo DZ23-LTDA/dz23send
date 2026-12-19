@@ -1642,3 +1642,10 @@ idempotência, HMAC/replay guard e auditoria. O plano não promove essas fatias 
 RELEASE_READY; DNS/MX externo, storage/store real, hardening, revisão independente
 e Oracle permanecem pendentes. A decisão do proprietário de 18/12/2026 continua
 supersessora do trecho antigo do Plano/GOAL V6.`
+
+`EVIDENCE/CI: o commit 43a3f7a6e8ec83803bcb503016ba3634490ec79d foi validado no
+GitHub Actions Web Tests run 50419542063, completed/success em 6m. Passaram
+manifesto, change control, autoridade, typecheck, lint, MCP, build de produção,
+migrations, unitários, tRPC, API e integração, além dos gates de segurança,
+supply-chain, SBOM/Trivy e ARM64. A anotação restante é somente a depreciação
+do Node 20 nas actions.`

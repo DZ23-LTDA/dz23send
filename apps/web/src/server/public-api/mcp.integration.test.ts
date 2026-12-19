@@ -6,6 +6,8 @@ import {
   MailboxFolder,
   Plan,
 } from "@prisma/client";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterAll, beforeEach, describe, expect, it } from "vitest";
 import { app } from "~/server/public-api";
 import { env } from "~/env";
@@ -1673,5 +1675,80 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         },
       }),
     ).resolves.toMatchObject({ sent: 1 });
+  });
+
+  it("serves the official Streamable HTTP client against the real public API", async () => {
+    const team = await createTeam({
+      name: "MCP official client team",
+      apiRateLimit: 100,
+      plan: Plan.BASIC,
+    });
+    await db.domain.create({
+      data: {
+        teamId: team.id,
+        name: "mcp-official-client.example.test",
+        status: DomainStatus.SUCCESS,
+        publicKey: "mcp-official-client-key",
+      },
+    });
+    const mcpReadKey = await addApiKey({
+      name: "mcp-official-client-read",
+      permission: ApiPermission.MCP_READ,
+      teamId: team.id,
+    });
+
+    apiFixture = createServer(async (request, response) => {
+      const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
+      const body =
+        request.method === "GET" || request.method === "HEAD"
+          ? undefined
+          : await new Promise<Buffer>((resolve, reject) => {
+              const chunks: Buffer[] = [];
+              request.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+              request.on("end", () => resolve(Buffer.concat(chunks)));
+              request.on("error", reject);
+            });
+      const upstream = await app.fetch(
+        new Request(
+          `http://127.0.0.1${requestUrl.pathname}${requestUrl.search}`,
+          {
+            method: request.method,
+            headers: new Headers(request.headers as Record<string, string>),
+            body: body?.length ? new Uint8Array(body) : undefined,
+          },
+        ),
+      );
+      response.writeHead(upstream.status, Object.fromEntries(upstream.headers));
+      response.end(Buffer.from(await upstream.arrayBuffer()));
+    });
+    const apiUrl = await listen(apiFixture);
+    mcpFixture = createMcpHttpServer(apiUrl);
+    const mcpUrl = await listen(mcpFixture);
+    const client = new Client({
+      name: "dz23-external-consumer-proof",
+      version: "1.0.0",
+    });
+    const transport = new StreamableHTTPClientTransport(
+      new URL(`${mcpUrl}/mcp`),
+      { requestInit: { headers: { Authorization: `Bearer ${mcpReadKey}` } } },
+    );
+
+    try {
+      await client.connect(transport);
+      const listedTools = await client.listTools();
+      expect(
+        listedTools.tools.some((tool) => tool.name === "list_domains"),
+      ).toBe(true);
+      const result = await client.callTool({
+        name: "list_domains",
+        arguments: {},
+      });
+      expect(JSON.stringify(result)).toContain(
+        "mcp-official-client.example.test",
+      );
+      expect(JSON.stringify(result)).not.toContain(`"teamId":${team.id}`);
+    } finally {
+      await transport.close();
+    }
   });
 });

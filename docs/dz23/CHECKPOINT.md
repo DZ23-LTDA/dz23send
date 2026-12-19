@@ -13,6 +13,9 @@
 - Estado: C12 continua `PARTIAL`: faltam DSN/backscatter completo,
   homologação externa/produção e alertas operacionais persistentes. Percentual
   oficial permanece `10,83%` até CI verde desta fatia.
+- CI: GitHub Actions Web Tests `50491115463`, SHA `444df4a7`,
+  `completed/success`, com typecheck, lint, manifesto, governança,
+  supply-chain, ARM64, MCP, produção, migrations, unit, tRPC, API e integração.
 
 ## Bloco 2026-12-19 — consulta tenant-scoped e painel de reputação
 

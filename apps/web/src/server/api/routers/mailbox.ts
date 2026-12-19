@@ -35,7 +35,7 @@ import { updateStalwartMessage } from "~/server/mail/stalwart-message-mutations"
 import { appendStalwartSentMessage } from "~/server/mail/stalwart-message-sending";
 import {
   mailboxSearchText,
-  normalizeMailboxSearchText,
+  mailboxSearchTerms,
 } from "~/server/mail/mailbox-search";
 import {
   mailboxMessageToEml,
@@ -607,29 +607,31 @@ export const mailboxRouter = createTRPCRouter({
         select: { id: true },
       });
       if (!mailbox) return { data: [], count: 0 };
+      const searchTerms = input.search ? mailboxSearchTerms(input.search) : [];
       const search = input.search
-        ? {
-            OR: [
-              {
-                searchText: {
-                  contains: normalizeMailboxSearchText(input.search),
-                  mode: "insensitive" as const,
-                },
-              },
-              {
-                subject: {
-                  contains: input.search,
-                  mode: "insensitive" as const,
-                },
-              },
-              {
-                from: { contains: input.search, mode: "insensitive" as const },
-              },
-              {
-                text: { contains: input.search, mode: "insensitive" as const },
-              },
-            ],
-          }
+        ? searchTerms.length > 0
+          ? {
+              AND: searchTerms.map((term) => ({
+                OR: [
+                  {
+                    searchText: {
+                      contains: term,
+                      mode: "insensitive" as const,
+                    },
+                  },
+                  {
+                    subject: { contains: term, mode: "insensitive" as const },
+                  },
+                  {
+                    from: { contains: term, mode: "insensitive" as const },
+                  },
+                  {
+                    text: { contains: term, mode: "insensitive" as const },
+                  },
+                ],
+              })),
+            }
+          : { id: "__no_mailbox_search_match__" }
         : {};
       const where = {
         mailboxId: mailbox.id,

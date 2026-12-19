@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — busca de mailbox por termos independentes
+
+- `mailboxSearchTerms` normaliza a consulta pt-BR e divide os termos; a rota
+  `mailbox.messages` agora exige todos os termos, sem depender da ordem, usando
+  a projeção normalizada e fallback nos campos literais para mensagens legadas.
+- Busca composta somente por pontuação retorna conjunto vazio, evitando que uma
+  consulta sem tokens se transforme acidentalmente em listagem completa.
+- Evidência local: teste unitário de normalização `4/4`, typecheck web e
+  integração `mailbox.trpc.integration.test.ts` `1 arquivo / 8 testes`; a
+  integração confirmou consulta `recebida ação` contra mensagem com assunto
+  `Ação` e corpo `Mensagem recebida`. Fixture TST-001 com 20.000 mensagens foi
+  desmontada sem containers ou redes restantes.
+- Estado: melhoria funcional `IMPLEMENTED` + `LOCAL_VERIFIED`; F0-S10/C09
+  continuam `PARTIAL` por ARM64, stemming linguístico completo, carga de
+  produção e homologação externa. O percentual oficial permanece `10,83%`
+  (13 PASS / 85 PARTIAL / 22 NOT TESTED).
+
 ## Bloco 2026-12-19 — harness TST-001 e busca pt-BR em fixture real
 
 - `pnpm bootstrap:test` foi executado com portas descartáveis `55429/56380`:

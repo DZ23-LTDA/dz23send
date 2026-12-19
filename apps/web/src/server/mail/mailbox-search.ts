@@ -28,6 +28,10 @@ export function normalizeMailboxSearchText(value: string) {
   return [...new Set(tokens.map(singularize))].join(" ");
 }
 
+export function mailboxSearchTerms(value: string) {
+  return normalizeMailboxSearchText(value).split(" ").filter(Boolean);
+}
+
 export function mailboxSearchText(input: {
   from?: string | null;
   subject?: string | null;

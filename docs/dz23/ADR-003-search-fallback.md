@@ -10,7 +10,10 @@ O probe do Stalwart v1.2.4 comprovou busca literal pt-BR e p95 de 364,34 ms em 1
 
 - Stalwart continua sendo a fonte do conteúdo da caixa e o FTS primário quando o store está configurado.
 - A projeção `MailboxMessage.searchText` no Postgres DZ23 é o fallback local mediado pelo backend. Ela normaliza Unicode para remover acentos e aplica uma regra conservadora para plurais simples.
-- A consulta do webmail combina `searchText` normalizado com os campos literais existentes; mensagens antigas sem projeção continuam encontráveis pela busca literal até serem sincronizadas ou backfilladas.
+- A consulta do webmail divide a entrada em termos normalizados e exige todos
+  eles, sem depender da ordem; cada termo combina `searchText` normalizado com
+  os campos literais existentes. Mensagens antigas sem projeção continuam
+  encontráveis pela busca literal até serem sincronizadas ou backfilladas.
 - Não haverá Meilisearch, API externa ou relay de busca no runtime.
 - O fallback não mascara indisponibilidade do store: erro de sincronização continua explícito e auditável.
 

@@ -378,7 +378,9 @@ describeIntegration("mailbox authenticated send retry", () => {
       page: 1,
       limit: 25,
     });
-    expect(pluralAccentQuery.data.map((message) => message.id)).toContain(draftId);
+    expect(pluralAccentQuery.data.map((message) => message.id)).toContain(
+      draftId,
+    );
 
     const pluralQuery = await caller().messages({
       mailboxId,
@@ -388,6 +390,17 @@ describeIntegration("mailbox authenticated send retry", () => {
       limit: 25,
     });
     expect(pluralQuery.data.map((message) => message.id)).toContain(draftId);
+
+    const orderIndependentQuery = await caller().messages({
+      mailboxId,
+      folder: "INBOX",
+      search: "recebida ação",
+      page: 1,
+      limit: 25,
+    });
+    expect(orderIndependentQuery.data.map((message) => message.id)).toContain(
+      draftId,
+    );
   });
 
   it("projects newly created drafts into normalized mailbox search", async () => {

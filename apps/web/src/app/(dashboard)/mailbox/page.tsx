@@ -19,7 +19,12 @@ export default function MailboxPage() {
     ["ARCHIVE", "Arquivo"],
   ] as const;
   const utils = api.useUtils();
-  const { data: mailboxes } = api.mailbox.list.useQuery();
+  const {
+    data: mailboxes,
+    isLoading: mailboxesLoading,
+    error: mailboxesError,
+    refetch: refetchMailboxes,
+  } = api.mailbox.list.useQuery();
   const [selectedMailbox, setSelectedMailbox] = useState<string>();
   const mailboxId = selectedMailbox ?? mailboxes?.[0]?.id;
   const mailboxStore = mailboxes?.find(
@@ -502,6 +507,32 @@ export default function MailboxPage() {
           Caixa própria DZ23SEND — entrada, busca e rascunhos.
         </p>
       </div>
+      {mailboxesLoading ? (
+        <p
+          role="status"
+          aria-busy="true"
+          className="text-sm text-muted-foreground"
+        >
+          Carregando suas caixas…
+        </p>
+      ) : null}
+      {mailboxesError ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-md border border-destructive/40 bg-destructive/5 p-4"
+        >
+          <p className="text-sm text-destructive">
+            Não foi possível carregar suas caixas. Tente novamente.
+          </p>
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => void refetchMailboxes()}
+          >
+            Tentar novamente
+          </Button>
+        </div>
+      ) : null}
       <div className="flex flex-wrap gap-2" role="tablist" aria-label="Caixas">
         {mailboxes?.map((mailbox) => (
           <Button

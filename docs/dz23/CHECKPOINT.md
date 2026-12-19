@@ -1,5 +1,17 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — estado de erro da lista de caixas no webmail
+
+- `apps/web/src/app/(dashboard)/mailbox/page.tsx` agora diferencia carregamento
+  da lista de caixas de falha de consulta e oferece retry acessível com
+  `role="status"`, `aria-busy` e `role="alert"`.
+- Evidência local: ESLint direcionado e typecheck com exit 0; build Next.js
+  reproduzível com variáveis sintéticas somente no processo, 12/12 páginas
+  estáticas geradas e rota `/mailbox` incluída. A inspeção visual autenticada
+  e o E2E de retry continuam `NOT_VERIFIED` nesta fatia.
+- Estado: melhoria de resiliência UX implementada; BOX-003 permanece `PARTIAL`
+  e o percentual oficial permanece `10,83%`.
+
 ## Bloco 2026-12-19 — regressão da fronteira MCP_READ/MCP_WRITE
 
 - `apps/web/src/server/public-api/mcp-capabilities.unit.test.ts` cobre todas

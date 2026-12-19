@@ -171,6 +171,7 @@ model Team {
   feedback               Feedback[]
   actions                TeamAction[]
   deliveryRecipients     DeliveryRecipient[]
+  dsnEmissions           DsnEmission[]
   aliases                Alias[]
   forwardingDestinations ForwardingDestination[]
   outboxEvents           OutboxEvent[]
@@ -900,6 +901,7 @@ model Email {
   team               Team                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
   emailEvents        EmailEvent[]
   deliveryRecipients DeliveryRecipient[]
+  dsnEmissions       DsnEmission[]
   mailOutbox         MailOutbox?
   quotaReservation   EmailQuotaReservation?
 
@@ -917,25 +919,48 @@ model Email {
 /// queueId is populated by the MTA spool/log reconciler; it is intentionally
 /// nullable until that external observation exists.
 model DeliveryRecipient {
-  id                 String   @id @default(cuid())
+  id                 String       @id @default(cuid())
   emailId            String
   teamId             Int
   address            String
   kind               String
-  attempt            Int      @default(1)
+  attempt            Int          @default(1)
   dz23MessageId      String
-  status             String   @default("SUBMITTING")
+  status             String       @default("SUBMITTING")
   transportMessageId String?
   queueId            String?
   errorCode          String?
-  createdAt          DateTime @default(now())
-  updatedAt          DateTime @updatedAt
-  email              Email    @relation(fields: [emailId], references: [id], onDelete: Cascade)
-  team               Team     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  email              Email        @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  team               Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  dsnEmission        DsnEmission?
 
   @@unique([emailId, address, attempt])
   @@index([teamId, status, createdAt])
   @@index([queueId])
+}
+
+/// One idempotent decision per bounced recipient attempt. PENDING claims the
+/// emission before SMTP submission so concurrent log replays cannot generate
+/// duplicate DSNs; the row contains metadata only, never the original body.
+model DsnEmission {
+  id                  String            @id @default(cuid())
+  deliveryRecipientId String            @unique
+  emailId             String
+  teamId              Int
+  attempt             Int
+  decision            String
+  reason              String?
+  transportMessageId  String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+  deliveryRecipient   DeliveryRecipient @relation(fields: [deliveryRecipientId], references: [id], onDelete: Cascade)
+  email               Email             @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  team                Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@index([teamId, createdAt])
+  @@index([emailId, attempt])
 }
 
 /// Durable submission intent. Redis/BullMQ is only an accelerator; this row

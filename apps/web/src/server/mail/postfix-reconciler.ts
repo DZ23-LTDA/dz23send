@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 import { settleEmailQuota } from "../service/email-quota-reservation";
+import { emitAuthenticatedDsn } from "./dsn-service";
 import { resolveAmbiguousMailOutbox } from "./mail-outbox";
 
 export type PostfixDeliveryStatus = "ACCEPTED" | "DEFERRED" | "BOUNCED";
@@ -18,6 +19,12 @@ export type PostfixLogEvent =
     };
 
 type DeliveryDb = Pick<PrismaClient, "deliveryRecipient">;
+type DsnReconcilerDb = DeliveryDb & {
+  // Optional keeps the parser/reconciler unit boundary usable without a
+  // database-backed DSN transport; the production Prisma client has both.
+  email?: PrismaClient["email"];
+  dsnEmission?: PrismaClient["dsnEmission"];
+};
 type PostfixAttemptDb = Pick<
   PrismaClient,
   "deliveryRecipient" | "mailOutbox" | "email" | "$transaction"
@@ -25,7 +32,10 @@ type PostfixAttemptDb = Pick<
 type QuotaAwarePostfixDb = PostfixAttemptDb & {
   emailQuotaReservation?: PrismaClient["emailQuotaReservation"];
 };
-type PostfixCollectorDb = QuotaAwarePostfixDb;
+type PostfixCollectorDb = QuotaAwarePostfixDb & {
+  email?: PrismaClient["email"];
+  dsnEmission?: PrismaClient["dsnEmission"];
+};
 
 function reconcilableStatuses(status: PostfixDeliveryStatus) {
   if (status === "ACCEPTED") return ["SUBMITTING", "DEFERRED", "ACCEPTED"];
@@ -127,7 +137,7 @@ export function parsePostfixLogLine(line: string): PostfixLogEvent | null {
  * is invented when Postfix has not emitted an observable event.
  */
 export async function reconcilePostfixLogs(
-  db: DeliveryDb,
+  db: DsnReconcilerDb,
   lines: Iterable<string>,
   input: { attempt?: number },
 ) {
@@ -230,6 +240,21 @@ export async function reconcilePostfixLogs(
       },
     });
     deliveryRows += result.count;
+    if (
+      event.status === "BOUNCED" &&
+      result.count > 0 &&
+      db.email &&
+      db.dsnEmission
+    ) {
+      await emitAuthenticatedDsn(
+        db as Parameters<typeof emitAuthenticatedDsn>[0],
+        {
+          emailId: scope.emailId,
+          address: event.address,
+          attempt: scope.attempt,
+        },
+      );
+    }
   }
 
   for (const event of events) {

@@ -26,6 +26,7 @@ describeExternalWorker("external real mail worker", () => {
 
   it("starts the production queue service in an external process", async () => {
     await EmailQueueService.init();
+    await import("~/server/jobs/mail-outbox-reconciliation-job");
     writeFileSync(process.env.DZ23_EXTERNAL_WORKER_READY_FILE!, "ready\n");
     await new Promise<void>(() => undefined);
   }, 300_000);

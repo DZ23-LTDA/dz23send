@@ -17,9 +17,9 @@ Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.m
 
 ## Estado consolidado deste SHA
 
-**SHA:** `861a30c88e9171dd02f7232214a8616543f1e63b`
+**SHA:** `4344dc4d97a9a13209d9696bb68509005821e1e0`
 **Branch:** `dz23/main`
-**CI:** GitHub Actions Web Tests `50467615109` — `completed/success`
+**CI:** GitHub Actions Web Tests `50472008287` — `completed/success`
 
 O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
 governança, segurança/supply-chain, build de produção, testes MCP, unitários,
@@ -613,3 +613,27 @@ real. Isso reduz o risco de incompatibilidade protocolar, mas não fecha M4:
 continuam pendentes tráfego operacional externo de Forward/Mailbox, carga e
 limites de produção Oracle/MX, revisão independente e homologação operacional.
 O percentual oficial da matriz permanece `10,83%`.
+
+### MCP — consumidor fetch-only Streamable HTTP — 2026-12-19
+
+`IMPLEMENTATION/EVIDENCE`: `apps/mcp-server/src/mcp.integration.test.ts` agora
+exercita um consumidor independente sem o SDK MCP: usa somente `fetch`,
+JSON-RPC e o envelope SSE/JSON do transporte Streamable HTTP. A sequência
+executa `initialize`, `notifications/initialized`, `tools/list` e
+`tools/call(list_domains)`, usando a API fixture real do servidor MCP. A
+resposta confirma o domínio do tenant A e não contém o domínio do tenant B.
+
+`EVIDENCE/LOCAL`: `pnpm --filter @dz23/mcp-server test` -> `4` arquivos / `15`
+testes aprovados; `pnpm --filter @dz23/mcp-server exec tsc --noEmit`, build do
+MCP, `pnpm lint` (6/6 tarefas) e `git diff --check` terminaram com exit `0`.
+
+`EVIDENCE/CI`: commit `4344dc4d97a9a13209d9696bb68509005821e1e0` -> GitHub
+Actions Web Tests `50472008287` terminou `completed/success`, incluindo
+typecheck, lint, manifesto, governança, egress, autoridade, topologia,
+segurança/supply-chain, SBOM, Trivy, ARM64, MCP, produção, migrations,
+unitários, tRPC, API, integração e cleanup.
+
+`STATUS`: compatibilidade de consumidor externo fetch-only e isolamento
+tenant-scoped `VERIFICADOS` para esta fatia. M4 ainda permanece `PARTIAL` por
+revisão independente, medição de carga/limites de produção, Oracle/MX e
+homologação operacional; o percentual oficial da matriz permanece `10,83%`.

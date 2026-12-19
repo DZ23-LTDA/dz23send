@@ -1955,3 +1955,25 @@ cleanup.
 envio e forwarding ainda precisam ser migrados para o mesmo helper. SEC-02 e
 SEC-03 permanecem em revisão; o percentual oficial da matriz permanece
 `10,83%`.
+
+### MCP — consumidor fetch-only Streamable HTTP — 2026-12-19
+
+`CORRECTION/EVIDENCE`: `apps/mcp-server/src/mcp.integration.test.ts` adicionou
+um consumidor independente sem o SDK MCP, usando somente `fetch`, JSON-RPC e
+SSE/JSON. O cenário executa initialize, descoberta de ferramentas e chamada
+`list_domains` contra o servidor MCP HTTP real; confirma o domínio do tenant A
+e rejeita qualquer conteúdo do tenant B.
+
+`EVIDENCE/LOCAL`: `pnpm --filter @dz23/mcp-server test` -> 4 arquivos/15
+testes; build e typecheck MCP; `pnpm lint` -> 6/6 tarefas; `git diff --check`
+-> exit 0.
+
+`EVIDENCE/CI`: commit `4344dc4d97a9a13209d9696bb68509005821e1e0` -> GitHub
+Actions Web Tests `50472008287` terminou `completed/success` com os gates de
+typecheck, lint, manifesto, segurança, supply-chain, ARM64, MCP, produção,
+migrations, unitários, tRPC, API, integração e cleanup.
+
+`STATUS`: consumidor externo fetch-only e isolamento tenant-scoped
+`VERIFICADOS` nesta fatia. M4 continua `PARTIAL` por revisão independente,
+carga/limites de produção e homologação operacional; percentual oficial
+`10,83%`.

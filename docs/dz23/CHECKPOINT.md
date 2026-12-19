@@ -2473,3 +2473,24 @@ integração comprova capabilities dinâmicas no fixture tenant-scoped.
 `STATUS`: correção `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece
 `10,83%` (`13/120`). MCP continua `PARTIAL` até DTOs allowlist por ferramenta,
 rate limit distribuído e homologação completa das tools serem comprovados.
+
+## Checkpoint — ciclo de cobrança manual e auditoria de renovação Stripe — 2026-12-19
+
+`EVIDENCE/LOCAL`: compose de testes isolado em portas `55434`/`56381`; 91
+migrations aplicadas com `prisma migrate deploy`;
+`manual-payment.integration.test.ts` passou com `1 arquivo / 2 testes`, cobrindo
+confirmação idempotente, grace period, suspensão, reativação, estorno e seis
+eventos de auditoria. A prova usa somente dados sintéticos e não executa
+pagamento real.
+
+`CORRECTION`: `syncStripeData()` agora recebe relógio controlado e registra
+`STRIPE_BILLING_RENEWED` quando uma assinatura ativa avança o
+`currentPeriodEnd`, mesmo mantendo o status `active`. O plano e os
+entitlements continuam derivados da máquina de lifecycle; testes unitários
+direcionados passaram com `2 arquivos / 11 testes`, TypeScript web, ESLint
+direcionado e `git diff --check` com exit 0.
+
+`STATUS`: BIL-003 permanece `PARTIAL`. A evidência local cobre a contingência
+manual e a transição de renovação em código, mas ainda não prova Stripe real,
+assinatura/replay do webhook em ambiente homologado, refund Stripe e
+reconciliação externa. Percentual oficial permanece `10,83%` (`13/120`).

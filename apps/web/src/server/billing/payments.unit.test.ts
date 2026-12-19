@@ -1,7 +1,7 @@
 import { ProductModule } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { envState, dbState, stripeState, teamServiceState } = vi.hoisted(() => ({
+const { envState, dbState, stripeState, teamServiceState, auditState } = vi.hoisted(() => ({
   envState: {
     STRIPE_SECRET_KEY: "stripe-test-key",
     STRIPE_SEND_PRICE_ID: "price_send",
@@ -37,6 +37,9 @@ const { envState, dbState, stripeState, teamServiceState } = vi.hoisted(() => ({
     updateTeam: vi.fn(),
     refreshTeamCache: vi.fn(),
   },
+  auditState: {
+    appendAuditLog: vi.fn(),
+  },
 }));
 
 vi.mock("~/env", () => ({ env: envState }));
@@ -49,6 +52,9 @@ vi.mock("~/server/mailer", () => ({
 }));
 vi.mock("~/server/logger/log", () => ({
   logger: { error: vi.fn() },
+}));
+vi.mock("~/server/service/audit-log", () => ({
+  appendAuditLog: auditState.appendAuditLog,
 }));
 vi.mock("stripe", () => ({
   default: class MockStripe {
@@ -251,6 +257,53 @@ describe("createCheckoutSessionForTeam", () => {
           enabled: false,
           stripePriceId: "price_mailbox",
         }),
+      }),
+    );
+  });
+
+  it("audits a renewal when an active period advances", async () => {
+    envState.STRIPE_BASIC_PRICE_ID = "price_send";
+    dbState.team.findUnique.mockResolvedValue({
+      id: 23,
+      isActive: true,
+      plan: "BASIC",
+    });
+    dbState.subscription.findUnique.mockResolvedValue({
+      status: "active",
+      priceIds: ["price_send"],
+      currentPeriodEnd: new Date("2027-01-01T00:00:00.000Z"),
+    });
+    dbState.subscription.upsert.mockResolvedValue({});
+    dbState.team.update.mockResolvedValue({});
+    dbState.teamModuleEntitlement.upsert.mockResolvedValue({});
+    stripeState.subscriptionsList.mockResolvedValue({
+      data: [
+        {
+          id: "sub_renewed",
+          status: "active",
+          cancel_at: null,
+          default_payment_method: null,
+          items: {
+            data: [
+              {
+                price: { id: "price_send" },
+                current_period_end: 1_803_000_000,
+                current_period_start: 1_800_000_000,
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    const now = new Date("2027-01-02T00:00:00.000Z");
+    await syncStripeData("cus_test", undefined, { now });
+
+    expect(auditState.appendAuditLog).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: "STRIPE_BILLING_RENEWED",
+        createdAt: now,
       }),
     );
   });

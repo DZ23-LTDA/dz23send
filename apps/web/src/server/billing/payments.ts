@@ -166,9 +166,15 @@ export type StripeBillingEvent = {
   currency: string;
 };
 
+export type StripeSyncOptions = {
+  now?: Date;
+  refunded?: boolean;
+};
+
 export async function syncStripeData(
   customerId: string,
   billingEvent?: StripeBillingEvent,
+  options: StripeSyncOptions = {},
 ) {
   const stripe = getStripe();
 
@@ -209,6 +215,8 @@ export async function syncStripeData(
   const lifecycle = deriveBillingLifecycle({
     status: subscription.status,
     currentPeriodEnd: new Date(subscription.items.data[0]?.current_period_end * 1000),
+    now: options.now,
+    refunded: options.refunded,
   });
   const isEntitled = lifecycle.entitled;
   const isNowPaid = subscription.status === "active" && nextPlan !== "FREE";
@@ -230,10 +238,20 @@ export async function syncStripeData(
     where: { id: subscription.id },
     select: { status: true, priceIds: true, currentPeriodEnd: true },
   });
+  const nextPeriodEnd = new Date(primaryItem.current_period_end * 1000);
+  const renewed = Boolean(
+    previousSubscription?.currentPeriodEnd &&
+      nextPeriodEnd > previousSubscription.currentPeriodEnd &&
+      (previousSubscription.status === "active" ||
+        previousSubscription.status === "trialing") &&
+      (subscription.status === "active" || subscription.status === "trialing"),
+  );
   const billingTransitionChanged =
     previousSubscription?.status !== subscription.status ||
     team.plan !== nextPlan ||
-    team.isActive !== isEntitled;
+    team.isActive !== isEntitled ||
+    renewed ||
+    Boolean(options.refunded);
 
   await db.$transaction(async (tx) => {
     await tx.subscription.upsert({
@@ -265,7 +283,7 @@ export async function syncStripeData(
     await tx.team.update({
       where: { id: team.id },
       data: {
-        plan: subscription.status === "canceled" ? "FREE" : nextPlan,
+        plan: isEntitled ? nextPlan : "FREE",
         isActive: isEntitled,
       },
     });
@@ -301,10 +319,12 @@ export async function syncStripeData(
     if (billingTransitionChanged) {
       await appendAuditLog(tx, {
         teamId: team.id,
-        action: `STRIPE_BILLING_${lifecycle.phase}`,
+        action: renewed
+          ? "STRIPE_BILLING_RENEWED"
+          : `STRIPE_BILLING_${lifecycle.phase}`,
         resourceType: "Subscription",
         resourceId: subscription.id,
-        createdAt: new Date(),
+        createdAt: options.now ?? new Date(),
         before: {
           status: previousSubscription?.status ?? null,
           plan: team.plan,
@@ -312,7 +332,7 @@ export async function syncStripeData(
         },
         after: {
           status: subscription.status,
-          plan: subscription.status === "canceled" ? "FREE" : nextPlan,
+          plan: isEntitled ? nextPlan : "FREE",
           phase: lifecycle.phase,
           entitled: isEntitled,
         },

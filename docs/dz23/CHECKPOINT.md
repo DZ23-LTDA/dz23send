@@ -1996,3 +1996,4 @@ incluindo MCP, produção, unitários, API, integração e cleanup.
 `STATUS`: kill-switch MCP por módulo `VERIFICADO` para SEND, FORWARD e
 MAILBOX. M4 ainda permanece `PARTIAL` por carga/limites de produção, revisão
 independente e homologação operacional; percentual oficial `10,83%`.
+`EVIDENCE/CI: 2026-12-19, commits bee5efaa + 352269c6 + 21374b6d -> o SMTP próprio passou a persistir EmailEvent=SENT e emitir email.sent com domainId; o dispatcher é carregado lazy para não criar worker durante imports de testes/API, e falha de webhook não muda entrega aceita para FAILED. Worker local 23/23, API 14 arquivos/119 testes, typecheck/lint/diff-check PASS; GitHub Actions Web Tests 50476652901 completed/success em todos os gates, incluindo integração. O caminho de reconciliação Postfix ainda não publica webhook nesta evidência e permanece pendente.`

@@ -17,9 +17,9 @@ Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.m
 
 ## Estado consolidado deste SHA
 
-**SHA:** `7f12fcd65b83a7077d7b97ebf7560643d9c1f10d`
+**SHA:** `8e8c22e52a635de5ee23276055aab5195f8f4335`
 **Branch:** `dz23/main`
-**CI:** GitHub Actions Web Tests `50473209110` — `completed/success`
+**CI:** GitHub Actions Web Tests `50477625193` — `completed/success`
 
 O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
 governança, segurança/supply-chain, build de produção, testes MCP, unitários,
@@ -39,6 +39,20 @@ typecheck, lint, build, testes MCP, unitários, API e integração no mesmo SHA.
 Isso fecha somente a correção de autorização de webhook. Auditoria de headers
 MCP em rotas não-MCP, mensagens de erro genéricas e entrega/rotação real de
 webhook continuam em revisão; não promove o produto a `RELEASE_READY`.
+
+### Eventos SMTP próprio e `email.sent` — 2026-12-19
+
+O caminho SMTP próprio agora grava um `EmailEvent` `SENT` com transporte e
+identificador de transporte e emite `email.sent` com `domainId` para manter o
+filtro de domínio dos webhooks. A emissão é carregada de forma lazy e falhas
+do dispatcher são registradas sem reclassificar uma entrega SMTP já aceita.
+
+`EVIDENCE`: commits `bee5efaa`, `352269c6`, `21374b6d` e `8e8c22e5`;
+worker local `39 testes`, API local `14 arquivos/119 testes`,
+typecheck/lint/diff-check PASS; GitHub Actions Web Tests `50476652901`
+e `50477625193` completed/success, incluindo produção, unitários, tRPC, API e
+integração. O caminho de reconciliação Postfix reutiliza o mesmo helper e só é
+executado após a transição condicional do outbox, evitando duplicação em replay.
 
 ### Auditoria de metadados MCP — 2026-12-19
 

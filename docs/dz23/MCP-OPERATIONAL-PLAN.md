@@ -675,3 +675,21 @@ migrations, unitários, tRPC, API, integração e cleanup.
 MAILBOX. Isso não substitui carga, quotas de produção, observabilidade,
 revisão independente ou homologação Oracle/MX; M4 permanece `PARTIAL` e o
 percentual oficial da matriz permanece `10,83%`.
+
+### MCP — regressão completa da fronteira MCP_READ/MCP_WRITE — 2026-12-19
+
+`IMPLEMENTATION/EVIDENCE`: foi adicionada uma regressão unitária para todos os
+itens da allowlist `mcpWriteOperations`. Cada operação mutante registrada é
+negada para `MCP_READ`, enquanto `MCP_WRITE` exige simultaneamente o nome exato
+da ferramenta e confirmação explícita. O teste também falha se uma nova
+operação mutante for adicionada sem um caminho representativo de cobertura.
+
+`EVIDENCE/LOCAL`: `apps/web/src/server/public-api/mcp-capabilities.unit.test.ts`
+-> `1` arquivo / `2` testes aprovados; `pnpm --filter web exec eslint ...`,
+`pnpm --filter web typecheck` e `git diff --check` terminaram com exit `0`.
+`pnpm --filter @dz23/mcp-server test` -> `4` arquivos / `15` testes aprovados.
+
+`STATUS`: a separação de capacidades MCP_READ/MCP_WRITE permanece
+`VERIFICADA` localmente e ganha cobertura contra expansão acidental da
+allowlist. Isso não promove M4 nem substitui homologação externa, carga,
+revisão independente ou Oracle/MX; o percentual oficial permanece `10,83%`.

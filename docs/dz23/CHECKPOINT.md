@@ -1,5 +1,15 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — regressão da fronteira MCP_READ/MCP_WRITE
+
+- `apps/web/src/server/public-api/mcp-capabilities.unit.test.ts` cobre todas
+  as operações mutantes registradas: `MCP_READ` é negado, e `MCP_WRITE` exige
+  ferramenta exata e confirmação explícita.
+- Evidência local: 1 arquivo / 2 testes; suíte MCP independente 4 arquivos / 15
+  testes; ESLint direcionado, typecheck e `git diff --check` com exit 0.
+- Estado: segurança da allowlist MCP reforçada; M4 permanece `PARTIAL` e o
+  percentual oficial permanece `10,83%`.
+
 ## Bloco 2026-12-18 — SEC-002 Postfix capability probe
 
 - Evidência registrada em `docs/dz23/SEC-002-POSTFIX-HARDENING-2026-12-18.md`.

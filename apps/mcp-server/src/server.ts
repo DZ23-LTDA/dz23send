@@ -116,6 +116,35 @@ const domainDeleteInputSchema = {
   idempotencyKey: z.string().trim().min(16).max(128),
 };
 
+const templateListInputSchema = {
+  page: z.number().int().min(1).max(10_000).optional(),
+};
+
+const templateCreateInputSchema = {
+  name: z.string().trim().min(1).max(200),
+  subject: z.string().max(998),
+  html: z.string().max(2_000_000).nullable().optional(),
+  content: z.string().max(2_000_000).nullable().optional(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+const templateUpdateInputSchema = {
+  templateId: z.string().trim().min(1).max(128),
+  name: z.string().trim().min(1).max(200).optional(),
+  subject: z.string().max(998).optional(),
+  html: z.string().max(2_000_000).nullable().optional(),
+  content: z.string().max(2_000_000).nullable().optional(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+const templateDeleteInputSchema = {
+  templateId: z.string().trim().min(1).max(128),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
 const mailboxMessagesInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   folder: z
@@ -768,6 +797,135 @@ export function createMcpServer(
         },
       ],
     }),
+  );
+
+  server.registerTool(
+    "list_templates",
+    {
+      title: "List DZ23 templates",
+      description: "List templates visible to the authenticated tenant.",
+      inputSchema: templateListInputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ page }) => ({
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            await getDz23ApiJson(
+              apiBaseUrlOverride,
+              `/api/v1/templates?page=${page ?? 1}`,
+              apiKey,
+            ),
+          ),
+        },
+      ],
+    }),
+  );
+
+  server.registerTool(
+    "create_template",
+    {
+      title: "Create a DZ23 template",
+      description: "Create a tenant-scoped email template. Requires confirmation and an idempotency key.",
+      inputSchema: templateCreateInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ name, subject, html, content, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("create_template");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(apiBaseUrlOverride, "/api/v1/templates", apiKey, {
+                method: "POST",
+                body: { name, subject, html, content },
+                idempotencyKey,
+                headers: {
+                  "x-dz23-mcp-tool": "create_template",
+                  "x-dz23-mcp-confirmed": "true",
+                  "x-dz23-correlation-id": randomUUID(),
+                },
+              }),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "update_template",
+    {
+      title: "Update a DZ23 template",
+      description: "Update a tenant-scoped email template. Requires confirmation and an idempotency key.",
+      inputSchema: templateUpdateInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: false },
+    },
+    async ({ templateId, name, subject, html, content, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("update_template");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/templates/${encodeURIComponent(templateId)}`,
+                apiKey,
+                {
+                  method: "PATCH",
+                  body: { name, subject, html, content },
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "update_template",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
+  );
+
+  server.registerTool(
+    "delete_template",
+    {
+      title: "Delete a DZ23 template",
+      description: "Delete a tenant-scoped email template. Requires explicit confirmation and an idempotency key.",
+      inputSchema: templateDeleteInputSchema,
+      annotations: { readOnlyHint: false, destructiveHint: true },
+    },
+    async ({ templateId, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("delete_template");
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                `/api/v1/templates/${encodeURIComponent(templateId)}`,
+                apiKey,
+                {
+                  method: "DELETE",
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "delete_template",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
+                },
+              ),
+            ),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(

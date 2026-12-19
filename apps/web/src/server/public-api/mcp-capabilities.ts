@@ -5,7 +5,7 @@ export type McpModuleSwitches = Record<ProductModule, boolean>;
 /** Resolve the product boundary for a public API path before a MCP call runs. */
 export function getMcpModuleForPath(path: string): ProductModule | undefined {
   if (
-    /^\/api\/v1\/(?:domains|emails|analytics)\b/.test(path) ||
+    /^\/api\/v1\/(?:domains|emails|analytics|templates)\b/.test(path) ||
     path === "/api/v1/emails"
   ) {
     return ProductModule.SEND;
@@ -42,6 +42,17 @@ const MCP_WRITE_OPERATIONS = [
     tool: "delete_domain",
   },
   { method: "POST", path: "/api/v1/emails", tool: "send_email" },
+  { method: "POST", path: "/api/v1/templates", tool: "create_template" },
+  {
+    method: "PATCH",
+    path: /^\/api\/v1\/templates\/[^/]+$/,
+    tool: "update_template",
+  },
+  {
+    method: "DELETE",
+    path: /^\/api\/v1\/templates\/[^/]+$/,
+    tool: "delete_template",
+  },
   {
     method: "POST",
     path: "/api/v1/forwarding/destinations",
@@ -148,6 +159,7 @@ const MCP_READ_PATHS = [
   /^\/api\/v1\/mailboxes(?:\/[^/]+)?(?:\/labels|\/messages(?:\/[^/]+)?)?$/,
   /^\/api\/v1\/mailboxes\/[^/]+\/filters$/,
   /^\/api\/v1\/analytics\/email-time-series$/,
+  /^\/api\/v1\/templates(?:\/[^/]+)?$/,
 ] as const;
 
 export function isMcpReadPath(method: string, path: string): boolean {

@@ -1687,3 +1687,14 @@ hono.api.test.ts e mcp-signature.unit.test.ts, 3 arquivos/19 testes PASS;
 Web typecheck e git diff --check PASS. M4 ainda depende de CI no novo SHA,
 medição de rate/quotas, cliente MCP real, ensaio de desligamento e revisão
 independente.`
+
+### MCP Send — templates — 2026-12-19
+
+`CURRENT STATE UPDATE: a API pública tenant-scoped adicionou GET/POST/PATCH/
+DELETE /api/v1/templates; as mutações usam capability nomeada, confirmação,
+idempotência e auditoria, e as respostas removem teamId. O MCP adicionou
+list_templates, create_template, update_template e delete_template; exclusão é
+destrutiva e HTML/conteúdo é limitado a 2 MiB. Evidência local: Web typecheck,
+lint, 17 testes direcionados, MCP 4 arquivos/14 testes, MCP typecheck/build e
+diff-check PASS. CI deste SHA e integração Postgres/store para persistência ainda
+pendentes. API keys, webhooks e supressões ainda não são ferramentas MCP.`

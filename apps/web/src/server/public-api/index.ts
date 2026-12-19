@@ -39,6 +39,7 @@ import getForwardingAliases from "./api/forwarding/get-aliases";
 import createForwardingAlias from "./api/forwarding/create-alias";
 import registerMxCutoverRoutes from "./api/forwarding/mx-cutover";
 import registerMailboxRoutes from "./api/mailbox";
+import registerTemplateRoutes from "./api/templates";
 
 export const app = getApp();
 
@@ -95,5 +96,6 @@ getForwardingAliases(app);
 createForwardingAlias(app);
 registerMxCutoverRoutes(app);
 registerMailboxRoutes(app);
+registerTemplateRoutes(app);
 
 export default app;

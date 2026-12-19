@@ -39,6 +39,8 @@ declaração de prontidão comercial.
 | Todos                        | leitura tenant-scoped                          | GET enumerado em `isMcpReadPath`                      | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO para ferramentas existentes      |
 | Send                         | `send_email`                                   | `POST /api/v1/emails`                                 | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
 | Send                         | `create_domain`                                | `POST /api/v1/domains`                                | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
+| Send                         | listar templates                               | `GET /api/v1/templates`                               | `MCP_READ` ou `MCP_WRITE` | não                                     | IMPLEMENTADO; CI deste SHA pendente        |
+| Send                         | criar, atualizar e excluir templates           | `POST/PATCH/DELETE /api/v1/templates...`              | `MCP_WRITE`               | sim; exclusão é destrutiva              | IMPLEMENTADO; CI deste SHA pendente        |
 | Forward                      | listar destinos tenant-scoped                  | `GET /api/v1/forwarding/destinations`                 | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real          |
 | Forward                      | criar destino                                  | `POST /api/v1/forwarding/destinations`                | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
 | Forward                      | listar aliases tenant-scoped                   | `GET /api/v1/forwarding/aliases`                      | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real          |
@@ -170,6 +172,18 @@ do handler, o middleware rejeita com `503 SERVICE_UNAVAILABLE` qualquer chamada
 MCP para um módulo explicitamente desativado. Rotas fora desses três módulos
 não são classificadas por esse controle; elas continuam submetidas ao
 deny-by-default da capability matrix.
+
+### MCP Send — templates — 2026-12-19
+
+- A API pública agora expõe listagem paginada e criação, atualização e exclusão
+  tenant-scoped de templates. As mutações usam idempotência, capability
+  nomeada, confirmação e auditoria.
+- O MCP expõe `list_templates`, `create_template`, `update_template` e
+  `delete_template`. Exclusão é marcada como destrutiva; HTML/conteúdo tem
+  limite de 2 MiB e não é interpretado pelo MCP.
+- A fatia só será promovida após CI do SHA, integração Postgres real,
+  isolamento negativo e revisão de conteúdo não confiável. Gerenciamento de
+  API keys, webhooks e supressões ainda não está exposto pelo MCP.
 
 ## Próxima fatia
 

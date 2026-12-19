@@ -369,4 +369,8 @@ correlação e auditoria; a exclusão é destrutiva e URLs continuam validadas p
 Outbound URL Guard. Evidência local: Web typecheck/lint, MCP 4 arquivos/14
 testes, MCP typecheck/build e git diff --check PASS. Teste de rota com banco
 real, entrega real assinada, rotação/replay observado e CI deste SHA ainda
-pendentes; portanto permanece IMPLEMENTED / LOCAL_VERIFIED.`
+pendentes; portanto permanece IMPLEMENTED / LOCAL_VERIFIED. EVIDENCE/CI:
+commit `a529dec9` e workflow `50432211501` terminaram `completed/success`;
+typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, MCP,
+produção, migrations, unitários, tRPC, API e integração passaram. A anotação
+restante é somente a depreciação do Node 20 nas actions.`

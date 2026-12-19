@@ -1719,4 +1719,7 @@ set_webhook_status e delete_webhook. Secrets não aparecem em list/get; criaçã
 e rotação retornam o secret somente naquela resposta. Mutações têm confirmação,
 idempotência, HMAC/correlação e auditoria, e a URL usa o guard existente.
 Evidência local: Web typecheck/lint, MCP 4 arquivos/14 testes, MCP
-typecheck/build e git diff --check PASS. CI e integração real ainda pendentes.`
+typecheck/build e git diff --check PASS. EVIDENCE/CI: commit `a529dec9` e
+workflow `50432211501` terminaram `completed/success`; todos os gates do
+workflow passaram. Entrega real assinada, rotação/replay observado e
+homologação externa continuam pendentes.`

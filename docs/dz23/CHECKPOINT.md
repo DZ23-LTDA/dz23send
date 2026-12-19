@@ -2639,6 +2639,10 @@ incluindo regressão que injeta `teamId` e `internalSecret` no draft upstream e
 confirma que ambos são removidos da resposta MCP. Prettier, typecheck, build e
 `git diff --check` terminaram com exit 0.
 
+`EVIDENCE/CI`: o commit `c732495353dcf9d50c9a9b3ae934b6ddc4323cf1` passou no
+GitHub Actions `Web Tests`, run `50547144725`, com todos os gates verdes,
+incluindo MCP, build de produção, unit, tRPC, API e integração.
+
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). Falta CI deste SHA, revisão independente e homologação dos gates
 externos; esta correção não promove requisitos da matriz automaticamente.

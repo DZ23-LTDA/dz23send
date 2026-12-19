@@ -44,8 +44,9 @@ DNS externo, SMTP e segredos de infraestrutura atrás de contratos próprios.
 - Allowlist e ferramentas: `apps/web/src/server/public-api/mcp-capabilities.ts`
   e `apps/mcp-server/src/server.ts`.
 - Regressão de segredo único e replay: `idempotency-resource.unit.test.ts`.
-- Integração MCP local: 4 arquivos, 14 testes aprovados; CI deste SHA ainda é
-  pendente até o push.
+- Integração MCP local: 4 arquivos, 14 testes aprovados. O SHA
+  `8c2df94266fd9c56438cf68b05faa77531223532` foi verificado pelo GitHub
+  Actions Web Tests `50440125339`, com conclusão `completed/success`.
 
 ## Fora do escopo
 

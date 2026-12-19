@@ -1,6 +1,6 @@
-# Plano MCP operacional DZ23 — V8
+# Plano MCP operacional DZ23 — V8.2
 
-Data: 2026-12-19 (revisão V8.1)
+Data: 2026-12-19 (revisão V8.2)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
@@ -14,6 +14,33 @@ Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.m
 > `ADR-007-mcp-operational-control-plane.md` e este plano. `MCP_READ` continua
 > disponível como credencial de leitura; o produto não é read-only como um
 > todo. `MCP_WRITE` é uma allowlist nomeada e não concede acesso genérico.
+
+## Estado consolidado deste SHA
+
+**SHA:** `8c2df94266fd9c56438cf68b05faa77531223532`
+**Branch:** `dz23/main`
+**CI:** GitHub Actions Web Tests `50440125339` — `completed/success`
+
+O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
+governança, segurança/supply-chain, build de produção, testes MCP, unitários,
+tRPC, API e integração. Isso fecha o gate de integração contínua do MCP; não
+é homologação de DNS/MX público, S3/R2, Stalwart ou Oracle.
+
+### Estado por camada
+
+| Camada | Estado atual | Evidência | O que ainda impede promoção |
+| --- | --- | --- | --- |
+| Transporte, HMAC, nonce, confirmação e idempotência | VERIFICADO | testes MCP, integração real e CI `50440125339` | revisão independente de segurança |
+| Tenant scope e deny-by-default | VERIFICADO para as ferramentas publicadas | integração com tenants A/B e testes negativos | cobertura de qualquer nova ferramenta |
+| Send, templates, domínios, suppressions e webhooks | IMPLEMENTADO / LOCAL_VERIFIED; CI verde | API/MCP + workflow atual | entrega/rotação real de webhook e DNS externo |
+| Forward, aliases, MX e rollback | PARCIAL | API/MCP e integração descartável | DNS/MX externo, reconciliação e rollback homologado |
+| Mailbox, filtros, anexos, rascunhos e respostas | PARCIAL | API/MCP e CI verde | storage real e Stalwart real |
+| Kill switches, payload e timeout | LOCAL_VERIFIED | testes de boundary | medição de quota/rate-limit e cliente MCP real |
+| Release do produto MCP | NÃO PRONTO | gates anteriores parciais | M4 e M5 completos, revisão independente e aceite |
+
+Regra de status: CI verde comprova o SHA e os testes que o workflow executou;
+não converte dependência externa em `PASS` e não altera automaticamente a
+matriz oficial do projeto.
 
 ## Objetivo e limites
 
@@ -39,8 +66,8 @@ declaração de prontidão comercial.
 | Todos                       | leitura tenant-scoped                          | GET enumerado em `isMcpReadPath`                             | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO para ferramentas existentes                             |
 | Send                        | `send_email`                                   | `POST /api/v1/emails`                                        | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
 | Send                        | `create_domain`                                | `POST /api/v1/domains`                                       | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
-| Send                        | listar templates                               | `GET /api/v1/templates`                                      | `MCP_READ` ou `MCP_WRITE` | não                                  | IMPLEMENTADO; CI deste SHA pendente                                |
-| Send                        | criar, atualizar e excluir templates           | `POST/PATCH/DELETE /api/v1/templates...`                     | `MCP_WRITE`               | sim; exclusão é destrutiva           | IMPLEMENTADO; CI deste SHA pendente                                |
+| Send                        | listar templates                               | `GET /api/v1/templates`                                      | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + CI `50440125339`                                 |
+| Send                        | criar, atualizar e excluir templates           | `POST/PATCH/DELETE /api/v1/templates...`                     | `MCP_WRITE`               | sim; exclusão é destrutiva           | VERIFICADO local + CI `50440125339`                                 |
 | Forward                     | listar destinos tenant-scoped                  | `GET /api/v1/forwarding/destinations`                        | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + integração real                                 |
 | Forward                     | criar destino                                  | `POST /api/v1/forwarding/destinations`                       | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
 | Forward                     | listar aliases tenant-scoped                   | `GET /api/v1/forwarding/aliases`                             | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + integração real                                 |
@@ -61,9 +88,9 @@ declaração de prontidão comercial.
 | Mailbox                     | responder a todos                              | `POST /api/v1/mailboxes/{id}/messages/{messageId}/reply-all` | `MCP_WRITE`               | sim; efeito de envio                 | VERIFICADO local + integração CI real                              |
 | Mailbox                     | encaminhar mensagem                            | `POST /api/v1/mailboxes/{id}/messages/{messageId}/forward`   | `MCP_WRITE`               | sim; efeito de envio                 | VERIFICADO local + integração CI real                              |
 | Mailbox                     | provisionar caixas, filtros, rascunhos e envio | rotas próprias nomeadas                                      | `MCP_WRITE`               | sim para credencial/envio            | VERIFICADO local + integração CI real; store real externo pendente |
-| Send/credenciais/API keys   | listar metadados tenant-scoped                 | `GET /api/v1/api-keys`                                       | `MCP_READ` ou `MCP_WRITE` | não                                  | IMPLEMENTADO; token/hash nunca retornados                          |
-| Send/credenciais/API keys   | criar chave `MCP_READ`/`MCP_WRITE`             | `POST /api/v1/api-keys`                                      | `MCP_WRITE`               | sim; segredo retornado uma única vez | VERIFICADO local + CI `50435182552`                                |
-| Send/credenciais/API keys   | revogar chave                                  | `DELETE /api/v1/api-keys/{id}`                               | `MCP_WRITE`               | sim; destrutivo                      | VERIFICADO local + CI `50435182552`                                |
+| Send/credenciais/API keys   | listar metadados tenant-scoped                 | `GET /api/v1/api-keys`                                       | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + CI `50440125339`; token/hash nunca retornados    |
+| Send/credenciais/API keys   | criar chave `MCP_READ`/`MCP_WRITE`             | `POST /api/v1/api-keys`                                      | `MCP_WRITE`               | sim; segredo retornado uma única vez | VERIFICADO local + CI `50440125339`                                |
+| Send/credenciais/API keys   | revogar chave                                  | `DELETE /api/v1/api-keys/{id}`                               | `MCP_WRITE`               | sim; destrutivo                      | VERIFICADO local + CI `50440125339`                                |
 | Billing/SMTP/master secrets | qualquer mutação                               | nenhuma rota liberada nesta fase                             | N/A                       | contrato específico                  | BLOQUEADO; ADR-008                                                 |
 
 Implementação da barreira: `apps/web/src/server/public-api/mcp-capabilities.ts`.
@@ -181,11 +208,11 @@ derivado da credencial, confirmação quando aplicável, idempotência,
 assinatura HMAC/replay guard e auditoria.
 
 M2/M3 continuam `PARTIAL`: DNS/MX externo, storage/store real e homologação
-Oracle ainda não foram comprovados. M4/M5 continuam pendentes. O próximo gate
-é hardening operacional e homologação: limites de payload/conteúdo, rate limit,
-timeouts, kill switch por módulo, cliente MCP real, teste de desligamento sem
-impacto no e-mail e revisão independente. O CI `50418168028` do SHA `db5660b3`
-está verde, mas valida recuperação de outbox e não substitui esses gates MCP.
+Oracle ainda não foram comprovados. M4/M5 continuam pendentes. O hardening de
+payload, timeout e kill switch já está implementado e coberto localmente; o
+que falta no M4 é medir quota/rate-limit, exercitar desligamento com tráfego
+real e obter revisão independente. O CI `50440125339` do SHA atual está verde,
+mas não substitui esses gates MCP.
 
 O gateway MCP agora aplica `MAX_MCP_BODY_BYTES = 1 MiB`, aceita o kill switch
 `DZ23_MCP_ENABLED=false` com resposta 503 fail-closed, aplica os switches
@@ -212,17 +239,30 @@ deny-by-default da capability matrix.
 - O MCP expõe `list_templates`, `create_template`, `update_template` e
   `delete_template`. Exclusão é marcada como destrutiva; HTML/conteúdo tem
   limite de 2 MiB e não é interpretado pelo MCP.
-- A fatia só será promovida após CI do SHA, integração Postgres real,
-  isolamento negativo e revisão de conteúdo não confiável. Gerenciamento de
-  API keys, webhooks e supressões ainda não está exposto pelo MCP.
+- A integração Postgres/Redis descartável, o isolamento negativo e o CI do SHA
+  atual já passaram. A fatia continua sem `RELEASE_READY` até a revisão de
+  conteúdo não confiável e a homologação externa aplicável. API keys,
+  webhooks e supressões já estão expostos por ferramentas nomeadas, mas cada
+  superfície conserva seus próprios limites de evidência.
 
-## Próxima fatia
+## Próximas fatias, em ordem de execução
 
-Fechar os limites restantes do MCP operacional: validar DNS/MX externo,
-reconciliação e rollback do Forward; executar storage e store Stalwart reais no
-Mailbox; medir rate limit, quotas, payload, conteúdo, timeout e kill switch;
-homologar um cliente MCP real, comprovar que o desligamento do MCP não afeta
-Send/Forward/Mailbox e obter revisão independente. As fatias Mailbox de
+1. **M4 — hardening mensurável:** executar cliente MCP real; medir payload,
+   timeout, quota e rate-limit; testar kill switch global e por módulo com
+   tráfego de Send/Forward/Mailbox; confirmar que o desligamento do MCP não
+   interrompe os módulos de e-mail.
+2. **M2 — Forward externo:** validar DNS/MX candidato, reconciliação,
+   ativação e rollback em ambiente autorizado, preservando evidência de cada
+   transição e falha.
+3. **M3 — Mailbox externo:** executar storage S3/R2 e store Stalwart reais,
+   incluindo anexos, provisionamento, filtros e operações de mensagem, sem
+   expor credenciais.
+4. **M5 — homologação e release:** E2E desktop/tablet/mobile, revisão
+   independente de segurança/autorização, Oracle autorizada, rollback e
+   aceite do proprietário.
+
+Nenhuma dessas fatias será promovida por inferência. Cada uma precisa de
+evidência no mesmo SHA, CI verde e atualização da matriz oficial. As fatias de
 rascunhos, envio, resposta, encaminhamento, filtros, anexos e provisionamento
 já têm contrato API/MCP e CI verde, mas continuam `PARTIAL` até a evidência
 externa exigida.

@@ -1706,4 +1706,6 @@ pendentes. API keys, webhooks e supressões ainda não são ferramentas MCP.`
 delete_suppression. Mutação exige confirmação, idempotência, HMAC/correlação e
 auditoria; a implementação reutiliza SuppressionService. Evidência local:
 Web typecheck/lint, MCP 4 arquivos/14 testes, MCP typecheck/build e
-git diff --check PASS. CI remoto e integração SES/banco real ainda pendentes.`
+git diff --check PASS. EVIDENCE/CI: commit `30ecf244` e workflow `50429755546`
+terminaram `completed/success`; todos os gates do workflow passaram. Integração
+SES e homologação externa continuam pendentes.`

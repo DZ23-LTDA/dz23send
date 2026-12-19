@@ -351,4 +351,8 @@ sanitizada. A listagem é somente leitura e não expõe teamId. Evidência local
 Web typecheck/lint, MCP 4 arquivos/14 testes, MCP typecheck/build e
 git diff --check PASS. CI remoto, testes de rota da API com banco real e
 integração SES ainda pendentes; portanto a fatia permanece IMPLEMENTED /
-LOCAL_VERIFIED, não RELEASE_READY.`
+LOCAL_VERIFIED, não RELEASE_READY. EVIDENCE/CI: commit `30ecf244` e workflow
+`50429755546` terminaram `completed/success`; os gates de typecheck, lint,
+manifesto, segurança/supply-chain, ARM64, MCP, produção, migrations, unitários,
+tRPC, API e integração passaram. A anotação restante é somente a depreciação
+do Node 20 nas actions.`

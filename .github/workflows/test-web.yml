@@ -21,6 +21,7 @@ on:
   push:
     branches:
       - main
+      - dz23/main
       - "codex/**"
     paths:
       - "apps/web/**"

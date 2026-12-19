@@ -18,6 +18,7 @@ import { getChildLogger, withLogger } from "../logger/log";
 import { randomUUID } from "crypto";
 import { ProductModule } from "@prisma/client";
 import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
+import { parseActiveTeamCookie } from "~/server/team-selection";
 
 /**
  * 1. CONTEXT
@@ -127,10 +128,32 @@ export const protectedProcedure = authedProcedure.use(({ ctx, next }) => {
 });
 
 export const teamProcedure = protectedProcedure.use(async ({ ctx, next }) => {
-  const teamUser = await db.teamUser.findFirst({
-    where: { userId: ctx.session.user.id },
-    include: { team: true },
-  });
+  const selectedTeamId = parseActiveTeamCookie(ctx.headers);
+  const memberships = selectedTeamId
+    ? [
+        await db.teamUser.findUnique({
+          where: {
+            teamId_userId: {
+              teamId: selectedTeamId,
+              userId: ctx.session.user.id,
+            },
+          },
+          include: { team: true },
+        }),
+      ].filter(Boolean)
+    : await db.teamUser.findMany({
+        where: { userId: ctx.session.user.id },
+        include: { team: true },
+        take: 2,
+      });
+
+  if (!selectedTeamId && memberships.length > 1) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "TEAM_SELECTION_REQUIRED",
+    });
+  }
+  const teamUser = memberships[0];
 
   if (!teamUser) {
     throw new TRPCError({ code: "NOT_FOUND", message: "Team not found" });
@@ -149,7 +172,7 @@ export const teamProcedure = protectedProcedure.use(async ({ ctx, next }) => {
           session: { ...ctx.session, user: ctx.session.user },
         },
       });
-    }
+    },
   );
 });
 
@@ -225,21 +248,23 @@ export const apiKeyProcedure = teamProcedure
     return next({ ctx: { ...ctx, apiKey } });
   });
 
-export const apiKeyAdminProcedure = apiKeyProcedure.use(async ({ ctx, next }) => {
-  if (ctx.teamUser.role !== "ADMIN") {
-    throw new TRPCError({
-      code: "UNAUTHORIZED",
-      message: "You are not authorized to manage API keys",
-    });
-  }
-  return next();
-});
+export const apiKeyAdminProcedure = apiKeyProcedure.use(
+  async ({ ctx, next }) => {
+    if (ctx.teamUser.role !== "ADMIN") {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You are not authorized to manage API keys",
+      });
+    }
+    return next();
+  },
+);
 
 export const contactBookProcedure = teamProcedure
   .input(
     z.object({
       contactBookId: z.string(),
-    })
+    }),
   )
   .use(async ({ ctx, next, input }) => {
     const contactBook = await db.contactBook.findUnique({
@@ -259,7 +284,7 @@ export const campaignProcedure = teamProcedure
   .input(
     z.object({
       campaignId: z.string(),
-    })
+    }),
   )
   .use(async ({ ctx, next, input }) => {
     const campaign = await db.campaign.findUnique({
@@ -299,7 +324,7 @@ export const templateProcedure = teamProcedure
   .input(
     z.object({
       templateId: z.string(),
-    })
+    }),
   )
   .use(async ({ ctx, next, input }) => {
     const template = await db.template.findUnique({

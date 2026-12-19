@@ -6,7 +6,7 @@ import { AddSesSettings } from "~/components/settings/AddSesSettings";
 import CreateTeam from "~/components/team/CreateTeam";
 import { env } from "~/env";
 import { api } from "~/trpc/react";
-import { TeamProvider } from "./team-context";
+import { TeamPicker, TeamProvider } from "./team-context";
 
 export const DashboardProvider = ({
   children,
@@ -35,6 +35,10 @@ export const DashboardProvider = ({
 
   if (!teams || teams.length === 0) {
     return <CreateTeam />;
+  }
+
+  if (teams.length > 1 && !teams.some((team) => team.selected)) {
+    return <TeamPicker teams={teams} />;
   }
 
   return <TeamProvider>{children}</TeamProvider>;

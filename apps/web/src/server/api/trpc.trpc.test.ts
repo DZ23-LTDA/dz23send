@@ -4,7 +4,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { mockDb } = vi.hoisted(() => ({
   mockDb: {
     teamUser: {
-      findFirst: vi.fn(),
+      findMany: vi.fn(),
+      findUnique: vi.fn(),
     },
   },
 }));
@@ -59,7 +60,8 @@ const baseUser = {
 
 describe("tRPC middleware procedures", () => {
   beforeEach(() => {
-    mockDb.teamUser.findFirst.mockReset();
+    mockDb.teamUser.findMany.mockReset();
+    mockDb.teamUser.findUnique.mockReset();
   });
 
   it("blocks authed procedure without session", async () => {
@@ -83,12 +85,14 @@ describe("tRPC middleware procedures", () => {
   });
 
   it("loads team context for team procedure", async () => {
-    mockDb.teamUser.findFirst.mockResolvedValue({
-      teamId: 10,
-      userId: 1,
-      role: "ADMIN",
-      team: { id: 10, name: "Acme" },
-    });
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 10,
+        userId: 1,
+        role: "ADMIN",
+        team: { id: 10, name: "Acme" },
+      },
+    ]);
 
     const caller = createCaller(
       getContext({
@@ -100,12 +104,14 @@ describe("tRPC middleware procedures", () => {
   });
 
   it("blocks team admin procedure for non-admin team users", async () => {
-    mockDb.teamUser.findFirst.mockResolvedValue({
-      teamId: 10,
-      userId: 1,
-      role: "MEMBER",
-      team: { id: 10, name: "Acme" },
-    });
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 10,
+        userId: 1,
+        role: "MEMBER",
+        team: { id: 10, name: "Acme" },
+      },
+    ]);
 
     const caller = createCaller(
       getContext({
@@ -119,7 +125,7 @@ describe("tRPC middleware procedures", () => {
   });
 
   it("fails team procedure when user has no team", async () => {
-    mockDb.teamUser.findFirst.mockResolvedValue(null);
+    mockDb.teamUser.findMany.mockResolvedValue([]);
 
     const caller = createCaller(
       getContext({
@@ -129,6 +135,20 @@ describe("tRPC middleware procedures", () => {
 
     await expect(caller.teamPing()).rejects.toMatchObject({
       code: "NOT_FOUND",
+    });
+  });
+
+  it("requires an explicit selection when the user belongs to multiple teams", async () => {
+    mockDb.teamUser.findMany.mockResolvedValue([
+      { teamId: 10, userId: 1, role: "ADMIN", team: { id: 10, name: "Acme" } },
+      { teamId: 20, userId: 1, role: "MEMBER", team: { id: 20, name: "Beta" } },
+    ]);
+
+    const caller = createCaller(getContext({ user: baseUser }));
+
+    await expect(caller.teamPing()).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+      message: "TEAM_SELECTION_REQUIRED",
     });
   });
 });

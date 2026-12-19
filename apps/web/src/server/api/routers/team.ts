@@ -7,6 +7,7 @@ import {
   teamAdminProcedure,
 } from "~/server/api/trpc";
 import { TeamService } from "~/server/service/team-service";
+import { parseActiveTeamCookie } from "~/server/team-selection";
 
 export const teamRouter = createTRPCRouter({
   createTeam: protectedProcedure
@@ -16,7 +17,16 @@ export const teamRouter = createTRPCRouter({
     }),
 
   getTeams: protectedProcedure.query(async ({ ctx }) => {
-    return TeamService.getUserTeams(ctx.session.user.id);
+    const teams = await TeamService.getUserTeams(ctx.session.user.id);
+    const selectedTeamId = parseActiveTeamCookie(ctx.headers);
+    return teams.map((team) => ({
+      ...team,
+      role: team.teamUsers[0]?.role ?? null,
+      selected:
+        selectedTeamId === null
+          ? teams.length === 1
+          : team.id === selectedTeamId,
+    }));
   }),
 
   getTeamUsers: teamProcedure.query(async ({ ctx }) => {

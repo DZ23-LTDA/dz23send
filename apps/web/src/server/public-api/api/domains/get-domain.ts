@@ -45,9 +45,11 @@ function getDomain(app: PublicAPIApp) {
     try {
       enriched = await getDomainService(id, team.id);
     } catch (e) {
+      // Keep provider/database details in the server log. They are not part of
+      // the public API contract and may disclose internal infrastructure.
       throw new UnsendApiError({
         code: "INTERNAL_SERVER_ERROR",
-        message: e instanceof Error ? e.message : "Internal server error",
+        message: "Internal server error",
       });
     }
 

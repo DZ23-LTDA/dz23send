@@ -4,6 +4,7 @@ const { mockDb, mockWebhookService } = vi.hoisted(() => ({
   mockDb: {
     teamUser: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
     },
   },
   mockWebhookService: {
@@ -56,6 +57,10 @@ function getContext() {
 describe("webhookRouter domain filters", () => {
   beforeEach(() => {
     mockDb.teamUser.findFirst.mockReset();
+    mockDb.teamUser.findMany.mockImplementation(async (args) => {
+      const value = await mockDb.teamUser.findFirst(args);
+      return value ? [value] : [];
+    });
     mockWebhookService.createWebhook.mockReset();
     mockWebhookService.updateWebhook.mockReset();
 

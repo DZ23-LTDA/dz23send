@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockDb, mockAddApiKey, mockUpdateApiKey, mockDeleteApiKey } = vi.hoisted(() => ({
-  mockDb: {
-    teamUser: { findFirst: vi.fn() },
-    apiKey: { findUnique: vi.fn(), findMany: vi.fn() },
-  },
-  mockAddApiKey: vi.fn(),
-  mockUpdateApiKey: vi.fn(),
-  mockDeleteApiKey: vi.fn(),
-}));
+const { mockDb, mockAddApiKey, mockUpdateApiKey, mockDeleteApiKey } =
+  vi.hoisted(() => ({
+    mockDb: {
+      teamUser: { findFirst: vi.fn(), findMany: vi.fn() },
+      apiKey: { findUnique: vi.fn(), findMany: vi.fn() },
+    },
+    mockAddApiKey: vi.fn(),
+    mockUpdateApiKey: vi.fn(),
+    mockDeleteApiKey: vi.fn(),
+  }));
 
 vi.mock("~/server/db", () => ({ db: mockDb }));
 vi.mock("~/server/auth", () => ({ getServerAuthSession: vi.fn() }));
@@ -43,6 +44,10 @@ function getContext() {
 describe("API key management authorization", () => {
   beforeEach(() => {
     mockDb.teamUser.findFirst.mockReset();
+    mockDb.teamUser.findMany.mockImplementation(async (args) => {
+      const value = await mockDb.teamUser.findFirst(args);
+      return value ? [value] : [];
+    });
     mockDb.apiKey.findUnique.mockReset();
     mockDb.apiKey.findMany.mockReset();
     mockAddApiKey.mockReset();

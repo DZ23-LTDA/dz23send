@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockDb } = vi.hoisted(() => ({
   mockDb: {
-    teamUser: { findFirst: vi.fn() },
+    teamUser: { findFirst: vi.fn(), findMany: vi.fn() },
     mailAuthReport: { findMany: vi.fn() },
     domain: { findMany: vi.fn() },
     mailbox: { findMany: vi.fn() },
@@ -36,6 +36,10 @@ function getContext() {
 describe("mailAuthReportsRouter tenant boundary", () => {
   beforeEach(() => {
     mockDb.teamUser.findFirst.mockReset();
+    mockDb.teamUser.findMany.mockImplementation(async (args) => {
+      const value = await mockDb.teamUser.findFirst(args);
+      return value ? [value] : [];
+    });
     mockDb.mailAuthReport.findMany.mockReset();
     mockDb.domain.findMany.mockReset();
     mockDb.mailbox.findMany.mockReset();

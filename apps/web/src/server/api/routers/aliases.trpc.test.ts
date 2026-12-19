@@ -11,7 +11,7 @@ const {
   mockVerifyMxCutoverPlan,
 } = vi.hoisted(() => ({
   mockDb: {
-    teamUser: { findFirst: vi.fn() },
+    teamUser: { findFirst: vi.fn(), findMany: vi.fn() },
     teamModuleEntitlement: { findUnique: vi.fn() },
   },
   mockCreateDestination: vi.fn(),
@@ -69,6 +69,10 @@ function getContext(role: "ADMIN" | "MEMBER" = "ADMIN") {
 describe("aliasesRouter destination authorization", () => {
   beforeEach(() => {
     mockDb.teamUser.findFirst.mockReset();
+    mockDb.teamUser.findMany.mockImplementation(async (args) => {
+      const value = await mockDb.teamUser.findFirst(args);
+      return value ? [value] : [];
+    });
     mockDb.teamModuleEntitlement.findUnique.mockReset();
     mockCreateDestination.mockReset();
     mockCreateMxCutoverPlan.mockReset();

@@ -12,6 +12,7 @@ const {
     $queryRaw: vi.fn(),
     teamUser: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
     },
     campaign: {
       findUnique: vi.fn(),
@@ -72,6 +73,10 @@ function getContext() {
 describe("campaignRouter.updateCampaign authorization", () => {
   beforeEach(() => {
     mockDb.teamUser.findFirst.mockReset();
+    mockDb.teamUser.findMany.mockImplementation(async (args) => {
+      const value = await mockDb.teamUser.findFirst(args);
+      return value ? [value] : [];
+    });
     mockDb.campaign.findUnique.mockReset();
     mockDb.campaign.update.mockReset();
     mockDb.campaign.create.mockReset();
@@ -103,7 +108,9 @@ describe("campaignRouter.updateCampaign authorization", () => {
       id: "camp_copy",
       teamId: 10,
     });
-    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({ enabled: true });
+    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({
+      enabled: true,
+    });
   });
 
   it("rejects assigning a contact book from another team", async () => {
@@ -132,6 +139,10 @@ describe("campaignRouter.updateCampaign authorization", () => {
 
 describe("campaignRouter.send authorization", () => {
   beforeEach(() => {
+    mockDb.teamUser.findMany.mockImplementation(async (args) => {
+      const value = await mockDb.teamUser.findFirst(args);
+      return value ? [value] : [];
+    });
     mockDb.teamUser.findFirst.mockResolvedValue({
       teamId: 10,
       userId: 1,
@@ -161,6 +172,10 @@ describe("campaignRouter.send authorization", () => {
 describe("campaignRouter.duplicateCampaign", () => {
   beforeEach(() => {
     mockDb.teamUser.findFirst.mockReset();
+    mockDb.teamUser.findMany.mockImplementation(async (args) => {
+      const value = await mockDb.teamUser.findFirst(args);
+      return value ? [value] : [];
+    });
     mockDb.campaign.findUnique.mockReset();
     mockDb.campaign.create.mockReset();
 
@@ -224,6 +239,10 @@ describe("campaignRouter.updateCampaign and the Guard's review", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+    mockDb.teamUser.findMany.mockImplementation(async (args) => {
+      const value = await mockDb.teamUser.findFirst(args);
+      return value ? [value] : [];
+    });
     mockDb.teamUser.findFirst.mockResolvedValue({
       teamId: 10,
       userId: 1,
@@ -247,7 +266,12 @@ describe("campaignRouter.updateCampaign and the Guard's review", () => {
     // Read as PAUSED when the request started; approved and sending by the
     // time the edit is written.
     mockDb.campaign.findUnique
-      .mockResolvedValueOnce({ id: "camp_1", teamId: 10, domainId: 2, status: "PAUSED" })
+      .mockResolvedValueOnce({
+        id: "camp_1",
+        teamId: 10,
+        domainId: 2,
+        status: "PAUSED",
+      })
       .mockResolvedValueOnce({ status: "SCHEDULED" });
 
     await createCaller(getContext()).updateCampaign({
@@ -268,7 +292,12 @@ describe("campaignRouter.updateCampaign and the Guard's review", () => {
   it("doesn't hold a campaign that isn't sending", async () => {
     mockReviewHoldFor.mockResolvedValue(until);
     mockDb.campaign.findUnique
-      .mockResolvedValueOnce({ id: "camp_1", teamId: 10, domainId: 2, status: "DRAFT" })
+      .mockResolvedValueOnce({
+        id: "camp_1",
+        teamId: 10,
+        domainId: 2,
+        status: "DRAFT",
+      })
       .mockResolvedValueOnce({ status: "DRAFT" });
 
     await createCaller(getContext()).updateCampaign({

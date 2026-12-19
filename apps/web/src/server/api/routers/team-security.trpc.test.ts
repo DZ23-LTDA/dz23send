@@ -4,6 +4,7 @@ const { mockDb, mockSendTeamInviteEmail } = vi.hoisted(() => ({
   mockDb: {
     teamUser: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
     },
     teamInvite: {
       findFirst: vi.fn(),
@@ -51,6 +52,10 @@ function getContext() {
 describe("teamRouter.resendTeamInvite authorization", () => {
   beforeEach(() => {
     mockDb.teamUser.findFirst.mockReset();
+    mockDb.teamUser.findMany.mockImplementation(async (args) => {
+      const value = await mockDb.teamUser.findFirst(args);
+      return value ? [value] : [];
+    });
     mockDb.teamInvite.findFirst.mockReset();
     mockSendTeamInviteEmail.mockReset();
 

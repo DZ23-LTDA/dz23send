@@ -3,7 +3,7 @@
 ## Bloco 2026-12-19 — rate-limit mensurável e limitado no MCP
 
 - `apps/mcp-server/src/server.ts` agora aplica limite por chave bearer
-  autenticada, com janela padrão de 60 requisições por 60 segundos, chave
+  autenticada, com janela padrão de 120 requisições por 60 segundos, chave
   armazenada somente como hash SHA-256 e resposta `429` com `Retry-After`.
 - O mapa de buckets possui limite de 10.000 chaves ativas e remove janelas
   expiradas antes de admitir novas chaves; isso evita crescimento de memória

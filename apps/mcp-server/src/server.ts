@@ -14,7 +14,7 @@ const port = Number(process.env.MCP_PORT ?? 8787);
 const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
 export const MAX_MCP_BODY_BYTES = 1024 * 1024;
 export const MCP_DISABLED_ENV_VALUE = "false";
-export const MCP_RATE_LIMIT_PER_MINUTE = 60;
+export const MCP_RATE_LIMIT_PER_MINUTE = 120;
 export const MCP_RATE_LIMIT_WINDOW_MS = 60_000;
 export const MCP_RATE_LIMIT_MAX_KEYS = 10_000;
 

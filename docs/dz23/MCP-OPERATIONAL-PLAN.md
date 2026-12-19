@@ -7,7 +7,7 @@ Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.m
 ### Limites operacionais do boundary HTTP — 2026-12-19
 
 O boundary HTTP do MCP aplica agora rate-limit por chave bearer com janela
-configurável e padrão de 60 requisições por 60 segundos. A chave usada no
+configurável e padrão de 120 requisições por 60 segundos. A chave usada no
 bucket é um hash SHA-256, a resposta de excesso é `429` com `Retry-After`, e o
 mapa local é limitado a 10.000 chaves com limpeza de janelas expiradas. O
 limite de payload permanece em 1 MiB e o timeout do upstream permanece em 10 s.

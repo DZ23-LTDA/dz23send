@@ -10,7 +10,7 @@ Este documento é o índice verificável das decisões exigidas pelo plano F0. E
 | Motor/store | [ADR-002](ADR-002-stalwart-mediated-store.md) | `PARTIAL` | E2E do store e storage privado real ainda pendentes |
 | Busca | [ADR-003](ADR-003-search-fallback.md) | `PARTIAL` | stemming amplo e validação ARM64 ainda pendentes |
 | DKIM/autoridade | [ADR-003-dkim-authority-rspamd-provisional](ADR-003-dkim-authority-rspamd-provisional.md), [ADR-004](ADR-004-dkim-secret-boundary-proposal.md) | `PARTIAL` | decisão final do dono e emissão/rotação operacional ainda pendentes |
-| MCP | [ADR-005](ADR-005-mcp-readonly.md) | `PARTIAL` | escopo permanece somente leitura; aprovação comercial/produção não está implícita |
+| MCP | [ADR-007](ADR-007-mcp-operational-control-plane.md) ([histórico ADR-005](ADR-005-mcp-readonly.md)) | `PARTIAL` | plano operacional tenant-scoped em progresso; DNS/MX externo, store real, hardening completo, revisão independente e homologação comercial/produção ainda pendentes |
 | Autenticação | `OWNER-DECISIONS.md` e contratos existentes | `PARTIAL` | não há ADR dedicada; revisão de produção e matriz completa de threat model permanecem pendentes |
 | Fila/outbox | [ADR-001](ADR-001-topologia-f0.md), testes de outbox/MTA | `PARTIAL` | operação Oracle, alertas e recuperação de produção ainda pendentes |
 | Storage/anexos | [ADR-002](ADR-002-stalwart-mediated-store.md) | `PARTIAL` | escolha final de objeto privado versus blob Stalwart ainda não aceita pelo dono |

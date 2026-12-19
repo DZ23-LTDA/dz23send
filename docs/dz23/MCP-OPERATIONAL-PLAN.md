@@ -9,6 +9,12 @@ Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.m
 > fatias verificadas de Send, Forward e Mailbox; o status continua por fatia e
 > não é promovido automaticamente a `RELEASE_READY`.
 
+> **Regra de precedência documental:** `ADR-005-mcp-readonly.md` é apenas o
+> registro histórico da v1. Para implementação, revisão e aceite, prevalecem
+> `ADR-007-mcp-operational-control-plane.md` e este plano. `MCP_READ` continua
+> disponível como credencial de leitura; o produto não é read-only como um
+> todo. `MCP_WRITE` é uma allowlist nomeada e não concede acesso genérico.
+
 ## Objetivo e limites
 
 O MCP é um plano de controle sobre a API pública DZ23. Ele nunca acessa banco,

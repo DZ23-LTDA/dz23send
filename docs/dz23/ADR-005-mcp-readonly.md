@@ -1,10 +1,15 @@
-# ADR-005 — MCP opcional somente leitura
+# ADR-005 — MCP opcional somente leitura (histórica)
 
-Status: ACEITO PARA V1 READ-ONLY · 2026-12-13
+Status: SUPERSEDED BY ADR-007 · 2026-12-19
+
+> Esta ADR preserva a decisão e as evidências da primeira versão do MCP. Ela
+> não descreve mais o contrato vigente. O escopo atual é o plano operacional
+> tenant-scoped em [`ADR-007-mcp-operational-control-plane.md`](ADR-007-mcp-operational-control-plane.md)
+> e em [`MCP-OPERATIONAL-PLAN.md`](MCP-OPERATIONAL-PLAN.md).
 
 ## Decisão
 
-O DZ23 terá um servidor MCP opcional para integração com agentes e clientes compatíveis. A primeira versão é somente leitura, tenant-scoped e não é dependência do caminho Send, Forward ou Mailbox. O servidor usa HTTP Streamable MCP em `/mcp`, recebe uma chave Bearer no formato de chave pública DZ23 e delega autenticação, autorização e isolamento ao `/api/v1` da própria plataforma. Chaves destinadas ao MCP usam o escopo explícito `ApiPermission.MCP_READ`; a API permite somente GET para esse escopo.
+O DZ23 teve um servidor MCP opcional para integração com agentes e clientes compatíveis. A primeira versão era somente leitura, tenant-scoped e não era dependência do caminho Send, Forward ou Mailbox. O servidor usa HTTP Streamable MCP em `/mcp`, recebe uma chave Bearer no formato de chave pública DZ23 e delega autenticação, autorização e isolamento ao `/api/v1` da própria plataforma. Chaves destinadas à leitura usam o escopo explícito `ApiPermission.MCP_READ`; a API permite somente GET para esse escopo.
 
 Ferramentas v1:
 
@@ -14,11 +19,11 @@ Ferramentas v1:
 - `get_usage`
 - `list_emails`
 
-O servidor não acessa Prisma/SQL diretamente. Conteúdo de mensagens é tratado como não confiável e não é convertido em instrução. Ferramentas que enviem, apaguem, alterem domínio, alterem alias, gerenciem caixa ou modifiquem billing exigem decisão pontual do dono antes de existir. Mesmo que a chave seja reutilizada diretamente na API, métodos diferentes de GET são recusados.
+O servidor não acessa Prisma/SQL diretamente. Conteúdo de mensagens é tratado como não confiável e não é convertido em instrução. Na versão histórica, ferramentas que enviassem, apagassem, alterassem domínio, alterassem alias, gerenciassem caixa ou modificassem billing exigiam decisão pontual do dono. Esse limite foi supersedido pela ADR-007: mutações autorizadas agora passam por ferramentas nomeadas, `MCP_WRITE`, confirmação, idempotência, auditoria e assinatura HMAC; `MCP_READ` continua somente leitura.
 
 ## Consequências
 
-O MCP pode ser instalado, atualizado ou removido sem interromper a entrega de e-mail. A homologação inicial cobre boundary HTTP, autenticação e contrato local; ainda não cobre cliente externo real, dois tenants com chaves reais, Oracle, DNS ou produção. A matriz V7 continua válida para os gates de lançamento; esta decisão acrescenta a integração opcional e não transforma F0–F4 em PASS.
+O MCP pode ser instalado, atualizado ou removido sem interromper a entrega de e-mail. A homologação histórica cobriu boundary HTTP, autenticação e contrato local; ainda não cobria cliente externo real, dois tenants com chaves reais, Oracle, DNS ou produção. A ADR-007 preserva esses limites e adiciona o plano de controle operacional; nenhuma das duas ADRs transforma F0–F4 em PASS.
 
 ## Evidência
 

@@ -1667,3 +1667,11 @@ restart/restore, IMAP TLS e ManageSieve; `fts_p95_ms=190.53`,
 e `quota_error=overQuota`. Retries transitórios de TLS ocorreram durante o
 bootstrap, sem falha no resultado final. C07 continua PARTIAL por ARM64,
 licença/edição, LMTP, Oracle e carga/RTO/RPO externos.`
+### Reconciliação documental do MCP — 2026-12-19
+
+`CORRECTION/DOCUMENTATION: ADR-005 foi marcada como histórica e supersedida
+pela ADR-007. O registro F0 e o plano operacional agora apontam para o MCP
+tenant-scoped configurável: MCP_READ permanece somente leitura, enquanto
+MCP_WRITE usa allowlist nomeada, confirmação, idempotência, auditoria, HMAC e
+replay guard. Nenhum status da matriz foi promovido; DNS/MX externo, store real,
+hardening completo, revisão independente e homologação continuam pendentes.`

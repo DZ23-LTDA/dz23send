@@ -44,7 +44,7 @@ function getDomain(app: PublicAPIApp) {
     let enriched;
     try {
       enriched = await getDomainService(id, team.id);
-    } catch (e) {
+    } catch {
       // Keep provider/database details in the server log. They are not part of
       // the public API contract and may disclose internal infrastructure.
       throw new UnsendApiError({

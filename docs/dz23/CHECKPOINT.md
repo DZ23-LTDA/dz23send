@@ -2391,3 +2391,30 @@ DZ23SEND.
 `IMPLEMENTED/LOCAL_VERIFIED`; o percentual oficial permanece `10,83%`
 (`13/120`) porque a matriz de requisitos não foi promovida por evidência
 parcial. O CI remoto deste bloco ainda precisa ser executado após o commit.
+
+## Checkpoint — bounce SMTP terminaliza o outbox — 2026-12-19
+
+`ROOT CAUSE`: `resolveAmbiguousMailOutbox()` só aceitava destinatários
+`ACCEPTED`. Quando o Postfix persistia um `BOUNCED`, o `MailOutbox` permanecia
+em `PROCESSING`, mesmo após o DSN ser emitido ou suprimido pelo serviço de
+backscatter.
+
+`CORRECTION`: uma tentativa com somente estados terminais `ACCEPTED` e
+`BOUNCED`, contendo ao menos um bounce, agora finaliza o outbox como `FAILED`
+com `lastError=POSTFIX_BOUNCED`, libera o lock, atualiza `Email.latestStatus`
+e registra `EmailEvent.FAILED`. O caminho totalmente aceito preserva a
+conclusão `COMPLETED` e exige o `transportMessageId` único.
+
+`EVIDENCE/LOCAL`: testes unitários de `mail-outbox`, `postfix-reconciler` e
+`dsn-service`: `3 arquivos / 21 testes`, exit 0; ESLint direcionado, exit 0;
+TypeScript web (`tsc --noEmit`), exit 0. O teste novo comprova a transição
+`ACCEPTED + BOUNCED → MailOutbox.FAILED`, atualização do e-mail e evento de
+falha.
+
+`STATUS`: correção `IMPLEMENTED/LOCAL_VERIFIED`; o percentual oficial
+permanece `10,83%` (`13/120`). A integração real Postfix→DSN→outbox e a
+revisão independente ainda são necessárias para promover C12.
+
+`NEXT`: regenerar o manifesto, executar os gates gerais, publicar somente se
+o CI remoto passar e depois adicionar evidência de integração com Postgres e
+replay idempotente.

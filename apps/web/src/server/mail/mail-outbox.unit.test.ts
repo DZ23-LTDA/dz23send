@@ -256,6 +256,65 @@ describe("mail outbox", () => {
     expect(db.$transaction).not.toHaveBeenCalled();
   });
 
+  it("terminalizes accepted plus bounced recipients as a failed outbox", async () => {
+    const recipientFind = vi.fn().mockResolvedValue([
+      { status: "ACCEPTED", transportMessageId: "<email-1@dz23.local>" },
+      { status: "BOUNCED", transportMessageId: "<email-1@dz23.local>" },
+    ]);
+    const outboxUpdate = vi.fn().mockResolvedValue({ count: 1 });
+    const emailUpdate = vi.fn().mockResolvedValue({ count: 1 });
+    const emailEventCreate = vi.fn().mockResolvedValue({});
+    const db = {
+      deliveryRecipient: { findMany: recipientFind },
+      mailOutbox: { updateMany: outboxUpdate },
+      email: { updateMany: emailUpdate, findUnique: vi.fn() },
+      emailEvent: { create: emailEventCreate },
+      $transaction: vi.fn(async (callback: (tx: any) => unknown) =>
+        callback({
+          mailOutbox: { updateMany: outboxUpdate },
+          email: { updateMany: emailUpdate },
+          emailEvent: { create: emailEventCreate },
+        }),
+      ),
+    } as any;
+
+    await expect(
+      resolveAmbiguousMailOutbox(db, {
+        emailId: "email-1",
+        attempt: 1,
+        now: new Date("2026-12-19T20:00:00.000Z"),
+      }),
+    ).resolves.toEqual({
+      resolved: true,
+      failed: true,
+      reason: "POSTFIX_BOUNCED",
+    });
+    expect(outboxUpdate).toHaveBeenCalledWith({
+      where: {
+        emailId: "email-1",
+        status: "PROCESSING",
+        submissionStartedAt: { not: null },
+      },
+      data: {
+        status: "FAILED",
+        processedAt: new Date("2026-12-19T20:00:00.000Z"),
+        lockedAt: null,
+        lastError: "POSTFIX_BOUNCED",
+      },
+    });
+    expect(emailUpdate).toHaveBeenCalledWith({
+      where: { id: "email-1" },
+      data: { latestStatus: "FAILED" },
+    });
+    expect(emailEventCreate).toHaveBeenCalledWith({
+      data: {
+        emailId: "email-1",
+        status: "FAILED",
+        data: { transport: "smtp", reason: "POSTFIX_BOUNCED" },
+      },
+    });
+  });
+
   it("keeps terminal and dispatch transitions explicit", async () => {
     const db = makeDb();
     await markMailOutboxEnqueued(db, "email-1");

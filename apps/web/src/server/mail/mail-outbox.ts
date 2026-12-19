@@ -176,6 +176,7 @@ export async function markMailOutboxSubmissionStarted(
 
 export type AmbiguousMailOutboxResolution =
   | { resolved: true; transportMessageId: string }
+  | { resolved: true; failed: true; reason: "POSTFIX_BOUNCED" }
   | {
       resolved: false;
       reason:
@@ -184,7 +185,9 @@ export type AmbiguousMailOutboxResolution =
 
 /**
  * Resolves an SMTP-ambiguous attempt only from durable MTA evidence. A
- * deferred, bounced, incomplete, or already-released attempt is left alone.
+ * deferred, incomplete, or already-released attempt is left alone. A set of
+ * terminal MTA outcomes containing a bounce is finalized as FAILED instead of
+ * being left in PROCESSING indefinitely.
  */
 export async function resolveAmbiguousMailOutbox(
   db: AmbiguousMailOutboxDb,
@@ -196,9 +199,15 @@ export async function resolveAmbiguousMailOutbox(
   });
   if (recipients.length === 0)
     return { resolved: false, reason: "NO_RECIPIENTS" };
-  if (recipients.some((row) => row.status !== "ACCEPTED")) {
+  if (
+    recipients.some(
+      (row) => row.status !== "ACCEPTED" && row.status !== "BOUNCED",
+    )
+  ) {
     return { resolved: false, reason: "RECIPIENT_NOT_ACCEPTED" };
   }
+
+  const hasBounce = recipients.some((row) => row.status === "BOUNCED");
 
   const messageIds = [
     ...new Set(
@@ -207,16 +216,50 @@ export async function resolveAmbiguousMailOutbox(
         .filter((value): value is string => Boolean(value)),
     ),
   ];
-  if (messageIds.length !== 1) {
+  if (!hasBounce && messageIds.length !== 1) {
     return { resolved: false, reason: "RECIPIENT_NOT_ACCEPTED" };
   }
   const transportMessageId = messageIds[0];
-  if (!transportMessageId) {
+  if (!hasBounce && !transportMessageId) {
     return { resolved: false, reason: "RECIPIENT_NOT_ACCEPTED" };
   }
+  const acceptedTransportMessageId = transportMessageId as string;
 
   const now = input.now ?? new Date();
   const resolved = await db.$transaction(async (tx) => {
+    if (hasBounce) {
+      const updated = await tx.mailOutbox.updateMany({
+        where: {
+          emailId: input.emailId,
+          status: "PROCESSING",
+          submissionStartedAt: { not: null },
+        },
+        data: {
+          status: "FAILED",
+          processedAt: now,
+          lockedAt: null,
+          lastError: "POSTFIX_BOUNCED",
+        },
+      });
+      if (updated.count !== 1) return false;
+
+      await tx.email.updateMany({
+        where: { id: input.emailId },
+        data: { latestStatus: "FAILED" },
+      });
+      await tx.emailEvent.create({
+        data: {
+          emailId: input.emailId,
+          status: "FAILED",
+          data: {
+            transport: "smtp",
+            reason: "POSTFIX_BOUNCED",
+          },
+        },
+      });
+      return true;
+    }
+
     const updated = await tx.mailOutbox.updateMany({
       where: {
         emailId: input.emailId,
@@ -229,7 +272,7 @@ export async function resolveAmbiguousMailOutbox(
 
     await tx.email.updateMany({
       where: { id: input.emailId },
-      data: { latestStatus: "SENT", sesEmailId: transportMessageId },
+      data: { latestStatus: "SENT", sesEmailId: acceptedTransportMessageId },
     });
     await tx.emailEvent.create({
       data: {
@@ -237,7 +280,7 @@ export async function resolveAmbiguousMailOutbox(
         status: "SENT",
         data: {
           transport: "smtp",
-          transportMessageId,
+          transportMessageId: acceptedTransportMessageId,
         },
       },
     });
@@ -268,13 +311,15 @@ export async function resolveAmbiguousMailOutbox(
         contactId: email.contactId,
         domainId: email.domainId,
         subject: email.subject,
-        transportMessageId,
+        transportMessageId: acceptedTransportMessageId,
       });
     }
   }
 
   return resolved
-    ? { resolved: true, transportMessageId }
+    ? hasBounce
+      ? { resolved: true, failed: true, reason: "POSTFIX_BOUNCED" as const }
+      : { resolved: true, transportMessageId: acceptedTransportMessageId }
     : { resolved: false, reason: "OUTBOX_NOT_PROCESSING" };
 }
 

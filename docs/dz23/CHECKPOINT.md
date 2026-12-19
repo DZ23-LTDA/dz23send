@@ -1675,3 +1675,15 @@ tenant-scoped configurável: MCP_READ permanece somente leitura, enquanto
 MCP_WRITE usa allowlist nomeada, confirmação, idempotência, auditoria, HMAC e
 replay guard. Nenhum status da matriz foi promovido; DNS/MX externo, store real,
 hardening completo, revisão independente e homologação continuam pendentes.`
+
+### Hardening MCP por módulo — 2026-12-19
+
+`CURRENT STATE UPDATE: o boundary da API passou a aplicar os switches
+DZ23_MODULE_SEND_ENABLED, DZ23_MODULE_FORWARD_ENABLED e
+DZ23_MODULE_MAILBOX_ENABLED às chamadas MCP_READ/MCP_WRITE, além do kill switch
+global DZ23_MCP_ENABLED. O mapeamento de caminho é deny-by-default para rotas
+fora de Send, Forward e Mailbox. Evidência local: mcp-capabilities.unit.test.ts,
+hono.api.test.ts e mcp-signature.unit.test.ts, 3 arquivos/19 testes PASS;
+Web typecheck e git diff --check PASS. M4 ainda depende de CI no novo SHA,
+medição de rate/quotas, cliente MCP real, ensaio de desligamento e revisão
+independente.`

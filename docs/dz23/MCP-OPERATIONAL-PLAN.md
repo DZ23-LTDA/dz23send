@@ -155,9 +155,21 @@ impacto no e-mail e revisão independente. O CI `50418168028` do SHA `db5660b3`
 está verde, mas valida recuperação de outbox e não substitui esses gates MCP.
 
 O gateway MCP agora aplica `MAX_MCP_BODY_BYTES = 1 MiB`, aceita o kill switch
-`DZ23_MCP_ENABLED=false` com resposta 503 fail-closed e envia cada chamada à
-API pública com `AbortSignal.timeout(10s)`. Os controles têm testes unitários;
-isso é evidência local de hardening, não homologação externa.
+`DZ23_MCP_ENABLED=false` com resposta 503 fail-closed, aplica os switches
+`DZ23_MODULE_SEND_ENABLED`, `DZ23_MODULE_FORWARD_ENABLED` e
+`DZ23_MODULE_MAILBOX_ENABLED` no boundary da API para chamadas `MCP_READ` e
+`MCP_WRITE`, e envia cada chamada à API pública com
+`AbortSignal.timeout(10s)`. Os controles têm testes unitários; isso é evidência
+local de hardening, não homologação externa.
+
+### Kill switch por módulo — contrato verificado
+
+`getMcpModuleForPath` classifica domínios/e-mails/analytics como Send,
+forwarding como Forward e mailboxes como Mailbox. Antes da capability matrix e
+do handler, o middleware rejeita com `503 SERVICE_UNAVAILABLE` qualquer chamada
+MCP para um módulo explicitamente desativado. Rotas fora desses três módulos
+não são classificadas por esse controle; elas continuam submetidas ao
+deny-by-default da capability matrix.
 
 ## Próxima fatia
 

@@ -1,4 +1,26 @@
-import { ApiPermission } from "@prisma/client";
+import { ApiPermission, ProductModule } from "@prisma/client";
+
+export type McpModuleSwitches = Record<ProductModule, boolean>;
+
+/** Resolve the product boundary for a public API path before a MCP call runs. */
+export function getMcpModuleForPath(path: string): ProductModule | undefined {
+  if (
+    /^\/api\/v1\/(?:domains|emails|analytics)\b/.test(path) ||
+    path === "/api/v1/emails"
+  ) {
+    return ProductModule.SEND;
+  }
+  if (path.startsWith("/api/v1/forwarding/")) return ProductModule.FORWARD;
+  if (path.startsWith("/api/v1/mailboxes")) return ProductModule.MAILBOX;
+  return undefined;
+}
+
+export function isMcpModuleEnabled(
+  module: ProductModule,
+  switches: McpModuleSwitches,
+): boolean {
+  return switches[module] !== false;
+}
 
 /**
  * The MCP_WRITE key is a capability for the MCP control plane, not a generic

@@ -8,9 +8,13 @@ import { enforceApiRateLimit } from "~/server/public-api/rate-limit";
 import { getTeamFromToken } from "~/server/public-api/auth";
 import { isSelfHosted } from "~/utils/common";
 import { UnsendApiError } from "./api-error";
-import { ApiPermission, Team } from "@prisma/client";
+import { ApiPermission, ProductModule, Team } from "@prisma/client";
 import { logger } from "../logger/log";
-import { assertMcpCapability } from "./mcp-capabilities";
+import {
+  assertMcpCapability,
+  getMcpModuleForPath,
+  isMcpModuleEnabled,
+} from "./mcp-capabilities";
 import { verifyMcpRequestSignature } from "./mcp-signature";
 import { getRedis } from "~/server/redis";
 
@@ -87,6 +91,22 @@ export function getApp() {
       });
     }
     const permission = c.var.team.apiKey.permission;
+    const mcpModule = getMcpModuleForPath(c.req.path);
+    if (
+      (permission === ApiPermission.MCP_READ ||
+        permission === ApiPermission.MCP_WRITE) &&
+      mcpModule &&
+      !isMcpModuleEnabled(mcpModule, {
+        [ProductModule.SEND]: env.DZ23_MODULE_SEND_ENABLED,
+        [ProductModule.FORWARD]: env.DZ23_MODULE_FORWARD_ENABLED,
+        [ProductModule.MAILBOX]: env.DZ23_MODULE_MAILBOX_ENABLED,
+      })
+    ) {
+      throw new UnsendApiError({
+        code: "SERVICE_UNAVAILABLE",
+        message: `DZ23 MCP module ${mcpModule} is disabled`,
+      });
+    }
     const mcpCapability = assertMcpCapability({
       permission,
       method: c.req.method,

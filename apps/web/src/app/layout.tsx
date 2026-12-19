@@ -7,9 +7,9 @@ import { TRPCReactProvider } from "~/trpc/react";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "DZ23SEND",
+  title: "DZ23SEND — Email infrastructure for teams",
   description: "Plataforma própria de envio, encaminhamento e caixas de e-mail",
-  icons: [{ rel: "icon", url: "/favicon.ico" }],
+  icons: [{ rel: "icon", url: "/dz23send-favicon.svg", type: "image/svg+xml" }],
 };
 
 export default async function RootLayout({

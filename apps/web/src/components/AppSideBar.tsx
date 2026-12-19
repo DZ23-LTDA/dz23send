@@ -55,6 +55,7 @@ import {
 } from "@usesend/ui/src/dropdown-menu";
 import { FeedbackDialog } from "./FeedbackDialog";
 import { env } from "~/env";
+import Image from "next/image";
 
 // General items
 const generalItems = [
@@ -150,9 +151,13 @@ export function AppSidebar() {
       <SidebarHeader>
         <SidebarGroupLabel>
           <div className="flex items-center gap-2">
-            <span className="text-lg font-semibold text-foreground font-mono">
-              DZ23
-            </span>
+            <Image
+              src="/dz23send-logo.svg"
+              alt="DZ23SEND"
+              width={132}
+              height={32}
+              className="h-7 w-auto max-w-[8.25rem] object-contain object-left"
+            />
             <Badge variant="outline">Beta</Badge>
           </div>
         </SidebarGroupLabel>

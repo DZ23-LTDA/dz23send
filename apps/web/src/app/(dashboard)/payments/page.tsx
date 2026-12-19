@@ -32,7 +32,11 @@ function VerifySuccess() {
     refetchInterval: 3000,
   });
 
-  if (teams?.[0]?.plan !== "FREE") {
+  const currentTeam =
+    teams?.find((team) => team.selected) ??
+    (teams?.length === 1 ? teams[0] : null);
+
+  if (currentTeam?.plan !== "FREE") {
     return (
       <div>
         <div className="flex gap-2 items-center">

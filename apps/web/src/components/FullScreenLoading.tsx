@@ -4,10 +4,10 @@ export const FullScreenLoading = () => {
   return (
     <div className="flex items-center justify-center min-h-screen">
       <Image
-        src={"/logo-squircle.png"}
-        alt="DZ23"
-        width={45}
-        height={45}
+        src="/dz23send-favicon.svg"
+        alt="DZ23SEND"
+        width={56}
+        height={56}
         className="mx-auto"
       />
     </div>

@@ -23,6 +23,7 @@ type Team = {
 
 interface TeamContextType {
   currentTeam: Team | null;
+  activeTeamId: number | null;
   teams: Team[];
   isLoading: boolean;
   currentRole: "ADMIN" | "MEMBER";
@@ -31,16 +32,18 @@ interface TeamContextType {
 
 const TeamContext = createContext<TeamContextType | undefined>(undefined);
 
+export function getCurrentTeam(teams: Team[] | undefined) {
+  return teams?.find((team) => team.selected) ?? null;
+}
+
 export function TeamProvider({ children }: { children: React.ReactNode }) {
   const { data: teams, status } = api.team.getTeams.useQuery();
 
-  const currentTeam =
-    teams?.find((team) => team.selected) ??
-    (teams?.length === 1 ? teams[0] : null) ??
-    null;
+  const currentTeam = getCurrentTeam(teams);
 
   const value = {
     currentTeam,
+    activeTeamId: currentTeam?.id ?? null,
     teams: teams || [],
     isLoading: status === "pending",
     currentRole: currentTeam?.role ?? "MEMBER",

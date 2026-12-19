@@ -2366,3 +2366,28 @@ egress/Oracle, carga e DR/RTO/RPO.
 `NEXT`: integrar e provar Postfix→LMTP na composição operacional, depois
 executar os gates de ARM64, carga e revisão independente. Sem promoção de
 requisito amplo antes dessas evidências.
+
+## Checkpoint — tenant explícito e identidade visual DZ23SEND — 2026-12-19
+
+`CORRECTION`: o contexto tRPC agora resolve `activeTeamId` a partir do cookie
+assinado e valida sempre a chave composta `TeamUser(teamId, userId)`. Sem
+seleção, somente um vínculo único é aceito; múltiplos vínculos retornam
+`TEAM_SELECTION_REQUIRED`. O provider e a confirmação de pagamento não usam
+mais `teams[0]` para escolher tenant ou plano.
+
+`EVIDENCE/LOCAL`: testes de contexto e seleção do tenant `2 arquivos/4
+testes`, testes tRPC de segurança `2 arquivos/9 testes` no conjunto executado,
+lint direcionado, typecheck web e `git diff --check` terminaram com exit 0.
+Não houve migração de banco; `TeamUser(teamId,userId)` já possui unicidade
+composta.
+
+`BRANDING`: os assets fornecidos em `marca/` foram incorporados em
+`apps/web/public/dz23send-logo.svg` e `apps/web/public/dz23send-favicon.svg`.
+O logo aparece no login e no cabeçalho lateral; o favicon e o metadata global
+passaram a usar a identidade DZ23SEND; a tela de carregamento usa o símbolo
+DZ23SEND.
+
+`STATUS`: hardening de seleção de tenant e aplicação visual da marca
+`IMPLEMENTED/LOCAL_VERIFIED`; o percentual oficial permanece `10,83%`
+(`13/120`) porque a matriz de requisitos não foi promovida por evidência
+parcial. O CI remoto deste bloco ainda precisa ser executado após o commit.

@@ -4,6 +4,7 @@ const { mockDb, mockSendTeamInviteEmail } = vi.hoisted(() => ({
   mockDb: {
     teamUser: {
       findFirst: vi.fn(),
+      findUnique: vi.fn(),
       findMany: vi.fn(),
     },
     teamInvite: {
@@ -33,10 +34,11 @@ import { teamRouter } from "~/server/api/routers/team";
 
 const createCaller = createCallerFactory(teamRouter);
 
-function getContext() {
+function getContext(activeTeamId: number | null = 1) {
   return {
     db: mockDb,
     headers: new Headers(),
+    activeTeamId,
     session: {
       user: {
         id: 1,
@@ -52,19 +54,19 @@ function getContext() {
 describe("teamRouter.resendTeamInvite authorization", () => {
   beforeEach(() => {
     mockDb.teamUser.findFirst.mockReset();
-    mockDb.teamUser.findMany.mockImplementation(async (args) => {
-      const value = await mockDb.teamUser.findFirst(args);
-      return value ? [value] : [];
-    });
+    mockDb.teamUser.findUnique.mockReset();
+    mockDb.teamUser.findMany.mockReset();
     mockDb.teamInvite.findFirst.mockReset();
     mockSendTeamInviteEmail.mockReset();
 
-    mockDb.teamUser.findFirst.mockResolvedValue({
+    const membership = {
       teamId: 1,
       userId: 1,
       role: "ADMIN",
       team: { id: 1, name: "Team One" },
-    });
+    };
+    mockDb.teamUser.findUnique.mockResolvedValue(membership);
+    mockDb.teamUser.findMany.mockResolvedValue([membership]);
   });
 
   it("does not resend invites that belong to another team", async () => {
@@ -89,5 +91,50 @@ describe("teamRouter.resendTeamInvite authorization", () => {
     });
 
     expect(mockSendTeamInviteEmail).not.toHaveBeenCalled();
+    expect(mockDb.teamUser.findUnique).toHaveBeenCalledWith({
+      where: { teamId_userId: { teamId: 1, userId: 1 } },
+      include: { team: true },
+    });
+    expect(mockDb.teamUser.findMany).not.toHaveBeenCalled();
+  });
+
+  it("rejects an active team that is not an authenticated membership", async () => {
+    mockDb.teamUser.findUnique.mockResolvedValue(null);
+
+    const caller = createCaller(getContext(2));
+
+    await expect(
+      caller.resendTeamInvite({ inviteId: "invite_team_2" }),
+    ).rejects.toMatchObject({ code: "NOT_FOUND", message: "Team not found" });
+
+    expect(mockDb.teamInvite.findFirst).not.toHaveBeenCalled();
+  });
+
+  it("requires explicit selection when the compatibility fallback finds multiple memberships", async () => {
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 1,
+        userId: 1,
+        role: "ADMIN",
+        team: { id: 1, name: "Team One" },
+      },
+      {
+        teamId: 2,
+        userId: 1,
+        role: "MEMBER",
+        team: { id: 2, name: "Team Two" },
+      },
+    ]);
+
+    const caller = createCaller(getContext(null));
+
+    await expect(
+      caller.resendTeamInvite({ inviteId: "invite_team_2" }),
+    ).rejects.toMatchObject({
+      code: "PRECONDITION_FAILED",
+      message: "TEAM_SELECTION_REQUIRED",
+    });
+
+    expect(mockDb.teamInvite.findFirst).not.toHaveBeenCalled();
   });
 });

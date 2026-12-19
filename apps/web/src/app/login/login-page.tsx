@@ -153,10 +153,10 @@ export default function LoginPage({
     <main className="h-screen flex justify-center items-center">
       <div className="flex flex-col gap-6">
         <Image
-          src={"/logo-squircle.png"}
-          alt="DZ23"
-          width={50}
-          height={50}
+          src="/dz23send-logo.svg"
+          alt="DZ23SEND"
+          width={220}
+          height={54}
           className="mx-auto"
         />
         <div>

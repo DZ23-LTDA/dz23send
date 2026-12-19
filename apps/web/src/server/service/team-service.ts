@@ -16,6 +16,15 @@ import { renderUsageWarningEmail } from "../email-templates/UsageWarningEmail";
 
 const TEAM_CACHE_TTL_SECONDS = 120; // 2 minutes
 
+type TeamContextMembership = Prisma.TeamUserGetPayload<{
+  include: { team: true };
+}>;
+
+export type TeamContextResolution = {
+  teamUser: TeamContextMembership | null;
+  selectionRequired: boolean;
+};
+
 export class TeamService {
   private static cacheKey(teamId: number) {
     return redisKey(`team:${teamId}`);
@@ -137,6 +146,52 @@ export class TeamService {
     });
   }
 
+  /**
+   * Resolve the tenant for an authenticated request.
+   *
+   * An active team id is only a selector. The TeamUser composite key remains
+   * the authorization boundary. When no selector exists, compatibility is
+   * retained only for users with exactly one membership; multiple memberships
+   * require an explicit selection instead of relying on query order.
+   */
+  static async resolveTeamContext(
+    userId: number,
+    activeTeamId: number | null | undefined,
+  ): Promise<TeamContextResolution> {
+    if (activeTeamId !== null && activeTeamId !== undefined) {
+      return {
+        teamUser: await db.teamUser.findUnique({
+          where: {
+            teamId_userId: {
+              teamId: activeTeamId,
+              userId,
+            },
+          },
+          include: { team: true },
+        }),
+        selectionRequired: false,
+      };
+    }
+
+    const memberships = await db.teamUser.findMany({
+      where: { userId },
+      include: { team: true },
+      take: 2,
+    });
+
+    if (memberships.length !== 1) {
+      return {
+        teamUser: null,
+        selectionRequired: memberships.length > 1,
+      };
+    }
+
+    return {
+      teamUser: memberships.pop() ?? null,
+      selectionRequired: false,
+    };
+  }
+
   static async getTeamUsers(teamId: number) {
     return db.teamUser.findMany({
       where: {
@@ -234,10 +289,12 @@ export class TeamService {
     userId: string,
     role: "MEMBER" | "ADMIN",
   ) {
-    const teamUser = await db.teamUser.findFirst({
+    const teamUser = await db.teamUser.findUnique({
       where: {
-        teamId,
-        userId: Number(userId),
+        teamId_userId: {
+          teamId,
+          userId: Number(userId),
+        },
       },
     });
 
@@ -285,10 +342,12 @@ export class TeamService {
     requestorRole: string,
     requestorId: number,
   ) {
-    const teamUser = await db.teamUser.findFirst({
+    const teamUser = await db.teamUser.findUnique({
       where: {
-        teamId,
-        userId: Number(userId),
+        teamId_userId: {
+          teamId,
+          userId: Number(userId),
+        },
       },
     });
 

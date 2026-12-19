@@ -2646,3 +2646,24 @@ infraestrutura completa.
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). Próximo gate: manifesto, commit, push e CI deste SHA. Mailbox/
 attachments, revisão independente e homologação externa continuam pendentes.
+
+## Checkpoint — correção do campo `domain` no DTO de MX — 2026-12-19
+
+`ROOT_CAUSE`: após a correção de `observedMx: null`, o CI do commit
+`0e72a3f9` avançou até o teste de integração e revelou que a allowlist comum
+das mutações MCP também não preservava o campo contratual `domain` retornado
+pela criação do plano MX. O campo foi descartado antes de chegar ao cliente.
+
+`CORRECTION`: `mcpSafeMutationSchema` agora inclui `domain` como string
+opcional, mantendo a serialização allowlisted e sem reintroduzir o objeto
+upstream completo.
+
+`EVIDENCE/LOCAL`: os testes do MCP passaram (`4 arquivos / 20 testes`), com
+typecheck e build aprovados antes da tentativa de integração. A execução
+forçada do teste web de integração foi `FAIL` por dependência ambiental
+comprovada: PostgreSQL não estava acessível em `127.0.0.1:54329`; não foi
+usada como evidência de produto. O CI anterior confirmou a falha funcional no
+campo `domain` em `apps/web/src/server/public-api/mcp.integration.test.ts:661`.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). Próximo gate: manifesto, commit, push e nova execução do CI.

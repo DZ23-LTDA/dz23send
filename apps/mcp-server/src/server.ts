@@ -796,6 +796,7 @@ const mcpSafeMutationSchema = z.object({
   id: z.union([z.string(), z.number()]).optional(),
   emailId: z.string().optional(),
   name: z.string().optional(),
+  domain: z.string().optional(),
   email: z.string().optional(),
   address: z.string().optional(),
   status: z.string().optional(),

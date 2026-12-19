@@ -3,6 +3,61 @@ import { createMcpRequestSignature } from "./mcp-signature.js";
 type JsonRecord = Record<string, unknown>;
 export const MCP_UPSTREAM_TIMEOUT_MS = 10_000;
 
+const SENSITIVE_RESPONSE_KEYS = new Set([
+  "access_token",
+  "apikey",
+  "api_key",
+  "authorization",
+  "client_secret",
+  "clientsecret",
+  "cookie",
+  "credential",
+  "credentials",
+  "password",
+  "private_key",
+  "privatekey",
+  "refresh_token",
+  "secret",
+  "signing_secret",
+  "signingsecret",
+  "smtp_password",
+  "token",
+]);
+
+function isSensitiveResponseKey(key: string) {
+  return SENSITIVE_RESPONSE_KEYS.has(key.toLowerCase().replace(/-/g, "_"));
+}
+
+function sanitizeResponseValue(
+  value: unknown,
+  options: { allowToken: boolean; allowSecret: boolean; allowUploadUrl: boolean },
+): unknown {
+  if (Array.isArray(value)) {
+    return value.map((item) => sanitizeResponseValue(item, options));
+  }
+  if (!value || typeof value !== "object") return value;
+
+  const result: JsonRecord = {};
+  for (const [key, child] of Object.entries(value)) {
+    const normalizedKey = key.toLowerCase().replace(/-/g, "_");
+    const allowed =
+      (normalizedKey === "token" && options.allowToken) ||
+      (normalizedKey === "secret" && options.allowSecret) ||
+      (normalizedKey === "upload_url" && options.allowUploadUrl);
+    if (isSensitiveResponseKey(key) && !allowed) continue;
+    result[key] = sanitizeResponseValue(child, options);
+  }
+  return result;
+}
+
+function sanitizeUpstreamResponse(value: unknown, tool?: string): unknown {
+  return sanitizeResponseValue(value, {
+    allowToken: tool === "create_api_key",
+    allowSecret: tool === "create_webhook" || tool === "update_webhook",
+    allowUploadUrl: tool === "create_mailbox_attachment_upload",
+  });
+}
+
 export async function getDz23ApiJson(
   baseUrl: string,
   path: string,
@@ -83,5 +138,6 @@ export async function requestDz23ApiJson(
     );
   }
 
-  return response.json() as Promise<JsonRecord | JsonRecord[]>;
+  const payload = await response.json();
+  return sanitizeUpstreamResponse(payload, mcpTool);
 }

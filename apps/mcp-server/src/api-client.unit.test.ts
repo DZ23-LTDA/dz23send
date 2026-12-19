@@ -80,4 +80,38 @@ describe("DZ23 MCP API client", () => {
     expect(signal?.aborted).toBe(false);
     expect(MCP_UPSTREAM_TIMEOUT_MS).toBe(10_000);
   });
+
+  it("removes sensitive fields from read responses, including nested event data", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          id: "email-1",
+          token: "do-not-expose",
+          emailEvents: [
+            {
+              status: "BOUNCED",
+              data: {
+                reason: "policy",
+                password: "do-not-expose",
+                internalPath: "/srv/app/private",
+              },
+            },
+          ],
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    await expect(
+      getDz23ApiJson(
+        "https://dz23.test",
+        "/api/v1/emails/email-1",
+        "us_client_token",
+        fetcher,
+      ),
+    ).resolves.toEqual({
+      id: "email-1",
+      emailEvents: [{ status: "BOUNCED", data: { reason: "policy", internalPath: "/srv/app/private" } }],
+    });
+  });
 });

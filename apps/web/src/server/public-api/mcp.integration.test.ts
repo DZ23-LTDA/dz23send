@@ -166,21 +166,12 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         publicKey: "fixture-a",
       },
     });
-    const domain = await db.domain.create({
+    await db.domain.create({
       data: {
         teamId: teamB.id,
         name: "mcp-b.example.test",
         status: DomainStatus.SUCCESS,
         publicKey: "fixture-b",
-      },
-    });
-    await db.dailyEmailUsage.create({
-      data: {
-        teamId: team.id,
-        domainId: domain.id,
-        date: new Date().toISOString().slice(0, 10),
-        type: EmailUsageType.TRANSACTIONAL,
-        sent: 1,
       },
     });
     const mailboxA = await db.mailbox.create({
@@ -1218,12 +1209,21 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       dailyEmailLimit: 1,
       plan: Plan.BASIC,
     });
-    await db.domain.create({
+    const domain = await db.domain.create({
       data: {
         teamId: team.id,
         name: "mcp-quota.example.test",
         status: DomainStatus.SUCCESS,
         publicKey: "mcp-quota-key",
+      },
+    });
+    await db.dailyEmailUsage.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        date: new Date().toISOString().slice(0, 10),
+        type: EmailUsageType.TRANSACTIONAL,
+        sent: 1,
       },
     });
     const mcpWriteKey = await addApiKey({

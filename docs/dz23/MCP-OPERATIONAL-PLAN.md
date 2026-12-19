@@ -48,9 +48,9 @@ externa continuam pendentes, então a fatia permanece `PARTIAL`.
 
 ## Estado consolidado deste SHA
 
-**SHA:** `054245998af93c739ade1145e9b953602a945200`
+**SHA:** `f768c026b0f43d2e018dd352a973288e0710100a`
 **Branch:** `dz23/main`
-**CI:** GitHub Actions Web Tests `50485275685` — `completed/success`
+**CI:** GitHub Actions Web Tests `50488865885` — `completed/success`
 
 O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
 governança, segurança/supply-chain, build de produção, testes MCP, unitários,

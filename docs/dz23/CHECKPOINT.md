@@ -11,6 +11,9 @@
 - Evidência local: 1 arquivo / 2 testes tRPC de fronteira tenant e intervalo,
   ESLint direcionado, typecheck, `git diff --check` e build Next.js com 12/12
   páginas geradas; a inspeção visual autenticada continua `NOT_VERIFIED`.
+- CI: GitHub Actions Web Tests `50488865885`, SHA `f768c026`,
+  `completed/success`, com gates de typecheck, lint, manifesto, ARM64, MCP,
+  produção, unit, tRPC, API e integração aprovados.
 - Estado: C12 continua `PARTIAL`: faltam DSN/backscatter, monitoramento de
   roles e homologação externa/produção. Percentual oficial permanece `10,83%`.
 

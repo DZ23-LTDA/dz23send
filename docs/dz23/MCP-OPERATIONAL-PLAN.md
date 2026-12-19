@@ -4,6 +4,19 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### Alertas persistentes das roles operacionais — 2026-12-19
+
+O worker `mail-role-monitoring-job.ts` verifica periodicamente as caixas
+`postmaster@`, `abuse@` e `tlsrpt@` de cada domínio e persiste alertas
+`TeamAction.ALERT` no tenant correto quando uma caixa está ausente ou
+desativada. A janela de deduplicação é de 24 horas e o alerta contém apenas
+metadados operacionais sanitizados. O serviço e seus 2 testes unitários passam
+localmente; o CI `50493616532` concluiu `success` no SHA `cb57911b`.
+
+Isso fecha a persistência básica dos alertas, mas não comprova ainda limiar de
+atraso de recebimento, entrega de notificação externa, operação Oracle ou
+homologação de produção. C12 permanece `PARTIAL`.
+
 ### Monitoramento das roles operacionais — 2026-12-19
 
 Além dos relatórios persistidos, o painel consulta as caixas

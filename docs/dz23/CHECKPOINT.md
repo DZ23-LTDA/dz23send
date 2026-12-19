@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — alertas persistentes das roles operacionais
+
+- `mail-role-monitoring-job.ts` executa a cada 15 minutos quando Redis está
+  configurado, verifica `postmaster`, `abuse` e `tlsrpt` por domínio e grava
+  alertas `TeamAction.ALERT` tenant-scoped para caixas ausentes ou desativadas.
+- A deduplicação usa a combinação tenant/função/endereço com janela de 24 horas;
+  o serviço não grava conteúdo de mensagens.
+- Evidência local: `mail-role-monitoring.unit.test.ts` 2/2 testes, ESLint,
+  typecheck e diff check aprovados.
+- CI: GitHub Actions Web Tests `50493616532`, SHA `cb57911b`,
+  `completed/success`; typecheck, lint, manifesto, governança, supply-chain,
+  ARM64, MCP, produção, migrations, unit, tRPC, API e integração aprovados.
+- Estado: C12 continua `PARTIAL`: DSN/backscatter autenticado, homologação
+  externa/produção, seleção explícita de tenant para usuários multi-tenant e
+  inspeção visual autenticada ainda não foram totalmente verificados.
+- Percentual oficial permanece `10,83%`; este bloco não promove C12 a PASS.
+
 ## Bloco 2026-12-19 — monitoramento das roles operacionais
 
 - `mailAuthReports.roleStatus` lista `postmaster`, `abuse` e `tlsrpt` por
@@ -12,7 +29,7 @@
   build. Inspeção visual autenticada permanece `NOT_VERIFIED`.
 - Estado: C12 continua `PARTIAL`: faltam DSN/backscatter completo,
   homologação externa/produção e alertas operacionais persistentes. Percentual
-  oficial permanece `10,83%` até CI verde desta fatia.
+  oficial permanece `10,83%` nesta evidência histórica.
 - CI: GitHub Actions Web Tests `50491115463`, SHA `444df4a7`,
   `completed/success`, com typecheck, lint, manifesto, governança,
   supply-chain, ARM64, MCP, produção, migrations, unit, tRPC, API e integração.

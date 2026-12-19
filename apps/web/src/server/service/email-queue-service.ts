@@ -28,7 +28,6 @@ import { countMailboxes } from "../utils/from-address";
 import { createWorkerHandler, TeamJob } from "../queue/bullmq-context";
 import { LimitService } from "./limit-service";
 import { commitEmailQuota, releaseEmailQuota } from "./email-quota-reservation";
-import { WebhookService } from "./webhook-service";
 import {
   BUILT_IN_CONTACT_VARIABLES,
   replaceContactVariables,
@@ -839,6 +838,7 @@ async function executeEmail(job: QueueEmailJob) {
       },
     });
     try {
+      const { WebhookService } = await import("./webhook-service");
       await WebhookService.emit(
         email.teamId,
         "email.sent",

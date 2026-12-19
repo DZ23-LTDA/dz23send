@@ -55,8 +55,8 @@
     },
     {
       "path": "docs/dz23/AUDIT-RETENTION.md",
-      "bytes": 1384,
-      "sha256": "2ee6f287f42afef7d8304e817ef06fbb221a1177cc0c2dca7006e0f01429debe"
+      "bytes": 1681,
+      "sha256": "32b0ed94f5a76fc9ca1f84d833f3c32fc72626da43b7d74284fe67c7ad68adb2"
     },
     {
       "path": "docs/dz23/BIL-007-STRIPE-CONTINGENCY-2026-12-17.md",
@@ -70,8 +70,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 373577,
-      "sha256": "55a35bf9c01c8b278e5d83c09bfbf14a655d5ed401cb8c3301541a062ac7acce"
+      "bytes": 374792,
+      "sha256": "366da2a4edd30561878ed7e6f806a010797390d3a9139b1a57086a24bd91fc0e"
     },
     {
       "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",

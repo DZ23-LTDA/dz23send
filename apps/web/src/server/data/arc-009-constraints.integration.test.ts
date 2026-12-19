@@ -181,8 +181,32 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       hash: "hash-1",
     };
     await db.auditLog.create({ data: audit });
-    await expectUniqueViolation(
+    await expect(
       db.auditLog.create({ data: { ...audit, hash: "hash-duplicate" } }),
+    ).rejects.toThrow(/Unique constraint failed|AuditLog is append-only/);
+  });
+
+  it("rejects direct audit updates and deletes at the database boundary", async () => {
+    await resetDatabase();
+    const team = await createTeam({ name: "ARC-009 Append-Only Team" });
+    const row = await db.auditLog.create({
+      data: {
+        teamId: team.id,
+        sequence: 1n,
+        action: "CREATE",
+        resourceType: "arc009",
+        hash: "hash-append-only",
+      },
+    });
+
+    await expect(
+      db.auditLog.update({
+        where: { id: row.id },
+        data: { action: "TAMPERED" },
+      }),
+    ).rejects.toThrow("AuditLog is append-only");
+    await expect(db.auditLog.delete({ where: { id: row.id } })).rejects.toThrow(
+      "AuditLog is append-only",
     );
   });
 

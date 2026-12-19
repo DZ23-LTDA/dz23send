@@ -2667,6 +2667,27 @@ incluindo MCP, build de produção, unit, tRPC, API e integração.
 (`13/120`). Falta revisão independente e validação operacional de
 retenção/restore; esta correção não promove SEC-008 automaticamente.
 
+## Checkpoint — enforcement de append-only do AuditLog no PostgreSQL — 2026-12-19
+
+`CORRECTION`: a migration `20261219130000_audit_log_append_only` instala a
+trigger `AuditLog_append_only`, rejeitando `UPDATE` e `DELETE` diretamente no
+banco com `restrict_violation`. Isso complementa a API de escrita e impede que
+um caminho que contorne o serviço altere a cadeia de auditoria. A política de
+retenção continua indefinida até decisão explícita do dono; nenhuma rotina de
+purge foi adicionada.
+
+`EVIDENCE/LOCAL`: `DATABASE_URL=<fixture descartável> pnpm --filter web
+test:integration:prepare` aplicou 92 migrations; `RUN_INTEGRATION=true
+pnpm --filter web exec vitest run -c vitest.integration.config.ts
+src/server/data/arc-009-constraints.integration.test.ts` terminou com 1 arquivo
+e 5/5 testes aprovados, incluindo rejeição de `UPDATE` e `DELETE` pela trigger.
+Prettier, ESLint, `prisma validate` e `git diff --check` também passaram; a
+fixture Postgres/Redis foi removida após o ensaio.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). SEC-008 ainda exige decisão formal de retenção, restore/export
+homologados e revisão independente antes de PASS.
+
 ## Checkpoint — correção do replay de Forward/MX com `observedMx: null` — 2026-12-19
 
 `ROOT_CAUSE`: o CI do commit `8719d322` falhou no teste de integração de

@@ -14,6 +14,11 @@ RESTRICT`. Any future purge must be an explicit, separately reviewed migration o
 job that preserves verifiable chain continuity and an immutable export before
 removing rows. It must not be implemented as a generic tenant cascade.
 
+The database also installs `AuditLog_append_only`, a trigger that rejects direct
+`UPDATE` and `DELETE` statements. This protects the chain when a caller bypasses
+the application service; a reviewed archive/purge change must explicitly replace
+the trigger and provide its own continuity evidence.
+
 ## Export boundary
 
 `auditLog.export` is tenant-scoped and admin-only. It verifies the hash chain,

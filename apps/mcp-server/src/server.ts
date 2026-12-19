@@ -191,7 +191,24 @@ const webhookStatusInputSchema = {
   confirm: z.boolean().default(false),
   idempotencyKey: z.string().trim().min(16).max(128),
 };
-const webhookDeleteInputSchema = { ...webhookIdInputSchema, confirm: z.boolean().default(false), idempotencyKey: z.string().trim().min(16).max(128) };
+const webhookDeleteInputSchema = {
+  ...webhookIdInputSchema,
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+
+const apiKeyCreateInputSchema = {
+  name: z.string().trim().min(1).max(120),
+  permission: z.enum(["MCP_READ", "MCP_WRITE"]),
+  domainId: z.number().int().positive().optional(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
+const apiKeyDeleteInputSchema = {
+  keyId: z.number().int().positive(),
+  confirm: z.boolean().default(false),
+  idempotencyKey: z.string().trim().min(16).max(128),
+};
 
 const mailboxMessagesInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
@@ -271,7 +288,11 @@ const mailboxAttachmentUploadInputSchema = {
   messageId: z.string().trim().min(1).max(128),
   filename: z.string().trim().min(1).max(255),
   mimeType: z.string().trim().min(3).max(120),
-  sizeBytes: z.number().int().positive().max(25 * 1024 * 1024),
+  sizeBytes: z
+    .number()
+    .int()
+    .positive()
+    .max(25 * 1024 * 1024),
   confirm: z.boolean().default(false),
   idempotencyKey: z.string().trim().min(16).max(128),
 };
@@ -851,56 +872,299 @@ export function createMcpServer(
     "list_suppressions",
     {
       title: "List DZ23 suppressions",
-      description: "List suppression records visible to the authenticated tenant.",
+      description:
+        "List suppression records visible to the authenticated tenant.",
       inputSchema: suppressionListInputSchema,
       annotations: { readOnlyHint: true },
     },
     async ({ page, limit, search, reason }) => ({
-      content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(
-        apiBaseUrlOverride,
-        `/api/v1/suppressions?page=${page ?? 1}&limit=${limit ?? 20}${search ? `&search=${encodeURIComponent(search)}` : ""}${reason ? `&reason=${reason}` : ""}`,
-        apiKey,
-      )) }],
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            await getDz23ApiJson(
+              apiBaseUrlOverride,
+              `/api/v1/suppressions?page=${page ?? 1}&limit=${limit ?? 20}${search ? `&search=${encodeURIComponent(search)}` : ""}${reason ? `&reason=${reason}` : ""}`,
+              apiKey,
+            ),
+          ),
+        },
+      ],
     }),
   );
 
-  server.registerTool("list_webhooks", { title: "List DZ23 webhooks", description: "List tenant-scoped webhook configurations without signing secrets.", inputSchema: webhookListInputSchema, annotations: { readOnlyHint: true } }, async () => ({ content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(apiBaseUrlOverride, "/api/v1/webhooks", apiKey)) }] }));
-  server.registerTool("get_webhook", { title: "Get a DZ23 webhook", description: "Read one tenant-scoped webhook configuration without its signing secret.", inputSchema: webhookIdInputSchema, annotations: { readOnlyHint: true } }, async ({ webhookId }) => ({ content: [{ type: "text", text: JSON.stringify(await getDz23ApiJson(apiBaseUrlOverride, `/api/v1/webhooks/${encodeURIComponent(webhookId)}`, apiKey)) }] }));
-  server.registerTool("create_webhook", { title: "Create a DZ23 webhook", description: "Create a tenant-scoped webhook and return its signing secret once. Requires confirmation and an idempotency key.", inputSchema: webhookCreateInputSchema }, async ({ url, description, eventTypes, domainIds, confirm, idempotencyKey }) => {
-    if (!confirm) return confirmationRequired("create_webhook");
-    const result = await requestDz23ApiJson(apiBaseUrlOverride, "/api/v1/webhooks", apiKey, { method: "POST", body: { url, description, eventTypes, domainIds }, headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "create_webhook", "x-dz23-mcp-confirmed": "true" } });
-    return { content: [{ type: "text", text: JSON.stringify(result) }] };
-  });
-  server.registerTool("update_webhook", { title: "Update a DZ23 webhook", description: "Update a tenant-scoped webhook; a new signing secret is returned only when rotated.", inputSchema: webhookUpdateInputSchema }, async ({ webhookId, url, description, eventTypes, domainIds, rotateSecret, confirm, idempotencyKey }) => {
-    if (!confirm) return confirmationRequired("update_webhook");
-    const result = await requestDz23ApiJson(apiBaseUrlOverride, `/api/v1/webhooks/${encodeURIComponent(webhookId)}`, apiKey, { method: "PATCH", body: { url, description, eventTypes, domainIds, rotateSecret }, headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "update_webhook", "x-dz23-mcp-confirmed": "true" } });
-    return { content: [{ type: "text", text: JSON.stringify(result) }] };
-  });
-  server.registerTool("set_webhook_status", { title: "Set DZ23 webhook status", description: "Pause or activate a tenant-scoped webhook. Requires confirmation and an idempotency key.", inputSchema: webhookStatusInputSchema }, async ({ webhookId, status, confirm, idempotencyKey }) => {
-    if (!confirm) return confirmationRequired("set_webhook_status");
-    const result = await requestDz23ApiJson(apiBaseUrlOverride, `/api/v1/webhooks/${encodeURIComponent(webhookId)}/status`, apiKey, { method: "POST", body: { status }, headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "set_webhook_status", "x-dz23-mcp-confirmed": "true" } });
-    return { content: [{ type: "text", text: JSON.stringify(result) }] };
-  });
-  server.registerTool("delete_webhook", { title: "Delete a DZ23 webhook", description: "Delete a tenant-scoped webhook. This is destructive and requires confirmation and an idempotency key.", inputSchema: webhookDeleteInputSchema }, async ({ webhookId, confirm, idempotencyKey }) => {
-    if (!confirm) return confirmationRequired("delete_webhook");
-    const result = await requestDz23ApiJson(apiBaseUrlOverride, `/api/v1/webhooks/${encodeURIComponent(webhookId)}`, apiKey, { method: "DELETE", headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "delete_webhook", "x-dz23-mcp-confirmed": "true" } });
-    return { content: [{ type: "text", text: JSON.stringify(result) }] };
-  });
+  server.registerTool(
+    "list_webhooks",
+    {
+      title: "List DZ23 webhooks",
+      description:
+        "List tenant-scoped webhook configurations without signing secrets.",
+      inputSchema: webhookListInputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async () => ({
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            await getDz23ApiJson(
+              apiBaseUrlOverride,
+              "/api/v1/webhooks",
+              apiKey,
+            ),
+          ),
+        },
+      ],
+    }),
+  );
+  server.registerTool(
+    "get_webhook",
+    {
+      title: "Get a DZ23 webhook",
+      description:
+        "Read one tenant-scoped webhook configuration without its signing secret.",
+      inputSchema: webhookIdInputSchema,
+      annotations: { readOnlyHint: true },
+    },
+    async ({ webhookId }) => ({
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            await getDz23ApiJson(
+              apiBaseUrlOverride,
+              `/api/v1/webhooks/${encodeURIComponent(webhookId)}`,
+              apiKey,
+            ),
+          ),
+        },
+      ],
+    }),
+  );
+  server.registerTool(
+    "create_webhook",
+    {
+      title: "Create a DZ23 webhook",
+      description:
+        "Create a tenant-scoped webhook and return its signing secret once. Requires confirmation and an idempotency key.",
+      inputSchema: webhookCreateInputSchema,
+    },
+    async ({
+      url,
+      description,
+      eventTypes,
+      domainIds,
+      confirm,
+      idempotencyKey,
+    }) => {
+      if (!confirm) return confirmationRequired("create_webhook");
+      const result = await requestDz23ApiJson(
+        apiBaseUrlOverride,
+        "/api/v1/webhooks",
+        apiKey,
+        {
+          method: "POST",
+          body: { url, description, eventTypes, domainIds },
+          headers: {
+            "Idempotency-Key": idempotencyKey,
+            "x-dz23-mcp-tool": "create_webhook",
+            "x-dz23-mcp-confirmed": "true",
+          },
+        },
+      );
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    },
+  );
+  server.registerTool(
+    "update_webhook",
+    {
+      title: "Update a DZ23 webhook",
+      description:
+        "Update a tenant-scoped webhook; a new signing secret is returned only when rotated.",
+      inputSchema: webhookUpdateInputSchema,
+    },
+    async ({
+      webhookId,
+      url,
+      description,
+      eventTypes,
+      domainIds,
+      rotateSecret,
+      confirm,
+      idempotencyKey,
+    }) => {
+      if (!confirm) return confirmationRequired("update_webhook");
+      const result = await requestDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/webhooks/${encodeURIComponent(webhookId)}`,
+        apiKey,
+        {
+          method: "PATCH",
+          body: { url, description, eventTypes, domainIds, rotateSecret },
+          headers: {
+            "Idempotency-Key": idempotencyKey,
+            "x-dz23-mcp-tool": "update_webhook",
+            "x-dz23-mcp-confirmed": "true",
+          },
+        },
+      );
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    },
+  );
+  server.registerTool(
+    "set_webhook_status",
+    {
+      title: "Set DZ23 webhook status",
+      description:
+        "Pause or activate a tenant-scoped webhook. Requires confirmation and an idempotency key.",
+      inputSchema: webhookStatusInputSchema,
+    },
+    async ({ webhookId, status, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("set_webhook_status");
+      const result = await requestDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/webhooks/${encodeURIComponent(webhookId)}/status`,
+        apiKey,
+        {
+          method: "POST",
+          body: { status },
+          headers: {
+            "Idempotency-Key": idempotencyKey,
+            "x-dz23-mcp-tool": "set_webhook_status",
+            "x-dz23-mcp-confirmed": "true",
+          },
+        },
+      );
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    },
+  );
+  server.registerTool(
+    "delete_webhook",
+    {
+      title: "Delete a DZ23 webhook",
+      description:
+        "Delete a tenant-scoped webhook. This is destructive and requires confirmation and an idempotency key.",
+      inputSchema: webhookDeleteInputSchema,
+    },
+    async ({ webhookId, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("delete_webhook");
+      const result = await requestDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/webhooks/${encodeURIComponent(webhookId)}`,
+        apiKey,
+        {
+          method: "DELETE",
+          headers: {
+            "Idempotency-Key": idempotencyKey,
+            "x-dz23-mcp-tool": "delete_webhook",
+            "x-dz23-mcp-confirmed": "true",
+          },
+        },
+      );
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    },
+  );
+  server.registerTool(
+    "list_api_keys",
+    {
+      title: "List DZ23 API keys",
+      description: "List tenant API key metadata without exposing tokens.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true },
+    },
+    async () => ({
+      content: [
+        {
+          type: "text",
+          text: JSON.stringify(
+            await getDz23ApiJson(
+              apiBaseUrlOverride,
+              "/api/v1/api-keys",
+              apiKey,
+            ),
+          ),
+        },
+      ],
+    }),
+  );
+  server.registerTool(
+    "create_api_key",
+    {
+      title: "Create a DZ23 MCP API key",
+      description:
+        "Create an MCP_READ or MCP_WRITE key. The token is returned once only; requires confirmation and an idempotency key.",
+      inputSchema: apiKeyCreateInputSchema,
+    },
+    async ({ name, permission, domainId, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("create_api_key");
+      const result = await requestDz23ApiJson(
+        apiBaseUrlOverride,
+        "/api/v1/api-keys",
+        apiKey,
+        {
+          method: "POST",
+          body: { name, permission, domainId },
+          headers: {
+            "Idempotency-Key": idempotencyKey,
+            "x-dz23-mcp-tool": "create_api_key",
+            "x-dz23-mcp-confirmed": "true",
+          },
+        },
+      );
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    },
+  );
+  server.registerTool(
+    "delete_api_key",
+    {
+      title: "Revoke a DZ23 API key",
+      description:
+        "Revoke a tenant API key. This is destructive and requires confirmation and an idempotency key.",
+      inputSchema: apiKeyDeleteInputSchema,
+    },
+    async ({ keyId, confirm, idempotencyKey }) => {
+      if (!confirm) return confirmationRequired("delete_api_key");
+      const result = await requestDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/api-keys/${keyId}`,
+        apiKey,
+        {
+          method: "DELETE",
+          headers: {
+            "Idempotency-Key": idempotencyKey,
+            "x-dz23-mcp-tool": "delete_api_key",
+            "x-dz23-mcp-confirmed": "true",
+          },
+        },
+      );
+      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+    },
+  );
 
   server.registerTool(
     "create_suppression",
     {
       title: "Create a DZ23 suppression",
-      description: "Suppress a recipient for the authenticated tenant. Requires confirmation and an idempotency key.",
+      description:
+        "Suppress a recipient for the authenticated tenant. Requires confirmation and an idempotency key.",
       inputSchema: suppressionCreateInputSchema,
     },
     async ({ email, reason, confirm, idempotencyKey }) => {
       if (!confirm) return confirmationRequired("create_suppression");
-      const result = await requestDz23ApiJson(apiBaseUrlOverride, "/api/v1/suppressions", apiKey, {
-        method: "POST",
-        body: { email, reason },
-        headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "create_suppression", "x-dz23-mcp-confirmed": "true" },
-      });
+      const result = await requestDz23ApiJson(
+        apiBaseUrlOverride,
+        "/api/v1/suppressions",
+        apiKey,
+        {
+          method: "POST",
+          body: { email, reason },
+          headers: {
+            "Idempotency-Key": idempotencyKey,
+            "x-dz23-mcp-tool": "create_suppression",
+            "x-dz23-mcp-confirmed": "true",
+          },
+        },
+      );
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     },
   );
@@ -909,15 +1173,25 @@ export function createMcpServer(
     "delete_suppression",
     {
       title: "Delete a DZ23 suppression",
-      description: "Remove a recipient suppression for the authenticated tenant. Requires confirmation and an idempotency key.",
+      description:
+        "Remove a recipient suppression for the authenticated tenant. Requires confirmation and an idempotency key.",
       inputSchema: suppressionDeleteInputSchema,
     },
     async ({ email, confirm, idempotencyKey }) => {
       if (!confirm) return confirmationRequired("delete_suppression");
-      const result = await requestDz23ApiJson(apiBaseUrlOverride, `/api/v1/suppressions/${encodeURIComponent(email)}`, apiKey, {
-        method: "DELETE",
-        headers: { "Idempotency-Key": idempotencyKey, "x-dz23-mcp-tool": "delete_suppression", "x-dz23-mcp-confirmed": "true" },
-      });
+      const result = await requestDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/suppressions/${encodeURIComponent(email)}`,
+        apiKey,
+        {
+          method: "DELETE",
+          headers: {
+            "Idempotency-Key": idempotencyKey,
+            "x-dz23-mcp-tool": "delete_suppression",
+            "x-dz23-mcp-confirmed": "true",
+          },
+        },
+      );
       return { content: [{ type: "text", text: JSON.stringify(result) }] };
     },
   );
@@ -950,7 +1224,8 @@ export function createMcpServer(
     "create_template",
     {
       title: "Create a DZ23 template",
-      description: "Create a tenant-scoped email template. Requires confirmation and an idempotency key.",
+      description:
+        "Create a tenant-scoped email template. Requires confirmation and an idempotency key.",
       inputSchema: templateCreateInputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
@@ -961,16 +1236,21 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(apiBaseUrlOverride, "/api/v1/templates", apiKey, {
-                method: "POST",
-                body: { name, subject, html, content },
-                idempotencyKey,
-                headers: {
-                  "x-dz23-mcp-tool": "create_template",
-                  "x-dz23-mcp-confirmed": "true",
-                  "x-dz23-correlation-id": randomUUID(),
+              await requestDz23ApiJson(
+                apiBaseUrlOverride,
+                "/api/v1/templates",
+                apiKey,
+                {
+                  method: "POST",
+                  body: { name, subject, html, content },
+                  idempotencyKey,
+                  headers: {
+                    "x-dz23-mcp-tool": "create_template",
+                    "x-dz23-mcp-confirmed": "true",
+                    "x-dz23-correlation-id": randomUUID(),
+                  },
                 },
-              }),
+              ),
             ),
           },
         ],
@@ -982,11 +1262,20 @@ export function createMcpServer(
     "update_template",
     {
       title: "Update a DZ23 template",
-      description: "Update a tenant-scoped email template. Requires confirmation and an idempotency key.",
+      description:
+        "Update a tenant-scoped email template. Requires confirmation and an idempotency key.",
       inputSchema: templateUpdateInputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    async ({ templateId, name, subject, html, content, confirm, idempotencyKey }) => {
+    async ({
+      templateId,
+      name,
+      subject,
+      html,
+      content,
+      confirm,
+      idempotencyKey,
+    }) => {
       if (!confirm) return confirmationRequired("update_template");
       return {
         content: [
@@ -1019,7 +1308,8 @@ export function createMcpServer(
     "delete_template",
     {
       title: "Delete a DZ23 template",
-      description: "Delete a tenant-scoped email template. Requires explicit confirmation and an idempotency key.",
+      description:
+        "Delete a tenant-scoped email template. Requires explicit confirmation and an idempotency key.",
       inputSchema: templateDeleteInputSchema,
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
@@ -1384,7 +1674,16 @@ export function createMcpServer(
       inputSchema: mailboxFilterInputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    async ({ mailboxId, name, field, operator, value, action, confirm, idempotencyKey }) => {
+    async ({
+      mailboxId,
+      name,
+      field,
+      operator,
+      value,
+      action,
+      confirm,
+      idempotencyKey,
+    }) => {
       if (!confirm) return confirmationRequired("save_mailbox_filter");
       return {
         content: [
@@ -1547,8 +1846,17 @@ export function createMcpServer(
       inputSchema: mailboxAttachmentUploadInputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    async ({ mailboxId, messageId, filename, mimeType, sizeBytes, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("create_mailbox_attachment_upload");
+    async ({
+      mailboxId,
+      messageId,
+      filename,
+      mimeType,
+      sizeBytes,
+      confirm,
+      idempotencyKey,
+    }) => {
+      if (!confirm)
+        return confirmationRequired("create_mailbox_attachment_upload");
       return {
         content: [
           {
@@ -1585,7 +1893,16 @@ export function createMcpServer(
       inputSchema: mailboxAttachmentAddInputSchema,
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
-    async ({ mailboxId, messageId, filename, mimeType, sizeBytes, storageKey, confirm, idempotencyKey }) => {
+    async ({
+      mailboxId,
+      messageId,
+      filename,
+      mimeType,
+      sizeBytes,
+      storageKey,
+      confirm,
+      idempotencyKey,
+    }) => {
       if (!confirm) return confirmationRequired("add_mailbox_attachment");
       return {
         content: [

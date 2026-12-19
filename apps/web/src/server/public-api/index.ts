@@ -42,6 +42,7 @@ import registerMailboxRoutes from "./api/mailbox";
 import registerTemplateRoutes from "./api/templates";
 import registerSuppressionRoutes from "./api/suppressions";
 import registerWebhookRoutes from "./api/webhooks";
+import registerApiKeyRoutes from "./api/api-keys";
 
 export const app = getApp();
 
@@ -101,5 +102,6 @@ registerMailboxRoutes(app);
 registerTemplateRoutes(app);
 registerSuppressionRoutes(app);
 registerWebhookRoutes(app);
+registerApiKeyRoutes(app);
 
 export default app;

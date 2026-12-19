@@ -34,38 +34,53 @@ linha desta tabela, declarar `readOnlyHint`/`destructiveHint` e ter teste de
 autorização negativa. O status abaixo descreve evidência existente; não é uma
 declaração de prontidão comercial.
 
-| Módulo                       | Operação MCP                                   | Método/rota pública                                   | Permissão                 | Confirmação                             | Estado                                      |
-| ---------------------------- | ---------------------------------------------- | ----------------------------------------------------- | ------------------------- | --------------------------------------- | ------------------------------------------- |
-| Todos                        | leitura tenant-scoped                          | GET enumerado em `isMcpReadPath`                      | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO para ferramentas existentes      |
-| Send                         | `send_email`                                   | `POST /api/v1/emails`                                 | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
-| Send                         | `create_domain`                                | `POST /api/v1/domains`                                | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
-| Send                         | listar templates                               | `GET /api/v1/templates`                               | `MCP_READ` ou `MCP_WRITE` | não                                     | IMPLEMENTADO; CI deste SHA pendente        |
-| Send                         | criar, atualizar e excluir templates           | `POST/PATCH/DELETE /api/v1/templates...`              | `MCP_WRITE`               | sim; exclusão é destrutiva              | IMPLEMENTADO; CI deste SHA pendente        |
-| Forward                      | listar destinos tenant-scoped                  | `GET /api/v1/forwarding/destinations`                 | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real          |
-| Forward                      | criar destino                                  | `POST /api/v1/forwarding/destinations`                | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
-| Forward                      | listar aliases tenant-scoped                   | `GET /api/v1/forwarding/aliases`                      | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real          |
-| Forward                      | criar alias                                    | `POST /api/v1/forwarding/aliases`                     | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
-| Forward                      | revogar destino                                | `DELETE /api/v1/forwarding/destinations/{id}`         | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
-| Forward                      | listar planos MX tenant-scoped                 | `GET /api/v1/forwarding/mx-cutover-plans`             | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local                            |
-| Forward                      | inspecionar plano MX e DNS                     | `GET /api/v1/forwarding/mx-cutover-plans/{id}`        | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local                            |
-| Forward                      | criar plano MX                                 | `POST /api/v1/forwarding/mx-cutover-plans`            | `MCP_WRITE`               | sim                                     | VERIFICADO local                            |
-| Forward                      | verificar DNS do plano                         | `POST .../{id}/verify`                                | `MCP_WRITE`               | sim                                     | VERIFICADO local; DNS externo pendente      |
-| Forward                      | iniciar paralelo                               | `POST .../{id}/parallel`                              | `MCP_WRITE`               | sim                                     | VERIFICADO local                            |
-| Forward                      | ativar após DNS candidato                      | `POST .../{id}/activate`                              | `MCP_WRITE`               | sim                                     | VERIFICADO local; MX externo pendente       |
-| Forward                      | rollback do plano                              | `POST .../{id}/rollback`                              | `MCP_WRITE`               | sim                                     | VERIFICADO local; rollback externo pendente |
-| Mailbox                      | listar caixas, labels e mensagens              | `GET /api/v1/mailboxes/...`                           | `MCP_READ` ou `MCP_WRITE` | não                                     | VERIFICADO local + integração real          |
-| Mailbox                      | criar label                                    | `POST /api/v1/mailboxes/{id}/labels`                  | `MCP_WRITE`               | sim                                     | VERIFICADO local + integração real          |
-| Mailbox                      | criar, atualizar e excluir rascunho            | `POST/PATCH/DELETE /api/v1/mailboxes/{id}/drafts...`  | `MCP_WRITE`               | sim; exclusão é destrutiva              | VERIFICADO local + integração real          |
-| Mailbox                      | enviar rascunho                                | `POST /api/v1/mailboxes/{id}/drafts/{messageId}/send` | `MCP_WRITE`               | sim; efeito de envio                    | VERIFICADO local + integração CI real       |
-| Mailbox                      | responder mensagem                             | `POST /api/v1/mailboxes/{id}/messages/{messageId}/reply` | `MCP_WRITE`            | sim; efeito de envio                    | VERIFICADO local + integração CI real       |
-| Mailbox                      | responder a todos                              | `POST /api/v1/mailboxes/{id}/messages/{messageId}/reply-all` | `MCP_WRITE`         | sim; efeito de envio                    | VERIFICADO local + integração CI real       |
-| Mailbox                      | encaminhar mensagem                            | `POST /api/v1/mailboxes/{id}/messages/{messageId}/forward` | `MCP_WRITE`         | sim; efeito de envio                    | VERIFICADO local + integração CI real       |
-| Mailbox                      | provisionar caixas, filtros, rascunhos e envio | rotas próprias nomeadas                              | `MCP_WRITE`               | sim para credencial/envio               | VERIFICADO local + integração CI real; store real externo pendente |
-| Billing/credenciais/segredos | qualquer mutação                               | nenhuma rota liberada nesta fase                      | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato                  |
+| Módulo                      | Operação MCP                                   | Método/rota pública                                          | Permissão                 | Confirmação                          | Estado                                                             |
+| --------------------------- | ---------------------------------------------- | ------------------------------------------------------------ | ------------------------- | ------------------------------------ | ------------------------------------------------------------------ |
+| Todos                       | leitura tenant-scoped                          | GET enumerado em `isMcpReadPath`                             | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO para ferramentas existentes                             |
+| Send                        | `send_email`                                   | `POST /api/v1/emails`                                        | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
+| Send                        | `create_domain`                                | `POST /api/v1/domains`                                       | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
+| Send                        | listar templates                               | `GET /api/v1/templates`                                      | `MCP_READ` ou `MCP_WRITE` | não                                  | IMPLEMENTADO; CI deste SHA pendente                                |
+| Send                        | criar, atualizar e excluir templates           | `POST/PATCH/DELETE /api/v1/templates...`                     | `MCP_WRITE`               | sim; exclusão é destrutiva           | IMPLEMENTADO; CI deste SHA pendente                                |
+| Forward                     | listar destinos tenant-scoped                  | `GET /api/v1/forwarding/destinations`                        | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + integração real                                 |
+| Forward                     | criar destino                                  | `POST /api/v1/forwarding/destinations`                       | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
+| Forward                     | listar aliases tenant-scoped                   | `GET /api/v1/forwarding/aliases`                             | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + integração real                                 |
+| Forward                     | criar alias                                    | `POST /api/v1/forwarding/aliases`                            | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
+| Forward                     | revogar destino                                | `DELETE /api/v1/forwarding/destinations/{id}`                | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
+| Forward                     | listar planos MX tenant-scoped                 | `GET /api/v1/forwarding/mx-cutover-plans`                    | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local                                                   |
+| Forward                     | inspecionar plano MX e DNS                     | `GET /api/v1/forwarding/mx-cutover-plans/{id}`               | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local                                                   |
+| Forward                     | criar plano MX                                 | `POST /api/v1/forwarding/mx-cutover-plans`                   | `MCP_WRITE`               | sim                                  | VERIFICADO local                                                   |
+| Forward                     | verificar DNS do plano                         | `POST .../{id}/verify`                                       | `MCP_WRITE`               | sim                                  | VERIFICADO local; DNS externo pendente                             |
+| Forward                     | iniciar paralelo                               | `POST .../{id}/parallel`                                     | `MCP_WRITE`               | sim                                  | VERIFICADO local                                                   |
+| Forward                     | ativar após DNS candidato                      | `POST .../{id}/activate`                                     | `MCP_WRITE`               | sim                                  | VERIFICADO local; MX externo pendente                              |
+| Forward                     | rollback do plano                              | `POST .../{id}/rollback`                                     | `MCP_WRITE`               | sim                                  | VERIFICADO local; rollback externo pendente                        |
+| Mailbox                     | listar caixas, labels e mensagens              | `GET /api/v1/mailboxes/...`                                  | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + integração real                                 |
+| Mailbox                     | criar label                                    | `POST /api/v1/mailboxes/{id}/labels`                         | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
+| Mailbox                     | criar, atualizar e excluir rascunho            | `POST/PATCH/DELETE /api/v1/mailboxes/{id}/drafts...`         | `MCP_WRITE`               | sim; exclusão é destrutiva           | VERIFICADO local + integração real                                 |
+| Mailbox                     | enviar rascunho                                | `POST /api/v1/mailboxes/{id}/drafts/{messageId}/send`        | `MCP_WRITE`               | sim; efeito de envio                 | VERIFICADO local + integração CI real                              |
+| Mailbox                     | responder mensagem                             | `POST /api/v1/mailboxes/{id}/messages/{messageId}/reply`     | `MCP_WRITE`               | sim; efeito de envio                 | VERIFICADO local + integração CI real                              |
+| Mailbox                     | responder a todos                              | `POST /api/v1/mailboxes/{id}/messages/{messageId}/reply-all` | `MCP_WRITE`               | sim; efeito de envio                 | VERIFICADO local + integração CI real                              |
+| Mailbox                     | encaminhar mensagem                            | `POST /api/v1/mailboxes/{id}/messages/{messageId}/forward`   | `MCP_WRITE`               | sim; efeito de envio                 | VERIFICADO local + integração CI real                              |
+| Mailbox                     | provisionar caixas, filtros, rascunhos e envio | rotas próprias nomeadas                                      | `MCP_WRITE`               | sim para credencial/envio            | VERIFICADO local + integração CI real; store real externo pendente |
+| Send/credenciais/API keys   | listar metadados tenant-scoped                 | `GET /api/v1/api-keys`                                       | `MCP_READ` ou `MCP_WRITE` | não                                  | IMPLEMENTADO; token/hash nunca retornados                          |
+| Send/credenciais/API keys   | criar chave `MCP_READ`/`MCP_WRITE`             | `POST /api/v1/api-keys`                                      | `MCP_WRITE`               | sim; segredo retornado uma única vez | IMPLEMENTADO local; CI deste SHA pendente                          |
+| Send/credenciais/API keys   | revogar chave                                  | `DELETE /api/v1/api-keys/{id}`                               | `MCP_WRITE`               | sim; destrutivo                      | IMPLEMENTADO local; CI deste SHA pendente                          |
+| Billing/SMTP/master secrets | qualquer mutação                               | nenhuma rota liberada nesta fase                             | N/A                       | contrato específico                  | BLOQUEADO; ADR-008                                                 |
 
 Implementação da barreira: `apps/web/src/server/public-api/mcp-capabilities.ts`.
 Uma rota mutante nova deve ser adicionada explicitamente à tabela e receber uma
 ferramenta MCP correspondente antes de aceitar `MCP_WRITE`.
+
+### MCP Send — credenciais/API keys — 2026-12-19
+
+O MCP agora lista metadados de chaves tenant-scoped e permite criar/revogar
+somente `MCP_READ` e `MCP_WRITE`. A criação exige confirmação, idempotency key,
+HMAC, nonce anti-replay e auditoria sanitizada. O token é devolvido somente na
+resposta da criação; não é persistido no replay durável, não aparece em
+listagens/auditoria e uma repetição da mesma chave retorna `NOT_UNIQUE`.
+
+A própria rota rejeita chaves não-MCP, além da allowlist do middleware. FULL,
+SENDING, SMTP, master secrets e billing permanecem bloqueados. O contrato
+detalhado está em `ADR-008-mcp-credential-boundary.md`.
 
 O contexto mutante também exige assinatura HMAC interna com timestamp, nonce,
 hash do corpo, ferramenta, confirmação, correlação e idempotency key. O nonce é
@@ -104,14 +119,14 @@ mutante e continuam limitadas às rotas enumeradas.
 
 ## Fatias e gates
 
-| Fatia | Conteúdo                                        | Aceite mínimo                                                                       | Estado                                                                                   |
-| ----- | ----------------------------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| M0    | transporte, auth, leitura e limites             | dois tenants, chave revogada/read-only, build/typecheck                             | VERIFICADO parcialmente                                                                  |
-| M1    | matriz central + `create_domain` + `send_email` | deny-by-default, confirmação, idempotência, audit e Postgres/Redis real descartável | VERIFICADO local                                                                         |
-| M2    | Forward                                         | aliases/destinos/MX/reconciliação, DNS explícito e rollback                         | PARCIAL: API/MCP MX local verificado; DNS externo, reconciliação e homologação pendentes |
+| Fatia | Conteúdo                                        | Aceite mínimo                                                                       | Estado                                                                                                                                                         |
+| ----- | ----------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0    | transporte, auth, leitura e limites             | dois tenants, chave revogada/read-only, build/typecheck                             | VERIFICADO parcialmente                                                                                                                                        |
+| M1    | matriz central + `create_domain` + `send_email` | deny-by-default, confirmação, idempotência, audit e Postgres/Redis real descartável | VERIFICADO local                                                                                                                                               |
+| M2    | Forward                                         | aliases/destinos/MX/reconciliação, DNS explícito e rollback                         | PARCIAL: API/MCP MX local verificado; DNS externo, reconciliação e homologação pendentes                                                                       |
 | M3    | Mailbox                                         | caixas/labels/filtros/rascunhos/configuração sem segredo exposto                    | PARCIAL: leitura, labels, rascunhos, envio, resposta, encaminhamento, filtros e provisionamento via MCP verificados; storage real e store real ainda pendentes |
-| M4    | hardening operacional                           | rate/quotas, limites completos, timeouts, kill switch e revisão independente        | PENDENTE                                                                                 |
-| M5    | homologação                                     | CI verde, E2E, Oracle autorizada, rollback e aceite do dono                         | PENDENTE                                                                                 |
+| M4    | hardening operacional                           | rate/quotas, limites completos, timeouts, kill switch e revisão independente        | PENDENTE                                                                                                                                                       |
+| M5    | homologação                                     | CI verde, E2E, Oracle autorizada, rollback e aceite do dono                         | PENDENTE                                                                                                                                                       |
 
 Uma fatia só avança para `RELEASE_READY` quando todos os seus gates passam no
 mesmo SHA: isolamento tenant-scoped, autorização, idempotência, confirmação,
@@ -351,8 +366,7 @@ sanitizada. A listagem é somente leitura e não expõe teamId. Evidência local
 Web typecheck/lint, MCP 4 arquivos/14 testes, MCP typecheck/build e
 git diff --check PASS. CI remoto, testes de rota da API com banco real e
 integração SES ainda pendentes; portanto a fatia permanece IMPLEMENTED /
-LOCAL_VERIFIED, não RELEASE_READY. EVIDENCE/CI: commit `30ecf244` e workflow
-`50429755546` terminaram `completed/success`; os gates de typecheck, lint,
+LOCAL_VERIFIED, não RELEASE_READY. EVIDENCE/CI: commit `30ecf244`e workflow`50429755546`terminaram`completed/success`; os gates de typecheck, lint,
 manifesto, segurança/supply-chain, ARM64, MCP, produção, migrations, unitários,
 tRPC, API e integração passaram. A anotação restante é somente a depreciação
 do Node 20 nas actions.`
@@ -370,7 +384,7 @@ Outbound URL Guard. Evidência local: Web typecheck/lint, MCP 4 arquivos/14
 testes, MCP typecheck/build e git diff --check PASS. Teste de rota com banco
 real, entrega real assinada, rotação/replay observado e CI deste SHA ainda
 pendentes; portanto permanece IMPLEMENTED / LOCAL_VERIFIED. EVIDENCE/CI:
-commit `a529dec9` e workflow `50432211501` terminaram `completed/success`;
+commit `a529dec9`e workflow`50432211501`terminaram`completed/success`;
 typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, MCP,
 produção, migrations, unitários, tRPC, API e integração passaram. A anotação
 restante é somente a depreciação do Node 20 nas actions.`

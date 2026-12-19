@@ -107,4 +107,50 @@ describe("resource API idempotency", () => {
     ).rejects.toMatchObject({ code: "NOT_UNIQUE" });
     expect(operation).not.toHaveBeenCalled();
   });
+
+  it("redacts one-time secrets from the durable replay record", async () => {
+    const operation = vi
+      .fn()
+      .mockResolvedValue({ id: 42, token: "secret-once" });
+    const result = await IdempotencyService.withResourceIdempotency<
+      { name: string },
+      { id: number; token: string }
+    >({
+      teamId: 7,
+      idemKey: "key-create-123456",
+      payload: { name: "agent-key" },
+      operationName: "create_api_key",
+      rejectReplay: true,
+      cacheResponse: ({ id }) => ({ id }),
+      operation,
+    });
+
+    expect(result).toEqual({ id: 42, token: "secret-once" });
+    const args = mockDb.apiIdempotencyRecord.upsert.mock.calls[0]?.[0] as {
+      create: { response: { token?: string } };
+    };
+    expect(args.create.response).not.toHaveProperty("token");
+  });
+
+  it("rejects a replay of a one-time secret response", async () => {
+    mockDb.apiIdempotencyRecord.findUnique.mockResolvedValue({
+      ...record,
+      operation: "create_api_key",
+      bodyHash: "same-body",
+      response: { id: 42, token: undefined },
+    });
+    const operation = vi.fn();
+
+    await expect(
+      IdempotencyService.withResourceIdempotency({
+        teamId: 7,
+        idemKey: "key-create-123456",
+        payload: { name: "agent-key" },
+        operationName: "create_api_key",
+        rejectReplay: true,
+        operation,
+      }),
+    ).rejects.toMatchObject({ code: "NOT_UNIQUE" });
+    expect(operation).not.toHaveBeenCalled();
+  });
 });

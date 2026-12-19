@@ -28,6 +28,10 @@ export type ResourceIdempotencyHandlerOptions<TPayload, TResult> = {
   payload: TPayload;
   operationName: string;
   operation: () => Promise<TResult>;
+  /** Replace sensitive one-time response fields before durable persistence. */
+  cacheResponse?: (result: TResult) => unknown;
+  /** A one-time secret must never be returned from an idempotency replay. */
+  rejectReplay?: boolean;
 };
 
 function lockKey(teamId: number, key: string) {
@@ -173,7 +177,15 @@ export const IdempotencyService = {
   async withResourceIdempotency<TPayload, TResult>(
     options: ResourceIdempotencyHandlerOptions<TPayload, TResult>,
   ): Promise<TResult> {
-    const { teamId, idemKey, payload, operationName, operation } = options;
+    const {
+      teamId,
+      idemKey,
+      payload,
+      operationName,
+      operation,
+      cacheResponse,
+      rejectReplay,
+    } = options;
     if (idemKey !== undefined && (idemKey.length < 1 || idemKey.length > 256)) {
       throw new UnsendApiError({
         code: "BAD_REQUEST",
@@ -197,6 +209,13 @@ export const IdempotencyService = {
             "Idempotency-Key already used with a different operation or payload",
         });
       }
+      if (rejectReplay) {
+        throw new UnsendApiError({
+          code: "NOT_UNIQUE",
+          message:
+            "This idempotency key was already used; one-time secret responses cannot be replayed",
+        });
+      }
       if (existing.expiresAt <= new Date() || existing.response === null) {
         throw new UnsendApiError({
           code: "NOT_UNIQUE",
@@ -218,6 +237,7 @@ export const IdempotencyService = {
 
     try {
       const result = await operation();
+      const response = cacheResponse ? cacheResponse(result) : result;
       const expiresAt = new Date(
         Date.now() + IDEMPOTENCY_RESULT_TTL_SECONDS * 1000,
       );
@@ -229,13 +249,13 @@ export const IdempotencyService = {
           bodyHash: payloadHash,
           emailIds: [],
           operation: operationName,
-          response: result as never,
+          response: response as never,
           expiresAt,
         },
         update: {
           bodyHash: payloadHash,
           operation: operationName,
-          response: result as never,
+          response: response as never,
           expiresAt,
         },
       });

@@ -201,7 +201,11 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       ) {
         expect(request.headers["idempotency-key"]).toBe("domain-delete-001");
         expect(request.headers["x-dz23-mcp-tool"]).toBe("delete_domain");
-        payload = { id: 303, success: true, message: "Domain deleted successfully" };
+        payload = {
+          id: 303,
+          success: true,
+          message: "Domain deleted successfully",
+        };
       } else if (
         request.method === "POST" &&
         requestUrl.pathname === "/api/v1/forwarding/destinations" &&
@@ -447,6 +451,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "activate_mx_cutover",
         "add_mailbox_attachment",
         "begin_mx_cutover_parallel",
+        "create_api_key",
         "create_domain",
         "create_forwarding_alias",
         "create_forwarding_destination",
@@ -458,6 +463,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "create_suppression",
         "create_template",
         "create_webhook",
+        "delete_api_key",
         "delete_domain",
         "delete_mailbox_draft",
         "delete_suppression",
@@ -470,6 +476,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "get_usage",
         "get_webhook",
         "inspect_mx_cutover_plan",
+        "list_api_keys",
         "list_domains",
         "list_emails",
         "list_forwarding_aliases",

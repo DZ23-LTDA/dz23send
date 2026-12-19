@@ -1653,20 +1653,20 @@ do Node 20 nas actions.`
 `CURRENT STATE UPDATE: o gateway MCP passou a ter kill switch operacional
 fail-closed (`DZ23_MCP_ENABLED=false`) e timeout de 10s em toda chamada à API
 pública via `AbortSignal.timeout`; o limite de corpo de 1 MiB já existente foi
-mantido. `server.unit.test.ts` e `api-client.unit.test.ts` cobrem desligamento,
+mantido. `server.unit.test.ts`e`api-client.unit.test.ts` cobrem desligamento,
 limite e sinal de timeout; a suíte MCP terminou 4 arquivos/14 testes PASS,
 typecheck e build ESM PASS. M4 continua PARTIAL até rate/quotas medidos,
 cliente real, ensaio de desligamento dos três módulos e revisão independente.`
 
 `EVIDENCE/RUNTIME: reexecução de `docker/mail-own/probe-stalwart-provision.ps1
--SearchCount 1` em 2026-12-19 terminou exit 0 após cleanup da fixture. O runtime
+-SearchCount 1`em 2026-12-19 terminou exit 0 após cleanup da fixture. O runtime
 Stalwart atual confirmou session_https/tls12/tls13, provisionamento de domínio e
 duas contas, Mailbox/get, Email/set, quota, FTS pt-BR, isolamento cross-account,
-restart/restore, IMAP TLS e ManageSieve; `fts_p95_ms=190.53`,
-`fts_unaccent=False`, `fts_stemming=False`, `cross_account_error=accountNotFound`
-e `quota_error=overQuota`. Retries transitórios de TLS ocorreram durante o
+restart/restore, IMAP TLS e ManageSieve;`fts_p95_ms=190.53`,
+`fts_unaccent=False`, `fts_stemming=False`, `cross_account_error=accountNotFound`e`quota_error=overQuota`. Retries transitórios de TLS ocorreram durante o
 bootstrap, sem falha no resultado final. C07 continua PARTIAL por ARM64,
 licença/edição, LMTP, Oracle e carga/RTO/RPO externos.`
+
 ### Reconciliação documental do MCP — 2026-12-19
 
 `CORRECTION/DOCUMENTATION: ADR-005 foi marcada como histórica e supersedida
@@ -1706,8 +1706,7 @@ pendentes. API keys, webhooks e supressões ainda não são ferramentas MCP.`
 delete_suppression. Mutação exige confirmação, idempotência, HMAC/correlação e
 auditoria; a implementação reutiliza SuppressionService. Evidência local:
 Web typecheck/lint, MCP 4 arquivos/14 testes, MCP typecheck/build e
-git diff --check PASS. EVIDENCE/CI: commit `30ecf244` e workflow `50429755546`
-terminaram `completed/success`; todos os gates do workflow passaram. Integração
+git diff --check PASS. EVIDENCE/CI: commit `30ecf244`e workflow`50429755546`terminaram`completed/success`; todos os gates do workflow passaram. Integração
 SES e homologação externa continuam pendentes.`
 
 ### MCP Send — webhooks — 2026-12-19
@@ -1719,7 +1718,19 @@ set_webhook_status e delete_webhook. Secrets não aparecem em list/get; criaçã
 e rotação retornam o secret somente naquela resposta. Mutações têm confirmação,
 idempotência, HMAC/correlação e auditoria, e a URL usa o guard existente.
 Evidência local: Web typecheck/lint, MCP 4 arquivos/14 testes, MCP
-typecheck/build e git diff --check PASS. EVIDENCE/CI: commit `a529dec9` e
-workflow `50432211501` terminaram `completed/success`; todos os gates do
+typecheck/build e git diff --check PASS. EVIDENCE/CI: commit `a529dec9`e
+workflow`50432211501`terminaram`completed/success`; todos os gates do
 workflow passaram. Entrega real assinada, rotação/replay observado e
 homologação externa continuam pendentes.`
+
+### MCP Send — credenciais/API keys — 2026-12-19
+
+`CURRENT STATE UPDATE`: a API pública e o MCP agora expõem listagem de
+metadados, criação e revogação de chaves tenant-scoped. Somente permissões
+`MCP_READ` e `MCP_WRITE` podem ser criadas; o token é retornado uma única vez,
+não é gravado no replay durável nem aparece em listagens/auditoria. Criação e
+revogação exigem MCP_WRITE, ferramenta nomeada, confirmação, idempotência, HMAC,
+nonce anti-replay e auditoria. Replay de criação retorna `NOT_UNIQUE`. Teste de
+idempotência: 5/5; MCP: 4 arquivos/14 testes; typecheck Web/MCP, lint Web e
+build MCP locais aprovados. CI deste SHA é pendente até o push. ADR-008 registra
+o limite; SMTP, master secrets e billing continuam bloqueados.

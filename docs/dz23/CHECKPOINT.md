@@ -2514,3 +2514,21 @@ terminaram com exit 0; MCP `4 arquivos / 20 testes` terminou com exit 0.
 `STATUS`: correção `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece
 `10,83%` (`13/120`). O MCP ainda é `PARTIAL` até DTOs das demais ferramentas,
 rate limit distribuído e homologação completa das tools serem comprovados.
+
+## Checkpoint — allowlist adicional nas tools MCP de leitura — 2026-12-19
+
+`CORRECTION`: `get_email_status` e `get_mailbox_message` agora validam e
+normalizam a resposta do upstream com DTOs Zod próprios no processo MCP. O
+contrato remove campos inesperados, incluindo `teamId`, credenciais, caminhos
+internos e propriedades adicionadas por um upstream contaminado; HTML/texto
+continuam encapsulados como `untrustedContent`.
+
+`EVIDENCE/LOCAL`: `@dz23/mcp-server` `4 arquivos / 20 testes`, typecheck e
+build terminaram com exit 0; a integração agora injeta `password` e
+`internalPath` no fixture e prova que ambos não chegam ao cliente. Percentual
+oficial permanece `10,83%` (`13/120`), pois este bloco não homologa requisitos
+externos nem promove itens da matriz.
+
+`NEXT`: continuar a cobertura de DTOs nas demais tools de leitura e decidir uma
+implementação distribuída de rate limit compatível com a topologia autorizada;
+não substituir a decisão por um limitador apenas em memória.

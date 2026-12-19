@@ -448,6 +448,81 @@ const mailboxMessageInputSchema = {
   messageId: z.string().trim().min(1).max(128),
 };
 
+const mcpEmailEventDataSchema = z.object({
+  transport: z.enum(["smtp", "ses"]).optional(),
+  bounceType: z.string().optional(),
+  bounceSubType: z.string().optional(),
+  diagnosticCode: z.string().optional(),
+  feedbackType: z.string().optional(),
+  userAgent: z.string().optional(),
+  ipAddress: z.string().optional(),
+  link: z.string().optional(),
+  delayType: z.string().optional(),
+  expirationTime: z.string().optional(),
+  templateName: z.string().optional(),
+});
+
+const mcpEmailEventSchema = z.object({
+  emailId: z.string().optional(),
+  status: z.string().optional(),
+  createdAt: z.string().optional(),
+  data: mcpEmailEventDataSchema.optional(),
+});
+
+const mcpEmailStatusSchema = z.object({
+  id: z.string().optional(),
+  to: z.union([z.string(), z.array(z.string())]).optional(),
+  replyTo: z.union([z.string(), z.array(z.string())]).optional(),
+  cc: z.union([z.string(), z.array(z.string())]).optional(),
+  bcc: z.union([z.string(), z.array(z.string())]).optional(),
+  from: z.string().optional(),
+  subject: z.string().optional(),
+  html: z.string().nullable().optional(),
+  text: z.string().nullable().optional(),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+  emailEvents: z.array(mcpEmailEventSchema).optional(),
+});
+
+const mcpMailboxMessageSchema = z.object({
+  id: z.string().optional(),
+  messageId: z.string().optional(),
+  threadId: z.string().optional(),
+  folder: z
+    .enum(["INBOX", "SENT", "DRAFTS", "SPAM", "TRASH", "ARCHIVE"])
+    .optional(),
+  from: z.string().optional(),
+  to: z.array(z.string()).optional(),
+  cc: z.array(z.string()).optional(),
+  bcc: z.array(z.string()).optional(),
+  subject: z.string().optional(),
+  text: z.string().nullable().optional(),
+  html: z.string().nullable().optional(),
+  isRead: z.boolean().optional(),
+  isStarred: z.boolean().optional(),
+  legalHold: z.boolean().optional(),
+  createdAt: z.string().optional(),
+  attachments: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        filename: z.string().optional(),
+        mimeType: z.string().optional(),
+        sizeBytes: z.number().optional(),
+      }),
+    )
+    .optional(),
+  labels: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        name: z.string().optional(),
+        color: z.string().optional(),
+      }),
+    )
+    .optional(),
+});
+
 const mailboxLabelInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   name: z.string().trim().min(1).max(50),
@@ -1627,21 +1702,24 @@ export function createMcpServer(
       inputSchema: { emailId: z.string().trim().min(3).max(200) },
       annotations: { readOnlyHint: true },
     },
-    async ({ emailId }) => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify({
-            untrustedContent: true,
-            data: await getDz23ApiJson(
-              apiBaseUrlOverride,
-              `/api/v1/emails/${encodeURIComponent(emailId)}`,
-              apiKey,
-            ),
-          }),
-        },
-      ],
-    }),
+    async ({ emailId }) => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/emails/${encodeURIComponent(emailId)}`,
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify({
+              untrustedContent: true,
+              data: mcpEmailStatusSchema.parse(upstream),
+            }),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1863,21 +1941,24 @@ export function createMcpServer(
       inputSchema: mailboxMessageInputSchema,
       annotations: { readOnlyHint: true },
     },
-    async ({ mailboxId, messageId }) => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify({
-            untrustedContent: true,
-            data: await getDz23ApiJson(
-              apiBaseUrlOverride,
-              `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/messages/${encodeURIComponent(messageId)}`,
-              apiKey,
-            ),
-          }),
-        },
-      ],
-    }),
+    async ({ mailboxId, messageId }) => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/messages/${encodeURIComponent(messageId)}`,
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify({
+              untrustedContent: true,
+              data: mcpMailboxMessageSchema.parse(upstream),
+            }),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(

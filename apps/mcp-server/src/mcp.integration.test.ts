@@ -19,7 +19,9 @@ const tenantData = {
     email: {
       id: "ema-101",
       status: "DELIVERED",
-      body: "<script>untrusted tenant A content</script>",
+      html: "<script>untrusted tenant A content</script>",
+      password: "must-not-leak",
+      internalPath: "/srv/private",
     },
     usage: { tenant: "tenantA", sent: 3 },
     emails: [{ id: "ema-101", status: "DELIVERED" }],
@@ -54,7 +56,11 @@ const tenantData = {
   tenantB: {
     domains: [{ id: 202, name: "b.example.test", status: "VERIFIED" }],
     domain: { id: 202, name: "b.example.test", status: "VERIFIED" },
-    email: { id: "emb-202", status: "DELIVERED", body: "tenant B content" },
+    email: {
+      id: "emb-202",
+      status: "DELIVERED",
+      html: "tenant B content",
+    },
     usage: { tenant: "tenantB", sent: 7 },
     emails: [{ id: "emb-202", status: "DELIVERED" }],
     forwardingDestinations: [
@@ -1091,6 +1097,8 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       });
       expect(JSON.stringify(message)).toContain("untrustedContent");
       expect(JSON.stringify(message)).toContain("untrusted tenant A content");
+      expect(JSON.stringify(message)).not.toContain("must-not-leak");
+      expect(JSON.stringify(message)).not.toContain("internalPath");
 
       const error = await client.client.callTool({
         name: "get_email_status",

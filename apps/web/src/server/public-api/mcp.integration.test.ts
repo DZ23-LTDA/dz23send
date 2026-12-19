@@ -25,6 +25,9 @@ let apiFixture: Server | undefined;
 let mcpFixture: Server | undefined;
 const mutableEnv = env as unknown as Record<string, unknown>;
 const originalFromEmail = mutableEnv.FROM_EMAIL;
+const originalMcpInternalSecret = mutableEnv.DZ23_MCP_INTERNAL_SECRET;
+const integrationMcpInternalSecret =
+  "integration-only-mcp-internal-secret-32-bytes-minimum";
 
 async function listen(server: Server): Promise<string> {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -98,16 +101,27 @@ async function callTool(
 }
 
 function parseMcpToolPayload(result: unknown): Record<string, unknown> {
-  const content = (result as { result?: { content?: Array<{ text?: string }> } })
-    .result?.content;
+  const content = (
+    result as { result?: { content?: Array<{ text?: string }> } }
+  ).result?.content;
   const text = content?.[0]?.text;
-  return text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  if (!text) return {};
+  try {
+    return JSON.parse(text) as Record<string, unknown>;
+  } catch {
+    return { raw: text };
+  }
 }
 
 describeIntegration("MCP against the real DZ23 public API", () => {
   beforeEach(async () => {
     await resetDatabase();
     await resetRedis();
+    // Keep the web env snapshot and the MCP client process env identical. The
+    // production contract still requires a shared secret; this only makes the
+    // in-process integration fixture deterministic.
+    process.env.DZ23_MCP_INTERNAL_SECRET = integrationMcpInternalSecret;
+    mutableEnv.DZ23_MCP_INTERNAL_SECRET = integrationMcpInternalSecret;
     // This suite verifies the MCP/API control plane. Verification-mail SMTP
     // delivery has its own integration suite and must not create external
     // egress or depend on the runner's FROM_EMAIL configuration here.
@@ -116,6 +130,13 @@ describeIntegration("MCP against the real DZ23 public API", () => {
 
   afterAll(async () => {
     mutableEnv.FROM_EMAIL = originalFromEmail;
+    if (originalMcpInternalSecret === undefined) {
+      delete process.env.DZ23_MCP_INTERNAL_SECRET;
+      delete mutableEnv.DZ23_MCP_INTERNAL_SECRET;
+    } else {
+      process.env.DZ23_MCP_INTERNAL_SECRET = String(originalMcpInternalSecret);
+      mutableEnv.DZ23_MCP_INTERNAL_SECRET = originalMcpInternalSecret;
+    }
     await close(mcpFixture);
     await close(apiFixture);
     await closeIntegrationConnections();
@@ -277,6 +298,56 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     mcpFixture = createMcpHttpServer(apiUrl);
     const mcpUrl = await listen(mcpFixture);
 
+    const apiKeyCreateArgs = {
+      name: "generated-mcp-read",
+      permission: "MCP_READ",
+      confirm: true,
+      idempotencyKey: "mcp-api-key-create-tenant-a-001",
+    };
+    const createdApiKey = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      100,
+      "create_api_key",
+      apiKeyCreateArgs,
+    );
+    const createdApiKeyPayload = parseMcpToolPayload(createdApiKey) as {
+      id?: number;
+      permission?: string;
+      token?: string;
+      partialToken?: string;
+    };
+    expect(
+      createdApiKeyPayload.permission,
+      JSON.stringify(createdApiKeyPayload),
+    ).toBe("MCP_READ");
+    expect(createdApiKeyPayload.token).toMatch(/^us_/);
+    expect(createdApiKeyPayload.partialToken).toContain("...");
+    const replayedApiKey = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      101,
+      "create_api_key",
+      apiKeyCreateArgs,
+    );
+    expect(JSON.stringify(replayedApiKey)).toContain("NOT_UNIQUE");
+    await expect(
+      db.apiKey.count({
+        where: { teamId: teamA.id, name: "generated-mcp-read" },
+      }),
+    ).resolves.toBe(1);
+    const listedApiKeys = await callTool(
+      mcpUrl,
+      mcpReadKey,
+      102,
+      "list_api_keys",
+    );
+    const listedApiKeysText = JSON.stringify(listedApiKeys);
+    expect(listedApiKeysText).toContain("generated-mcp-read");
+    expect(listedApiKeysText).not.toContain(createdApiKeyPayload.token!);
+    const tenantBApiKeys = await callTool(mcpUrl, keyB, 103, "list_api_keys");
+    expect(JSON.stringify(tenantBApiKeys)).not.toContain("generated-mcp-read");
+
     const [resultA, resultB] = await Promise.all([
       callTool(mcpUrl, keyA, 1, "list_domains"),
       callTool(mcpUrl, keyB, 2, "list_domains"),
@@ -385,7 +456,11 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       mcpReadKey,
       14,
       "verify_domain",
-      { domainId: createdDomainId, confirm: true, idempotencyKey: "mcp-domain-verify-readonly-001" },
+      {
+        domainId: createdDomainId,
+        confirm: true,
+        idempotencyKey: "mcp-domain-verify-readonly-001",
+      },
     );
     expect(JSON.stringify(readOnlyVerify)).toContain("status 403");
 
@@ -483,16 +558,38 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       confirm: true,
       idempotencyKey: "mcp-mailbox-create-tenant-a-001",
     };
-    const createdMailbox = await callTool(mcpUrl, mcpWriteKey, 16, "create_mailbox", createdMailboxArgs);
-    expect(JSON.stringify(createdMailbox)).toContain("created@mcp-a.example.test");
-    const replayedMailbox = await callTool(mcpUrl, mcpWriteKey, 17, "create_mailbox", createdMailboxArgs);
-    expect(JSON.stringify(replayedMailbox)).toContain("created@mcp-a.example.test");
+    const createdMailbox = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      16,
+      "create_mailbox",
+      createdMailboxArgs,
+    );
+    expect(JSON.stringify(createdMailbox)).toContain(
+      "created@mcp-a.example.test",
+    );
+    const replayedMailbox = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      17,
+      "create_mailbox",
+      createdMailboxArgs,
+    );
+    expect(JSON.stringify(replayedMailbox)).toContain(
+      "created@mcp-a.example.test",
+    );
     await expect(
-      db.mailbox.count({ where: { teamId: teamA.id, address: "created@mcp-a.example.test" } }),
+      db.mailbox.count({
+        where: { teamId: teamA.id, address: "created@mcp-a.example.test" },
+      }),
     ).resolves.toBe(1);
     await expect(
       db.auditLog.findFirst({
-        where: { teamId: teamA.id, action: "MAILBOX_CREATED", resourceType: "Mailbox" },
+        where: {
+          teamId: teamA.id,
+          action: "MAILBOX_CREATED",
+          resourceType: "Mailbox",
+        },
       }),
     ).resolves.toMatchObject({
       details: expect.objectContaining({
@@ -504,7 +601,9 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       }),
     });
     const teamBMailboxes = await callTool(mcpUrl, keyB, 20, "list_mailboxes");
-    expect(JSON.stringify(teamBMailboxes)).not.toContain("created@mcp-a.example.test");
+    expect(JSON.stringify(teamBMailboxes)).not.toContain(
+      "created@mcp-a.example.test",
+    );
 
     const forwardingDestinationArgs = {
       email: "forward-mcp@example.net",

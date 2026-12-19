@@ -1736,3 +1736,26 @@ build MCP locais aprovados. EVIDENCE/CI: commit `587889be` e workflow
 `50435182552` terminaram `completed/success`; todos os gates do workflow
 passaram. A anotação restante é somente a depreciação do Node 20 nas actions.
 ADR-008 registra o limite; SMTP, master secrets e billing continuam bloqueados.
+
+### MCP — correção de assinatura/idempotência e integração real — 2026-12-19
+
+`CORRECTION/EVIDENCE`: o cliente MCP passou a encaminhar `idempotencyKey` como
+opção única para `requestDz23ApiJson`; as ferramentas não repetem mais o
+`Idempotency-Key` nos headers. A duplicação anterior chegava ao gateway como
+`chave, chave`, causando `403 FORBIDDEN` por assinatura HMAC inválida. Também
+foram garantidos `x-dz23-correlation-id` e a opção de idempotência em todas as
+mutações recentemente adicionadas de API keys, webhooks e supressões.
+
+`EVIDENCE`: fixture isolada `dz23-mcp-key-test` com Postgres/Redis descartáveis,
+89 migrations, segredo MCP e chave DKIM sintéticos; `RUN_INTEGRATION=true
+pnpm --filter web exec vitest run -c vitest.integration.config.ts
+src/server/public-api/mcp.integration.test.ts` → 1 arquivo / 1 teste aprovado,
+incluindo `create_api_key`, token de uso único, replay `NOT_UNIQUE`, uma linha
+persistida, listagem sem token e isolamento entre tenants; teardown removeu
+containers, volumes e rede. Testes locais adicionais: Web 113 arquivos / 782
+testes aprovados; MCP server 4 arquivos / 14 testes aprovados. O CI remoto deste
+novo SHA ainda precisa ser executado antes de publicar a alteração.
+
+`STATUS`: a correção está `IMPLEMENTED` e `LOCAL_VERIFIED`; `HOMOLOGATED` e
+`RELEASE_READY` continuam pendentes de CI verde no SHA, revisão independente e
+segredos/store/Oracle de produção.

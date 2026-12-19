@@ -1,6 +1,6 @@
 # Plano MCP operacional DZ23 — V8
 
-Data: 2026-12-19
+Data: 2026-12-19 (revisão V8.1)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
@@ -62,8 +62,8 @@ declaração de prontidão comercial.
 | Mailbox                     | encaminhar mensagem                            | `POST /api/v1/mailboxes/{id}/messages/{messageId}/forward`   | `MCP_WRITE`               | sim; efeito de envio                 | VERIFICADO local + integração CI real                              |
 | Mailbox                     | provisionar caixas, filtros, rascunhos e envio | rotas próprias nomeadas                                      | `MCP_WRITE`               | sim para credencial/envio            | VERIFICADO local + integração CI real; store real externo pendente |
 | Send/credenciais/API keys   | listar metadados tenant-scoped                 | `GET /api/v1/api-keys`                                       | `MCP_READ` ou `MCP_WRITE` | não                                  | IMPLEMENTADO; token/hash nunca retornados                          |
-| Send/credenciais/API keys   | criar chave `MCP_READ`/`MCP_WRITE`             | `POST /api/v1/api-keys`                                      | `MCP_WRITE`               | sim; segredo retornado uma única vez | VERIFICADO local + CI `50435182552`                                 |
-| Send/credenciais/API keys   | revogar chave                                  | `DELETE /api/v1/api-keys/{id}`                               | `MCP_WRITE`               | sim; destrutivo                      | VERIFICADO local + CI `50435182552`                                 |
+| Send/credenciais/API keys   | criar chave `MCP_READ`/`MCP_WRITE`             | `POST /api/v1/api-keys`                                      | `MCP_WRITE`               | sim; segredo retornado uma única vez | VERIFICADO local + CI `50435182552`                                |
+| Send/credenciais/API keys   | revogar chave                                  | `DELETE /api/v1/api-keys/{id}`                               | `MCP_WRITE`               | sim; destrutivo                      | VERIFICADO local + CI `50435182552`                                |
 | Billing/SMTP/master secrets | qualquer mutação                               | nenhuma rota liberada nesta fase                             | N/A                       | contrato específico                  | BLOQUEADO; ADR-008                                                 |
 
 Implementação da barreira: `apps/web/src/server/public-api/mcp-capabilities.ts`.
@@ -87,6 +87,17 @@ hash do corpo, ferramenta, confirmação, correlação e idempotency key. O nonc
 reservado em Redis com `NX` para rejeitar replay; ausência do segredo, assinatura
 inválida ou Redis indisponível falha fechado. Leituras não carregam esse contexto
 mutante e continuam limitadas às rotas enumeradas.
+
+### Correção de contrato — cabeçalho de idempotência único (V8.1)
+
+`requestDz23ApiJson` é a única camada autorizada a materializar o cabeçalho
+`Idempotency-Key` a partir da opção `idempotencyKey`. As ferramentas MCP não
+devem repetir esse cabeçalho em `headers`; a duplicação fazia o runtime HTTP
+concatenar os valores e invalidava a assinatura HMAC no gateway. Toda mutação
+deve passar simultaneamente `idempotencyKey`, `x-dz23-mcp-tool`,
+`x-dz23-mcp-confirmed` e `x-dz23-correlation-id` para o cliente assinar o mesmo
+valor que a API valida. Essa regra é coberta pela integração real de API keys,
+com Postgres/Redis descartáveis, replay e isolamento tenant-scoped.
 
 ## Contrato obrigatório de ferramenta mutante
 
@@ -151,6 +162,11 @@ fatia em `PARTIAL`/`NOT_TESTED`.
 - A integração também comprova `revoke_forwarding_destination`: remoção
   tenant-scoped, replay do mesmo resultado e auditoria sanitizada; a rota
   recusa cross-tenant em vez de responder sucesso silencioso.
+- A integração real de API keys comprovou `create_api_key`: token `us_`
+  retornado somente na criação, replay rejeitado com `NOT_UNIQUE`, uma única
+  linha persistida, listagem sem token e isolamento entre tenants. O ensaio
+  usou somente chaves sintéticas da fixture para `DZ23_MCP_INTERNAL_SECRET` e
+  `DZ23_DKIM_MASTER_KEY`; não é evidência de segredo de produção.
 - CI verde remoto é requisito para publicar o próximo commit; evidência local
   não equivale a homologação Oracle ou produção.
 

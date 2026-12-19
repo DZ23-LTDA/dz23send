@@ -965,10 +965,11 @@ export function createMcpServer(
         {
           method: "POST",
           body: { url, description, eventTypes, domainIds },
+          idempotencyKey,
           headers: {
-            "Idempotency-Key": idempotencyKey,
             "x-dz23-mcp-tool": "create_webhook",
             "x-dz23-mcp-confirmed": "true",
+            "x-dz23-correlation-id": randomUUID(),
           },
         },
       );
@@ -1001,10 +1002,11 @@ export function createMcpServer(
         {
           method: "PATCH",
           body: { url, description, eventTypes, domainIds, rotateSecret },
+          idempotencyKey,
           headers: {
-            "Idempotency-Key": idempotencyKey,
             "x-dz23-mcp-tool": "update_webhook",
             "x-dz23-mcp-confirmed": "true",
+            "x-dz23-correlation-id": randomUUID(),
           },
         },
       );
@@ -1028,10 +1030,11 @@ export function createMcpServer(
         {
           method: "POST",
           body: { status },
+          idempotencyKey,
           headers: {
-            "Idempotency-Key": idempotencyKey,
             "x-dz23-mcp-tool": "set_webhook_status",
             "x-dz23-mcp-confirmed": "true",
+            "x-dz23-correlation-id": randomUUID(),
           },
         },
       );
@@ -1054,10 +1057,11 @@ export function createMcpServer(
         apiKey,
         {
           method: "DELETE",
+          idempotencyKey,
           headers: {
-            "Idempotency-Key": idempotencyKey,
             "x-dz23-mcp-tool": "delete_webhook",
             "x-dz23-mcp-confirmed": "true",
+            "x-dz23-correlation-id": randomUUID(),
           },
         },
       );
@@ -1104,10 +1108,11 @@ export function createMcpServer(
         {
           method: "POST",
           body: { name, permission, domainId },
+          idempotencyKey,
           headers: {
-            "Idempotency-Key": idempotencyKey,
             "x-dz23-mcp-tool": "create_api_key",
             "x-dz23-mcp-confirmed": "true",
+            "x-dz23-correlation-id": randomUUID(),
           },
         },
       );
@@ -1130,10 +1135,11 @@ export function createMcpServer(
         apiKey,
         {
           method: "DELETE",
+          idempotencyKey,
           headers: {
-            "Idempotency-Key": idempotencyKey,
             "x-dz23-mcp-tool": "delete_api_key",
             "x-dz23-mcp-confirmed": "true",
+            "x-dz23-correlation-id": randomUUID(),
           },
         },
       );
@@ -1158,10 +1164,11 @@ export function createMcpServer(
         {
           method: "POST",
           body: { email, reason },
+          idempotencyKey,
           headers: {
-            "Idempotency-Key": idempotencyKey,
             "x-dz23-mcp-tool": "create_suppression",
             "x-dz23-mcp-confirmed": "true",
+            "x-dz23-correlation-id": randomUUID(),
           },
         },
       );
@@ -1185,10 +1192,11 @@ export function createMcpServer(
         apiKey,
         {
           method: "DELETE",
+          idempotencyKey,
           headers: {
-            "Idempotency-Key": idempotencyKey,
             "x-dz23-mcp-tool": "delete_suppression",
             "x-dz23-mcp-confirmed": "true",
+            "x-dz23-correlation-id": randomUUID(),
           },
         },
       );

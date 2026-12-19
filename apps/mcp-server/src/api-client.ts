@@ -69,8 +69,23 @@ export async function requestDz23ApiJson(
   const response = await fetcher(url, init);
 
   if (!response.ok) {
-    // Do not forward arbitrary upstream response bodies to the MCP client.
-    throw new Error(`DZ23 API request failed with status ${response.status}`);
+    // Do not forward arbitrary upstream response bodies to the MCP client;
+    // retain only the public error code for actionable, non-sensitive failures.
+    const errorPayload = (await response.json().catch(() => null)) as {
+      error?: { code?: unknown; message?: unknown };
+    } | null;
+    const code =
+      typeof errorPayload?.error?.code === "string"
+        ? ` (${errorPayload.error.code})`
+        : "";
+    const message =
+      typeof errorPayload?.error?.message === "string" &&
+      errorPayload.error.message.length <= 160
+        ? `: ${errorPayload.error.message}`
+        : "";
+    throw new Error(
+      `DZ23 API request failed with status ${response.status}${code}${message}`,
+    );
   }
 
   return response.json() as Promise<JsonRecord | JsonRecord[]>;

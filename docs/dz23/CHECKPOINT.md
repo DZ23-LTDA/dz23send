@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — descoberta de capacidades MCP
+
+- O MCP expõe `get_capabilities` como tool somente leitura, sem chamada de
+  mutação e sem retorno de credenciais ou conteúdo de mensagens.
+- A resposta declara os módulos `send`, `forward` e `mailbox`, separa tools de
+  leitura e escrita e documenta as barreiras obrigatórias: permissão
+  `MCP_WRITE`, `confirm=true`, `idempotencyKey`, confirmação para ações
+  destrutivas e isolamento tenant-scoped no servidor.
+- Evidência local: integração MCP e boundary HTTP, 2 arquivos / 7 testes
+  aprovados; build `tsup` do `@dz23/mcp-server` aprovado; `git diff --check`
+  aprovado. O pacote não possui script de lint executável próprio; o lint
+  raiz não agendou tarefa para esse pacote, portanto isso é `NOT_RUN` e não
+  `PASS`.
+- Estado: esta fatia melhora descoberta para agentes sem ampliar permissões;
+  C12 e o percentual oficial permanecem inalterados: `10,83%` (13 PASS / 85
+  PARTIAL / 22 NOT_TESTED).
+
 ## Bloco 2026-12-19 — DSN autenticado e anti-backscatter
 
 - `dsn-service.ts` gera DSN somente para `DeliveryRecipient` terminal

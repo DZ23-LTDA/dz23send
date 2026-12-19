@@ -4,6 +4,24 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### Descoberta de capacidades para agentes — 2026-12-19
+
+O servidor MCP agora oferece `get_capabilities` como consulta somente leitura.
+Ele declara, em formato estruturado, os módulos Send, Forward e Mailbox, as
+tools de leitura e escrita disponíveis e as regras de segurança operacionais.
+Isso permite que um agente descubra como configurar o tenant sem inferir
+permissões a partir de nomes de rota.
+
+A resposta não consulta nem retorna segredos, credenciais ou conteúdo de
+mensagens. Toda escrita continua exigindo chave `MCP_WRITE`, confirmação
+explícita, chave de idempotência e autorização tenant-scoped no servidor.
+
+Evidência local: `apps/mcp-server/src/server.ts`,
+`apps/mcp-server/src/mcp.integration.test.ts`, 2 arquivos / 7 testes MCP
+aprovados, build `tsup` aprovado e `git diff --check` aprovado. O lint raiz
+não executou tarefa para o pacote MCP (`NOT_RUN`); não é apresentado como
+aprovação de lint.
+
 ### DSN autenticado e anti-backscatter — 2026-12-19
 
 O reconciliador Postfix agora aciona `dsn-service.ts` somente quando uma linha

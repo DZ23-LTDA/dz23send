@@ -205,6 +205,18 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
     });
     expect(tools.status).toBe(200);
     expect(JSON.stringify(tools.body)).toContain("list_domains");
+    expect(JSON.stringify(tools.body)).toContain("get_capabilities");
+
+    const capabilities = await fetchJsonRpc(mcpUrl, keys.tenantA, {
+      jsonrpc: "2.0",
+      id: 21,
+      method: "tools/call",
+      params: { name: "get_capabilities", arguments: {} },
+    });
+    expect(capabilities.status).toBe(200);
+    expect(JSON.stringify(capabilities.body)).toContain("authenticated-tenant");
+    expect(JSON.stringify(capabilities.body)).toContain("create_forwarding_alias");
+    expect(JSON.stringify(capabilities.body)).toContain("tenantIsolationEnforcedByServer");
 
     const called = await fetchJsonRpc(mcpUrl, keys.tenantA, {
       jsonrpc: "2.0",
@@ -557,6 +569,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "delete_template",
         "delete_webhook",
         "forward_mailbox_message",
+        "get_capabilities",
         "get_domain_status",
         "get_email_status",
         "get_mailbox_message",

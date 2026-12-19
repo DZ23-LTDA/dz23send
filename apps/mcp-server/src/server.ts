@@ -15,6 +15,32 @@ const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
 export const MAX_MCP_BODY_BYTES = 1024 * 1024;
 export const MCP_DISABLED_ENV_VALUE = "false";
 
+const MCP_CAPABILITIES = {
+  protocol: "dz23-mcp",
+  version: "0.1.0",
+  scope: "authenticated-tenant",
+  modules: {
+    send: {
+      read: ["list_domains", "get_domain_status", "list_emails", "get_email_status", "get_usage", "list_templates", "list_suppressions", "list_webhooks", "get_webhook", "list_api_keys"],
+      write: ["send_email", "create_domain", "verify_domain", "delete_domain", "create_template", "update_template", "delete_template", "create_suppression", "delete_suppression", "create_webhook", "update_webhook", "set_webhook_status", "delete_webhook", "create_api_key", "delete_api_key"],
+    },
+    forward: {
+      read: ["list_forwarding_destinations", "list_forwarding_aliases", "list_mx_cutover_plans", "inspect_mx_cutover_plan"],
+      write: ["create_forwarding_destination", "create_forwarding_alias", "revoke_forwarding_destination", "create_mx_cutover_plan", "verify_mx_cutover_plan", "begin_mx_cutover_parallel", "activate_mx_cutover", "rollback_mx_cutover"],
+    },
+    mailbox: {
+      read: ["list_mailboxes", "list_mailbox_labels", "list_mailbox_messages", "list_mailbox_filters", "get_mailbox_message"],
+      write: ["create_mailbox", "create_mailbox_label", "save_mailbox_filter", "create_mailbox_draft", "update_mailbox_draft", "delete_mailbox_draft", "send_mailbox_draft", "create_mailbox_attachment_upload", "add_mailbox_attachment", "reply_mailbox_message", "reply_all_mailbox_message", "forward_mailbox_message"],
+    },
+  },
+  safety: {
+    writeRequires: ["MCP_WRITE permission", "explicit confirm=true", "idempotencyKey"],
+    destructiveActionsRequireConfirmation: true,
+    credentialsAndSecretsNeverReturned: true,
+    tenantIsolationEnforcedByServer: true,
+  },
+} as const;
+
 const sendEmailInputSchema = {
   to: z.union([
     z.string().trim().min(3),
@@ -336,6 +362,20 @@ export function createMcpServer(
   apiBaseUrlOverride = apiBaseUrl,
 ) {
   const server = new McpServer({ name: "dz23-mcp", version: "0.1.0" });
+
+  server.registerTool(
+    "get_capabilities",
+    {
+      title: "Discover DZ23 capabilities",
+      description:
+        "Return the authenticated tenant's available Send, Forward and Mailbox modules, tool names and safety rules. This is read-only and never returns credentials or message content.",
+      inputSchema: {},
+      annotations: { readOnlyHint: true, destructiveHint: false },
+    },
+    async () => ({
+      content: [{ type: "text", text: JSON.stringify(MCP_CAPABILITIES) }],
+    }),
+  );
 
   server.registerTool(
     "send_email",

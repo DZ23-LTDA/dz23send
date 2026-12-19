@@ -45,6 +45,51 @@ const tenantData = {
       },
     },
     emails: { data: [{ id: "ema-101", latestStatus: "DELIVERED" }], count: 1 },
+    suppressions: {
+      suppressions: [
+        {
+          email: "blocked-a@example.test",
+          reason: "MANUAL",
+          source: "api",
+          secret: "drop",
+        },
+      ],
+      page: 1,
+      limit: 20,
+      total: 1,
+      hasNext: false,
+    },
+    webhooks: [
+      {
+        id: "wh-tenant-a",
+        url: "https://hooks.example.test/a",
+        status: "ACTIVE",
+        eventTypes: ["email.delivered"],
+        secret: "webhook-secret-a",
+      },
+    ],
+    apiKeys: [
+      {
+        id: 11,
+        name: "MCP A",
+        permission: "MCP_READ",
+        partialToken: "...a",
+        token: "raw-token-a",
+      },
+    ],
+    templates: {
+      templates: [
+        {
+          id: "tpl-tenant-a",
+          name: "A",
+          subject: "Subject A",
+          html: "<p>A</p>",
+          secret: "template-secret-a",
+        },
+      ],
+      page: 1,
+      total: 1,
+    },
     forwardingDestinations: [
       {
         id: "dst-tenant-a",
@@ -103,6 +148,37 @@ const tenantData = {
       },
     },
     emails: { data: [{ id: "emb-202", latestStatus: "DELIVERED" }], count: 1 },
+    suppressions: {
+      suppressions: [{ email: "blocked-b@example.test", reason: "BOUNCE" }],
+      page: 1,
+      limit: 20,
+      total: 1,
+      hasNext: false,
+    },
+    webhooks: [
+      {
+        id: "wh-tenant-b",
+        url: "https://hooks.example.test/b",
+        status: "ACTIVE",
+        secret: "webhook-secret-b",
+      },
+    ],
+    apiKeys: [
+      {
+        id: 22,
+        name: "MCP B",
+        permission: "MCP_READ",
+        partialToken: "...b",
+        token: "raw-token-b",
+      },
+    ],
+    templates: {
+      templates: [
+        { id: "tpl-tenant-b", name: "B", subject: "Subject B", content: "B" },
+      ],
+      page: 1,
+      total: 1,
+    },
     forwardingDestinations: [
       {
         id: "dst-tenant-b",
@@ -551,6 +627,16 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         payload = data.forwardingAliases;
       else if (requestUrl.pathname === "/api/v1/forwarding/mx-cutover-plans")
         payload = data.mxCutoverPlans;
+      else if (requestUrl.pathname === "/api/v1/suppressions")
+        payload = data.suppressions;
+      else if (requestUrl.pathname === "/api/v1/webhooks")
+        payload = data.webhooks;
+      else if (/^\/api\/v1\/webhooks\/[^/]+$/.test(requestUrl.pathname))
+        payload = data.webhooks[0];
+      else if (requestUrl.pathname === "/api/v1/api-keys")
+        payload = data.apiKeys;
+      else if (requestUrl.pathname === "/api/v1/templates")
+        payload = data.templates;
       else if (requestUrl.pathname === "/api/v1/mailboxes")
         payload = data.mailboxes;
       else if (
@@ -710,6 +796,20 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           arguments: { page: 1, limit: 20 },
         }),
         tenantAClient.client.callTool({
+          name: "list_suppressions",
+          arguments: { page: 1, limit: 20 },
+        }),
+        tenantAClient.client.callTool({ name: "list_webhooks", arguments: {} }),
+        tenantAClient.client.callTool({
+          name: "get_webhook",
+          arguments: { webhookId: "wh-tenant-a" },
+        }),
+        tenantAClient.client.callTool({ name: "list_api_keys", arguments: {} }),
+        tenantAClient.client.callTool({
+          name: "list_templates",
+          arguments: { page: 1 },
+        }),
+        tenantAClient.client.callTool({
           name: "list_forwarding_destinations",
           arguments: {},
         }),
@@ -763,6 +863,20 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           arguments: { page: 1, limit: 20 },
         }),
         tenantBClient.client.callTool({
+          name: "list_suppressions",
+          arguments: { page: 1, limit: 20 },
+        }),
+        tenantBClient.client.callTool({ name: "list_webhooks", arguments: {} }),
+        tenantBClient.client.callTool({
+          name: "get_webhook",
+          arguments: { webhookId: "wh-tenant-b" },
+        }),
+        tenantBClient.client.callTool({ name: "list_api_keys", arguments: {} }),
+        tenantBClient.client.callTool({
+          name: "list_templates",
+          arguments: { page: 1 },
+        }),
+        tenantBClient.client.callTool({
           name: "list_forwarding_destinations",
           arguments: {},
         }),
@@ -792,6 +906,15 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       expect(tenantAText).toContain("mx-plan-tenant-a");
       expect(tenantAText).toContain("mailbox-tenant-a");
       expect(tenantAText).toContain("message-tenant-a");
+      expect(tenantAText).toContain("blocked-a@example.test");
+      expect(tenantAText).toContain("wh-tenant-a");
+      expect(tenantAText).toContain("tpl-tenant-a");
+      expect(tenantAText).not.toContain("webhook-secret-a");
+      expect(tenantAText).not.toContain("raw-token-a");
+      expect(tenantAText).not.toContain("template-secret-a");
+      expect(tenantAText).not.toContain("blocked-b@example.test");
+      expect(tenantAText).not.toContain("wh-tenant-b");
+      expect(tenantAText).not.toContain("tpl-tenant-b");
       expect(tenantAText).not.toContain("mailbox-tenant-b");
       expect(tenantAText).not.toContain("mx-plan-tenant-b");
       expect(tenantAText).not.toContain("forward-b@example.test");
@@ -801,6 +924,14 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       expect(tenantBText).toContain("mx-plan-tenant-b");
       expect(tenantBText).toContain("mailbox-tenant-b");
       expect(tenantBText).toContain("message-tenant-b");
+      expect(tenantBText).toContain("blocked-b@example.test");
+      expect(tenantBText).toContain("wh-tenant-b");
+      expect(tenantBText).toContain("tpl-tenant-b");
+      expect(tenantBText).not.toContain("webhook-secret-b");
+      expect(tenantBText).not.toContain("raw-token-b");
+      expect(tenantBText).not.toContain("blocked-a@example.test");
+      expect(tenantBText).not.toContain("wh-tenant-a");
+      expect(tenantBText).not.toContain("tpl-tenant-a");
       expect(tenantBText).not.toContain("mailbox-tenant-a");
       expect(tenantBText).not.toContain("mx-plan-tenant-a");
       expect(tenantBText).not.toContain("forward-a@example.test");

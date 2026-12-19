@@ -658,6 +658,112 @@ const mcpMailboxFilterListSchema = z.array(
   }),
 );
 
+const mcpForwardingDestinationSchema = z.object({
+  id: z.string().optional(),
+  email: z.string().optional(),
+  verifiedAt: z.string().nullable().optional(),
+  createdAt: z.string().optional(),
+});
+
+const mcpForwardingAliasSchema = z.object({
+  id: z.string().optional(),
+  address: z.string().optional(),
+  enabled: z.boolean().optional(),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+  destinations: z.array(mcpForwardingDestinationSchema).optional(),
+  destinationIds: z.array(z.string()).optional(),
+});
+
+const mcpMxCutoverPlanSchema = z.object({
+  id: z.string().optional(),
+  domain: z.string().optional(),
+  previousMx: z.array(z.string()).optional(),
+  candidateMx: z.array(z.string()).optional(),
+  state: z.string().optional(),
+  dnsState: z.string().nullable().optional(),
+  observedMx: z
+    .array(
+      z.object({
+        exchange: z.string().optional(),
+        priority: z.number().optional(),
+      }),
+    )
+    .nullable()
+    .optional(),
+  dnsCheckedAt: z.string().nullable().optional(),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+});
+
+const mcpMxCutoverOperationSchema = z.object({
+  plan: mcpMxCutoverPlanSchema.optional(),
+  status: z.string().optional(),
+  observedMx: z
+    .array(
+      z.object({
+        exchange: z.string().optional(),
+        priority: z.number().optional(),
+      }),
+    )
+    .optional(),
+  previousMatches: z.boolean().optional(),
+  candidateMatches: z.boolean().optional(),
+});
+
+const mcpSuppressionSchema = z.object({
+  email: z.string().optional(),
+  reason: z.string().optional(),
+  source: z.string().nullable().optional(),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+});
+
+const mcpSuppressionListSchema = z.object({
+  suppressions: z.array(mcpSuppressionSchema).optional(),
+  page: z.number().optional(),
+  limit: z.number().optional(),
+  total: z.number().optional(),
+  hasNext: z.boolean().optional(),
+});
+
+const mcpWebhookSchema = z.object({
+  id: z.string().optional(),
+  url: z.string().optional(),
+  description: z.string().nullable().optional(),
+  eventTypes: z.array(z.string()).optional(),
+  domainIds: z.array(z.number()).optional(),
+  status: z.string().optional(),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+});
+
+const mcpApiKeySchema = z.object({
+  id: z.number().optional(),
+  name: z.string().optional(),
+  permission: z.string().optional(),
+  partialToken: z.string().optional(),
+  domainId: z.number().nullable().optional(),
+  createdAt: z.string().optional(),
+  lastUsed: z.string().nullable().optional(),
+});
+
+const mcpTemplateSchema = z.object({
+  id: z.string().optional(),
+  name: z.string().optional(),
+  subject: z.string().optional(),
+  html: z.string().nullable().optional(),
+  content: z.string().nullable().optional(),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+});
+
+const mcpTemplateListSchema = z.object({
+  templates: z.array(mcpTemplateSchema).optional(),
+  page: z.number().optional(),
+  total: z.number().optional(),
+});
+
 const mailboxLabelInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   name: z.string().trim().min(1).max(50),
@@ -1011,20 +1117,23 @@ export function createMcpServer(
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
-    async () => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              "/api/v1/forwarding/destinations",
-              apiKey,
+    async () => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        "/api/v1/forwarding/destinations",
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(
+              z.array(mcpForwardingDestinationSchema).parse(upstream),
             ),
-          ),
-        },
-      ],
-    }),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1036,20 +1145,23 @@ export function createMcpServer(
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
-    async () => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              "/api/v1/forwarding/aliases",
-              apiKey,
+    async () => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        "/api/v1/forwarding/aliases",
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(
+              z.array(mcpForwardingAliasSchema).parse(upstream),
             ),
-          ),
-        },
-      ],
-    }),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1176,20 +1288,23 @@ export function createMcpServer(
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
-    async () => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              "/api/v1/forwarding/mx-cutover-plans",
-              apiKey,
+    async () => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        "/api/v1/forwarding/mx-cutover-plans",
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(
+              z.array(mcpMxCutoverPlanSchema).parse(upstream),
             ),
-          ),
-        },
-      ],
-    }),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1201,20 +1316,21 @@ export function createMcpServer(
       inputSchema: { id: z.string().trim().min(1).max(128) },
       annotations: { readOnlyHint: true },
     },
-    async ({ id }) => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              `/api/v1/forwarding/mx-cutover-plans/${encodeURIComponent(id)}`,
-              apiKey,
-            ),
-          ),
-        },
-      ],
-    }),
+    async ({ id }) => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/forwarding/mx-cutover-plans/${encodeURIComponent(id)}`,
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(mcpMxCutoverOperationSchema.parse(upstream)),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1337,20 +1453,21 @@ export function createMcpServer(
       inputSchema: suppressionListInputSchema,
       annotations: { readOnlyHint: true },
     },
-    async ({ page, limit, search, reason }) => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              `/api/v1/suppressions?page=${page ?? 1}&limit=${limit ?? 20}${search ? `&search=${encodeURIComponent(search)}` : ""}${reason ? `&reason=${reason}` : ""}`,
-              apiKey,
-            ),
-          ),
-        },
-      ],
-    }),
+    async ({ page, limit, search, reason }) => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/suppressions?page=${page ?? 1}&limit=${limit ?? 20}${search ? `&search=${encodeURIComponent(search)}` : ""}${reason ? `&reason=${reason}` : ""}`,
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(mcpSuppressionListSchema.parse(upstream)),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1362,20 +1479,21 @@ export function createMcpServer(
       inputSchema: webhookListInputSchema,
       annotations: { readOnlyHint: true },
     },
-    async () => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              "/api/v1/webhooks",
-              apiKey,
-            ),
-          ),
-        },
-      ],
-    }),
+    async () => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        "/api/v1/webhooks",
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(z.array(mcpWebhookSchema).parse(upstream)),
+          },
+        ],
+      };
+    },
   );
   server.registerTool(
     "get_webhook",
@@ -1386,20 +1504,21 @@ export function createMcpServer(
       inputSchema: webhookIdInputSchema,
       annotations: { readOnlyHint: true },
     },
-    async ({ webhookId }) => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              `/api/v1/webhooks/${encodeURIComponent(webhookId)}`,
-              apiKey,
-            ),
-          ),
-        },
-      ],
-    }),
+    async ({ webhookId }) => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/webhooks/${encodeURIComponent(webhookId)}`,
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(mcpWebhookSchema.parse(upstream)),
+          },
+        ],
+      };
+    },
   );
   server.registerTool(
     "create_webhook",
@@ -1536,20 +1655,21 @@ export function createMcpServer(
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
-    async () => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              "/api/v1/api-keys",
-              apiKey,
-            ),
-          ),
-        },
-      ],
-    }),
+    async () => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        "/api/v1/api-keys",
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(z.array(mcpApiKeySchema).parse(upstream)),
+          },
+        ],
+      };
+    },
   );
   server.registerTool(
     "create_api_key",
@@ -1672,20 +1792,21 @@ export function createMcpServer(
       inputSchema: templateListInputSchema,
       annotations: { readOnlyHint: true },
     },
-    async ({ page }) => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              `/api/v1/templates?page=${page ?? 1}`,
-              apiKey,
-            ),
-          ),
-        },
-      ],
-    }),
+    async ({ page }) => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/templates?page=${page ?? 1}`,
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(mcpTemplateListSchema.parse(upstream)),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(

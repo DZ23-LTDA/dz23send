@@ -2551,3 +2551,24 @@ confiável. O percentual oficial permanece `10,83%` (`13/120`).
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; ainda falta CI deste SHA, cobertura
 dos contratos de leitura restantes (suppressions, webhooks, API keys,
 templates e Forward) e revisão independente. M4/M5 continuam pendentes.
+
+## Checkpoint — DTOs MCP para supressões, webhooks, chaves, templates e Forward — 2026-12-19
+
+`CORRECTION`: as tools `list_suppressions`, `list_webhooks`, `get_webhook`,
+`list_api_keys`, `list_templates`, `list_forwarding_destinations`,
+`list_forwarding_aliases`, `list_mx_cutover_plans` e
+`inspect_mx_cutover_plan` agora validam respostas com DTOs Zod explícitos antes
+de entregá-las ao agente. Segredos de webhook, tokens de API e campos não
+contratados são descartados; o escopo permanece imposto pelo API key tenant-
+scoped no upstream.
+
+`EVIDENCE/LOCAL`: `@dz23/mcp-server` `4 arquivos / 20 testes`, Prettier,
+typecheck, build, `git diff --check` e manifesto de evidências (`37 entries`)
+terminaram com exit 0. O fixture de integração agora cobre tenant A/B para
+supressões, webhooks, API keys e templates e prova que secrets/tokens não
+chegam ao cliente MCP.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). Falta publicar e verificar o CI deste SHA, revisar o rate limit
+distribuído e executar revisão independente/homologação dos requisitos
+externos. M4/M5 continuam pendentes.

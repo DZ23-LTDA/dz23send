@@ -1977,3 +1977,22 @@ migrations, unitários, tRPC, API, integração e cleanup.
 `VERIFICADOS` nesta fatia. M4 continua `PARTIAL` por revisão independente,
 carga/limites de produção e homologação operacional; percentual oficial
 `10,83%`.
+
+### MCP — kill-switch por módulo — 2026-12-19
+
+`CORRECTION/EVIDENCE`: `hono.api.test.ts` cobre os três switches
+`DZ23_MODULE_SEND_ENABLED`, `DZ23_MODULE_FORWARD_ENABLED` e
+`DZ23_MODULE_MAILBOX_ENABLED`. Cada módulo retorna `503` fail-closed para
+`MCP_READ` quando desligado, enquanto a mesma rota continua `200` para uma
+chave `FULL`.
+
+`EVIDENCE/LOCAL`: API `1` arquivo/`13` testes aprovados; typecheck, ESLint
+direcionado e `git diff --check` passaram.
+
+`EVIDENCE/CI`: commit `7f12fcd65b83a7077d7b97ebf7560643d9c1f10d` -> GitHub
+Actions Web Tests `50473209110` terminou `completed/success` com todos os gates,
+incluindo MCP, produção, unitários, API, integração e cleanup.
+
+`STATUS`: kill-switch MCP por módulo `VERIFICADO` para SEND, FORWARD e
+MAILBOX. M4 ainda permanece `PARTIAL` por carga/limites de produção, revisão
+independente e homologação operacional; percentual oficial `10,83%`.

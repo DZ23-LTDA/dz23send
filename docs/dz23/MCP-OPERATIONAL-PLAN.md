@@ -17,9 +17,9 @@ Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.m
 
 ## Estado consolidado deste SHA
 
-**SHA:** `4344dc4d97a9a13209d9696bb68509005821e1e0`
+**SHA:** `7f12fcd65b83a7077d7b97ebf7560643d9c1f10d`
 **Branch:** `dz23/main`
-**CI:** GitHub Actions Web Tests `50472008287` — `completed/success`
+**CI:** GitHub Actions Web Tests `50473209110` — `completed/success`
 
 O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
 governança, segurança/supply-chain, build de produção, testes MCP, unitários,
@@ -637,3 +637,27 @@ unitários, tRPC, API, integração e cleanup.
 tenant-scoped `VERIFICADOS` para esta fatia. M4 ainda permanece `PARTIAL` por
 revisão independente, medição de carga/limites de produção, Oracle/MX e
 homologação operacional; o percentual oficial da matriz permanece `10,83%`.
+
+### MCP — kill-switch por módulo — 2026-12-19
+
+`IMPLEMENTATION/EVIDENCE`: `hono.api.test.ts` agora cobre os três switches de
+módulo. Com `DZ23_MODULE_SEND_ENABLED=false`,
+`DZ23_MODULE_FORWARD_ENABLED=false` ou `DZ23_MODULE_MAILBOX_ENABLED=false`,
+uma chave `MCP_READ` recebe `503` antes de alcançar o handler. A mesma rota
+continua respondendo `200` para uma chave `FULL`, comprovando que o controle
+desliga somente o plano MCP e não o módulo normal de e-mail.
+
+`EVIDENCE/LOCAL`: `pnpm --filter web exec vitest run -c vitest.api.config.ts
+src/server/public-api/hono.api.test.ts` -> `1` arquivo / `13` testes; typecheck,
+ESLint direcionado e `git diff --check` terminaram com exit `0`.
+
+`EVIDENCE/CI`: commit `7f12fcd65b83a7077d7b97ebf7560643d9c1f10d` -> GitHub
+Actions Web Tests `50473209110` terminou `completed/success`, incluindo
+typecheck, lint, manifesto, governança, egress, autoridade, topologia,
+disclosure, secrets, supply-chain, SBOM, Trivy, ARM64, MCP, build de produção,
+migrations, unitários, tRPC, API, integração e cleanup.
+
+`STATUS`: kill-switch global por módulo `VERIFICADO` para SEND, FORWARD e
+MAILBOX. Isso não substitui carga, quotas de produção, observabilidade,
+revisão independente ou homologação Oracle/MX; M4 permanece `PARTIAL` e o
+percentual oficial da matriz permanece `10,83%`.

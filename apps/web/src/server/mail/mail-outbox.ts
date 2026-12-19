@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { emitOwnedSmtpSentWebhook } from "../service/owned-smtp-webhook";
 
 export type MailOutboxPayload = {
   emailId: string;
@@ -242,6 +243,35 @@ export async function resolveAmbiguousMailOutbox(
     });
     return true;
   });
+
+  if (resolved) {
+    const email = await db.email.findUnique({
+      where: { id: input.emailId },
+      select: {
+        teamId: true,
+        id: true,
+        from: true,
+        to: true,
+        campaignId: true,
+        contactId: true,
+        domainId: true,
+        subject: true,
+      },
+    });
+    if (email) {
+      await emitOwnedSmtpSentWebhook({
+        teamId: email.teamId,
+        emailId: email.id,
+        from: email.from,
+        to: email.to,
+        campaignId: email.campaignId,
+        contactId: email.contactId,
+        domainId: email.domainId,
+        subject: email.subject,
+        transportMessageId,
+      });
+    }
+  }
 
   return resolved
     ? { resolved: true, transportMessageId }

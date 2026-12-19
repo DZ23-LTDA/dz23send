@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+vi.mock("../service/owned-smtp-webhook", () => ({
+  emitOwnedSmtpSentWebhook: vi.fn(),
+}));
 import {
   parsePostfixLogLine,
   reconcilePostfixAttempt,
@@ -232,6 +235,16 @@ describe("Postfix queue-ID reconciliation", () => {
     ]);
     const outboxUpdate = vi.fn().mockResolvedValue({ count: 1 });
     const emailUpdate = vi.fn().mockResolvedValue({ count: 1 });
+    const emailFindUnique = vi.fn().mockResolvedValue({
+      teamId: 7,
+      id: "email-1",
+      from: "Sender <sender@example.test>",
+      to: ["recipient@example.test"],
+      campaignId: null,
+      contactId: null,
+      domainId: null,
+      subject: "Test",
+    });
     const emailEventCreate = vi.fn().mockResolvedValue({});
     const db = {
       deliveryRecipient: {
@@ -239,12 +252,12 @@ describe("Postfix queue-ID reconciliation", () => {
         findMany: recipientFind,
       },
       mailOutbox: { updateMany: outboxUpdate },
-      email: { updateMany: emailUpdate },
+      email: { updateMany: emailUpdate, findUnique: emailFindUnique },
       emailEvent: { create: emailEventCreate },
       $transaction: vi.fn(async (callback: (tx: any) => unknown) =>
         callback({
           mailOutbox: { updateMany: outboxUpdate },
-          email: { updateMany: emailUpdate },
+          email: { updateMany: emailUpdate, findUnique: emailFindUnique },
           emailEvent: { create: emailEventCreate },
         }),
       ),

@@ -1,4 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
+vi.mock("../service/owned-smtp-webhook", () => ({
+  emitOwnedSmtpSentWebhook: vi.fn(),
+}));
 import {
   claimRecoverableMailOutbox,
   markMailOutboxCompleted,
@@ -168,6 +171,16 @@ describe("mail outbox", () => {
   it("finalizes an ambiguous outbox only when every recipient is accepted", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const emailUpdateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const emailFindUnique = vi.fn().mockResolvedValue({
+      teamId: 7,
+      id: "email-1",
+      from: "Sender <sender@example.test>",
+      to: ["recipient@example.test"],
+      campaignId: null,
+      contactId: null,
+      domainId: null,
+      subject: "Test",
+    });
     const emailEventCreate = vi.fn().mockResolvedValue({});
     const db = {
       deliveryRecipient: {
@@ -177,12 +190,12 @@ describe("mail outbox", () => {
         ]),
       },
       mailOutbox: { updateMany },
-      email: { updateMany: emailUpdateMany },
+      email: { updateMany: emailUpdateMany, findUnique: emailFindUnique },
       emailEvent: { create: emailEventCreate },
       $transaction: vi.fn(async (callback: (tx: any) => unknown) =>
         callback({
           mailOutbox: { updateMany },
-          email: { updateMany: emailUpdateMany },
+          email: { updateMany: emailUpdateMany, findUnique: emailFindUnique },
           emailEvent: { create: emailEventCreate },
         }),
       ),
@@ -232,7 +245,7 @@ describe("mail outbox", () => {
         ]),
       },
       mailOutbox: { updateMany: vi.fn() },
-      email: { updateMany: vi.fn() },
+      email: { updateMany: vi.fn(), findUnique: vi.fn() },
       emailEvent: { create: vi.fn() },
       $transaction: vi.fn(),
     } as any;

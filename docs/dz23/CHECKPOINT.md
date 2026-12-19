@@ -2494,3 +2494,23 @@ direcionado e `git diff --check` com exit 0.
 manual e a transição de renovação em código, mas ainda não prova Stripe real,
 assinatura/replay do webhook em ambiente homologado, refund Stripe e
 reconciliação externa. Percentual oficial permanece `10,83%` (`13/120`).
+
+## Checkpoint — DTOs públicos para leitura de e-mail e mailbox — 2026-12-19
+
+`CORRECTION`: o detalhe de mensagem da mailbox deixou de usar `z.any()` e
+passou a serializar uma allowlist explícita de campos públicos. Anexos e labels
+são mapeados sem `storageKey`, credenciais ou metadados internos; HTML e texto
+continuam presentes, porém são conteúdo não confiável para o consumidor MCP.
+
+`SECURITY`: `GET /v1/emails/{emailId}` agora expõe somente metadados de evento
+documentados por status. Diagnósticos, senhas, caminhos internos e payloads JSON
+arbitrários não são propagados para a resposta pública; os campos de evento
+permitidos têm schema explícito.
+
+`EVIDENCE/LOCAL`: API mailbox `1 arquivo / 9 testes`, unitário de serialização
+de eventos `1 arquivo / 3 testes`, typecheck web, lint web e `git diff --check`
+terminaram com exit 0; MCP `4 arquivos / 20 testes` terminou com exit 0.
+
+`STATUS`: correção `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece
+`10,83%` (`13/120`). O MCP ainda é `PARTIAL` até DTOs das demais ferramentas,
+rate limit distribuído e homologação completa das tools serem comprovados.

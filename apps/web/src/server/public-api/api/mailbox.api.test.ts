@@ -499,4 +499,79 @@ describe("public Mailbox API", () => {
       expect.objectContaining({ operation: "add_mailbox_attachment" }),
     );
   });
+
+  it("serializes mailbox message details through the public allowlist", async () => {
+    mocks.getPublicMailboxMessage.mockResolvedValue({
+      id: "cjld2cyuq0000t3rmniod1fx",
+      messageId: "provider-message-1",
+      threadId: "thread-1",
+      folder: "INBOX",
+      from: "sender@example.test",
+      to: ["inbox@example.test"],
+      cc: [],
+      bcc: [],
+      subject: "Untrusted subject",
+      text: "Untrusted text",
+      html: "<p>Untrusted html</p>",
+      isRead: false,
+      isStarred: false,
+      legalHold: false,
+      createdAt,
+      attachments: [
+        {
+          id: "attachment-1",
+          filename: "invoice.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: 12,
+          storageKey: "must-not-leak",
+        },
+      ],
+      labels: [
+        {
+          id: "label-1",
+          name: "Finance",
+          color: "#123456",
+          internalPath: "must-not-leak",
+        },
+      ],
+      storeCredential: "must-not-leak",
+    });
+    const app = getApp();
+    registerMailboxRoutes(app);
+
+    const response = await app.request(
+      `http://localhost/api/v1/mailboxes/${mailboxId}/messages/cjld2cyuq0000t3rmniod1fx`,
+      { headers: { Authorization: "Bearer full-key" } },
+    );
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toEqual({
+      id: "cjld2cyuq0000t3rmniod1fx",
+      messageId: "provider-message-1",
+      threadId: "thread-1",
+      folder: "INBOX",
+      from: "sender@example.test",
+      to: ["inbox@example.test"],
+      cc: [],
+      bcc: [],
+      subject: "Untrusted subject",
+      text: "Untrusted text",
+      html: "<p>Untrusted html</p>",
+      isRead: false,
+      isStarred: false,
+      legalHold: false,
+      createdAt: createdAt.toISOString(),
+      attachments: [
+        {
+          id: "attachment-1",
+          filename: "invoice.pdf",
+          mimeType: "application/pdf",
+          sizeBytes: 12,
+        },
+      ],
+      labels: [{ id: "label-1", name: "Finance", color: "#123456" }],
+    });
+    expect(JSON.stringify(body)).not.toContain("must-not-leak");
+  });
 });

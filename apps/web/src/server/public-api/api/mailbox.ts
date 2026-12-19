@@ -126,6 +126,12 @@ const attachmentRecordSchema = z.object({
   sizeBytes: z.number(),
 });
 
+const mailboxLabelRecordSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  color: z.string(),
+});
+
 const mailboxCreateBody = z.object({
   address: z.string().trim().email(),
   displayName: z.string().trim().max(120).optional(),
@@ -144,6 +150,61 @@ const messageSummarySchema = z.object({
   isStarred: z.boolean(),
   createdAt: z.string().datetime(),
 });
+
+const mailboxMessageSchema = z.object({
+  id: z.string(),
+  messageId: z.string(),
+  threadId: z.string(),
+  folder: z.nativeEnum(MailboxFolder),
+  from: z.string(),
+  to: z.array(z.string()),
+  cc: z.array(z.string()),
+  bcc: z.array(z.string()),
+  subject: z.string(),
+  text: z.string().nullable(),
+  html: z.string().nullable(),
+  isRead: z.boolean(),
+  isStarred: z.boolean(),
+  legalHold: z.boolean(),
+  createdAt: z.string().datetime(),
+  attachments: z.array(attachmentRecordSchema),
+  labels: z.array(mailboxLabelRecordSchema),
+});
+
+type PublicMailboxMessage = Awaited<
+  ReturnType<typeof getPublicMailboxMessage>
+>;
+
+function serializeMailboxMessage(message: PublicMailboxMessage) {
+  return {
+    id: message.id,
+    messageId: message.messageId,
+    threadId: message.threadId,
+    folder: message.folder,
+    from: message.from,
+    to: message.to,
+    cc: message.cc,
+    bcc: message.bcc,
+    subject: message.subject,
+    text: message.text,
+    html: message.html,
+    isRead: message.isRead,
+    isStarred: message.isStarred,
+    legalHold: message.legalHold,
+    createdAt: message.createdAt.toISOString(),
+    attachments: message.attachments.map((attachment) => ({
+      id: attachment.id,
+      filename: attachment.filename,
+      mimeType: attachment.mimeType,
+      sizeBytes: attachment.sizeBytes,
+    })),
+    labels: message.labels.map((label) => ({
+      id: label.id,
+      name: label.name,
+      color: label.color,
+    })),
+  };
+}
 
 const query = z.object({
   folder: z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX),
@@ -845,20 +906,19 @@ export default function registerMailboxRoutes(app: PublicAPIApp) {
       request: { params: messageParams },
       responses: {
         200: {
-          content: { "application/json": { schema: z.any() } },
+          content: { "application/json": { schema: mailboxMessageSchema } },
           description: "Get mailbox message",
         },
       },
     }),
     async (c): Promise<any> => {
       try {
-        return c.json(
-          await getPublicMailboxMessage(
-            c.var.team.id,
-            c.req.valid("param").mailboxId,
-            c.req.valid("param").messageId,
-          ),
+        const message = await getPublicMailboxMessage(
+          c.var.team.id,
+          c.req.valid("param").mailboxId,
+          c.req.valid("param").messageId,
         );
+        return c.json(serializeMailboxMessage(message));
       } catch (error) {
         throw mapError(error);
       }

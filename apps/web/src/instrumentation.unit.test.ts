@@ -38,6 +38,8 @@ vi.mock("~/server/jobs/campaign-scheduler-job", () => ({
   CampaignSchedulerService: { start: mocks.start },
 }));
 
+vi.mock("~/server/jobs/mail-role-monitoring-job", () => ({}));
+
 describe("instrumentation register", () => {
   beforeEach(() => {
     vi.resetModules();

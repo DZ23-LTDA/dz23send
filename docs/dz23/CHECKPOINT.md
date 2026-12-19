@@ -2757,3 +2757,22 @@ incluindo MCP, build de produção e integração.
 `STATUS`: `IMPLEMENTED/CI_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). Mailbox/attachments, revisão independente e homologação externa
 continuam pendentes; CI verde deste bloco não equivale a produto concluído.
+
+## Checkpoint — verificação do C04 após rerun do ledger append-only — 2026-12-19
+
+`INVESTIGATION`: o primeiro CI do commit `930ec23f` falhou somente no cenário
+C04 SMTP/API/MTA, com o `mailOutbox` observado como `FAILED` em vez de
+`COMPLETED`. A falha não foi atribuída à migration sem evidência: o cenário foi
+reproduzido contra Postgres/Valkey descartáveis, com `93 migrations`, e passou
+`4/4` na execução inicial e em mais duas execuções consecutivas (`4/4` em cada).
+
+`EVIDENCE/CI`: o rerun dos jobs falhos do mesmo commit, GitHub Actions Web Tests
+`50554279324`, concluiu `completed/success` em `7m08s`, incluindo integração e
+cleanup. Todos os gates do workflow ficaram verdes. Portanto, o primeiro FAIL
+foi registrado como falha transitória de ambiente/timing; não foi adicionada
+uma tolerância no teste nem desabilitada qualquer asserção.
+
+`STATUS`: `IMPLEMENTED/CI_VERIFIED`; o bloco de imutabilidade do
+`BillingLedgerEntry` permanece com evidência local `6/6` e CI verde. O
+percentual oficial permanece `10,83%` (`13/120`): esta correção de integridade
+não promove requisitos PARTIAL/NOT_TESTED automaticamente.

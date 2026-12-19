@@ -67,3 +67,25 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 `EVIDENCE: fixture Stalwart v1.2.4 efêmera + x:NetworkListener/set(protocol=lmtp, bind=0.0.0.0:24) + x:MtaStageAuth/set(require com exceção protocol=lmtp) + restart -> objeto de listener e atualização de AUTH aceitos, mas a conexão TCP em 24 não entregou greeting LMTP nem resposta após o restart; o ensaio foi descartado e F0-S3/F0-S4 permanecem PARTIAL/NOT_TESTED para Postfix→LMTP.`
 
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).
+
+## Reexecução do probe — 2026-12-19
+
+`docker/mail-own/probe-stalwart-provision.ps1 -SearchCount 1` terminou com
+exit code 0 em fixture efêmera. Resultado sanitizado:
+
+```text
+search_count=1 bulk_created=1 bulk_elapsed_ms=0 fts_elapsed_ms=136.16
+fts_p95_ms=190.53 fts_unaccent=False fts_stemming=False
+session_https=True tls12=True tls13=True user_session_https=True
+domain_created=True accounts_created=True mailbox_read=True email_created=True
+quota_enforced=True fts_ptbr=True isolation_cross_account=True
+runtime_read_only=true restart_recovered=True restore_read_only=True
+restore_user_session_and_fts=True imap_tls_login_select=True
+managesieve_tls_auth_list=True cross_account_error=accountNotFound
+quota_error=overQuota
+```
+
+Houve retries transitórios de handshake durante o bootstrap, mas a execução
+final foi aprovada e os recursos descartáveis foram removidos pelo `finally`.
+Esta reexecução confirma o runtime local atual; não substitui ARM64, licença,
+LMTP, Oracle, carga concorrente ou RTO/RPO de produção. C07 permanece `PARTIAL`.

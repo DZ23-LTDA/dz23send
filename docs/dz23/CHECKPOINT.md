@@ -1657,3 +1657,13 @@ mantido. `server.unit.test.ts` e `api-client.unit.test.ts` cobrem desligamento,
 limite e sinal de timeout; a suíte MCP terminou 4 arquivos/14 testes PASS,
 typecheck e build ESM PASS. M4 continua PARTIAL até rate/quotas medidos,
 cliente real, ensaio de desligamento dos três módulos e revisão independente.`
+
+`EVIDENCE/RUNTIME: reexecução de `docker/mail-own/probe-stalwart-provision.ps1
+-SearchCount 1` em 2026-12-19 terminou exit 0 após cleanup da fixture. O runtime
+Stalwart atual confirmou session_https/tls12/tls13, provisionamento de domínio e
+duas contas, Mailbox/get, Email/set, quota, FTS pt-BR, isolamento cross-account,
+restart/restore, IMAP TLS e ManageSieve; `fts_p95_ms=190.53`,
+`fts_unaccent=False`, `fts_stemming=False`, `cross_account_error=accountNotFound`
+e `quota_error=overQuota`. Retries transitórios de TLS ocorreram durante o
+bootstrap, sem falha no resultado final. C07 continua PARTIAL por ARM64,
+licença/edição, LMTP, Oracle e carga/RTO/RPO externos.`

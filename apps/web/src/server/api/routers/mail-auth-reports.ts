@@ -52,4 +52,44 @@ export const mailAuthReportsRouter = createTRPCRouter({
 
       return reports;
     }),
+  roleStatus: teamProcedure
+    .input(z.object({ domainId: z.number().int().positive().optional() }))
+    .query(async ({ ctx, input }) => {
+      const domains = await ctx.db.domain.findMany({
+        where: { teamId: ctx.team.id, id: input.domainId },
+        select: { id: true, name: true },
+        orderBy: { name: "asc" },
+      });
+      const mailboxes = await ctx.db.mailbox.findMany({
+        where: { teamId: ctx.team.id },
+        select: {
+          address: true,
+          enabled: true,
+          messages: {
+            select: { createdAt: true },
+            orderBy: { createdAt: "desc" },
+            take: 1,
+          },
+        },
+      });
+      const mailboxByAddress = new Map(
+        mailboxes.map((mailbox) => [mailbox.address.toLowerCase(), mailbox]),
+      );
+
+      return domains.flatMap((domain) =>
+        ["postmaster", "abuse", "tlsrpt"].map((localPart) => {
+          const mailbox = mailboxByAddress.get(
+            `${localPart}@${domain.name.toLowerCase()}`,
+          );
+          return {
+            domainId: domain.id,
+            domain: domain.name,
+            role: localPart,
+            exists: Boolean(mailbox),
+            enabled: mailbox?.enabled ?? false,
+            lastReceivedAt: mailbox?.messages[0]?.createdAt ?? null,
+          };
+        }),
+      );
+    }),
 });

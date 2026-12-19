@@ -4,6 +4,8 @@ const { mockDb } = vi.hoisted(() => ({
   mockDb: {
     teamUser: { findFirst: vi.fn() },
     mailAuthReport: { findMany: vi.fn() },
+    domain: { findMany: vi.fn() },
+    mailbox: { findMany: vi.fn() },
   },
 }));
 
@@ -35,6 +37,8 @@ describe("mailAuthReportsRouter tenant boundary", () => {
   beforeEach(() => {
     mockDb.teamUser.findFirst.mockReset();
     mockDb.mailAuthReport.findMany.mockReset();
+    mockDb.domain.findMany.mockReset();
+    mockDb.mailbox.findMany.mockReset();
     mockDb.teamUser.findFirst.mockResolvedValue({
       teamId: 42,
       userId: 7,
@@ -42,6 +46,14 @@ describe("mailAuthReportsRouter tenant boundary", () => {
       team: { id: 42, name: "Tenant A" },
     });
     mockDb.mailAuthReport.findMany.mockResolvedValue([]);
+    mockDb.domain.findMany.mockResolvedValue([{ id: 9, name: "example.test" }]);
+    mockDb.mailbox.findMany.mockResolvedValue([
+      {
+        address: "postmaster@example.test",
+        enabled: true,
+        messages: [{ createdAt: new Date("2026-12-19T10:00:00.000Z") }],
+      },
+    ]);
   });
 
   it("uses the authenticated team and bounded query input", async () => {
@@ -71,5 +83,27 @@ describe("mailAuthReportsRouter tenant boundary", () => {
       }),
     ).rejects.toThrow("REPORT_DATE_RANGE_INVALID");
     expect(mockDb.mailAuthReport.findMany).not.toHaveBeenCalled();
+  });
+
+  it("returns only the authenticated team's operational role status", async () => {
+    const result = await createCaller(getContext()).roleStatus({});
+
+    expect(result).toHaveLength(3);
+    expect(result.find((role) => role.role === "postmaster")).toMatchObject({
+      domain: "example.test",
+      exists: true,
+      enabled: true,
+    });
+    expect(result.find((role) => role.role === "abuse")).toMatchObject({
+      exists: false,
+      enabled: false,
+      lastReceivedAt: null,
+    });
+    expect(mockDb.domain.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { teamId: 42, id: undefined } }),
+    );
+    expect(mockDb.mailbox.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { teamId: 42 } }),
+    );
   });
 });

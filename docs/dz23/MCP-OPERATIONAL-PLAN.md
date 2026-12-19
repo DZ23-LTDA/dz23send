@@ -4,6 +4,16 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### Monitoramento das roles operacionais — 2026-12-19
+
+Além dos relatórios persistidos, o painel consulta as caixas
+`postmaster@`, `abuse@` e `tlsrpt@` por domínio do tenant autenticado. A
+resposta informa existência, habilitação e último recebimento; não retorna
+caixas de outra equipe nem aceita um `teamId` fornecido pelo cliente. A
+consulta e os estados de loading/erro/vazio estão cobertos localmente; alertas
+persistentes e homologação externa continuam pendentes, portanto C12 fica
+`PARTIAL`.
+
 ### Consulta tenant-scoped e painel de reputação — 2026-12-19
 
 O dashboard agora consulta `MailAuthReport` somente por `teamProcedure`, sem

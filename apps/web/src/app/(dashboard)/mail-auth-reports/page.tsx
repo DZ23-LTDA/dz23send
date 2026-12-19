@@ -15,6 +15,7 @@ function formatDate(value: Date | string) {
 
 export default function MailAuthReportsPage() {
   const reportsQuery = api.mailAuthReports.list.useQuery({ limit: 50 });
+  const rolesQuery = api.mailAuthReports.roleStatus.useQuery({});
 
   return (
     <div className="space-y-8">
@@ -99,6 +100,70 @@ export default function MailAuthReportsPage() {
           </p>
         </Card>
       )}
+
+      <section aria-labelledby="role-monitoring-heading" className="space-y-4">
+        <div>
+          <h2 id="role-monitoring-heading" className="text-lg font-medium">
+            Monitoramento das caixas operacionais
+          </h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Presença, habilitação e último recebimento das roles necessárias
+            para relatórios e abuso.
+          </p>
+        </div>
+        {rolesQuery.isLoading ? (
+          <div
+            className="flex min-h-24 items-center justify-center"
+            role="status"
+            aria-busy="true"
+          >
+            <Spinner className="h-5 w-5" innerSvgClass="stroke-primary" />
+            <span className="sr-only">Carregando monitoramento…</span>
+          </div>
+        ) : rolesQuery.error ? (
+          <Card className="p-6" role="alert">
+            Não foi possível carregar o monitoramento das caixas.
+          </Card>
+        ) : rolesQuery.data?.length ? (
+          <div className="grid gap-4 md:grid-cols-3">
+            {rolesQuery.data.map((role) => (
+              <Card
+                key={`${role.domainId}-${role.role}`}
+                className="space-y-2 p-5"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="font-medium">
+                    {role.role}@{role.domain}
+                  </h3>
+                  <span
+                    className={
+                      role.exists && role.enabled
+                        ? "text-sm text-emerald-600"
+                        : "text-sm text-destructive"
+                    }
+                  >
+                    {role.exists
+                      ? role.enabled
+                        ? "Ativa"
+                        : "Desativada"
+                      : "Ausente"}
+                  </span>
+                </div>
+                <p className="text-sm text-muted-foreground">
+                  Último recebimento:{" "}
+                  {role.lastReceivedAt
+                    ? formatDate(role.lastReceivedAt)
+                    : "nenhum"}
+                </p>
+              </Card>
+            ))}
+          </div>
+        ) : (
+          <Card className="p-6 text-sm text-muted-foreground">
+            Nenhum domínio verificado disponível para monitoramento.
+          </Card>
+        )}
+      </section>
     </div>
   );
 }

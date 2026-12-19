@@ -1,5 +1,19 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — monitoramento das roles operacionais
+
+- `mailAuthReports.roleStatus` lista `postmaster`, `abuse` e `tlsrpt` por
+  domínio da equipe autenticada, informando presença, habilitação e último
+  recebimento sem aceitar `teamId` do cliente.
+- O painel `/mail-auth-reports` exibe os estados operacionais com loading,
+  erro e vazio, além dos relatórios DMARC/TLS-RPT já sanitizados.
+- Evidência local: 1 arquivo / 3 testes tRPC, ESLint, typecheck,
+  `git diff --check` e build Next.js com 12/12 páginas; rota incluída no
+  build. Inspeção visual autenticada permanece `NOT_VERIFIED`.
+- Estado: C12 continua `PARTIAL`: faltam DSN/backscatter completo,
+  homologação externa/produção e alertas operacionais persistentes. Percentual
+  oficial permanece `10,83%` até CI verde desta fatia.
+
 ## Bloco 2026-12-19 — consulta tenant-scoped e painel de reputação
 
 - Foi adicionado o router `mailAuthReports.list`, protegido por

@@ -1,8 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { correlateForwardingBounce } from "./bounce-correlation.js";
+import {
+  correlateForwardingBounce,
+  splitForwardingCorrelation,
+} from "./bounce-correlation.js";
 import { mintSrsAddress, type SrsSecret } from "./srs.js";
 
-const secret: SrsSecret = { id: "current", value: "local-test-secret-0123456789" };
+const secret: SrsSecret = {
+  id: "current",
+  value: "local-test-secret-0123456789",
+};
 
 function dsn(recipient: string, overrides = "") {
   return [
@@ -13,10 +19,25 @@ function dsn(recipient: string, overrides = "") {
     "Reporting-MTA: dns; mx.example.test",
     `Final-Recipient: rfc822; ${recipient}`,
     overrides,
-  ].filter(Boolean).join("\r\n");
+  ]
+    .filter(Boolean)
+    .join("\r\n");
 }
 
 describe("forwarding bounce correlation", () => {
+  it("splits the opaque durable forwarding key", () => {
+    expect(splitForwardingCorrelation("message-42:destination-a")).toEqual({
+      messageId: "message-42",
+      destinationId: "destination-a",
+    });
+    expect(() => splitForwardingCorrelation("message-42")).toThrow(
+      "INVALID_FORWARDING_CORRELATION",
+    );
+    expect(() =>
+      splitForwardingCorrelation("message-42:destination/a"),
+    ).toThrow("INVALID_FORWARDING_CORRELATION");
+  });
+
   it("extracts only a signed SRS correlation token", () => {
     const address = mintSrsAddress({
       originalSender: "sender@example.test",
@@ -52,18 +73,34 @@ describe("forwarding bounce correlation", () => {
       secrets: [secret],
       now: 1_000,
     });
-    expect(() => correlateForwardingBounce({
-      raw: dsn(legacy), mailFrom: "", tenantId: 7,
-      forwardingDomain: "forward.example.test", secrets: [secret], now: 1_001,
-    })).toThrow("UNCORRELATED_BOUNCE");
-    expect(() => correlateForwardingBounce({
-      raw: dsn("SRS0=7=1000=current=invalid=YWJj@forward.example.test"),
-      mailFrom: "forged@example.test", tenantId: 7,
-      forwardingDomain: "forward.example.test", secrets: [secret], now: 1_001,
-    })).toThrow("INVALID_BOUNCE_ENVELOPE");
-    expect(() => correlateForwardingBounce({
-      raw: "Content-Type: text/plain\r\n\r\nnot a DSN", mailFrom: "",
-      tenantId: 7, forwardingDomain: "forward.example.test", secrets: [secret],
-    })).toThrow("INVALID_BOUNCE_CONTENT_TYPE");
+    expect(() =>
+      correlateForwardingBounce({
+        raw: dsn(legacy),
+        mailFrom: "",
+        tenantId: 7,
+        forwardingDomain: "forward.example.test",
+        secrets: [secret],
+        now: 1_001,
+      }),
+    ).toThrow("UNCORRELATED_BOUNCE");
+    expect(() =>
+      correlateForwardingBounce({
+        raw: dsn("SRS0=7=1000=current=invalid=YWJj@forward.example.test"),
+        mailFrom: "forged@example.test",
+        tenantId: 7,
+        forwardingDomain: "forward.example.test",
+        secrets: [secret],
+        now: 1_001,
+      }),
+    ).toThrow("INVALID_BOUNCE_ENVELOPE");
+    expect(() =>
+      correlateForwardingBounce({
+        raw: "Content-Type: text/plain\r\n\r\nnot a DSN",
+        mailFrom: "",
+        tenantId: 7,
+        forwardingDomain: "forward.example.test",
+        secrets: [secret],
+      }),
+    ).toThrow("INVALID_BOUNCE_CONTENT_TYPE");
   });
 });

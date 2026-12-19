@@ -7,6 +7,12 @@ import {
   type SMTPServerSession,
 } from "smtp-server";
 import { mintSrsAddress, type SrsSecret } from "./srs.js";
+import {
+  correlateForwardingBounce,
+  isDeliveryStatusMessage,
+  splitForwardingCorrelation,
+  type CorrelatedBounce,
+} from "./bounce-correlation.js";
 
 export const MAX_INBOUND_MESSAGE_BYTES = 25 * 1024 * 1024;
 export const MAX_FORWARDING_DESTINATIONS = 10;
@@ -79,7 +85,9 @@ export function normalizeEnvelopeMailFrom(value: unknown): string | undefined {
   if (typeof value === "string") return value || undefined;
   if (!value || typeof value !== "object") return undefined;
   const address = (value as { address?: unknown }).address;
-  return typeof address === "string" && address.length > 0 ? address : undefined;
+  return typeof address === "string" && address.length > 0
+    ? address
+    : undefined;
 }
 
 export type InboundPolicyCheck = (
@@ -128,6 +136,13 @@ export type InboundMailboxDelivery = (
   mailboxId: string,
   message: InboundMessage,
 ) => Promise<void>;
+
+export type InboundBounceDelivery = (input: {
+  message: InboundMessage;
+  correlation: CorrelatedBounce;
+  messageId: string;
+  destinationId: string;
+}) => Promise<void>;
 
 type SpoolRecord = InboundMessage & {
   deliveredDestinationIds: string[];
@@ -325,6 +340,7 @@ export class InboundWorker {
       getTable?: () => AliasTable;
       deliverDestination?: InboundDestinationDelivery;
       deliverMailbox?: InboundMailboxDelivery;
+      deliverBounce?: InboundBounceDelivery;
       moduleForwardEnabled?: boolean;
       moduleMailboxEnabled?: boolean;
     } = {},
@@ -335,11 +351,56 @@ export class InboundWorker {
     let rejected = 0;
     for (const record of await this.spool.records()) {
       const table = this.options.getTable?.() ?? this.table;
+
+      if (isDeliveryStatusMessage(record.raw) && this.options.deliverBounce) {
+        const routeConfig =
+          table.tenants[String(record.tenantId)]?.forwardingDestinations ?? {};
+        let correlated:
+          | {
+              correlation: CorrelatedBounce;
+              messageId: string;
+              destinationId: string;
+            }
+          | undefined;
+        for (const [destinationId, config] of Object.entries(routeConfig)) {
+          try {
+            const correlation = correlateForwardingBounce({
+              raw: record.raw,
+              mailFrom: record.mailFrom,
+              tenantId: record.tenantId,
+              forwardingDomain: config.forwardingDomain,
+              secrets: config.srsSecrets,
+            });
+            const ids = splitForwardingCorrelation(correlation.correlationId!);
+            if (ids.destinationId !== destinationId) continue;
+            correlated = { correlation, ...ids };
+            break;
+          } catch {
+            // A DSN may be a role/report message or belong to another route;
+            // only consume it when one configured destination verifies it.
+          }
+        }
+        if (correlated) {
+          await this.options.deliverBounce({
+            message: record,
+            correlation: correlated.correlation,
+            messageId: correlated.messageId,
+            destinationId: correlated.destinationId,
+          });
+          await this.spool.markDelivered(record.id, "bounce");
+          await this.spool.remove(record.id);
+          delivered += 1;
+          continue;
+        }
+      }
+
       const allTargets = routeTargets(record.tenantId, record.recipient, table);
       const targets = enabledRouteTargets(allTargets, this.options);
       const modulePaused = targets.length < allTargets.length;
-      if (allTargets.length === 0 ||
-        (allTargets.length > MAX_FORWARDING_DESTINATIONS && !modulePaused)) {
+      if (
+        allTargets.length === 0 ||
+        (allTargets.length > MAX_FORWARDING_DESTINATIONS && !modulePaused)
+      ) {
         rejected += 1;
         await this.spool.remove(record.id);
         continue;
@@ -354,7 +415,10 @@ export class InboundWorker {
             target.kind === "mailbox" ? `mailbox:${target.id}` : target.id,
           ),
       );
-      if (targets.length === 0 || (targets.length < allTargets.length && pendingTargets.length === 0)) {
+      if (
+        targets.length === 0 ||
+        (targets.length < allTargets.length && pendingTargets.length === 0)
+      ) {
         continue;
       }
 
@@ -404,7 +468,7 @@ export class InboundWorker {
                   tenantId: record.tenantId,
                   forwardingDomain: destination.forwardingDomain,
                   secrets: destination.srsSecrets,
-                  correlationId: record.id,
+                  correlationId: `${record.id}:${destination.id}`,
                 })
               : record.mailFrom,
           routeToken: record.routeToken,
@@ -414,10 +478,11 @@ export class InboundWorker {
         deliveredTargetKeys.add(destinationId);
       }
 
-      const remainingEnabled = targets.some((target) =>
-        !deliveredTargetKeys.has(
-          target.kind === "mailbox" ? `mailbox:${target.id}` : target.id,
-        ),
+      const remainingEnabled = targets.some(
+        (target) =>
+          !deliveredTargetKeys.has(
+            target.kind === "mailbox" ? `mailbox:${target.id}` : target.id,
+          ),
       );
       if (!remainingEnabled && !modulePaused) {
         delivered += 1;
@@ -617,7 +682,10 @@ export function createInboundSmtpServer(
         callback(smtpError(550, "recipient rejected"));
         return;
       }
-      const routes = enabledRouteTargets(routeTargets(tenantId, recipient, table), options).filter(
+      const routes = enabledRouteTargets(
+        routeTargets(tenantId, recipient, table),
+        options,
+      ).filter(
         (target) =>
           target.kind === "forward" ||
           options.mailboxDeliveryConfigured === true,

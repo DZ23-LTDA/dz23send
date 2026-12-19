@@ -1,0 +1,71 @@
+import { env } from "~/env";
+import { db } from "~/server/db";
+import { reconcileForwardingBounce } from "~/server/service/forwarding-delivery";
+import {
+  readLimitedJson,
+  RequestBodyTooLargeError,
+} from "~/server/http/read-limited-json";
+
+export const dynamic = "force-dynamic";
+
+function bearerToken(request: Request) {
+  const value = request.headers.get("authorization");
+  return value?.startsWith("Bearer ")
+    ? value.slice("Bearer ".length)
+    : undefined;
+}
+
+export async function POST(request: Request) {
+  const secret = env.DZ23_INBOUND_SYNC_TOKEN;
+  if (!secret) return new Response("Not found", { status: 404 });
+  if (bearerToken(request) !== secret)
+    return new Response("Unauthorized", { status: 401 });
+
+  let body: unknown;
+  try {
+    body = await readLimitedJson(request, 16 * 1024);
+  } catch (error) {
+    if (error instanceof RequestBodyTooLargeError)
+      return Response.json({ error: "PAYLOAD_TOO_LARGE" }, { status: 413 });
+    return Response.json({ error: "INVALID_JSON" }, { status: 400 });
+  }
+  if (!body || typeof body !== "object")
+    return Response.json({ error: "INVALID_REQUEST" }, { status: 400 });
+  const input = body as Partial<{
+    messageId: string;
+    teamId: number;
+    destinationId: string;
+    correlationId: string;
+    finalRecipient: string;
+  }>;
+  if (
+    typeof input.messageId !== "string" ||
+    typeof input.teamId !== "number" ||
+    typeof input.destinationId !== "string" ||
+    typeof input.finalRecipient !== "string"
+  )
+    return Response.json({ error: "INVALID_REQUEST" }, { status: 400 });
+
+  try {
+    const result = await reconcileForwardingBounce(db, {
+      messageId: input.messageId,
+      teamId: input.teamId,
+      destinationId: input.destinationId,
+      correlationId: input.correlationId,
+      finalRecipient: input.finalRecipient,
+    });
+    return Response.json(result, {
+      status: result.status === "NOT_FOUND" ? 404 : 200,
+      headers: { "Cache-Control": "no-store" },
+    });
+  } catch (error) {
+    const message =
+      error instanceof Error ? error.message : "FORWARDING_BOUNCE_FAILED";
+    if (message.startsWith("INVALID_"))
+      return Response.json({ error: message }, { status: 400 });
+    return Response.json(
+      { error: "FORWARDING_BOUNCE_FAILED" },
+      { status: 500 },
+    );
+  }
+}

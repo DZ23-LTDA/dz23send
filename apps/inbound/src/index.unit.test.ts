@@ -18,7 +18,7 @@ import {
   type InboundPolicy,
   type InboundMessage,
 } from "./index.js";
-import { verifySrsAddress } from "./srs.js";
+import { mintSrsAddress, verifySrsAddress } from "./srs.js";
 import { parseModuleSwitch } from "./module-switch.js";
 
 const roots: string[] = [];
@@ -54,11 +54,11 @@ describe("inbound module switch parsing", () => {
     expect(parseModuleSwitch(value, "TEST_SWITCH")).toBe(expected);
   });
 
-  it.each(["0", "FALSE", "disabled", "garbage", ""]) (
+  it.each(["0", "FALSE", "disabled", "garbage", ""])(
     "rejects invalid value %s",
     (value) => {
       expect(() => parseModuleSwitch(value, "TEST_SWITCH")).toThrow(
-        "TEST_SWITCH must be exactly \"true\" or \"false\"",
+        'TEST_SWITCH must be exactly "true" or "false"',
       );
     },
   );
@@ -67,10 +67,13 @@ describe("inbound module switch parsing", () => {
 describe("inbound module kill switches", () => {
   it("removes disabled module targets without affecting enabled targets", () => {
     expect(
-      enabledRouteTargets([
-        { kind: "forward", id: "dest-a" },
-        { kind: "mailbox", id: "mailbox-7" },
-      ], { moduleForwardEnabled: false }),
+      enabledRouteTargets(
+        [
+          { kind: "forward", id: "dest-a" },
+          { kind: "mailbox", id: "mailbox-7" },
+        ],
+        { moduleForwardEnabled: false },
+      ),
     ).toEqual([{ kind: "mailbox", id: "mailbox-7" }]);
   });
 
@@ -198,13 +201,15 @@ describe("inbound routing and durable spool", () => {
       moduleForwardEnabled: false,
     });
     const forwardPort = await listen(forwardServer);
-    await expect(rejectSmtpRecipient(forwardPort, "alias@example.test")).resolves.toMatch(
-      /550.*recipient rejected/,
-    );
+    await expect(
+      rejectSmtpRecipient(forwardPort, "alias@example.test"),
+    ).resolves.toMatch(/550.*recipient rejected/);
     await closeServer(forwardServer);
 
     const mailboxTable: AliasTable = {
-      tenants: { "7": { aliases: {}, mailboxes: { "box@example.test": ["mailbox-7"] } } },
+      tenants: {
+        "7": { aliases: {}, mailboxes: { "box@example.test": ["mailbox-7"] } },
+      },
     };
     const mailboxServer = createInboundSmtpServer({
       table: mailboxTable,
@@ -214,9 +219,9 @@ describe("inbound routing and durable spool", () => {
       moduleMailboxEnabled: false,
     });
     const mailboxPort = await listen(mailboxServer);
-    await expect(rejectSmtpRecipient(mailboxPort, "box@example.test")).resolves.toMatch(
-      /550.*recipient rejected/,
-    );
+    await expect(
+      rejectSmtpRecipient(mailboxPort, "box@example.test"),
+    ).resolves.toMatch(/550.*recipient rejected/);
     await closeServer(mailboxServer);
   });
 
@@ -323,20 +328,18 @@ describe("inbound routing and durable spool", () => {
   it("keeps a forwarding spool record pending while forwarding is disabled", async () => {
     const { spool } = await fixture();
     const delivered: string[] = [];
-    const worker = new InboundWorker(
-      spool,
-      table,
-      new Map(),
-      {
-        moduleForwardEnabled: false,
-        deliverDestination: async () => {
-          delivered.push("forward");
-        },
+    const worker = new InboundWorker(spool, table, new Map(), {
+      moduleForwardEnabled: false,
+      deliverDestination: async () => {
+        delivered.push("forward");
       },
-    );
+    });
 
     await spool.enqueue(message());
-    await expect(worker.runOnce()).resolves.toEqual({ delivered: 0, rejected: 0 });
+    await expect(worker.runOnce()).resolves.toEqual({
+      delivered: 0,
+      rejected: 0,
+    });
     expect(delivered).toEqual([]);
     expect(await spool.records()).toHaveLength(1);
 
@@ -346,7 +349,10 @@ describe("inbound routing and durable spool", () => {
         delivered.push("forward");
       },
     });
-    await expect(resumed.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+    await expect(resumed.runOnce()).resolves.toEqual({
+      delivered: 1,
+      rejected: 0,
+    });
     expect(delivered).toEqual(["forward"]);
     expect(await spool.records()).toHaveLength(0);
   });
@@ -367,7 +373,10 @@ describe("inbound routing and durable spool", () => {
     });
 
     await spool.enqueue(message({ recipient: "box@example.test" }));
-    await expect(paused.runOnce()).resolves.toEqual({ delivered: 0, rejected: 0 });
+    await expect(paused.runOnce()).resolves.toEqual({
+      delivered: 0,
+      rejected: 0,
+    });
     expect(delivered).toEqual([]);
     expect(await spool.records()).toHaveLength(1);
 
@@ -377,7 +386,10 @@ describe("inbound routing and durable spool", () => {
         delivered.push("mailbox");
       },
     });
-    await expect(resumed.runOnce()).resolves.toEqual({ delivered: 1, rejected: 0 });
+    await expect(resumed.runOnce()).resolves.toEqual({
+      delivered: 1,
+      rejected: 0,
+    });
     expect(delivered).toEqual(["mailbox"]);
     expect(await spool.records()).toHaveLength(0);
   });
@@ -755,7 +767,72 @@ describe("inbound routing and durable spool", () => {
         secrets: [secret],
       }).originalSender,
     ).toBe("sender@example.test");
+    expect(
+      verifySrsAddress({
+        address: outbound?.mailFrom ?? "",
+        tenantId: 7,
+        forwardingDomain: "forward.example.test",
+        secrets: [secret],
+      }).correlationId,
+    ).toBe("m1:forward");
     expect(outbound?.raw).toBe(signedRaw);
+  });
+
+  it("consumes only an authenticated forwarding DSN and delivers its correlation", async () => {
+    const { spool } = await fixture();
+    const secret = { id: "current", value: "local-test-secret-0123456789" };
+    const now = Math.floor(Date.now() / 1000);
+    const finalRecipient = mintSrsAddress({
+      originalSender: "sender@example.test",
+      tenantId: 7,
+      forwardingDomain: "forward.example.test",
+      secrets: [secret],
+      correlationId: "m1:forward",
+      now,
+    });
+    await spool.enqueue(
+      message({
+        mailFrom: "",
+        raw: [
+          "From: <>",
+          "Auto-Submitted: auto-generated",
+          "Content-Type: message/delivery-status",
+          "",
+          "Reporting-MTA: dns; mx.example.test",
+          `Final-Recipient: rfc822; ${finalRecipient}`,
+        ].join("\r\n"),
+      }),
+    );
+    const delivered: Array<{ messageId: string; destinationId: string }> = [];
+    const worker = new InboundWorker(
+      spool,
+      {
+        tenants: {
+          "7": {
+            aliases: {},
+            forwardingDestinations: {
+              forward: {
+                forwardingDomain: "forward.example.test",
+                srsSecrets: [secret],
+              },
+            },
+          },
+        },
+      },
+      new Map(),
+      {
+        deliverBounce: async ({ messageId, destinationId }) => {
+          delivered.push({ messageId, destinationId });
+        },
+      },
+    );
+
+    await expect(worker.runOnce()).resolves.toEqual({
+      delivered: 1,
+      rejected: 0,
+    });
+    expect(delivered).toEqual([{ messageId: "m1", destinationId: "forward" }]);
+    await expect(spool.records()).resolves.toEqual([]);
   });
 
   it("rejects unknown RCPT before DATA and oversized DATA without persistence", async () => {

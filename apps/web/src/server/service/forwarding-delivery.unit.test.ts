@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { deliverForwardingMessage, reconcileForwardingDeliveries } from "./forwarding-delivery";
+import {
+  deliverForwardingMessage,
+  reconcileForwardingBounce,
+  reconcileForwardingDeliveries,
+} from "./forwarding-delivery";
 
 function fakeDb() {
   const row = {
@@ -11,15 +15,26 @@ function fakeDb() {
   return {
     row,
     forwardingDestination: {
-      findFirst: vi.fn(async () => ({ id: "destination-1", email: "dest@example.test" })),
+      findFirst: vi.fn(async () => ({
+        id: "destination-1",
+        email: "dest@example.test",
+      })),
     },
     forwardingDelivery: {
       upsert: vi.fn(async () => row),
-      updateMany: vi.fn(async ({ data }: { data: Record<string, unknown>; where?: Record<string, unknown> }) => {
-        Object.assign(row, data);
-        return { count: 1 };
-      }),
+      updateMany: vi.fn(
+        async ({
+          data,
+        }: {
+          data: Record<string, unknown>;
+          where?: Record<string, unknown>;
+        }) => {
+          Object.assign(row, data);
+          return { count: 1 };
+        },
+      ),
       findMany: vi.fn(async () => []),
+      findFirst: vi.fn(async () => ({ id: "delivery-1", status: "COMPLETED" })),
     },
   };
 }
@@ -27,7 +42,9 @@ function fakeDb() {
 describe("forwarding delivery effect", () => {
   it("delivers once and returns the durable result on replay", async () => {
     const fake = fakeDb();
-    const db = fake as unknown as Parameters<typeof deliverForwardingMessage>[0];
+    const db = fake as unknown as Parameters<
+      typeof deliverForwardingMessage
+    >[0];
     const sendRaw = vi.fn(async () => "<transport-1>");
     const input = {
       messageId: "message-1",
@@ -37,21 +54,32 @@ describe("forwarding delivery effect", () => {
       mailFrom: "sender@example.test",
     };
 
-    await expect(deliverForwardingMessage(db, input, sendRaw, new Date("2026-12-13T12:00:00Z")))
-      .resolves.toEqual({ status: "DELIVERED", transportId: "<transport-1>" });
+    await expect(
+      deliverForwardingMessage(
+        db,
+        input,
+        sendRaw,
+        new Date("2026-12-13T12:00:00Z"),
+      ),
+    ).resolves.toEqual({ status: "DELIVERED", transportId: "<transport-1>" });
     fake.row.status = "COMPLETED";
     fake.row.transportId = "<transport-1>";
-    await expect(deliverForwardingMessage(db, input, sendRaw)).resolves.toEqual({
-      status: "ALREADY_DELIVERED",
-      transportId: "<transport-1>",
-    });
+    await expect(deliverForwardingMessage(db, input, sendRaw)).resolves.toEqual(
+      {
+        status: "ALREADY_DELIVERED",
+        transportId: "<transport-1>",
+      },
+    );
     expect(sendRaw).toHaveBeenCalledTimes(1);
   });
 
   it("records a failed attempt and allows a later claim", async () => {
     const fake = fakeDb();
-    const db = fake as unknown as Parameters<typeof deliverForwardingMessage>[0];
-    const sendRaw = vi.fn()
+    const db = fake as unknown as Parameters<
+      typeof deliverForwardingMessage
+    >[0];
+    const sendRaw = vi
+      .fn()
       .mockRejectedValueOnce(new Error("temporary smtp failure"))
       .mockResolvedValueOnce("<transport-2>");
     const input = {
@@ -62,49 +90,87 @@ describe("forwarding delivery effect", () => {
     };
 
     const firstNow = new Date("2026-12-13T12:00:00Z");
-    await expect(deliverForwardingMessage(db, input, sendRaw, firstNow)).rejects.toThrow("temporary smtp failure");
+    await expect(
+      deliverForwardingMessage(db, input, sendRaw, firstNow),
+    ).rejects.toThrow("temporary smtp failure");
     expect(fake.row.status).toBe("FAILED");
-    await expect(deliverForwardingMessage(db, input, sendRaw, new Date(firstNow.getTime() + 5_001)))
-      .resolves.toMatchObject({ status: "DELIVERED" });
+    await expect(
+      deliverForwardingMessage(
+        db,
+        input,
+        sendRaw,
+        new Date(firstNow.getTime() + 5_001),
+      ),
+    ).resolves.toMatchObject({ status: "DELIVERED" });
   });
 
   it("does not let a stale worker complete a lease claimed by a newer worker", async () => {
     const fake = fakeDb();
-    const db = fake as unknown as Parameters<typeof deliverForwardingMessage>[0];
+    const db = fake as unknown as Parameters<
+      typeof deliverForwardingMessage
+    >[0];
     fake.forwardingDelivery.updateMany
       .mockResolvedValueOnce({ count: 1 })
       .mockResolvedValueOnce({ count: 0 });
 
-    await expect(deliverForwardingMessage(db, {
-      messageId: "message-stale",
-      teamId: 7,
-      destinationId: "destination-1",
-      raw: "Subject: test\r\n\r\nbody",
-    }, vi.fn(async () => "<transport-stale>"))).rejects.toThrow("FORWARDING_LEASE_LOST");
+    await expect(
+      deliverForwardingMessage(
+        db,
+        {
+          messageId: "message-stale",
+          teamId: 7,
+          destinationId: "destination-1",
+          raw: "Subject: test\r\n\r\nbody",
+        },
+        vi.fn(async () => "<transport-stale>"),
+      ),
+    ).rejects.toThrow("FORWARDING_LEASE_LOST");
 
-    const completionWhere = fake.forwardingDelivery.updateMany.mock.calls[1]?.[0]?.where as Record<string, unknown>;
-    expect(completionWhere).toMatchObject({ id: "delivery-1", status: "PROCESSING" });
+    const completionWhere = fake.forwardingDelivery.updateMany.mock
+      .calls[1]?.[0]?.where as Record<string, unknown>;
+    expect(completionWhere).toMatchObject({
+      id: "delivery-1",
+      status: "PROCESSING",
+    });
     expect(completionWhere.leaseToken).toEqual(expect.any(String));
   });
 
   it("rejects an unverified or cross-tenant destination before claiming", async () => {
     const fake = fakeDb();
-    const db = fake as unknown as Parameters<typeof deliverForwardingMessage>[0];
-    fake.forwardingDestination.findFirst.mockImplementationOnce(async () => null as never);
-    await expect(deliverForwardingMessage(db, {
-      messageId: "message-3",
-      teamId: 8,
-      destinationId: "destination-1",
-      raw: "message",
-    }, vi.fn())).rejects.toThrow("FORWARDING_DESTINATION_NOT_VERIFIED");
+    const db = fake as unknown as Parameters<
+      typeof deliverForwardingMessage
+    >[0];
+    fake.forwardingDestination.findFirst.mockImplementationOnce(
+      async () => null as never,
+    );
+    await expect(
+      deliverForwardingMessage(
+        db,
+        {
+          messageId: "message-3",
+          teamId: 8,
+          destinationId: "destination-1",
+          raw: "message",
+        },
+        vi.fn(),
+      ),
+    ).rejects.toThrow("FORWARDING_DESTINATION_NOT_VERIFIED");
     expect(fake.forwardingDelivery.upsert).not.toHaveBeenCalled();
   });
 
   it("releases an expired lease and exhausts a row at the attempt limit", async () => {
     const db = fakeDb();
     const rows = [
-      { id: "release", attempts: 2, lockedAt: new Date("2026-12-13T11:00:00Z") },
-      { id: "exhaust", attempts: 8, lockedAt: new Date("2026-12-13T11:00:00Z") },
+      {
+        id: "release",
+        attempts: 2,
+        lockedAt: new Date("2026-12-13T11:00:00Z"),
+      },
+      {
+        id: "exhaust",
+        attempts: 8,
+        lockedAt: new Date("2026-12-13T11:00:00Z"),
+      },
     ];
     db.forwardingDelivery.findMany.mockResolvedValueOnce(rows as never);
     const result = await reconcileForwardingDeliveries(
@@ -112,5 +178,65 @@ describe("forwarding delivery effect", () => {
       { now: new Date("2026-12-13T12:00:00Z"), leaseMs: 120_000 },
     );
     expect(result).toEqual({ released: 1, exhausted: 1 });
+  });
+
+  it("correlates a bounce once and makes replay idempotent", async () => {
+    const db = fakeDb();
+    const bounceDb = db as unknown as Parameters<
+      typeof reconcileForwardingBounce
+    >[0];
+    db.forwardingDelivery.findFirst.mockResolvedValue({
+      id: "delivery-1",
+      status: "COMPLETED",
+    } as never);
+    await expect(
+      reconcileForwardingBounce(bounceDb, {
+        messageId: "message-1",
+        teamId: 7,
+        destinationId: "destination-1",
+        correlationId: "message-1:destination-1",
+        finalRecipient: "sender@example.test",
+      }),
+    ).resolves.toEqual({ status: "CORRELATED" });
+    expect(db.forwardingDelivery.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          teamId: 7,
+          status: { not: "BOUNCED" },
+        }),
+        data: expect.objectContaining({ status: "BOUNCED" }),
+      }),
+    );
+
+    db.forwardingDelivery.findFirst.mockResolvedValue({
+      id: "delivery-1",
+      status: "BOUNCED",
+    } as never);
+    await expect(
+      reconcileForwardingBounce(bounceDb, {
+        messageId: "message-1",
+        teamId: 7,
+        destinationId: "destination-1",
+        correlationId: "message-1:destination-1",
+        finalRecipient: "sender@example.test",
+      }),
+    ).resolves.toEqual({ status: "ALREADY_BOUNCED" });
+  });
+
+  it("rejects a correlation token that does not match the durable key", async () => {
+    const db = fakeDb();
+    await expect(
+      reconcileForwardingBounce(
+        db as unknown as Parameters<typeof reconcileForwardingBounce>[0],
+        {
+          messageId: "message-1",
+          teamId: 7,
+          destinationId: "destination-1",
+          correlationId: "other-message:destination-1",
+          finalRecipient: "sender@example.test",
+        },
+      ),
+    ).rejects.toThrow("INVALID_FORWARDING_BOUNCE");
+    expect(db.forwardingDelivery.findFirst).not.toHaveBeenCalled();
   });
 });

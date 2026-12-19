@@ -13,8 +13,44 @@ export type CorrelatedBounce = VerifiedSrs & {
   finalRecipient: string;
 };
 
+export type ForwardingCorrelation = {
+  messageId: string;
+  destinationId: string;
+};
+
+export function isDeliveryStatusMessage(raw: string): boolean {
+  const contentType = headerValue(raw, "Content-Type")?.toLowerCase() ?? "";
+  return (
+    contentType.includes("message/delivery-status") ||
+    (contentType.includes("multipart/report") &&
+      contentType.includes("report-type=delivery-status"))
+  );
+}
+
+export function splitForwardingCorrelation(
+  value: string,
+): ForwardingCorrelation {
+  const separator = value.lastIndexOf(":");
+  const messageId = value.slice(0, separator);
+  const destinationId = value.slice(separator + 1);
+  if (
+    separator <= 0 ||
+    !messageId ||
+    !destinationId ||
+    messageId.length > 128 ||
+    destinationId.length > 128 ||
+    /[^A-Za-z0-9._:-]/.test(messageId) ||
+    /[^A-Za-z0-9._-]/.test(destinationId)
+  ) {
+    throw new Error("INVALID_FORWARDING_CORRELATION");
+  }
+  return { messageId, destinationId };
+}
+
 function headerValue(raw: string, name: string): string | undefined {
-  return raw.match(new RegExp(`^${name}\\s*:\\s*([^\\r\\n]+)`, "im"))?.[1]?.trim();
+  return raw
+    .match(new RegExp(`^${name}\\s*:\\s*([^\\r\\n]+)`, "im"))?.[1]
+    ?.trim();
 }
 
 function dsnAddress(raw: string): string | undefined {
@@ -33,18 +69,18 @@ function dsnAddress(raw: string): string | undefined {
 export function correlateForwardingBounce(
   options: CorrelateBounceOptions,
 ): CorrelatedBounce {
-  const contentType = headerValue(options.raw, "Content-Type")?.toLowerCase() ?? "";
-  if (
-    !contentType.includes("message/delivery-status") &&
-    !(contentType.includes("multipart/report") && contentType.includes("report-type=delivery-status"))
-  ) {
+  if (!isDeliveryStatusMessage(options.raw))
     throw new Error("INVALID_BOUNCE_CONTENT_TYPE");
-  }
-  if ((options.mailFrom ?? "") !== "") throw new Error("INVALID_BOUNCE_ENVELOPE");
-  if (headerValue(options.raw, "Auto-Submitted")?.toLowerCase() !== "auto-generated") {
+  if ((options.mailFrom ?? "") !== "")
+    throw new Error("INVALID_BOUNCE_ENVELOPE");
+  if (
+    headerValue(options.raw, "Auto-Submitted")?.toLowerCase() !==
+    "auto-generated"
+  ) {
     throw new Error("INVALID_BOUNCE_AUTOSUBMITTED");
   }
-  if (!/^Reporting-MTA\s*:/im.test(options.raw)) throw new Error("MISSING_REPORTING_MTA");
+  if (!/^Reporting-MTA\s*:/im.test(options.raw))
+    throw new Error("MISSING_REPORTING_MTA");
 
   const finalRecipient = dsnAddress(options.raw);
   if (!finalRecipient) throw new Error("MISSING_BOUNCE_RECIPIENT");

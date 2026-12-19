@@ -11,7 +11,7 @@ Estado: `PARTIAL` — existe um núcleo local determinístico para envelope send
 - O verificador rejeita tenant diferente, domínio diferente, assinatura adulterada, segredo desconhecido, timestamp futuro além da tolerância e endereço expirado. A idade padrão é sete dias e a tolerância de futuro é cinco minutos.
 - O `InboundWorker` captura o `MAIL FROM` no boundary SMTP e, somente para um destino configurado com `forwardingDomain` e segredos em runtime, entrega ao callback um `MAIL FROM` SRS tenant-bound.
 - Novos endereços também carregam um correlator opaco derivado do `InboundMessage.id`, codificado em base64url e coberto pela mesma assinatura HMAC. `verifySrsAddress` o retorna apenas após validação completa; endereços antigos sem correlator seguem compatíveis.
-- `bounce-correlation.ts` valida o envelope nulo e os metadados mínimos de DSN, prioriza `Original-Recipient`/`Final-Recipient` e só devolve o tenant, sender original e correlator após a verificação SRS. O módulo ainda não grava o resultado no `ForwardingDelivery`.
+- `bounce-correlation.ts` valida o envelope nulo e os metadados mínimos de DSN, prioriza `Original-Recipient`/`Final-Recipient` e só devolve o tenant, sender original e correlator após a verificação SRS. O `InboundWorker` separa o correlator opaco e o endpoint interno persiste a transição idempotente em `ForwardingDelivery` com escopo de tenant e destino.
 
 ## Limites explícitos
 
@@ -22,6 +22,8 @@ Este é um núcleo local de envelope e não uma prova de interoperabilidade comp
 `EVIDENCE: 2026-12-19, apps/inbound/src/srs.ts + apps/inbound/src/index.ts + apps/inbound/src/srs.unit.test.ts -> pacote inbound 5 arquivos / 47 testes, build TypeScript e diff check aprovados; correlator opaco foi assinado, recuperado após verificação e rejeitado quando adulterado. C12 continua PARTIAL porque o consumidor de DSN/bounce e a prova MTA/MX ainda não estão fechados.`
 
 `EVIDENCE: 2026-12-19, apps/inbound/src/bounce-correlation.ts + apps/inbound/src/bounce-correlation.unit.test.ts -> pacote inbound 6 arquivos / 49 testes aprovados; DSN nulo, Auto-Submitted, Reporting-MTA, Original/Final-Recipient e SRS correlacionável foram validados, com rejeição de legado não correlacionável e remetente forjado. Persistência em ForwardingDelivery ainda pendente.`
+
+`EVIDENCE: 2026-12-19, apps/inbound/src/index.ts + apps/inbound/src/server.ts + apps/web/src/app/api/internal/inbound/bounce/route.ts + apps/web/src/server/service/forwarding-delivery.ts -> consumidor persistente implementado; inbound 51/51, web direcionado 9/9, typecheck/build/lint/diff-check locais com exit 0. A persistência exige o correlator exatamente igual a messageId:destinationId e replay retorna ALREADY_BOUNCED. Interoperabilidade MTA/MX público, produção e homologação independente continuam não verificadas.`
 
 `EVIDENCE: apps/inbound/src/index.unit.test.ts + pnpm --filter @dz23/inbound test/build -> 5 arquivos / 29 testes aprovados; o worker reescreveu somente o MAIL FROM para SRS e preservou byte-a-byte o raw MIME contendo DKIM-Signature, Reply-To, From e corpo. A prova é local e não substitui Postfix/ARC público.`
 

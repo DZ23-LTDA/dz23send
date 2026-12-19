@@ -16,8 +16,11 @@ const spoolRoot = process.env.DZ23_INBOUND_SPOOL_ROOT ?? "/var/lib/dz23";
 const routesJson = process.env.DZ23_INBOUND_ROUTES_JSON;
 const controlUrl = process.env.DZ23_INBOUND_CONTROL_URL;
 const syncToken = process.env.DZ23_INBOUND_SYNC_TOKEN;
-const syncIntervalMs = Number(process.env.DZ23_INBOUND_SYNC_INTERVAL_MS ?? 30_000);
+const syncIntervalMs = Number(
+  process.env.DZ23_INBOUND_SYNC_INTERVAL_MS ?? 30_000,
+);
 const deliveryUrl = process.env.DZ23_INBOUND_DELIVERY_URL;
+const bounceUrl = process.env.DZ23_INBOUND_BOUNCE_URL;
 const mailboxDeliveryUrl = process.env.DZ23_INBOUND_MAILBOX_DELIVERY_URL;
 const reconcileUrl = process.env.DZ23_INBOUND_RECONCILE_URL;
 const moduleForwardEnabled = parseModuleSwitch(
@@ -29,18 +32,33 @@ const moduleMailboxEnabled = parseModuleSwitch(
   "DZ23_MODULE_MAILBOX_ENABLED",
 );
 
-if (controlUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with control URL");
-if (deliveryUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with delivery URL");
-if (mailboxDeliveryUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with mailbox delivery URL");
-if (reconcileUrl && !syncToken) throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with reconcile URL");
+if (controlUrl && !syncToken)
+  throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with control URL");
+if (deliveryUrl && !syncToken)
+  throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with delivery URL");
+if (bounceUrl && !syncToken)
+  throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with bounce URL");
+if (mailboxDeliveryUrl && !syncToken)
+  throw new Error(
+    "DZ23_INBOUND_SYNC_TOKEN is required with mailbox delivery URL",
+  );
+if (reconcileUrl && !syncToken)
+  throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with reconcile URL");
 if (!routesJson && !controlUrl) {
-  throw new Error("DZ23_INBOUND_ROUTES_JSON or DZ23_INBOUND_CONTROL_URL is required");
+  throw new Error(
+    "DZ23_INBOUND_ROUTES_JSON or DZ23_INBOUND_CONTROL_URL is required",
+  );
 }
 
 let table: AliasTable = { tenants: {} };
 if (routesJson) {
   table = JSON.parse(routesJson) as AliasTable;
-  if (!table || typeof table !== "object" || !table.tenants || typeof table.tenants !== "object") {
+  if (
+    !table ||
+    typeof table !== "object" ||
+    !table.tenants ||
+    typeof table.tenants !== "object"
+  ) {
     throw new Error("DZ23_INBOUND_ROUTES_JSON must contain tenants");
   }
 }
@@ -49,15 +67,22 @@ async function refreshRoutes() {
   if (!controlUrl || !syncToken) return;
   const response = await fetch(controlUrl, {
     headers: { Authorization: `Bearer ${syncToken}` },
-    signal: AbortSignal.timeout(Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000)),
+    signal: AbortSignal.timeout(
+      Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000),
+    ),
   });
-  if (!response.ok) throw new Error(`INBOUND_ROUTE_SYNC_HTTP_${response.status}`);
+  if (!response.ok)
+    throw new Error(`INBOUND_ROUTE_SYNC_HTTP_${response.status}`);
   const next = verifyRouteSnapshotEnvelope(await response.json(), syncToken);
   table = next;
 }
 
-async function deliverDestination(destinationId: string, message: InboundMessage) {
-  if (!deliveryUrl || !syncToken) throw new Error("INBOUND_DELIVERY_NOT_CONFIGURED");
+async function deliverDestination(
+  destinationId: string,
+  message: InboundMessage,
+) {
+  if (!deliveryUrl || !syncToken)
+    throw new Error("INBOUND_DELIVERY_NOT_CONFIGURED");
   const response = await fetch(deliveryUrl, {
     method: "POST",
     headers: {
@@ -71,12 +96,21 @@ async function deliverDestination(destinationId: string, message: InboundMessage
       raw: message.raw,
       mailFrom: message.mailFrom,
     }),
-    signal: AbortSignal.timeout(Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000)),
+    signal: AbortSignal.timeout(
+      Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000),
+    ),
   });
   if (!response.ok) throw new Error(`INBOUND_DELIVERY_HTTP_${response.status}`);
-  const result = (await response.json().catch(() => null)) as { status?: unknown } | null;
-  if (result?.status !== "DELIVERED" && result?.status !== "ALREADY_DELIVERED") {
-    throw new Error(`INBOUND_DELIVERY_NOT_CONFIRMED_${String(result?.status ?? "UNKNOWN")}`);
+  const result = (await response.json().catch(() => null)) as {
+    status?: unknown;
+  } | null;
+  if (
+    result?.status !== "DELIVERED" &&
+    result?.status !== "ALREADY_DELIVERED"
+  ) {
+    throw new Error(
+      `INBOUND_DELIVERY_NOT_CONFIRMED_${String(result?.status ?? "UNKNOWN")}`,
+    );
   }
 }
 
@@ -85,13 +119,53 @@ async function reconcileDeliveries() {
   const response = await fetch(reconcileUrl, {
     method: "POST",
     headers: { Authorization: `Bearer ${syncToken}` },
-    signal: AbortSignal.timeout(Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000)),
+    signal: AbortSignal.timeout(
+      Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000),
+    ),
   });
-  if (!response.ok) throw new Error(`INBOUND_RECONCILE_HTTP_${response.status}`);
+  if (!response.ok)
+    throw new Error(`INBOUND_RECONCILE_HTTP_${response.status}`);
+}
+
+async function deliverBounce(input: {
+  message: { id: string; tenantId: number; raw: string; mailFrom?: string };
+  messageId: string;
+  destinationId: string;
+  correlation: { correlationId?: string; finalRecipient: string };
+}) {
+  if (!bounceUrl || !syncToken)
+    throw new Error("INBOUND_BOUNCE_NOT_CONFIGURED");
+  const response = await fetch(bounceUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${syncToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      messageId: input.messageId,
+      teamId: input.message.tenantId,
+      destinationId: input.destinationId,
+      correlationId: input.correlation.correlationId,
+      finalRecipient: input.correlation.finalRecipient,
+    }),
+    signal: AbortSignal.timeout(
+      Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000),
+    ),
+  });
+  if (!response.ok) throw new Error(`INBOUND_BOUNCE_HTTP_${response.status}`);
+  const result = (await response.json().catch(() => null)) as {
+    status?: unknown;
+  } | null;
+  if (result?.status !== "CORRELATED" && result?.status !== "ALREADY_BOUNCED") {
+    throw new Error(
+      `INBOUND_BOUNCE_NOT_CONFIRMED_${String(result?.status ?? "UNKNOWN")}`,
+    );
+  }
 }
 
 async function deliverMailbox(mailboxId: string, message: InboundMessage) {
-  if (!mailboxDeliveryUrl || !syncToken) throw new Error("INBOUND_MAILBOX_DELIVERY_NOT_CONFIGURED");
+  if (!mailboxDeliveryUrl || !syncToken)
+    throw new Error("INBOUND_MAILBOX_DELIVERY_NOT_CONFIGURED");
   const response = await fetch(mailboxDeliveryUrl, {
     method: "POST",
     headers: {
@@ -104,38 +178,49 @@ async function deliverMailbox(mailboxId: string, message: InboundMessage) {
       mailboxId,
       raw: message.raw,
     }),
-    signal: AbortSignal.timeout(Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000)),
+    signal: AbortSignal.timeout(
+      Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000),
+    ),
   });
-  if (!response.ok) throw new Error(`INBOUND_MAILBOX_DELIVERY_HTTP_${response.status}`);
+  if (!response.ok)
+    throw new Error(`INBOUND_MAILBOX_DELIVERY_HTTP_${response.status}`);
 }
 
 const spool = createLocalSpool(spoolRoot);
-const worker = deliveryUrl || mailboxDeliveryUrl
-  ? new InboundWorker(spool, table, new Map(), {
-      getTable: () => table,
-      ...(deliveryUrl ? { deliverDestination } : {}),
-      ...(mailboxDeliveryUrl ? { deliverMailbox } : {}),
-      moduleForwardEnabled,
-      moduleMailboxEnabled,
-    })
-  : undefined;
+const worker =
+  deliveryUrl || mailboxDeliveryUrl || bounceUrl
+    ? new InboundWorker(spool, table, new Map(), {
+        getTable: () => table,
+        ...(deliveryUrl ? { deliverDestination } : {}),
+        ...(mailboxDeliveryUrl ? { deliverMailbox } : {}),
+        ...(bounceUrl ? { deliverBounce } : {}),
+        moduleForwardEnabled,
+        moduleMailboxEnabled,
+      })
+    : undefined;
 
 if (controlUrl) {
   try {
     await refreshRoutes();
   } catch (error) {
     if (!routesJson) throw error;
-    console.error("DZ23 inbound route sync unavailable; retaining local snapshot");
+    console.error(
+      "DZ23 inbound route sync unavailable; retaining local snapshot",
+    );
   }
 }
 
 function resolveTenant(recipient: string): number | undefined {
   const matches = Object.keys(table.tenants)
     .map(Number)
-    .filter((tenantId) => Number.isSafeInteger(tenantId) && enabledRouteTargets(
-      routeTargets(tenantId, recipient, table),
-      { moduleForwardEnabled, moduleMailboxEnabled },
-    ).length > 0);
+    .filter(
+      (tenantId) =>
+        Number.isSafeInteger(tenantId) &&
+        enabledRouteTargets(routeTargets(tenantId, recipient, table), {
+          moduleForwardEnabled,
+          moduleMailboxEnabled,
+        }).length > 0,
+    );
   return matches.length === 1 ? matches[0] : undefined;
 }
 
@@ -144,7 +229,8 @@ const server = createInboundSmtpServer({
   getTable: () => table,
   spool,
   resolveTenant,
-  mailboxDeliveryConfigured: Boolean(mailboxDeliveryUrl) && moduleMailboxEnabled,
+  mailboxDeliveryConfigured:
+    Boolean(mailboxDeliveryUrl) && moduleMailboxEnabled,
   moduleForwardEnabled,
   moduleMailboxEnabled,
 });
@@ -158,11 +244,16 @@ server.listen(port, host, () => {
 });
 
 if (controlUrl) {
-  const timer = setInterval(() => {
-    refreshRoutes().catch(() => {
-      console.error("DZ23 inbound route sync failed; retaining last valid snapshot");
-    });
-  }, Math.max(syncIntervalMs, 5_000));
+  const timer = setInterval(
+    () => {
+      refreshRoutes().catch(() => {
+        console.error(
+          "DZ23 inbound route sync failed; retaining last valid snapshot",
+        );
+      });
+    },
+    Math.max(syncIntervalMs, 5_000),
+  );
   timer.unref();
 }
 
@@ -174,27 +265,37 @@ if (worker) {
     try {
       await reconcileDeliveries();
     } catch {
-      console.error("DZ23 inbound delivery reconciliation failed; continuing with the last valid delivery state");
+      console.error(
+        "DZ23 inbound delivery reconciliation failed; continuing with the last valid delivery state",
+      );
     }
     try {
       await worker.runOnce();
     } catch {
-      console.error("DZ23 inbound delivery worker failed; retaining spool record");
+      console.error(
+        "DZ23 inbound delivery worker failed; retaining spool record",
+      );
     } finally {
       running = false;
     }
   };
   void runWorker();
-  const timer = setInterval(() => void runWorker(), Math.max(syncIntervalMs, 1_000));
+  const timer = setInterval(
+    () => void runWorker(),
+    Math.max(syncIntervalMs, 1_000),
+  );
   timer.unref();
 }
 
 if (reconcileUrl && !worker) {
-  const timer = setInterval(() => {
-    reconcileDeliveries().catch(() => {
-      console.error("DZ23 inbound delivery reconciliation failed");
-    });
-  }, Math.max(syncIntervalMs, 1_000));
+  const timer = setInterval(
+    () => {
+      reconcileDeliveries().catch(() => {
+        console.error("DZ23 inbound delivery reconciliation failed");
+      });
+    },
+    Math.max(syncIntervalMs, 1_000),
+  );
   timer.unref();
 }
 
@@ -202,4 +303,5 @@ function shutdown() {
   server.close(() => process.exit(0));
 }
 
-for (const signal of ["SIGINT", "SIGTERM"] as const) process.once(signal, shutdown);
+for (const signal of ["SIGINT", "SIGTERM"] as const)
+  process.once(signal, shutdown);

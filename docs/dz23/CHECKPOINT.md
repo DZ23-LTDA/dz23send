@@ -1,5 +1,25 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — consumidor persistente de bounce correlacionável
+
+- `apps/inbound/src/index.ts` identifica somente DSNs de delivery-status,
+  verifica envelope nulo, metadados e SRS tenant-scoped, separa o correlator
+  assinado `messageId:destinationId` e entrega o resultado ao callback de
+  persistência. DSNs sem rota válida continuam no fluxo normal, sem consumo.
+- `apps/inbound/src/server.ts` publica o callback por
+  `DZ23_INBOUND_BOUNCE_URL`, com bearer token, timeout e confirmação explícita
+  de `CORRELATED`/`ALREADY_BOUNCED`.
+- `apps/web/src/app/api/internal/inbound/bounce/route.ts` e
+  `forwarding-delivery.ts` atualizam somente a linha exata de
+  `(teamId, messageId, destinationId)`, marcam `BOUNCED`, liberam lease e são
+  idempotentes em replay. O endpoint rejeita correlação divergente.
+- Evidência local: inbound `6` arquivos / `51` testes, web direcionado `2`
+  arquivos / `9` testes, typecheck web, build TypeScript inbound, ESLint web e
+  `git diff --check` concluídos com exit 0.
+- CI do novo SHA ainda não foi executado; portanto esta fatia está
+  `LOCAL_VERIFIED`, não `RELEASE_READY`. C12 continua `PARTIAL` e o percentual
+  oficial permanece `10,83%` (13 PASS / 85 PARTIAL / 22 NOT_TESTED).
+
 ## Bloco 2026-12-19 — parser seguro de bounce correlacionável
 
 - `apps/inbound/src/bounce-correlation.ts` valida DSNs com envelope nulo,

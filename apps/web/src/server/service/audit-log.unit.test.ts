@@ -1,14 +1,62 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   auditLogCanonicalPayload,
+  appendAuditLog,
   buildAuditLogExport,
   computeAuditLogHash,
   exportAuditLog,
   exportAuditLogPage,
+  sanitizeAuditJson,
   verifyAuditLogChain,
 } from "./audit-log";
 
 describe("audit log hash-chain primitives", () => {
+  it("removes message content, credentials, and internal paths recursively", () => {
+    expect(
+      sanitizeAuditJson({
+        mailboxId: "mailbox-1",
+        text: "private body",
+        nested: {
+          access_token: "secret-token",
+          apiSecret: "secret-value",
+          internalPath: "/srv/private",
+          keep: "state",
+        },
+        attachments: [{ filename: "brief.pdf", raw: "bytes" }],
+      }),
+    ).toEqual({
+      mailboxId: "mailbox-1",
+      nested: { keep: "state" },
+      attachments: [{ filename: "brief.pdf" }],
+    });
+  });
+
+  it("sanitizes data before hashing and persisting an audit row", async () => {
+    const create = vi.fn().mockResolvedValue({ id: "audit-1" });
+    const store = {
+      $executeRaw: vi.fn().mockResolvedValue(0),
+      auditLog: {
+        findFirst: vi.fn().mockResolvedValue(null),
+        create,
+      },
+    };
+
+    await appendAuditLog(store as never, {
+      teamId: 7,
+      action: "MAILBOX_DRAFT_CREATED",
+      resourceType: "MailboxMessage",
+      resourceId: "message-1",
+      details: { text: "do not persist", mailboxId: "mailbox-1" },
+      after: { id: "message-1", token: "do not persist", folder: "DRAFTS" },
+      createdAt: new Date("2026-12-14T12:00:00.000Z"),
+    });
+
+    const persisted = create.mock.calls[0]?.[0]?.data;
+    expect(persisted.details).toEqual({ mailboxId: "mailbox-1" });
+    expect(persisted.after).toEqual({ id: "message-1", folder: "DRAFTS" });
+    expect(persisted.hash).toMatch(/^[a-f0-9]{64}$/);
+  });
+
   it("canonicalizes sequence and timestamps deterministically", () => {
     const payload = auditLogCanonicalPayload({
       teamId: 7,

@@ -2647,6 +2647,22 @@ incluindo MCP, build de produção, unit, tRPC, API e integração.
 (`13/120`). Falta CI deste SHA, revisão independente e homologação dos gates
 externos; esta correção não promove requisitos da matriz automaticamente.
 
+## Checkpoint — sanitização central do AuditLog — 2026-12-19
+
+`CORRECTION`: `appendAuditLog` agora aplica sanitização recursiva antes de
+calcular o hash e persistir `details`, `before` e `after`. Chaves de conteúdo de
+mensagem, credenciais, tokens, segredos, assinaturas e caminhos internos são
+removidas também em objetos e arrays aninhados. A cadeia hash permanece
+determinística sobre o snapshot já sanitizado.
+
+`EVIDENCE/LOCAL`: `audit-log.unit.test.ts` passou em `10/10` testes, incluindo
+verificação direta do payload persistido e do hash; ESLint direcionado,
+typecheck web e `git diff --check` terminaram com exit 0.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). Falta CI deste SHA, revisão independente e validação operacional de
+retenção/restore; esta correção não promove SEC-008 automaticamente.
+
 ## Checkpoint — correção do replay de Forward/MX com `observedMx: null` — 2026-12-19
 
 `ROOT_CAUSE`: o CI do commit `8719d322` falhou no teste de integração de

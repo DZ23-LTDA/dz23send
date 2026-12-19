@@ -17,6 +17,55 @@ export type AuditLogInput = {
 type AuditDb = Prisma.TransactionClient;
 const MAX_AUDIT_EXPORT_ROWS = 10_000;
 
+const AUDIT_REDACTED_KEYS = new Set([
+  "authorization",
+  "body",
+  "content",
+  "html",
+  "internalpath",
+  "privatekey",
+  "raw",
+  "searchtext",
+  "signature",
+  "text",
+]);
+
+function isAuditRedactedKey(key: string) {
+  const normalized = key.replaceAll(/[_-]/g, "").toLowerCase();
+  return (
+    AUDIT_REDACTED_KEYS.has(normalized) ||
+    normalized.includes("secret") ||
+    normalized.includes("token") ||
+    normalized.includes("password") ||
+    normalized.includes("credential")
+  );
+}
+
+/**
+ * Audit records describe control-plane state, never message bodies or
+ * credentials. Keep this boundary centralized so a new caller cannot
+ * accidentally persist a sensitive snapshot.
+ */
+export function sanitizeAuditJson(
+  value: Prisma.InputJsonValue | null | undefined,
+): Prisma.InputJsonValue | null {
+  if (value == null) return null;
+  if (Array.isArray(value)) {
+    return value.map((item) =>
+      sanitizeAuditJson(item),
+    ) as Prisma.InputJsonValue;
+  }
+  if (typeof value !== "object") return value;
+
+  const result: Record<string, Prisma.InputJsonValue | null> = {};
+  for (const [key, item] of Object.entries(value)) {
+    if (isAuditRedactedKey(key)) continue;
+    const sanitized = sanitizeAuditJson(item);
+    result[key] = sanitized;
+  }
+  return result as Prisma.InputJsonValue;
+}
+
 export function auditLogCanonicalPayload(input: {
   teamId: number;
   actorUserId: number | null;
@@ -392,9 +441,9 @@ export async function appendAuditLog(db: AuditDb, input: AuditLogInput) {
   const createdAt = input.createdAt ?? new Date();
   const actorUserId = input.actorUserId ?? null;
   const resourceId = input.resourceId ?? null;
-  const details = input.details ?? null;
-  const before = input.before ?? null;
-  const after = input.after ?? null;
+  const details = sanitizeAuditJson(input.details);
+  const before = sanitizeAuditJson(input.before);
+  const after = sanitizeAuditJson(input.after);
   const previousHash = previous?.hash ?? null;
   const hash = computeAuditLogHash(
     auditLogCanonicalPayload({

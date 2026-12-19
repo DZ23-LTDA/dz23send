@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UnsendApiError } from "~/server/public-api/api-error";
+import { env } from "~/env";
 
 const { mockGetTeamFromToken, mockRedis } = vi.hoisted(() => ({
   mockGetTeamFromToken: vi.fn(),
@@ -127,6 +128,48 @@ describe("public API Hono middleware", () => {
     expect(first.headers.get("X-RateLimit-Limit")).toBe("1");
     expect(second.status).toBe(429);
     expect(second.headers.get("Retry-After")).toBe("1");
+  });
+
+  it("disables MCP Send without disabling the normal API path", async () => {
+    const originalSendEnabled = env.DZ23_MODULE_SEND_ENABLED;
+    (env as { DZ23_MODULE_SEND_ENABLED: boolean }).DZ23_MODULE_SEND_ENABLED =
+      false;
+    try {
+      mockGetTeamFromToken.mockResolvedValue({
+        id: 1,
+        apiRateLimit: 100,
+        apiKeyId: 11,
+        apiKey: { domainId: null, permission: "MCP_READ" },
+      });
+      mockRedis.incr.mockResolvedValue(1);
+      mockRedis.expire.mockResolvedValue(1);
+      mockRedis.ttl.mockResolvedValue(1);
+
+      const app = getApp();
+      const reached = vi.fn();
+      app.get("/v1/domains", (c) => (reached(), c.json({ ok: true })));
+
+      const mcpResponse = await app.request("http://localhost/api/v1/domains", {
+        headers: { Authorization: "Bearer mcp-read-key" },
+      });
+      expect(mcpResponse.status).toBe(503);
+      expect(reached).not.toHaveBeenCalled();
+
+      mockGetTeamFromToken.mockResolvedValue({
+        id: 1,
+        apiRateLimit: 100,
+        apiKeyId: 12,
+        apiKey: { domainId: null, permission: "FULL" },
+      });
+      const apiResponse = await app.request("http://localhost/api/v1/domains", {
+        headers: { Authorization: "Bearer normal-api-key" },
+      });
+      expect(apiResponse.status).toBe(200);
+      expect(reached).toHaveBeenCalledTimes(1);
+    } finally {
+      (env as { DZ23_MODULE_SEND_ENABLED: boolean }).DZ23_MODULE_SEND_ENABLED =
+        originalSendEnabled;
+    }
   });
 
   it("fails closed when Redis rate limiting is unavailable", async () => {

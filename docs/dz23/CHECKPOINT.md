@@ -1631,3 +1631,14 @@ reconciliation` terminou com `latestStatus=FAILED`; os demais 109 arquivos
 `CURRENT STATE UPDATE: foi adicionado o scheduler MAIL_OUTBOX_RECONCILIATION_QUEUE, executado a cada 15s quando Redis está configurado. Ele chama a reconciliação durável do outbox, mantém leases/ambiguous SMTP intactos e registra claimed/enqueued/pending/skipped. Evidência local: 5 arquivos/43 testes PASS, typecheck Web, lint Web e diff-check PASS; CI deste SHA pendente.`
 `EVIDENCE/CI: o SHA 4b7a8f3705b9d2fb8a6a6f6342d2097a9342fb09 foi validado pelo GitHub Actions Web Tests run 50415251278, completed/success em 8m02s. Typecheck, lint, manifesto, segurança/supply-chain, ARM64, MCP, build, migrations, unitários, tRPC, API e integração passaram. A anotação restante é somente a depreciação do Node 20 nas actions.`
 `EVIDENCE/RUNTIME: o harness hermético foi repetido com o worker externo carregando o módulo de produção mail-outbox-reconciliation-job antes do marker de pronto. Com TestProject=dz23-c06-scheduler-test6, MailProject=dz23-c06-scheduler-mail6, Postgres=50125, Valkey=50126, SMTP=11125 e Submission=11625, os quatro cenários Postfix/Valkey terminaram PASS e exit 0. O log registrou MailOutboxReconciliationJob periodic recovery enabled everyMs=15000 e processed recoverable outbox rows; EVIDENCE_C05 confirmou mailOutbox COMPLETED, deliveryRecipient ACCEPTED, attempts=1, valkeyFlushed=true, valkeyRestarted=true, externalWorkerTerminated=true e replacementWorkerStarted=true; EVIDENCE_C06 queueId=7B994489B56 submittedRecipients=2 suppressedWithoutQueueId=1 deliveryRows=1 replayResolved=0. O cleanup removeu os projetos nomeados.`
+
+### Reconciliação do plano MCP — 2026-12-19
+
+`CORRECTION/DOCUMENTATION: o plano MCP versionado foi alinhado ao estado real do
+repositório. O texto histórico “somente leitura” foi substituído por estado
+verificado: Send, Forward e Mailbox já possuem fatias operacionais com
+capability nomeada, tenant derivado da credencial, confirmação quando aplicável,
+idempotência, HMAC/replay guard e auditoria. O plano não promove essas fatias a
+RELEASE_READY; DNS/MX externo, storage/store real, hardening, revisão independente
+e Oracle permanecem pendentes. A decisão do proprietário de 18/12/2026 continua
+supersessora do trecho antigo do Plano/GOAL V6.`

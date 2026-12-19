@@ -1,8 +1,13 @@
 # Plano MCP operacional DZ23 — V8
 
-Data: 2026-12-18
+Data: 2026-12-19
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
+
+> **Reconciliação de estado — 2026-12-19:** este plano substitui o trecho
+> histórico que dizia que o MCP era somente leitura. O MCP operacional já tem
+> fatias verificadas de Send, Forward e Mailbox; o status continua por fatia e
+> não é promovido automaticamente a `RELEASE_READY`.
 
 ## Objetivo e limites
 
@@ -47,7 +52,7 @@ declaração de prontidão comercial.
 | Mailbox                      | responder mensagem                             | `POST /api/v1/mailboxes/{id}/messages/{messageId}/reply` | `MCP_WRITE`            | sim; efeito de envio                    | VERIFICADO local + integração CI real       |
 | Mailbox                      | responder a todos                              | `POST /api/v1/mailboxes/{id}/messages/{messageId}/reply-all` | `MCP_WRITE`         | sim; efeito de envio                    | VERIFICADO local + integração CI real       |
 | Mailbox                      | encaminhar mensagem                            | `POST /api/v1/mailboxes/{id}/messages/{messageId}/forward` | `MCP_WRITE`         | sim; efeito de envio                    | VERIFICADO local + integração CI real       |
-| Mailbox                      | provisionar caixas, filtros, rascunhos e envio | rota própria nomeada                                  | `MCP_WRITE`               | sim para credencial/envio               | PENDENTE                                    |
+| Mailbox                      | provisionar caixas, filtros, rascunhos e envio | rotas próprias nomeadas                              | `MCP_WRITE`               | sim para credencial/envio               | VERIFICADO local + integração CI real; store real externo pendente |
 | Billing/credenciais/segredos | qualquer mutação                               | nenhuma rota liberada nesta fase                      | `MCP_WRITE`               | confirmação forte + política específica | BLOQUEADO até ADR/contrato                  |
 
 Implementação da barreira: `apps/web/src/server/public-api/mcp-capabilities.ts`.
@@ -126,20 +131,33 @@ fatia em `PARTIAL`/`NOT_TESTED`.
 - CI verde remoto é requisito para publicar o próximo commit; evidência local
   não equivale a homologação Oracle ou produção.
 
+## Estado verificado e próximo gate
+
+O servidor não é mais somente leitura. Há evidência de integração e CI para
+`create_domain`, `send_email`, `verify_domain` e `delete_domain` no Send;
+destinos, aliases e revogação no Forward; e caixas, labels, filtros, rascunhos,
+anexos, envio, resposta, resposta a todos, encaminhamento e provisionamento no
+Mailbox. Essas ferramentas usam a API pública, capability nomeada, tenant
+derivado da credencial, confirmação quando aplicável, idempotência,
+assinatura HMAC/replay guard e auditoria.
+
+M2/M3 continuam `PARTIAL`: DNS/MX externo, storage/store real e homologação
+Oracle ainda não foram comprovados. M4/M5 continuam pendentes. O próximo gate
+é hardening operacional e homologação: limites de payload/conteúdo, rate limit,
+timeouts, kill switch por módulo, cliente MCP real, teste de desligamento sem
+impacto no e-mail e revisão independente. O CI `50418168028` do SHA `db5660b3`
+está verde, mas valida recuperação de outbox e não substitui esses gates MCP.
+
 ## Próxima fatia
 
-Concluir Mailbox como fatia vertical: provisionamento seguro e integração real
-com o store Stalwart. Os rascunhos
-agora têm API/MCP tenant-scoped com confirmação, idempotência e auditoria; o
-envio usa o mesmo `sendEmail`/`mailboxSendKey` do caminho tRPC e a integração
-real deste novo envio passou no CI `50361028091` para o SHA `9460cdd`. Resposta,
-reply-all e forward agora também estão expostos pela API/MCP com o mesmo contrato
-e passaram na integração CI `50369823461` para o SHA `372bed1`. Em paralelo, validar DNS/MX
-externo, reconciliação e rollback operacional do Forward. As leituras Mailbox e
-criação de labels já têm API/MCP e integração real. Filtros Sieve, anexos e
-provisionamento via MCP agora têm contrato API/MCP verificado e CI verde, mas o
-bloco não está completo enquanto storage real e execução contra um store
-Stalwart real não tiverem evidência.
+Fechar os limites restantes do MCP operacional: validar DNS/MX externo,
+reconciliação e rollback do Forward; executar storage e store Stalwart reais no
+Mailbox; medir rate limit, quotas, payload, conteúdo, timeout e kill switch;
+homologar um cliente MCP real, comprovar que o desligamento do MCP não afeta
+Send/Forward/Mailbox e obter revisão independente. As fatias Mailbox de
+rascunhos, envio, resposta, encaminhamento, filtros, anexos e provisionamento
+já têm contrato API/MCP e CI verde, mas continuam `PARTIAL` até a evidência
+externa exigida.
 
 ## MCP Mailbox — anexos de rascunho — 2026-12-18
 

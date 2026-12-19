@@ -34,8 +34,13 @@ function assertMcpKey(c: any) {
 }
 
 function auditDetails(c: any, operation: string) {
-  const tool = c.req.header("x-dz23-mcp-tool");
-  const confirmed = c.req.header("x-dz23-mcp-confirmed") === "true";
+  const isMcpWrite = c.var.team.apiKey.permission === ApiPermission.MCP_WRITE;
+  const tool = isMcpWrite ? c.req.header("x-dz23-mcp-tool") : undefined;
+  const confirmed =
+    isMcpWrite && c.req.header("x-dz23-mcp-confirmed") === "true";
+  const correlationId = isMcpWrite
+    ? c.req.header("x-dz23-correlation-id")
+    : undefined;
   return {
     actor:
       c.var.team.apiKey.permission === ApiPermission.MCP_WRITE ? "mcp" : "api",
@@ -48,9 +53,7 @@ function auditDetails(c: any, operation: string) {
           decision: confirmed ? "confirmed" : "not_confirmed",
         }
       : {}),
-    ...(c.req.header("x-dz23-correlation-id")
-      ? { correlationId: c.req.header("x-dz23-correlation-id") }
-      : {}),
+    ...(correlationId ? { correlationId } : {}),
   };
 }
 

@@ -17,9 +17,9 @@ Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.m
 
 ## Estado consolidado deste SHA
 
-**SHA:** `8e8c22e52a635de5ee23276055aab5195f8f4335`
+**SHA:** `7f412a5865946e7cefe533627beab5eebb3f6582`
 **Branch:** `dz23/main`
-**CI:** GitHub Actions Web Tests `50477625193` — `completed/success`
+**CI:** GitHub Actions Web Tests `50480525399` — `completed/success`
 
 O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
 governança, segurança/supply-chain, build de produção, testes MCP, unitários,

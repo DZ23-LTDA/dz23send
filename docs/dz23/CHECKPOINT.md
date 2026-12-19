@@ -1,5 +1,23 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — rate-limit mensurável e limitado no MCP
+
+- `apps/mcp-server/src/server.ts` agora aplica limite por chave bearer
+  autenticada, com janela padrão de 60 requisições por 60 segundos, chave
+  armazenada somente como hash SHA-256 e resposta `429` com `Retry-After`.
+- O mapa de buckets possui limite de 10.000 chaves ativas e remove janelas
+  expiradas antes de admitir novas chaves; isso evita crescimento de memória
+  sem limite em um processo MCP. O limitador continua deliberadamente local ao
+  processo; rate-limit distribuído/produção ainda depende da infraestrutura
+  externa.
+- Evidência local: MCP `4` arquivos / `17` testes, build `tsup`, typecheck
+  filtrado, Prettier e `git diff --check` concluídos com exit 0. CI deste bloco
+  ainda está pendente.
+- Estado: esta fatia está `LOCAL_VERIFIED`; M4 continua `PARTIAL` até haver
+  consumidor externo, medição de produção, desligamento independente e revisão
+  adversarial independente. O percentual oficial permanece `10,83%` (13 PASS /
+  85 PARTIAL / 22 NOT TESTED).
+
 ## Bloco 2026-12-19 — consumidor persistente de bounce correlacionável
 
 - `apps/inbound/src/index.ts` identifica somente DSNs de delivery-status,

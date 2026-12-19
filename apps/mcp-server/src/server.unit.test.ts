@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MAX_MCP_BODY_BYTES,
   MCP_DISABLED_ENV_VALUE,
+  McpRateLimiter,
+  createMcpHttpServer,
   mcpServer,
 } from "./server.js";
 
@@ -69,5 +71,73 @@ describe("DZ23 MCP HTTP boundary", () => {
     await expect(response.json()).resolves.toEqual({
       error: "DZ23 MCP is disabled",
     });
+  });
+
+  it("rate-limits each bearer key and resets after the window", async () => {
+    let now = 1_000;
+    const server = createMcpHttpServer(
+      "http://127.0.0.1:1",
+      new McpRateLimiter(1, 60_000, () => now),
+    );
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    const address = server.address();
+    if (!address || typeof address === "string")
+      throw new Error("rate limit fixture did not bind");
+    const url = `http://127.0.0.1:${address.port}/mcp`;
+    try {
+      const first = await fetch(url, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer us_rate_limit_key",
+          "content-type": "application/json",
+        },
+        body: "{}",
+      });
+      expect(first.status).not.toBe(429);
+      const second = await fetch(url, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer us_rate_limit_key",
+          "content-type": "application/json",
+        },
+        body: "{}",
+      });
+      expect(second.status).toBe(429);
+      expect(second.headers.get("retry-after")).toBe("60");
+      await expect(second.json()).resolves.toEqual({
+        error: "DZ23 MCP rate limit exceeded",
+      });
+      now += 60_000;
+      const afterWindow = await fetch(url, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer us_rate_limit_key",
+          "content-type": "application/json",
+        },
+        body: "{}",
+      });
+      expect(afterWindow.status).not.toBe(429);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    }
+  });
+
+  it("bounds the number of active rate-limit keys", () => {
+    let now = 1_000;
+    const limiter = new McpRateLimiter(60, 60_000, () => now, 1);
+
+    expect(limiter.consume("us_first_key").allowed).toBe(true);
+    expect(limiter.consume("us_second_key")).toEqual({
+      allowed: false,
+      remaining: 0,
+      retryAfterSeconds: 1,
+    });
+
+    now += 60_000;
+    expect(limiter.consume("us_second_key").allowed).toBe(true);
   });
 });

@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import {
   createServer,
   type IncomingMessage,
@@ -14,6 +14,69 @@ const port = Number(process.env.MCP_PORT ?? 8787);
 const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
 export const MAX_MCP_BODY_BYTES = 1024 * 1024;
 export const MCP_DISABLED_ENV_VALUE = "false";
+export const MCP_RATE_LIMIT_PER_MINUTE = 60;
+export const MCP_RATE_LIMIT_WINDOW_MS = 60_000;
+export const MCP_RATE_LIMIT_MAX_KEYS = 10_000;
+
+export class McpRateLimiter {
+  private readonly buckets = new Map<
+    string,
+    { startedAt: number; count: number }
+  >();
+
+  constructor(
+    private readonly limit = MCP_RATE_LIMIT_PER_MINUTE,
+    private readonly windowMs = MCP_RATE_LIMIT_WINDOW_MS,
+    private readonly now: () => number = Date.now,
+    private readonly maxKeys = MCP_RATE_LIMIT_MAX_KEYS,
+  ) {}
+
+  private pruneExpired(now: number) {
+    for (const [key, bucket] of this.buckets) {
+      if (now - bucket.startedAt >= this.windowMs) this.buckets.delete(key);
+    }
+  }
+
+  consume(apiKey: string): {
+    allowed: boolean;
+    remaining: number;
+    retryAfterSeconds: number;
+  } {
+    const key = createHash("sha256").update(apiKey, "utf8").digest("hex");
+    const now = this.now();
+    const current = this.buckets.get(key);
+    if (!current || now - current.startedAt >= this.windowMs) {
+      if (!current && this.buckets.size >= this.maxKeys) {
+        this.pruneExpired(now);
+        if (this.buckets.size >= this.maxKeys) {
+          return { allowed: false, remaining: 0, retryAfterSeconds: 1 };
+        }
+      }
+      this.buckets.set(key, { startedAt: now, count: 1 });
+      return {
+        allowed: true,
+        remaining: Math.max(this.limit - 1, 0),
+        retryAfterSeconds: 0,
+      };
+    }
+    if (current.count >= this.limit) {
+      return {
+        allowed: false,
+        remaining: 0,
+        retryAfterSeconds: Math.max(
+          1,
+          Math.ceil((this.windowMs - (now - current.startedAt)) / 1000),
+        ),
+      };
+    }
+    current.count += 1;
+    return {
+      allowed: true,
+      remaining: Math.max(this.limit - current.count, 0),
+      retryAfterSeconds: 0,
+    };
+  }
+}
 
 const MCP_CAPABILITIES = {
   protocol: "dz23-mcp",
@@ -21,20 +84,84 @@ const MCP_CAPABILITIES = {
   scope: "authenticated-tenant",
   modules: {
     send: {
-      read: ["list_domains", "get_domain_status", "list_emails", "get_email_status", "get_usage", "list_templates", "list_suppressions", "list_webhooks", "get_webhook", "list_api_keys"],
-      write: ["send_email", "create_domain", "verify_domain", "delete_domain", "create_template", "update_template", "delete_template", "create_suppression", "delete_suppression", "create_webhook", "update_webhook", "set_webhook_status", "delete_webhook", "create_api_key", "delete_api_key"],
+      read: [
+        "list_domains",
+        "get_domain_status",
+        "list_emails",
+        "get_email_status",
+        "get_usage",
+        "list_templates",
+        "list_suppressions",
+        "list_webhooks",
+        "get_webhook",
+        "list_api_keys",
+      ],
+      write: [
+        "send_email",
+        "create_domain",
+        "verify_domain",
+        "delete_domain",
+        "create_template",
+        "update_template",
+        "delete_template",
+        "create_suppression",
+        "delete_suppression",
+        "create_webhook",
+        "update_webhook",
+        "set_webhook_status",
+        "delete_webhook",
+        "create_api_key",
+        "delete_api_key",
+      ],
     },
     forward: {
-      read: ["list_forwarding_destinations", "list_forwarding_aliases", "list_mx_cutover_plans", "inspect_mx_cutover_plan"],
-      write: ["create_forwarding_destination", "create_forwarding_alias", "revoke_forwarding_destination", "create_mx_cutover_plan", "verify_mx_cutover_plan", "begin_mx_cutover_parallel", "activate_mx_cutover", "rollback_mx_cutover"],
+      read: [
+        "list_forwarding_destinations",
+        "list_forwarding_aliases",
+        "list_mx_cutover_plans",
+        "inspect_mx_cutover_plan",
+      ],
+      write: [
+        "create_forwarding_destination",
+        "create_forwarding_alias",
+        "revoke_forwarding_destination",
+        "create_mx_cutover_plan",
+        "verify_mx_cutover_plan",
+        "begin_mx_cutover_parallel",
+        "activate_mx_cutover",
+        "rollback_mx_cutover",
+      ],
     },
     mailbox: {
-      read: ["list_mailboxes", "list_mailbox_labels", "list_mailbox_messages", "list_mailbox_filters", "get_mailbox_message"],
-      write: ["create_mailbox", "create_mailbox_label", "save_mailbox_filter", "create_mailbox_draft", "update_mailbox_draft", "delete_mailbox_draft", "send_mailbox_draft", "create_mailbox_attachment_upload", "add_mailbox_attachment", "reply_mailbox_message", "reply_all_mailbox_message", "forward_mailbox_message"],
+      read: [
+        "list_mailboxes",
+        "list_mailbox_labels",
+        "list_mailbox_messages",
+        "list_mailbox_filters",
+        "get_mailbox_message",
+      ],
+      write: [
+        "create_mailbox",
+        "create_mailbox_label",
+        "save_mailbox_filter",
+        "create_mailbox_draft",
+        "update_mailbox_draft",
+        "delete_mailbox_draft",
+        "send_mailbox_draft",
+        "create_mailbox_attachment_upload",
+        "add_mailbox_attachment",
+        "reply_mailbox_message",
+        "reply_all_mailbox_message",
+        "forward_mailbox_message",
+      ],
     },
   },
   safety: {
-    writeRequires: ["MCP_WRITE permission", "explicit confirm=true", "idempotencyKey"],
+    writeRequires: [
+      "MCP_WRITE permission",
+      "explicit confirm=true",
+      "idempotencyKey",
+    ],
     destructiveActionsRequireConfirmation: true,
     credentialsAndSecretsNeverReturned: true,
     tenantIsolationEnforcedByServer: true,
@@ -2131,6 +2258,7 @@ async function handle(
   request: IncomingMessage,
   response: ServerResponse,
   apiBaseUrlOverride: string,
+  rateLimiter: McpRateLimiter,
 ) {
   if (request.url !== "/mcp") {
     response.writeHead(404).end("Not found");
@@ -2151,6 +2279,16 @@ async function handle(
       return;
     }
     const apiKey = extractBearer(request.headers.authorization);
+    const rate = rateLimiter.consume(apiKey);
+    if (!rate.allowed) {
+      response.writeHead(429, {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "retry-after": String(rate.retryAfterSeconds),
+      });
+      response.end(JSON.stringify({ error: "DZ23 MCP rate limit exceeded" }));
+      return;
+    }
     const server = createMcpServer(apiKey, apiBaseUrlOverride);
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -2181,9 +2319,12 @@ async function handle(
   }
 }
 
-export function createMcpHttpServer(apiBaseUrlOverride = apiBaseUrl) {
+export function createMcpHttpServer(
+  apiBaseUrlOverride = apiBaseUrl,
+  rateLimiter = new McpRateLimiter(),
+) {
   return createServer((request, response) => {
-    void handle(request, response, apiBaseUrlOverride);
+    void handle(request, response, apiBaseUrlOverride, rateLimiter);
   });
 }
 

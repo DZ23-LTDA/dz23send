@@ -4,6 +4,20 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### Limites operacionais do boundary HTTP — 2026-12-19
+
+O boundary HTTP do MCP aplica agora rate-limit por chave bearer com janela
+configurável e padrão de 60 requisições por 60 segundos. A chave usada no
+bucket é um hash SHA-256, a resposta de excesso é `429` com `Retry-After`, e o
+mapa local é limitado a 10.000 chaves com limpeza de janelas expiradas. O
+limite de payload permanece em 1 MiB e o timeout do upstream permanece em 10 s.
+
+Evidência local: suíte MCP `4` arquivos / `17` testes, build `tsup`, typecheck
+filtrado, Prettier e `git diff --check` aprovados. O rate-limit é por processo;
+não é apresentado como proteção distribuída de produção. CI está pendente e M4
+permanece `PARTIAL` até prova com consumidor externo, métricas de produção,
+kill switch independente com shutdown verificado e revisão independente.
+
 ### Descoberta de capacidades para agentes — 2026-12-19
 
 O servidor MCP agora oferece `get_capabilities` como consulta somente leitura.
@@ -184,15 +198,15 @@ continuam na revisão; o produto não é promovido a `RELEASE_READY`.
 
 ### Estado por camada
 
-| Camada | Estado atual | Evidência | O que ainda impede promoção |
-| --- | --- | --- | --- |
-| Transporte, HMAC, nonce, confirmação e idempotência | VERIFICADO | testes MCP, integração real e CI `50440125339` | revisão independente de segurança |
-| Tenant scope e deny-by-default | VERIFICADO para as ferramentas publicadas | integração com tenants A/B e testes negativos | cobertura de qualquer nova ferramenta |
-| Send, templates, domínios, suppressions e webhooks | IMPLEMENTADO / LOCAL_VERIFIED; CI verde | API/MCP + workflow atual | entrega/rotação real de webhook e DNS externo |
-| Forward, aliases, MX e rollback | PARCIAL | API/MCP e integração descartável | DNS/MX externo, reconciliação e rollback homologado |
-| Mailbox, filtros, anexos, rascunhos e respostas | PARCIAL | API/MCP e CI verde | storage real e Stalwart real |
-| Kill switches, payload e timeout | LOCAL_VERIFIED | testes de boundary e CI verde | medição de quota, consumidor externo e revisão independente |
-| Release do produto MCP | NÃO PRONTO | gates anteriores parciais | M4 e M5 completos, revisão independente e aceite |
+| Camada                                              | Estado atual                              | Evidência                                      | O que ainda impede promoção                                 |
+| --------------------------------------------------- | ----------------------------------------- | ---------------------------------------------- | ----------------------------------------------------------- |
+| Transporte, HMAC, nonce, confirmação e idempotência | VERIFICADO                                | testes MCP, integração real e CI `50440125339` | revisão independente de segurança                           |
+| Tenant scope e deny-by-default                      | VERIFICADO para as ferramentas publicadas | integração com tenants A/B e testes negativos  | cobertura de qualquer nova ferramenta                       |
+| Send, templates, domínios, suppressions e webhooks  | IMPLEMENTADO / LOCAL_VERIFIED; CI verde   | API/MCP + workflow atual                       | entrega/rotação real de webhook e DNS externo               |
+| Forward, aliases, MX e rollback                     | PARCIAL                                   | API/MCP e integração descartável               | DNS/MX externo, reconciliação e rollback homologado         |
+| Mailbox, filtros, anexos, rascunhos e respostas     | PARCIAL                                   | API/MCP e CI verde                             | storage real e Stalwart real                                |
+| Kill switches, payload e timeout                    | LOCAL_VERIFIED                            | testes de boundary e CI verde                  | medição de quota, consumidor externo e revisão independente |
+| Release do produto MCP                              | NÃO PRONTO                                | gates anteriores parciais                      | M4 e M5 completos, revisão independente e aceite            |
 
 Regra de status: CI verde comprova o SHA e os testes que o workflow executou;
 não converte dependência externa em `PASS` e não altera automaticamente a
@@ -250,8 +264,8 @@ declaração de prontidão comercial.
 | Todos                       | leitura tenant-scoped                          | GET enumerado em `isMcpReadPath`                             | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO para ferramentas existentes                             |
 | Send                        | `send_email`                                   | `POST /api/v1/emails`                                        | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
 | Send                        | `create_domain`                                | `POST /api/v1/domains`                                       | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
-| Send                        | listar templates                               | `GET /api/v1/templates`                                      | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + CI `50440125339`                                 |
-| Send                        | criar, atualizar e excluir templates           | `POST/PATCH/DELETE /api/v1/templates...`                     | `MCP_WRITE`               | sim; exclusão é destrutiva           | VERIFICADO local + CI `50440125339`                                 |
+| Send                        | listar templates                               | `GET /api/v1/templates`                                      | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + CI `50440125339`                                |
+| Send                        | criar, atualizar e excluir templates           | `POST/PATCH/DELETE /api/v1/templates...`                     | `MCP_WRITE`               | sim; exclusão é destrutiva           | VERIFICADO local + CI `50440125339`                                |
 | Forward                     | listar destinos tenant-scoped                  | `GET /api/v1/forwarding/destinations`                        | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + integração real                                 |
 | Forward                     | criar destino                                  | `POST /api/v1/forwarding/destinations`                       | `MCP_WRITE`               | sim                                  | VERIFICADO local + integração real                                 |
 | Forward                     | listar aliases tenant-scoped                   | `GET /api/v1/forwarding/aliases`                             | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + integração real                                 |
@@ -272,7 +286,7 @@ declaração de prontidão comercial.
 | Mailbox                     | responder a todos                              | `POST /api/v1/mailboxes/{id}/messages/{messageId}/reply-all` | `MCP_WRITE`               | sim; efeito de envio                 | VERIFICADO local + integração CI real                              |
 | Mailbox                     | encaminhar mensagem                            | `POST /api/v1/mailboxes/{id}/messages/{messageId}/forward`   | `MCP_WRITE`               | sim; efeito de envio                 | VERIFICADO local + integração CI real                              |
 | Mailbox                     | provisionar caixas, filtros, rascunhos e envio | rotas próprias nomeadas                                      | `MCP_WRITE`               | sim para credencial/envio            | VERIFICADO local + integração CI real; store real externo pendente |
-| Send/credenciais/API keys   | listar metadados tenant-scoped                 | `GET /api/v1/api-keys`                                       | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + CI `50440125339`; token/hash nunca retornados    |
+| Send/credenciais/API keys   | listar metadados tenant-scoped                 | `GET /api/v1/api-keys`                                       | `MCP_READ` ou `MCP_WRITE` | não                                  | VERIFICADO local + CI `50440125339`; token/hash nunca retornados   |
 | Send/credenciais/API keys   | criar chave `MCP_READ`/`MCP_WRITE`             | `POST /api/v1/api-keys`                                      | `MCP_WRITE`               | sim; segredo retornado uma única vez | VERIFICADO local + CI `50440125339`                                |
 | Send/credenciais/API keys   | revogar chave                                  | `DELETE /api/v1/api-keys/{id}`                               | `MCP_WRITE`               | sim; destrutivo                      | VERIFICADO local + CI `50440125339`                                |
 | Billing/SMTP/master secrets | qualquer mutação                               | nenhuma rota liberada nesta fase                             | N/A                       | contrato específico                  | BLOQUEADO; ADR-008                                                 |

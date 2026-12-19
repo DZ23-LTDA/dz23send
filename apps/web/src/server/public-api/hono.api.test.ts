@@ -172,6 +172,69 @@ describe("public API Hono middleware", () => {
     }
   });
 
+  it("fails closed for every disabled MCP module while keeping API access", async () => {
+    const moduleCases = [
+      {
+        envKey: "DZ23_MODULE_SEND_ENABLED",
+        path: "/v1/domains",
+      },
+      {
+        envKey: "DZ23_MODULE_FORWARD_ENABLED",
+        path: "/v1/forwarding/destinations",
+      },
+      {
+        envKey: "DZ23_MODULE_MAILBOX_ENABLED",
+        path: "/v1/mailboxes",
+      },
+    ] as const;
+    const originals = Object.fromEntries(
+      moduleCases.map(({ envKey }) => [envKey, env[envKey]]),
+    ) as Record<(typeof moduleCases)[number]["envKey"], boolean>;
+
+    try {
+      const app = getApp();
+      const reached = vi.fn();
+      for (const { path } of moduleCases) {
+        app.get(path, (c) => (reached(path), c.json({ ok: true })));
+      }
+
+      for (const { envKey, path } of moduleCases) {
+        (env as unknown as Record<string, boolean>)[envKey] = false;
+        mockGetTeamFromToken.mockResolvedValue({
+          id: 1,
+          apiRateLimit: 100,
+          apiKeyId: 11,
+          apiKey: { domainId: null, permission: "MCP_READ" },
+        });
+        mockRedis.incr.mockResolvedValue(1);
+        mockRedis.expire.mockResolvedValue(1);
+        mockRedis.ttl.mockResolvedValue(1);
+
+        const mcpResponse = await app.request(`http://localhost/api${path}`, {
+          headers: { Authorization: "Bearer mcp-read-key" },
+        });
+        expect(mcpResponse.status).toBe(503);
+        expect(reached).not.toHaveBeenCalledWith(path);
+
+        mockGetTeamFromToken.mockResolvedValue({
+          id: 1,
+          apiRateLimit: 100,
+          apiKeyId: 12,
+          apiKey: { domainId: null, permission: "FULL" },
+        });
+        const apiResponse = await app.request(`http://localhost/api${path}`, {
+          headers: { Authorization: "Bearer normal-api-key" },
+        });
+        expect(apiResponse.status).toBe(200);
+        expect(reached).toHaveBeenCalledWith(path);
+      }
+    } finally {
+      for (const { envKey } of moduleCases) {
+        (env as unknown as Record<string, boolean>)[envKey] = originals[envKey];
+      }
+    }
+  });
+
   it("fails closed when Redis rate limiting is unavailable", async () => {
     mockGetTeamFromToken.mockResolvedValue({
       id: 1,

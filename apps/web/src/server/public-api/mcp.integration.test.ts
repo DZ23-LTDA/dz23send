@@ -1550,4 +1550,129 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       data: expect.objectContaining({ reason: "EMAIL_DAILY_LIMIT_REACHED" }),
     });
   });
+
+  it("enforces the public daily send quota across concurrent MCP calls", async () => {
+    const team = await createTeam({
+      name: "MCP concurrent quota team",
+      apiRateLimit: 100,
+      dailyEmailLimit: 1,
+      plan: Plan.BASIC,
+    });
+    const domain = await db.domain.create({
+      data: {
+        teamId: team.id,
+        name: "mcp-concurrent-quota.example.test",
+        status: DomainStatus.SUCCESS,
+        publicKey: "mcp-concurrent-quota-key",
+      },
+    });
+    await db.dailyEmailUsage.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        date: new Date().toISOString().slice(0, 10),
+        type: EmailUsageType.TRANSACTIONAL,
+        sent: 1,
+      },
+    });
+    const mcpWriteKey = await addApiKey({
+      name: "mcp-concurrent-quota-write",
+      permission: ApiPermission.MCP_WRITE,
+      teamId: team.id,
+    });
+
+    apiFixture = createServer(async (request, response) => {
+      const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
+      const body =
+        request.method === "GET" || request.method === "HEAD"
+          ? undefined
+          : await new Promise<Buffer>((resolve, reject) => {
+              const chunks: Buffer[] = [];
+              request.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+              request.on("end", () => resolve(Buffer.concat(chunks)));
+              request.on("error", reject);
+            });
+      const upstream = await app.fetch(
+        new Request(
+          `http://127.0.0.1${requestUrl.pathname}${requestUrl.search}`,
+          {
+            method: request.method,
+            headers: new Headers(request.headers as Record<string, string>),
+            body: body?.length ? new Uint8Array(body) : undefined,
+          },
+        ),
+      );
+      response.writeHead(upstream.status, Object.fromEntries(upstream.headers));
+      response.end(Buffer.from(await upstream.arrayBuffer()));
+    });
+    const apiUrl = await listen(apiFixture);
+    mcpFixture = createMcpHttpServer(apiUrl);
+    const mcpUrl = await listen(mcpFixture);
+
+    const results = await Promise.all(
+      ["one", "two"].map((suffix, index) =>
+        callTool(mcpUrl, mcpWriteKey, index + 1, "send_email", {
+          from: "sender@mcp-concurrent-quota.example.test",
+          to: [`recipient-${suffix}@example.test`],
+          subject: `MCP concurrent quota ${suffix}`,
+          text: "quota already exhausted",
+          confirm: true,
+          idempotencyKey: `mcp-concurrent-quota-${suffix}-001`,
+        }),
+      ),
+    );
+    expect(
+      results.every((result) => !JSON.stringify(result).includes("isError")),
+    ).toBe(true);
+
+    const emails = await db.email.findMany({
+      where: {
+        teamId: team.id,
+        subject: { startsWith: "MCP concurrent quota" },
+      },
+      select: { id: true, latestStatus: true },
+    });
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (
+        emails.length === 2 &&
+        emails.every((email) => email.latestStatus === "FAILED")
+      )
+        break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      emails.splice(
+        0,
+        emails.length,
+        ...(await db.email.findMany({
+          where: {
+            teamId: team.id,
+            subject: { startsWith: "MCP concurrent quota" },
+          },
+          select: { id: true, latestStatus: true },
+        })),
+      );
+    }
+    expect(emails).toHaveLength(2);
+    expect(emails.every((email) => email.latestStatus === "FAILED")).toBe(true);
+    await expect(
+      db.emailEvent.count({
+        where: {
+          emailId: { in: emails.map((email) => email.id) },
+          status: "FAILED",
+          data: { path: ["reason"], equals: "EMAIL_DAILY_LIMIT_REACHED" },
+        },
+      }),
+    ).resolves.toBe(2);
+    await expect(
+      db.dailyEmailUsage.findUniqueOrThrow({
+        where: {
+          teamId_domainId_date_type: {
+            teamId: team.id,
+            domainId: domain.id,
+            date: new Date().toISOString().slice(0, 10),
+            type: EmailUsageType.TRANSACTIONAL,
+          },
+        },
+      }),
+    ).resolves.toMatchObject({ sent: 1 });
+  });
 });

@@ -2665,5 +2665,10 @@ comprovada: PostgreSQL não estava acessível em `127.0.0.1:54329`; não foi
 usada como evidência de produto. O CI anterior confirmou a falha funcional no
 campo `domain` em `apps/web/src/server/public-api/mcp.integration.test.ts:661`.
 
-`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
-(`13/120`). Próximo gate: manifesto, commit, push e nova execução do CI.
+`EVIDENCE/CI`: o commit `519dfa4f40e6d5ba5eb2385e6fecb90ec052f1d8` passou no
+GitHub Actions `Web Tests`, run `50544926385`, com todos os gates verdes,
+incluindo MCP, build de produção e integração.
+
+`STATUS`: `IMPLEMENTED/CI_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). Mailbox/attachments, revisão independente e homologação externa
+continuam pendentes; CI verde deste bloco não equivale a produto concluído.

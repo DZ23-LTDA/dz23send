@@ -11,8 +11,13 @@
   processo; rate-limit distribuído/produção ainda depende da infraestrutura
   externa.
 - Evidência local: MCP `4` arquivos / `17` testes, build `tsup`, typecheck
-  filtrado, Prettier e `git diff --check` concluídos com exit 0. CI deste bloco
-  ainda está pendente.
+  filtrado, Prettier e `git diff --check` concluídos com exit 0.
+- CI: GitHub Actions Web Tests `50510076747`, SHA `26832c55`,
+  `completed/success`; typecheck, lint, manifesto, governança, egress,
+  autoridade, topologia, disclosure, secrets, supply-chain, SBOM, Trivy,
+  ARM64, MCP, produção, migrations, unit, tRPC, API, integração e cleanup
+  passaram. A anotação existente é somente a depreciação futura do Node 20
+  nas actions.
 - Estado: esta fatia está `LOCAL_VERIFIED`; M4 continua `PARTIAL` até haver
   consumidor externo, medição de produção, desligamento independente e revisão
   adversarial independente. O percentual oficial permanece `10,83%` (13 PASS /

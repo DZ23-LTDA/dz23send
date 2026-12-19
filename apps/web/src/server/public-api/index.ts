@@ -43,6 +43,7 @@ import registerTemplateRoutes from "./api/templates";
 import registerSuppressionRoutes from "./api/suppressions";
 import registerWebhookRoutes from "./api/webhooks";
 import registerApiKeyRoutes from "./api/api-keys";
+import registerMcpCapabilitiesRoute from "./api/mcp-capabilities";
 
 export const app = getApp();
 
@@ -103,5 +104,6 @@ registerTemplateRoutes(app);
 registerSuppressionRoutes(app);
 registerWebhookRoutes(app);
 registerApiKeyRoutes(app);
+registerMcpCapabilitiesRoute(app);
 
 export default app;

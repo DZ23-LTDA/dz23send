@@ -78,13 +78,8 @@ export async function requestDz23ApiJson(
       typeof errorPayload?.error?.code === "string"
         ? ` (${errorPayload.error.code})`
         : "";
-    const message =
-      typeof errorPayload?.error?.message === "string" &&
-      errorPayload.error.message.length <= 160
-        ? `: ${errorPayload.error.message}`
-        : "";
     throw new Error(
-      `DZ23 API request failed with status ${response.status}${code}${message}`,
+      `DZ23 API request failed with status ${response.status}${code}`,
     );
   }
 

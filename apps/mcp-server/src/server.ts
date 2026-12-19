@@ -168,6 +168,73 @@ const MCP_CAPABILITIES = {
   },
 } as const;
 
+const mcpCapabilityStateSchema = z.object({
+  protocol: z.literal("dz23-mcp"),
+  version: z.string(),
+  scope: z.literal("authenticated-tenant"),
+  permission: z.enum(["FULL", "SENDING", "MCP_READ", "MCP_WRITE"]),
+  modules: z.object({
+    send: z.boolean(),
+    forward: z.boolean(),
+    mailbox: z.boolean(),
+  }),
+});
+
+export type McpCapabilityState = z.infer<typeof mcpCapabilityStateSchema>;
+
+/**
+ * Keep the tool catalog in the MCP process, but make availability depend on
+ * the authenticated API key and tenant state returned by the public API.
+ * No token, secret, key id, or upstream payload is copied into this response.
+ */
+export function buildMcpCapabilities(state: McpCapabilityState) {
+  const canRead =
+    state.permission === "FULL" ||
+    state.permission === "MCP_READ" ||
+    state.permission === "MCP_WRITE";
+  const canWrite = state.permission === "MCP_WRITE";
+
+  return {
+    ...MCP_CAPABILITIES,
+    permission: state.permission,
+    modules: {
+      send: {
+        enabled: state.modules.send,
+        read:
+          state.modules.send && canRead
+            ? MCP_CAPABILITIES.modules.send.read
+            : [],
+        write:
+          state.modules.send && canWrite
+            ? MCP_CAPABILITIES.modules.send.write
+            : [],
+      },
+      forward: {
+        enabled: state.modules.forward,
+        read:
+          state.modules.forward && canRead
+            ? MCP_CAPABILITIES.modules.forward.read
+            : [],
+        write:
+          state.modules.forward && canWrite
+            ? MCP_CAPABILITIES.modules.forward.write
+            : [],
+      },
+      mailbox: {
+        enabled: state.modules.mailbox,
+        read:
+          state.modules.mailbox && canRead
+            ? MCP_CAPABILITIES.modules.mailbox.read
+            : [],
+        write:
+          state.modules.mailbox && canWrite
+            ? MCP_CAPABILITIES.modules.mailbox.write
+            : [],
+      },
+    },
+  };
+}
+
 const sendEmailInputSchema = {
   to: z.union([
     z.string().trim().min(3),
@@ -499,9 +566,20 @@ export function createMcpServer(
       inputSchema: {},
       annotations: { readOnlyHint: true, destructiveHint: false },
     },
-    async () => ({
-      content: [{ type: "text", text: JSON.stringify(MCP_CAPABILITIES) }],
-    }),
+    async () => {
+      const state = mcpCapabilityStateSchema.parse(
+        await getDz23ApiJson(
+          apiBaseUrlOverride,
+          "/api/v1/mcp/capabilities",
+          apiKey,
+        ),
+      );
+      return {
+        content: [
+          { type: "text", text: JSON.stringify(buildMcpCapabilities(state)) },
+        ],
+      };
+    },
   );
 
   server.registerTool(

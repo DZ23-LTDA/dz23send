@@ -27,20 +27,36 @@ describe("DZ23 MCP API client", () => {
   });
 
   it("does not forward arbitrary upstream error bodies", async () => {
-    const fetcher = vi
-      .fn<typeof fetch>()
-      .mockResolvedValue(
-        new Response("secret upstream diagnostic", { status: 500 }),
-      );
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          error: {
+            code: "INTERNAL_SERVER_ERROR",
+            message: "postgres password=do-not-expose /srv/app/src/index.ts",
+          },
+        }),
+        { status: 500, headers: { "content-type": "application/json" } },
+      ),
+    );
 
-    await expect(
-      getDz23ApiJson(
+    let error: unknown;
+    try {
+      await getDz23ApiJson(
         "https://dz23.test",
         "/api/v1/domains",
         "us_client_token",
         fetcher,
-      ),
-    ).rejects.toThrow("DZ23 API request failed with status 500");
+      );
+    } catch (value) {
+      error = value;
+    }
+    expect(error).toBeInstanceOf(Error);
+    const message = (error as Error).message;
+    expect(message).toBe(
+      "DZ23 API request failed with status 500 (INTERNAL_SERVER_ERROR)",
+    );
+    expect(message).not.toContain("password");
+    expect(message).not.toContain("/srv/app");
   });
 
   it("bounds every upstream request with the MCP timeout", async () => {

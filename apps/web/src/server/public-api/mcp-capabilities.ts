@@ -17,6 +17,9 @@ export function getMcpModuleForPath(path: string): ProductModule | undefined {
   return undefined;
 }
 
+/** The authenticated, read-only discovery endpoint is not a product module. */
+export const MCP_CAPABILITIES_PATH = "/api/v1/mcp/capabilities";
+
 export function isMcpModuleEnabled(
   module: ProductModule,
   switches: McpModuleSwitches,
@@ -197,7 +200,9 @@ const MCP_READ_PATHS = [
 
 export function isMcpReadPath(method: string, path: string): boolean {
   return (
-    method === "GET" && MCP_READ_PATHS.some((pattern) => pattern.test(path))
+    method === "GET" &&
+    (path === MCP_CAPABILITIES_PATH ||
+      MCP_READ_PATHS.some((pattern) => pattern.test(path)))
   );
 }
 

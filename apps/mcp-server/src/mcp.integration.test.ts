@@ -166,7 +166,23 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         response.writeHead(403).end(JSON.stringify({ error: "forbidden" }));
         return;
       }
-      if (request.url !== "/api/v1/domains") {
+      const pathname = new URL(
+        request.url ?? "/",
+        "http://dz23-mcp-fixture.local",
+      ).pathname;
+      if (pathname === "/api/v1/mcp/capabilities") {
+        response.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify({
+            protocol: "dz23-mcp",
+            version: "0.1.0",
+            scope: "authenticated-tenant",
+            permission: "MCP_READ",
+            modules: { send: true, forward: true, mailbox: true },
+          }),
+        );
+        return;
+      }
+      if (pathname !== "/api/v1/domains") {
         response.writeHead(404).end(JSON.stringify({ error: "not found" }));
         return;
       }
@@ -214,9 +230,13 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       params: { name: "get_capabilities", arguments: {} },
     });
     expect(capabilities.status).toBe(200);
-    expect(JSON.stringify(capabilities.body)).toContain("authenticated-tenant");
-    expect(JSON.stringify(capabilities.body)).toContain("create_forwarding_alias");
-    expect(JSON.stringify(capabilities.body)).toContain("tenantIsolationEnforcedByServer");
+    const capabilityText =
+      (capabilities.body?.result as { content?: Array<{ text?: string }> })
+        ?.content?.[0]?.text ?? "";
+    expect(capabilityText).toContain("authenticated-tenant");
+    expect(capabilityText).not.toContain("create_forwarding_alias");
+    expect(capabilityText).toContain('"permission":"MCP_READ"');
+    expect(capabilityText).toContain("tenantIsolationEnforcedByServer");
 
     const called = await fetchJsonRpc(mcpUrl, keys.tenantA, {
       jsonrpc: "2.0",
@@ -260,6 +280,18 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         );
       });
       let payload: unknown;
+      if (requestUrl.pathname === "/api/v1/mcp/capabilities") {
+        response.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify({
+            protocol: "dz23-mcp",
+            version: "0.1.0",
+            scope: "authenticated-tenant",
+            permission: key === keys.writeA ? "MCP_WRITE" : "MCP_READ",
+            modules: { send: true, forward: true, mailbox: true },
+          }),
+        );
+        return;
+      }
       if (
         request.method === "POST" &&
         requestUrl.pathname === "/api/v1/emails" &&

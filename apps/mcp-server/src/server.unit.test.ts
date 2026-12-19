@@ -4,6 +4,7 @@ import {
   MCP_DISABLED_ENV_VALUE,
   McpRateLimiter,
   createMcpHttpServer,
+  buildMcpCapabilities,
   mcpServer,
 } from "./server.js";
 
@@ -26,6 +27,38 @@ afterEach(async () => {
 });
 
 describe("DZ23 MCP HTTP boundary", () => {
+  it("filters write tools for MCP_READ and disabled tenant modules", () => {
+    const capabilities = buildMcpCapabilities({
+      protocol: "dz23-mcp",
+      version: "0.1.0",
+      scope: "authenticated-tenant",
+      permission: "MCP_READ",
+      modules: { send: true, forward: false, mailbox: true },
+    });
+
+    expect(capabilities.permission).toBe("MCP_READ");
+    expect(capabilities.modules.send.write).toEqual([]);
+    expect(capabilities.modules.forward.read).toEqual([]);
+    expect(capabilities.modules.forward.enabled).toBe(false);
+    expect(capabilities.modules.mailbox.write).toEqual([]);
+    expect(JSON.stringify(capabilities)).not.toContain("us_");
+  });
+
+  it("lists write tools only for MCP_WRITE and only for enabled modules", () => {
+    const capabilities = buildMcpCapabilities({
+      protocol: "dz23-mcp",
+      version: "0.1.0",
+      scope: "authenticated-tenant",
+      permission: "MCP_WRITE",
+      modules: { send: true, forward: true, mailbox: false },
+    });
+
+    expect(capabilities.modules.send.write).toContain("send_email");
+    expect(capabilities.modules.forward.write).toContain(
+      "create_forwarding_alias",
+    );
+    expect(capabilities.modules.mailbox.write).toEqual([]);
+  });
   it("rejects requests without a DZ23 bearer key before calling the API", async () => {
     const url = await listen();
     const response = await fetch(url, { method: "POST", body: "{}" });

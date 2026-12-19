@@ -2448,3 +2448,28 @@ direcionado e TypeScript web terminaram com exit 0; `git diff --check` passou.
 `STATUS`: percentual oficial permanece `10,83%` (`13/120`). O MCP geral ainda
 é `PARTIAL`: descoberta estática de capabilities, DTO/redaction de respostas,
 rate limit distribuído e integração de todas as 49 tools continuam pendentes.
+
+`CI`: o workflow `Web Tests` do commit `1c7b7345908965f9234a9d558e4f768ddc1c9b12`,
+run `50528561951`, terminou `success` em `2026-12-19T19:24:04Z`.
+
+## Checkpoint — MCP capabilities dinâmicas e erro upstream sanitizado — 2026-12-19
+
+`CORRECTION`: o MCP deixou de devolver um catálogo estático para
+`get_capabilities`. A API pública autenticada `/api/v1/mcp/capabilities` deriva
+permissão da chave e entitlements dos módulos do tenant; `MCP_READ` não recebe
+tools de escrita, `MCP_WRITE` recebe apenas escrita para módulos habilitados e
+nenhum token/segredo é retornado. A integração Streamable HTTP foi atualizada
+para o contrato real.
+
+`SECURITY`: mensagens arbitrárias do upstream não são mais concatenadas no
+erro MCP. O boundary retorna somente status e código público, evitando vazamento
+de senha, caminho interno ou diagnóstico de banco.
+
+`EVIDENCE/LOCAL`: `@dz23/mcp-server` `4 arquivos / 19 testes`, exit 0;
+typecheck do MCP, exit 0; API de capabilities `1 arquivo / 2 testes`, exit 0;
+unitários de permissionamento `2 arquivos / 11 testes`, exit 0. O teste de
+integração comprova capabilities dinâmicas no fixture tenant-scoped.
+
+`STATUS`: correção `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece
+`10,83%` (`13/120`). MCP continua `PARTIAL` até DTOs allowlist por ferramenta,
+rate limit distribuído e homologação completa das tools serem comprovados.

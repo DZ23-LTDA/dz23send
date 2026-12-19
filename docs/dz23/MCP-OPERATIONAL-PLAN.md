@@ -1,6 +1,6 @@
-# Plano MCP operacional DZ23 — V8.2
+# Plano MCP operacional DZ23 — V8.3
 
-Data: 2026-12-19 (revisão V8.2)
+Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
@@ -17,9 +17,9 @@ Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.m
 
 ## Estado consolidado deste SHA
 
-**SHA:** `8c2df94266fd9c56438cf68b05faa77531223532`
+**SHA:** `9790ddd45debe628a0016c756510e3a0cd82e8a2`
 **Branch:** `dz23/main`
-**CI:** GitHub Actions Web Tests `50440125339` — `completed/success`
+**CI:** GitHub Actions Web Tests `50448017920` — `completed/success`
 
 O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
 governança, segurança/supply-chain, build de produção, testes MCP, unitários,
@@ -475,3 +475,25 @@ commit `a529dec9`e workflow`50432211501`terminaram`completed/success`;
 typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, MCP,
 produção, migrations, unitários, tRPC, API e integração passaram. A anotação
 restante é somente a depreciação do Node 20 nas actions.`
+
+### MCP — quota diária do produto no envio assíncrono — 2026-12-19
+
+`IMPLEMENTATION/EVIDENCE`: o fluxo `send_email` do MCP usa o mesmo boundary
+público e o mesmo worker de envio do produto. A aceitação HTTP/MCP é
+assíncrona: a chamada retorna `emailId`, e a decisão final de quota ocorre no
+worker antes do transporte. O teste integrado semeia uma unidade de uso
+diário, chama `send_email` com uma chave `MCP_WRITE` tenant-scoped e confirma
+`latestStatus=FAILED` junto de um `emailEvent` com
+`EMAIL_DAILY_LIMIT_REACHED`. A asserção não transforma a rejeição posterior em
+erro síncrono inexistente.
+
+`EVIDENCE`: `apps/web/src/server/public-api/mcp.integration.test.ts`; GitHub
+Actions Web Tests `50448017920`, SHA
+`9790ddd45debe628a0016c756510e3a0cd82e8a2` — `completed/success`; typecheck,
+lint, manifesto, governança, segurança/supply-chain, MCP, build, unitários,
+tRPC, API e integração passaram.
+
+`STATUS`: quota diária do produto aplicada ao `send_email` MCP
+`VERIFICADA` no boundary assíncrono. Isso não prova quota de Forward/Mailbox,
+limites de produção Oracle/MX, carga concorrente, consumidor externo
+específico ou revisão independente; M4 permanece `PARTIAL`.

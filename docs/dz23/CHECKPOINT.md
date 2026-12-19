@@ -1810,3 +1810,13 @@ autorização, replay e isolamento tenant-scoped. O workflow
 
 `STATUS`: protocolo MCP Streamable HTTP `VERIFICADO`; compatibilidade com um
 consumidor externo específico e homologação operacional continuam pendentes.
+
+`EVIDENCE/CI: 2026-12-19, mcp.integration.test.ts + GitHub Actions Web Tests
+50448017920 no SHA 9790ddd45debe628a0016c756510e3a0cd82e8a2 -> todos os gates
+passaram. O teste semeou DailyEmailUsage=1 no tenant de quota, chamou
+send_email via MCP_WRITE e aguardou o worker assíncrono marcar o Email como
+FAILED com emailEvent.reason=EMAIL_DAILY_LIMIT_REACHED. O contrato correto é
+aceitação assíncrona com emailId e falha terminal no worker; não foi criada uma
+asserção de erro HTTP síncrono. A evidência fecha a quota diária de Send no
+boundary MCP, mas M4 segue PARTIAL por Forward/Mailbox, carga/produção,
+consumidor externo e revisão independente.`

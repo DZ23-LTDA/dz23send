@@ -298,16 +298,32 @@ export class WebhookService {
     return `whsec_${randomBytes(32).toString("hex")}`;
   }
 
-  public static async listWebhooks(teamId: number) {
-    return db.webhook.findMany({
-      where: { teamId },
+  public static async listWebhooks(teamId: number, domainId?: number | null) {
+    const webhooks = await db.webhook.findMany({
+      where: {
+        teamId,
+        ...(domainId == null ? {} : { domainIds: { has: domainId } }),
+      },
       orderBy: { createdAt: "desc" },
     });
+    return domainId == null
+      ? webhooks
+      : webhooks.filter(
+          (webhook) =>
+            webhook.domainIds.length === 1 && webhook.domainIds[0] === domainId,
+        );
   }
 
-  public static async getWebhook(params: { id: string; teamId: number }) {
+  public static async getWebhook(params: {
+    id: string;
+    teamId: number;
+    domainId?: number | null;
+  }) {
     const webhook = await db.webhook.findFirst({
-      where: { id: params.id, teamId: params.teamId },
+      where: {
+        id: params.id,
+        teamId: params.teamId,
+      },
     });
 
     if (!webhook) {
@@ -316,6 +332,7 @@ export class WebhookService {
         message: "Webhook not found",
       });
     }
+    WebhookService.assertWebhookScope(webhook.domainIds, params.domainId);
 
     return webhook;
   }
@@ -335,6 +352,7 @@ export class WebhookService {
     description?: string;
     eventTypes: string[];
     domainIds?: number[];
+    domainId?: number | null;
     secret?: string;
   }) {
     const { isLimitReached, reason } = await LimitService.checkWebhookLimit(
@@ -360,6 +378,10 @@ export class WebhookService {
         params.teamId,
       );
     }
+    WebhookService.assertScopedDomainSelection(
+      normalizedDomainIds,
+      params.domainId,
+    );
 
     const secret = params.secret ?? WebhookService.generateSecret();
 
@@ -386,6 +408,7 @@ export class WebhookService {
     domainIds?: number[];
     rotateSecret?: boolean;
     secret?: string;
+    domainId?: number | null;
   }) {
     const webhook = await db.webhook.findFirst({
       where: { id: params.id, teamId: params.teamId },
@@ -397,6 +420,7 @@ export class WebhookService {
         message: "Webhook not found",
       });
     }
+    WebhookService.assertWebhookScope(webhook.domainIds, params.domainId);
 
     if (params.url !== undefined) {
       await WebhookService.assertAllowedWebhookUrl(params.url);
@@ -416,6 +440,12 @@ export class WebhookService {
       await WebhookService.assertDomainsBelongToTeam(
         normalizedDomainIds,
         params.teamId,
+      );
+    }
+    if (normalizedDomainIds !== undefined) {
+      WebhookService.assertScopedDomainSelection(
+        normalizedDomainIds,
+        params.domainId,
       );
     }
 
@@ -456,6 +486,32 @@ export class WebhookService {
     return Array.from(new Set(domainIds));
   }
 
+  private static assertScopedDomainSelection(
+    domainIds: number[],
+    domainId?: number | null,
+  ) {
+    if (domainId == null) return;
+    if (domainIds.length !== 1 || domainIds[0] !== domainId) {
+      throw new UnsendApiError({
+        code: "FORBIDDEN",
+        message: "A domain-scoped API key may only manage its own domain",
+      });
+    }
+  }
+
+  private static assertWebhookScope(
+    domainIds: number[],
+    domainId?: number | null,
+  ) {
+    if (domainId == null) return;
+    if (domainIds.length !== 1 || !domainIds.includes(domainId)) {
+      throw new UnsendApiError({
+        code: "NOT_FOUND",
+        message: "Webhook not found",
+      });
+    }
+  }
+
   private static async assertDomainsBelongToTeam(
     domainIds: number[],
     teamId: number,
@@ -484,6 +540,7 @@ export class WebhookService {
     id: string;
     teamId: number;
     status: WebhookStatus;
+    domainId?: number | null;
   }) {
     const webhook = await db.webhook.findFirst({
       where: { id: params.id, teamId: params.teamId },
@@ -495,6 +552,7 @@ export class WebhookService {
         message: "Webhook not found",
       });
     }
+    WebhookService.assertWebhookScope(webhook.domainIds, params.domainId);
 
     return db.webhook.update({
       where: { id: webhook.id },
@@ -508,7 +566,11 @@ export class WebhookService {
     });
   }
 
-  public static async deleteWebhook(params: { id: string; teamId: number }) {
+  public static async deleteWebhook(params: {
+    id: string;
+    teamId: number;
+    domainId?: number | null;
+  }) {
     const webhook = await db.webhook.findFirst({
       where: { id: params.id, teamId: params.teamId },
     });
@@ -519,6 +581,7 @@ export class WebhookService {
         message: "Webhook not found",
       });
     }
+    WebhookService.assertWebhookScope(webhook.domainIds, params.domainId);
 
     return db.webhook.delete({
       where: { id: webhook.id },

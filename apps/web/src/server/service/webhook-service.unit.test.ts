@@ -488,6 +488,31 @@ describe("WebhookService documented behavior", () => {
     expect(mockDb.webhook.create).not.toHaveBeenCalled();
   });
 
+  it("requires a domain-scoped key to create a webhook for its own domain", async () => {
+    mockDb.domain.findMany.mockResolvedValue([{ id: 5 }]);
+    mockDb.webhook.create.mockResolvedValue({ id: "wh_scoped" });
+
+    await expect(
+      WebhookService.createWebhook({
+        teamId: 77,
+        url: "https://example.com/webhook",
+        eventTypes: ["email.sent"],
+        domainIds: [5],
+        domainId: 5,
+      }),
+    ).resolves.toMatchObject({ id: "wh_scoped" });
+
+    await expect(
+      WebhookService.createWebhook({
+        teamId: 77,
+        url: "https://example.com/webhook",
+        eventTypes: ["email.sent"],
+        domainIds: [],
+        domainId: 5,
+      }),
+    ).rejects.toThrow("domain-scoped API key");
+  });
+
   it("preserves existing domainIds on webhook update when domainIds are omitted", async () => {
     mockDb.webhook.findFirst.mockResolvedValue({
       id: "wh_123",
@@ -521,6 +546,28 @@ describe("WebhookService documented behavior", () => {
         secret: "whsec_existing",
       },
     });
+  });
+
+  it("rejects a domain-scoped key from updating another domain webhook", async () => {
+    mockDb.webhook.findFirst.mockResolvedValue({
+      id: "wh_123",
+      teamId: 77,
+      domainIds: [8],
+      url: "https://old.example.com/webhook",
+      description: null,
+      eventTypes: ["email.sent"],
+      secret: "whsec_existing",
+    });
+
+    await expect(
+      WebhookService.updateWebhook({
+        id: "wh_123",
+        teamId: 77,
+        domainId: 5,
+        url: "https://new.example.com/webhook",
+      }),
+    ).rejects.toThrow("Webhook not found");
+    expect(mockDb.webhook.update).not.toHaveBeenCalled();
   });
 
   it("dedupes and validates provided domainIds on webhook update", async () => {

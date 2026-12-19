@@ -404,6 +404,7 @@ export class InboundWorker {
                   tenantId: record.tenantId,
                   forwardingDomain: destination.forwardingDomain,
                   secrets: destination.srsSecrets,
+                  correlationId: record.id,
                 })
               : record.mailFrom,
           routeToken: record.routeToken,

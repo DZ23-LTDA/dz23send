@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — correlator autenticado no envelope SRS
+
+- Novos encaminhamentos carregam no endereço SRS um correlator opaco do
+  `InboundMessage.id`, codificado e incluído na assinatura HMAC; o sender
+  original não é exposto no texto do correlator.
+- `verifySrsAddress` retorna o correlator somente após validar tenant,
+  domínio, validade temporal, segredo ativo e assinatura. Endereços SRS
+  legados, sem correlator, continuam aceitos.
+- O `InboundWorker` passa o ID durável da mensagem ao emissor SRS. Isso cria
+  a chave necessária para uma futura ingestão de DSN/bounce correlacionar a
+  entrega ao `ForwardingDelivery` sem confiar em cabeçalho recebido.
+- Evidência local: pacote inbound 5 arquivos / 47 testes aprovados, build
+  TypeScript aprovado e `git diff --check` aprovado.
+- Estado: C12 permanece `PARTIAL`; ainda falta o consumidor de DSN/bounce
+  que valide o correlator, atualize o estado da entrega e prove o fluxo em
+  MTA/MX controlado. Percentual oficial permanece `10,83%`.
+
 ## Bloco 2026-12-19 — descoberta de capacidades MCP
 
 - O MCP expõe `get_capabilities` como tool somente leitura, sem chamada de

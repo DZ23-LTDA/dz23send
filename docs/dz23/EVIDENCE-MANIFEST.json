@@ -70,8 +70,8 @@
     },
     {
       "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 342814,
-      "sha256": "57de80eba7866d748dd0285c47ef73c81e1b2ce2aafdb36b05a1afc38944e6f7"
+      "bytes": 343833,
+      "sha256": "9cff3734f606b85557735270aee568e7bfa8861f3db76fe4dedcee1af3a138b2"
     },
     {
       "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
@@ -120,8 +120,8 @@
     },
     {
       "path": "docs/dz23/SRS.md",
-      "bytes": 3959,
-      "sha256": "354cb142c16059f06805e43ce645a13ffebd4ec744564251e414b2ec763e5ccf"
+      "bytes": 4618,
+      "sha256": "5ae9705306a7d33bb3ec238dda665e341ccd2db4d7b48602b5a99efe0ff11165"
     },
     {
       "path": "docs/dz23/STALWART-E2E-2026-12-17.md",

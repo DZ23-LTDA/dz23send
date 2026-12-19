@@ -28,6 +28,42 @@ describe("local SRS envelope core", () => {
     expect(() => verifySrsAddress({ address, tenantId: 7, forwardingDomain: "forward.example.test", secrets: [{ ...previous, expiresAt: 999 }, current], now: 1_001 })).toThrow("UNKNOWN_SRS_SECRET");
   });
 
+  it("carries an authenticated opaque correlation token for forwarding bounces", () => {
+    const address = mintSrsAddress({
+      originalSender: "sender@example.test",
+      tenantId: 7,
+      forwardingDomain: "forward.example.test",
+      secrets: [current],
+      correlationId: "inbound-message-42",
+      now: 1_000,
+    });
+
+    expect(address).not.toContain("inbound-message-42");
+    expect(
+      verifySrsAddress({
+        address,
+        tenantId: 7,
+        forwardingDomain: "forward.example.test",
+        secrets: [current],
+        now: 1_001,
+      }),
+    ).toMatchObject({
+      originalSender: "sender@example.test",
+      correlationId: "inbound-message-42",
+    });
+
+    const tampered = address.replace(/=([^=]+)@forward\.example\.test$/, "=YWJj@forward.example.test");
+    expect(() =>
+      verifySrsAddress({
+        address: tampered,
+        tenantId: 7,
+        forwardingDomain: "forward.example.test",
+        secrets: [current],
+        now: 1_001,
+      }),
+    ).toThrow("INVALID_SRS_SIGNATURE");
+  });
+
   it("enforces time bounds and input validation", () => {
     const address = mintSrsAddress({ originalSender: "sender@example.test", tenantId: 7, forwardingDomain: "forward.example.test", secrets: [current], now: 1_000 });
     expect(() => verifySrsAddress({ address, tenantId: 7, forwardingDomain: "forward.example.test", secrets: [current], now: 1_000 + 604_801 })).toThrow("SRS_EXPIRED_OR_INVALID_TIME");

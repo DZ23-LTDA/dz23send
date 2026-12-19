@@ -10,12 +10,15 @@ Estado: `PARTIAL` — existe um núcleo local determinístico para envelope send
 - O emissor escolhe o segredo ativo mais recente; o verificador aceita qualquer segredo ainda ativo, permitindo rotação sobreposta.
 - O verificador rejeita tenant diferente, domínio diferente, assinatura adulterada, segredo desconhecido, timestamp futuro além da tolerância e endereço expirado. A idade padrão é sete dias e a tolerância de futuro é cinco minutos.
 - O `InboundWorker` captura o `MAIL FROM` no boundary SMTP e, somente para um destino configurado com `forwardingDomain` e segredos em runtime, entrega ao callback um `MAIL FROM` SRS tenant-bound.
+- Novos endereços também carregam um correlator opaco derivado do `InboundMessage.id`, codificado em base64url e coberto pela mesma assinatura HMAC. `verifySrsAddress` o retorna apenas após validação completa; endereços antigos sem correlator seguem compatíveis.
 
 ## Limites explícitos
 
 Este é um núcleo local de envelope e não uma prova de interoperabilidade completa com SRS0/SRS1 de terceiros. A integração demonstrada captura o `MAIL FROM` no worker, reescreve-o para SRS, passa pela cadeia Postfix→Rspamd e sela ARC com chave RSA gerada em volume efêmero; o sink confirmou `ARC-Seal`, `ARC-Message-Signature` e `ARC-Authentication-Results`, sem alterar DKIM/Reply-To/From/corpo. Ainda não há retorno real por SRS, DSN/backscatter seguro, MX público, verificação ARC por DNS externo ou teste de cutover MX. O segredo só deve entrar por configuração segura em runtime; os testes usam valores fictícios e a chave ARC da fixture nunca é versionada.
 
 `EVIDENCE: apps/inbound/src/srs.ts + apps/inbound/src/srs.unit.test.ts -> tsc exit 0 e Vitest 2 arquivos / 10 testes aprovados; mint/verify, adulteração, isolamento por tenant, rotação, expiração e validação de entrada cobertos.`
+
+`EVIDENCE: 2026-12-19, apps/inbound/src/srs.ts + apps/inbound/src/index.ts + apps/inbound/src/srs.unit.test.ts -> pacote inbound 5 arquivos / 47 testes, build TypeScript e diff check aprovados; correlator opaco foi assinado, recuperado após verificação e rejeitado quando adulterado. C12 continua PARTIAL porque o consumidor de DSN/bounce e a prova MTA/MX ainda não estão fechados.`
 
 `EVIDENCE: apps/inbound/src/index.unit.test.ts + pnpm --filter @dz23/inbound test/build -> 5 arquivos / 29 testes aprovados; o worker reescreveu somente o MAIL FROM para SRS e preservou byte-a-byte o raw MIME contendo DKIM-Signature, Reply-To, From e corpo. A prova é local e não substitui Postfix/ARC público.`
 

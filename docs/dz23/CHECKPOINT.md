@@ -10,10 +10,11 @@
   `DMARC`/`TLS_RPT`; testes unitários cobrem persistência, totais, idempotência
   e rejeição de domínio de outro tenant.
 - Evidência local: `prisma format` e `prisma validate` com `DATABASE_URL`
-  sintética, ESLint direcionado, `git diff --check` e 1 arquivo/3 testes
-  unitários passaram com exit 0. `prisma generate` completo ficou bloqueado
-  localmente por `EPERM` no engine Windows; `generate --no-engine` atualizou os
-  tipos, e o typecheck final ainda aguarda conclusão no ambiente local.
+  sintética, ESLint direcionado, `git diff --check`, 1 arquivo/3 testes
+  unitários e typecheck passaram com exit 0. O CI reproduziu `prisma generate`
+  completo e todos os gates do workflow.
+- CI: workflow GitHub Actions `50484540203`, SHA `b3877ca0`,
+  `completed/success`.
 - Estado: C12 continua `PARTIAL`: falta conectar a caixa/role de relatórios,
   autenticar a ingestão automática e entregar dashboard homologado. Percentual
   oficial permanece `10,83%` (13 PASS / 85 PARTIAL / 22 NOT_TESTED).

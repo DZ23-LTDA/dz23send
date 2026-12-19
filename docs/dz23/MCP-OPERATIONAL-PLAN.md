@@ -28,9 +28,9 @@ ficam persistidos; somente totais e resumo sanitizado vão para
 
 ## Estado consolidado deste SHA
 
-**SHA:** `7f412a5865946e7cefe533627beab5eebb3f6582`
+**SHA:** `b3877ca0d4761875fd906bfd695b1c583df53d8a`
 **Branch:** `dz23/main`
-**CI:** GitHub Actions Web Tests `50480525399` — `completed/success`
+**CI:** GitHub Actions Web Tests `50484540203` — `completed/success`
 
 O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
 governança, segurança/supply-chain, build de produção, testes MCP, unitários,

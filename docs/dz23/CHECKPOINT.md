@@ -2590,3 +2590,21 @@ promove nenhum requisito da matriz.
 `STATUS`: percentual oficial permanece `10,83%` (`13/120`). Ainda faltam
 revisão independente, consumidor MCP externo, homologações de infraestrutura e
 os requisitos PARTIAL/NOT_TESTED da matriz.
+
+## Checkpoint — allowlist de respostas mutantes MCP — 2026-12-19
+
+`CORRECTION`: respostas das tools mutantes de webhook, API key, supressão e
+template deixaram de serializar o upstream inteiro. DTOs explícitos removem
+`teamId`, hashes, configurações internas e campos inesperados; o `secret` de
+webhook e o `token` de API key permanecem somente nos fluxos de criação/rotação
+em que o contrato autoriza entrega única.
+
+`EVIDENCE/LOCAL`: `@dz23/mcp-server` `4 arquivos / 20 testes`, com fixture
+tenant-scoped que injeta campos internos nas respostas mutantes; Prettier,
+typecheck, build e `git diff --check` terminaram com exit 0. As asserções
+confirmam preservação do token/secret autorizado e remoção de `teamId`,
+`hashedToken`, `internalConfig` e `internalId`.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). Falta CI deste SHA, revisão independente e homologação dos gates
+externos; esta correção não promove requisitos da matriz automaticamente.

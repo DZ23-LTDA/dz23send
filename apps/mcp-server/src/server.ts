@@ -738,6 +738,10 @@ const mcpWebhookSchema = z.object({
   updatedAt: z.string().optional(),
 });
 
+const mcpWebhookMutationSchema = mcpWebhookSchema.extend({
+  secret: z.string().optional(),
+});
+
 const mcpApiKeySchema = z.object({
   id: z.number().optional(),
   name: z.string().optional(),
@@ -746,6 +750,10 @@ const mcpApiKeySchema = z.object({
   domainId: z.number().nullable().optional(),
   createdAt: z.string().optional(),
   lastUsed: z.string().nullable().optional(),
+});
+
+const mcpApiKeyMutationSchema = mcpApiKeySchema.extend({
+  token: z.string().optional(),
 });
 
 const mcpTemplateSchema = z.object({
@@ -762,6 +770,25 @@ const mcpTemplateListSchema = z.object({
   templates: z.array(mcpTemplateSchema).optional(),
   page: z.number().optional(),
   total: z.number().optional(),
+});
+
+const mcpTemplateMutationSchema = mcpTemplateSchema;
+
+const mcpSuppressionMutationSchema = mcpSuppressionSchema;
+
+const mcpWebhookDeleteSchema = z.object({
+  id: z.string().optional(),
+  deleted: z.boolean().optional(),
+});
+
+const mcpApiKeyDeleteSchema = z.object({
+  id: z.number().optional(),
+  deleted: z.boolean().optional(),
+});
+
+const mcpSuppressionDeleteSchema = z.object({
+  email: z.string().optional(),
+  removed: z.boolean().optional(),
 });
 
 const mailboxLabelInputSchema = {
@@ -1552,7 +1579,14 @@ export function createMcpServer(
           },
         },
       );
-      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(mcpWebhookMutationSchema.parse(result)),
+          },
+        ],
+      };
     },
   );
   server.registerTool(
@@ -1589,7 +1623,14 @@ export function createMcpServer(
           },
         },
       );
-      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(mcpWebhookMutationSchema.parse(result)),
+          },
+        ],
+      };
     },
   );
   server.registerTool(
@@ -1617,7 +1658,14 @@ export function createMcpServer(
           },
         },
       );
-      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(mcpWebhookMutationSchema.parse(result)),
+          },
+        ],
+      };
     },
   );
   server.registerTool(
@@ -1644,7 +1692,14 @@ export function createMcpServer(
           },
         },
       );
-      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(mcpWebhookDeleteSchema.parse(result)),
+          },
+        ],
+      };
     },
   );
   server.registerTool(
@@ -1696,7 +1751,14 @@ export function createMcpServer(
           },
         },
       );
-      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(mcpApiKeyMutationSchema.parse(result)),
+          },
+        ],
+      };
     },
   );
   server.registerTool(
@@ -1723,7 +1785,14 @@ export function createMcpServer(
           },
         },
       );
-      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(mcpApiKeyDeleteSchema.parse(result)),
+          },
+        ],
+      };
     },
   );
 
@@ -1752,7 +1821,14 @@ export function createMcpServer(
           },
         },
       );
-      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(mcpSuppressionMutationSchema.parse(result)),
+          },
+        ],
+      };
     },
   );
 
@@ -1780,7 +1856,14 @@ export function createMcpServer(
           },
         },
       );
-      return { content: [{ type: "text", text: JSON.stringify(result) }] };
+      return {
+        content: [
+          {
+            type: "text",
+            text: JSON.stringify(mcpSuppressionDeleteSchema.parse(result)),
+          },
+        ],
+      };
     },
   );
 
@@ -1825,20 +1908,22 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(
-                apiBaseUrlOverride,
-                "/api/v1/templates",
-                apiKey,
-                {
-                  method: "POST",
-                  body: { name, subject, html, content },
-                  idempotencyKey,
-                  headers: {
-                    "x-dz23-mcp-tool": "create_template",
-                    "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-correlation-id": randomUUID(),
+              mcpTemplateMutationSchema.parse(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  "/api/v1/templates",
+                  apiKey,
+                  {
+                    method: "POST",
+                    body: { name, subject, html, content },
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": "create_template",
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
                   },
-                },
+                ),
               ),
             ),
           },
@@ -1871,20 +1956,22 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(
-                apiBaseUrlOverride,
-                `/api/v1/templates/${encodeURIComponent(templateId)}`,
-                apiKey,
-                {
-                  method: "PATCH",
-                  body: { name, subject, html, content },
-                  idempotencyKey,
-                  headers: {
-                    "x-dz23-mcp-tool": "update_template",
-                    "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-correlation-id": randomUUID(),
+              mcpTemplateMutationSchema.parse(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  `/api/v1/templates/${encodeURIComponent(templateId)}`,
+                  apiKey,
+                  {
+                    method: "PATCH",
+                    body: { name, subject, html, content },
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": "update_template",
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
                   },
-                },
+                ),
               ),
             ),
           },
@@ -1909,19 +1996,21 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await requestDz23ApiJson(
-                apiBaseUrlOverride,
-                `/api/v1/templates/${encodeURIComponent(templateId)}`,
-                apiKey,
-                {
-                  method: "DELETE",
-                  idempotencyKey,
-                  headers: {
-                    "x-dz23-mcp-tool": "delete_template",
-                    "x-dz23-mcp-confirmed": "true",
-                    "x-dz23-correlation-id": randomUUID(),
+              mcpTemplateMutationSchema.parse(
+                await requestDz23ApiJson(
+                  apiBaseUrlOverride,
+                  `/api/v1/templates/${encodeURIComponent(templateId)}`,
+                  apiKey,
+                  {
+                    method: "DELETE",
+                    idempotencyKey,
+                    headers: {
+                      "x-dz23-mcp-tool": "delete_template",
+                      "x-dz23-mcp-confirmed": "true",
+                      "x-dz23-correlation-id": randomUUID(),
+                    },
                   },
-                },
+                ),
               ),
             ),
           },

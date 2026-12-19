@@ -547,6 +547,71 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         payload = { plan: { id: "mx-plan-created-303", state: action } };
       } else if (
         request.method === "POST" &&
+        requestUrl.pathname === "/api/v1/webhooks" &&
+        key === keys.writeA
+      ) {
+        payload = {
+          id: "wh-created-303",
+          url: "https://hooks.example.test/created",
+          description: null,
+          eventTypes: ["email.delivered"],
+          domainIds: [],
+          status: "ACTIVE",
+          createdAt: "2026-12-19T00:00:00.000Z",
+          updatedAt: "2026-12-19T00:00:00.000Z",
+          secret: "one-time-webhook-secret",
+          teamId: 303,
+          internalConfig: "drop-me",
+        };
+      } else if (
+        request.method === "POST" &&
+        requestUrl.pathname === "/api/v1/api-keys" &&
+        key === keys.writeA
+      ) {
+        payload = {
+          id: 33,
+          name: "Created MCP key",
+          permission: "MCP_READ",
+          partialToken: "...303",
+          domainId: null,
+          createdAt: "2026-12-19T00:00:00.000Z",
+          lastUsed: null,
+          token: "one-time-api-token",
+          teamId: 303,
+          hashedToken: "drop-me",
+        };
+      } else if (
+        request.method === "POST" &&
+        requestUrl.pathname === "/api/v1/suppressions" &&
+        key === keys.writeA
+      ) {
+        payload = {
+          email: "blocked-created@example.test",
+          reason: "MANUAL",
+          source: "api",
+          createdAt: "2026-12-19T00:00:00.000Z",
+          updatedAt: "2026-12-19T00:00:00.000Z",
+          teamId: 303,
+          internalId: "drop-me",
+        };
+      } else if (
+        request.method === "POST" &&
+        requestUrl.pathname === "/api/v1/templates" &&
+        key === keys.writeA
+      ) {
+        payload = {
+          id: "tpl-created-303",
+          name: "Created",
+          subject: "Created subject",
+          html: "<p>Created</p>",
+          content: null,
+          createdAt: "2026-12-19T00:00:00.000Z",
+          updatedAt: "2026-12-19T00:00:00.000Z",
+          teamId: 303,
+          internalId: "drop-me",
+        };
+      } else if (
+        request.method === "POST" &&
         requestUrl.pathname === "/api/v1/mailboxes/mailbox-tenant-a/labels" &&
         key === keys.writeA
       ) {
@@ -964,6 +1029,64 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         },
       });
       expect(JSON.stringify(created)).toContain("new.example.test");
+
+      const createdWebhook = await writeClient.client.callTool({
+        name: "create_webhook",
+        arguments: {
+          url: "https://hooks.example.test/created",
+          eventTypes: ["email.delivered"],
+          confirm: true,
+          idempotencyKey: "webhook-create-001",
+        },
+      });
+      const createdWebhookText = JSON.stringify(createdWebhook);
+      expect(createdWebhookText).toContain("wh-created-303");
+      expect(createdWebhookText).toContain("one-time-webhook-secret");
+      expect(createdWebhookText).not.toContain("internalConfig");
+      expect(createdWebhookText).not.toContain("teamId");
+
+      const createdApiKey = await writeClient.client.callTool({
+        name: "create_api_key",
+        arguments: {
+          name: "Created MCP key",
+          permission: "MCP_READ",
+          confirm: true,
+          idempotencyKey: "api-key-create-001",
+        },
+      });
+      const createdApiKeyText = JSON.stringify(createdApiKey);
+      expect(createdApiKeyText).toContain("one-time-api-token");
+      expect(createdApiKeyText).not.toContain("hashedToken");
+      expect(createdApiKeyText).not.toContain("teamId");
+
+      const createdSuppression = await writeClient.client.callTool({
+        name: "create_suppression",
+        arguments: {
+          email: "blocked-created@example.test",
+          reason: "MANUAL",
+          confirm: true,
+          idempotencyKey: "suppression-create-001",
+        },
+      });
+      const createdSuppressionText = JSON.stringify(createdSuppression);
+      expect(createdSuppressionText).toContain("blocked-created@example.test");
+      expect(createdSuppressionText).not.toContain("internalId");
+      expect(createdSuppressionText).not.toContain("teamId");
+
+      const createdTemplate = await writeClient.client.callTool({
+        name: "create_template",
+        arguments: {
+          name: "Created",
+          subject: "Created subject",
+          html: "<p>Created</p>",
+          confirm: true,
+          idempotencyKey: "template-create-001",
+        },
+      });
+      const createdTemplateText = JSON.stringify(createdTemplate);
+      expect(createdTemplateText).toContain("tpl-created-303");
+      expect(createdTemplateText).not.toContain("internalId");
+      expect(createdTemplateText).not.toContain("teamId");
 
       const missingVerifyConfirmation = await writeClient.client.callTool({
         name: "verify_domain",

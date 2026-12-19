@@ -62,6 +62,8 @@ export async function register() {
         await import("~/server/jobs/mailbox-send-reconciliation-job");
         await import("~/server/jobs/mailbox-provisioning-reconciliation-job");
       }
+
+      await import("~/server/jobs/mail-role-monitoring-job");
     }
 
     if (isEmailCleanupEnabled()) {

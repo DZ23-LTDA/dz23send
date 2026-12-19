@@ -11,6 +11,7 @@ export const MAIL_OUTBOX_RECONCILIATION_QUEUE = "mail-outbox-reconciliation";
 export const MAILBOX_SEND_RECONCILIATION_QUEUE = "mailbox-send-reconciliation";
 export const MAILBOX_PROVISIONING_RECONCILIATION_QUEUE =
   "mailbox-provisioning-reconciliation";
+export const MAIL_ROLE_MONITORING_QUEUE = "mail-role-monitoring";
 export const MAILBOX_RETENTION_QUEUE = "mailbox-retention";
 export const RSPAMD_DKIM_RECONCILIATION_QUEUE = "rspamd-dkim-reconciliation";
 

@@ -4,6 +4,16 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### Consulta tenant-scoped e painel de reputação — 2026-12-19
+
+O dashboard agora consulta `MailAuthReport` somente por `teamProcedure`, sem
+receber `teamId` do cliente. A operação limita a consulta a 100 registros,
+permite filtros de domínio/tipo/período e retorna apenas os campos já
+sanitizados. A rota `/mail-auth-reports` apresenta loading, vazio, erro com
+retry e dados tabulares. A inspeção visual autenticada permanece pendente;
+C12 continua `PARTIAL` por DSN/backscatter, monitoramento operacional e
+homologação externa.
+
 ### Persistência de relatórios de autenticação — 2026-12-19
 
 O caminho de Send agora possui um serviço reutilizável para ingerir DMARC

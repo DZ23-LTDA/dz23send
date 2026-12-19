@@ -20,6 +20,7 @@ import {
   Webhook,
   Forward,
   Inbox,
+  ShieldCheck,
 } from "lucide-react";
 import { signOut } from "next-auth/react";
 
@@ -81,6 +82,11 @@ const generalItems = [
     title: "Suppressions",
     url: "/suppressions",
     icon: UserRoundX,
+  },
+  {
+    title: "Reputação de e-mail",
+    url: "/mail-auth-reports",
+    icon: ShieldCheck,
   },
 ];
 

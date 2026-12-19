@@ -19,6 +19,7 @@ import { aliasesRouter } from "./routers/aliases";
 import { mailboxRouter } from "./routers/mailbox";
 import { smtpCredentialRouter } from "./routers/smtp-credential";
 import { auditLogRouter } from "./routers/audit-log";
+import { mailAuthReportsRouter } from "./routers/mail-auth-reports";
 
 /**
  * This is the primary router for your server.
@@ -46,6 +47,7 @@ export const appRouter = createTRPCRouter({
   mailbox: mailboxRouter,
   smtpCredential: smtpCredentialRouter,
   auditLog: auditLogRouter,
+  mailAuthReports: mailAuthReportsRouter,
 });
 
 // export type definition of API

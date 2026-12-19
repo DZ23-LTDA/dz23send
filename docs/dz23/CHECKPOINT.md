@@ -1,5 +1,19 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — consulta tenant-scoped e painel de reputação
+
+- Foi adicionado o router `mailAuthReports.list`, protegido por
+  `teamProcedure`, com filtros de domínio/tipo/período, limite máximo de 100 e
+  seleção somente dos campos sanitizados de `MailAuthReport`.
+- A rota `/mail-auth-reports` foi conectada ao dashboard com estados reais de
+  carregamento, vazio, erro/retry e dados tabulares; a navegação recebeu o item
+  `Reputação de e-mail`.
+- Evidência local: 1 arquivo / 2 testes tRPC de fronteira tenant e intervalo,
+  ESLint direcionado, typecheck, `git diff --check` e build Next.js com 12/12
+  páginas geradas; a inspeção visual autenticada continua `NOT_VERIFIED`.
+- Estado: C12 continua `PARTIAL`: faltam DSN/backscatter, monitoramento de
+  roles e homologação externa/produção. Percentual oficial permanece `10,83%`.
+
 ## Bloco 2026-12-19 — ingestão autenticada de relatórios por role mailbox
 
 - `mail-auth-report-ingestion.ts` agora analisa em memória os anexos MIME

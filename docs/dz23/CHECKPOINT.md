@@ -1929,3 +1929,29 @@ cleanup dos containers.
 `STATUS`: proteção de metadados nos quatro handlers alterados `VERIFICADA`;
 handlers restantes e SEC-03 permanecem em revisão. O percentual oficial da
 matriz permanece `10,83%`.
+
+### SEC-02 — boundary de auditoria aplicado ao mailbox — 2026-12-19
+
+`CORRECTION`: `apps/web/src/server/public-api/hono.ts` agora expõe
+`getMcpAuditDetails`, que só aceita `tool`, confirmação, decisão e
+`correlationId` quando a chave autenticada é `MCP_WRITE`. Todos os handlers
+`apps/web/src/server/public-api/api/mailbox.ts` passaram a usar esse boundary;
+headers MCP enviados por uma chave `FULL` não são registrados como contexto MCP.
+
+`EVIDENCE/LOCAL`: `pnpm --filter web exec tsc --noEmit --pretty false`, ESLint
+nos três arquivos alterados, `pnpm --filter web exec vitest run -c
+vitest.api.config.ts src/server/public-api/hono.api.test.ts
+src/server/public-api/api/mailbox.api.test.ts` (`2` arquivos, `20` testes) e
+`git diff --check` terminaram com exit `0`.
+
+`EVIDENCE/CI`: commit `a0bde3de44f3b7e7e36dfbffd97fc61a04832a2e` -> GitHub
+Actions Web Tests `50469970346` terminou `completed/success`. Todos os gates
+passaram, incluindo typecheck, lint, manifesto, change control, governança,
+egress, autoridade, topologia, disclosure, secrets, supply-chain, SBOM, Trivy,
+ARM64, MCP, build de produção, migrations, unitários, tRPC, API, integração e
+cleanup.
+
+`STATUS`: boundary de auditoria do mailbox `VERIFICADO`; handlers de domínio,
+envio e forwarding ainda precisam ser migrados para o mesmo helper. SEC-02 e
+SEC-03 permanecem em revisão; o percentual oficial da matriz permanece
+`10,83%`.

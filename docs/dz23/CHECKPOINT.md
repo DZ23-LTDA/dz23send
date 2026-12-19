@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — harness TST-001 e busca pt-BR em fixture real
+
+- `pnpm bootstrap:test` foi executado com portas descartáveis `55429/56380`:
+  91 migrations aplicadas, 2 tenants sintéticos, 10.000 mensagens por caixa
+  e 20.000 mensagens no total. O seed declarou `syntheticOnly=true`.
+- `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
+vitest.integration.config.ts src/server/api/routers/mailbox.trpc.integration.test.ts`
+  aprovou `1` arquivo / `8` testes, incluindo busca sem acento, plural simples,
+  projeção normalizada e orçamento sobre 10.000 mensagens.
+- `pnpm bootstrap:test:down` removeu containers, volumes e rede; a consulta
+  posterior não encontrou recursos `unsend-test`.
+- Estado: a execução atual fortalece TST-001 e F0-S10 localmente, mas ambos
+  continuam `PARTIAL` por ARM64, máquina limpa independente, stemming além da
+  regra conservadora, carga de produção e revisão externa ainda pendentes. O
+  percentual oficial permanece `10,83%` (13 PASS / 85 PARTIAL / 22 NOT
+  TESTED).
+
 ## Bloco 2026-12-19 — prova atual da segmentação de egress
 
 - A fixture `docker/mail-own/probe-egress-policy.ps1` foi executada com exit 0.

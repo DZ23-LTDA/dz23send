@@ -48,6 +48,21 @@ O teardown remove somente a rede e os volumes do projeto Compose de teste.
 
 ## Evidência registrada
 
+Reexecução atual em 19/12/2026 com portas descartáveis `55429/56380`:
+
+```text
+pnpm bootstrap:test
+91 migrations applied
+2 tenants; 10,000 messages per mailbox; totalMessages=20000; syntheticOnly=true
+RUN_INTEGRATION=true vitest mailbox.trpc.integration.test.ts
+1 file / 8 tests passed
+pnpm bootstrap:test:down -> containers/network/volumes removed
+```
+
+Os testes cobriram a projeção normalizada, consulta sem acento, plural simples
+e o orçamento de busca com 10.000 mensagens. A execução continua sendo uma
+prova local descartável; não demonstra ARM64, Oracle, produção ou entrega MX.
+
 Execução em 17/12/2026 com portas descartáveis `55429/56380`:
 
 ```text

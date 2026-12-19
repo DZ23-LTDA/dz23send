@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — parser seguro de bounce correlacionável
+
+- `apps/inbound/src/bounce-correlation.ts` valida DSNs com envelope nulo,
+  `Auto-Submitted: auto-generated`, `Content-Type` de delivery-status e
+  `Reporting-MTA` antes de consultar qualquer correlação.
+- O endereço `Original-Recipient` tem prioridade sobre `Final-Recipient`; a
+  correlação só é aceita quando o endereço SRS é válido para o tenant/domínio,
+  a assinatura passa e o correlator opaco existe.
+- Entradas legadas sem correlator, remetente forjado, conteúdo que não é DSN e
+  campos ausentes são rejeitados explicitamente. O parser não confia em
+  `From`, `Message-ID` ou texto não assinado.
+- Evidência local: pacote inbound 6 arquivos / 49 testes aprovados, build
+  TypeScript e `git diff --check` aprovados.
+- Estado: o parser está pronto para ser conectado ao consumidor persistente de
+  `ForwardingDelivery`; C12 permanece `PARTIAL` e o percentual oficial não
+  muda.
+
 ## Bloco 2026-12-19 — correlator autenticado no envelope SRS
 
 - Novos encaminhamentos carregam no endereço SRS um correlator opaco do

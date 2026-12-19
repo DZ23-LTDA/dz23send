@@ -1649,3 +1649,11 @@ manifesto, change control, autoridade, typecheck, lint, MCP, build de produção
 migrations, unitários, tRPC, API e integração, além dos gates de segurança,
 supply-chain, SBOM/Trivy e ARM64. A anotação restante é somente a depreciação
 do Node 20 nas actions.`
+
+`CURRENT STATE UPDATE: o gateway MCP passou a ter kill switch operacional
+fail-closed (`DZ23_MCP_ENABLED=false`) e timeout de 10s em toda chamada à API
+pública via `AbortSignal.timeout`; o limite de corpo de 1 MiB já existente foi
+mantido. `server.unit.test.ts` e `api-client.unit.test.ts` cobrem desligamento,
+limite e sinal de timeout; a suíte MCP terminou 4 arquivos/14 testes PASS,
+typecheck e build ESM PASS. M4 continua PARTIAL até rate/quotas medidos,
+cliente real, ensaio de desligamento dos três módulos e revisão independente.`

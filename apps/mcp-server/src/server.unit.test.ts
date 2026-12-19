@@ -1,15 +1,26 @@
-import { afterEach, describe, expect, it } from "vitest";
-import { MAX_MCP_BODY_BYTES, mcpServer } from "./server.js";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  MAX_MCP_BODY_BYTES,
+  MCP_DISABLED_ENV_VALUE,
+  mcpServer,
+} from "./server.js";
 
 async function listen() {
-  await new Promise<void>((resolve) => mcpServer.listen(0, "127.0.0.1", resolve));
+  await new Promise<void>((resolve) =>
+    mcpServer.listen(0, "127.0.0.1", resolve),
+  );
   const address = mcpServer.address();
-  if (!address || typeof address === "string") throw new Error("MCP test server did not bind");
+  if (!address || typeof address === "string")
+    throw new Error("MCP test server did not bind");
   return `http://127.0.0.1:${address.port}/mcp`;
 }
 
 afterEach(async () => {
-  if (mcpServer.listening) await new Promise<void>((resolve, reject) => mcpServer.close((error) => error ? reject(error) : resolve()));
+  vi.unstubAllEnvs();
+  if (mcpServer.listening)
+    await new Promise<void>((resolve, reject) =>
+      mcpServer.close((error) => (error ? reject(error) : resolve())),
+    );
 });
 
 describe("DZ23 MCP HTTP boundary", () => {
@@ -42,6 +53,21 @@ describe("DZ23 MCP HTTP boundary", () => {
     expect(response.status).toBe(413);
     await expect(response.json()).resolves.toEqual({
       error: "MCP request body is too large",
+    });
+  });
+
+  it("fails closed when the MCP kill switch is disabled", async () => {
+    vi.stubEnv("DZ23_MCP_ENABLED", MCP_DISABLED_ENV_VALUE);
+    const url = await listen();
+    const response = await fetch(url, {
+      method: "POST",
+      headers: { authorization: "Bearer test-key" },
+      body: "{}",
+    });
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      error: "DZ23 MCP is disabled",
     });
   });
 });

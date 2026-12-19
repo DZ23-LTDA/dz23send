@@ -148,6 +148,11 @@ timeouts, kill switch por módulo, cliente MCP real, teste de desligamento sem
 impacto no e-mail e revisão independente. O CI `50418168028` do SHA `db5660b3`
 está verde, mas valida recuperação de outbox e não substitui esses gates MCP.
 
+O gateway MCP agora aplica `MAX_MCP_BODY_BYTES = 1 MiB`, aceita o kill switch
+`DZ23_MCP_ENABLED=false` com resposta 503 fail-closed e envia cada chamada à
+API pública com `AbortSignal.timeout(10s)`. Os controles têm testes unitários;
+isso é evidência local de hardening, não homologação externa.
+
 ## Próxima fatia
 
 Fechar os limites restantes do MCP operacional: validar DNS/MX externo,

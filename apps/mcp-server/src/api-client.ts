@@ -1,6 +1,7 @@
 import { createMcpRequestSignature } from "./mcp-signature.js";
 
 type JsonRecord = Record<string, unknown>;
+export const MCP_UPSTREAM_TIMEOUT_MS = 10_000;
 
 export async function getDz23ApiJson(
   baseUrl: string,
@@ -59,7 +60,10 @@ export async function requestDz23ApiJson(
     headers["x-dz23-mcp-signature"] = signature.signature;
   }
 
-  const init: RequestInit = { headers };
+  const init: RequestInit = {
+    headers,
+    signal: AbortSignal.timeout(MCP_UPSTREAM_TIMEOUT_MS),
+  };
   if (options.method !== "GET") init.method = options.method;
   if (options.body !== undefined) init.body = JSON.stringify(options.body);
   const response = await fetcher(url, init);

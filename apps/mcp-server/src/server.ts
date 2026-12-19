@@ -13,6 +13,7 @@ import { getDz23ApiJson, requestDz23ApiJson } from "./api-client.js";
 const port = Number(process.env.MCP_PORT ?? 8787);
 const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
 export const MAX_MCP_BODY_BYTES = 1024 * 1024;
+export const MCP_DISABLED_ENV_VALUE = "false";
 
 const sendEmailInputSchema = {
   to: z.union([
@@ -1487,6 +1488,12 @@ async function handle(
 ) {
   if (request.url !== "/mcp") {
     response.writeHead(404).end("Not found");
+    return;
+  }
+
+  if (process.env.DZ23_MCP_ENABLED === MCP_DISABLED_ENV_VALUE) {
+    response.writeHead(503, { "content-type": "application/json" });
+    response.end(JSON.stringify({ error: "DZ23 MCP is disabled" }));
     return;
   }
 

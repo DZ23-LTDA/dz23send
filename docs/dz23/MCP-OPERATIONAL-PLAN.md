@@ -497,3 +497,25 @@ tRPC, API e integração passaram.
 `VERIFICADA` no boundary assíncrono. Isso não prova quota de Forward/Mailbox,
 limites de produção Oracle/MX, carga concorrente, consumidor externo
 específico ou revisão independente; M4 permanece `PARTIAL`.
+
+### MCP — quota diária no rascunho de Mailbox — 2026-12-19
+
+`IMPLEMENTATION/EVIDENCE`: o fluxo `send_mailbox_draft` também compartilha o
+boundary público e o worker de envio do produto. O teste integrado cria um
+rascunho por MCP_WRITE, com tenant e domínio verificado, semeia a cota diária
+já consumida e confirma a aceitação assíncrona por `emailId`; depois aguarda o
+worker marcar o envio como `FAILED` e emitir `EMAIL_DAILY_LIMIT_REACHED`.
+Assim, a cota é aplicada ao envio de Mailbox sem inventar uma rejeição HTTP
+síncrona para um contrato assíncrono.
+
+`EVIDENCE`: `apps/web/src/server/public-api/mcp.integration.test.ts`; GitHub
+Actions Web Tests `50449864134`, SHA
+`16a31cdc44d655750702026d320bd052c4d30c96` — `completed/success`; typecheck,
+lint, manifesto, governança, segurança/supply-chain, ARM64, MCP, produção,
+migrations, unitários, tRPC, API e integração passaram. A única anotação é a
+depreciação futura do Node 20 nas actions.
+
+`STATUS`: quota diária de Send e Mailbox `VERIFICADA` no boundary assíncrono.
+Forward, limites de produção Oracle/MX, carga concorrente, consumidor MCP
+externo específico e revisão independente continuam pendentes; M4 permanece
+`PARTIAL`.

@@ -1820,3 +1820,14 @@ aceitação assíncrona com emailId e falha terminal no worker; não foi criada 
 asserção de erro HTTP síncrono. A evidência fecha a quota diária de Send no
 boundary MCP, mas M4 segue PARTIAL por Forward/Mailbox, carga/produção,
 consumidor externo e revisão independente.`
+
+`EVIDENCE/CI: 2026-12-19, mcp.integration.test.ts + GitHub Actions Web Tests
+50449864134 no SHA 16a31cdc44d655750702026d320bd052c4d30c96 -> completed/success.
+O teste criou um mailbox draft por MCP_WRITE, semeou a cota diária já usada e
+aguardou a aceitação assíncrona retornar emailId seguida de FAILED no worker
+com emailEvent.reason=EMAIL_DAILY_LIMIT_REACHED. Typecheck, lint, manifesto,
+governança, segurança/supply-chain, ARM64, MCP, produção, migrations,
+unitários, tRPC, API e integração passaram. A anotação restante é a
+depreciação futura do Node 20 nas actions. A evidência fecha Send e Mailbox
+no boundary MCP; M4 segue PARTIAL por Forward, carga/produção, consumidor
+externo e revisão independente.`

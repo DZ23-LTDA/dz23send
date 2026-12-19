@@ -2532,3 +2532,22 @@ externos nem promove itens da matriz.
 `NEXT`: continuar a cobertura de DTOs nas demais tools de leitura e decidir uma
 implementação distribuída de rate limit compatível com a topologia autorizada;
 não substituir a decisão por um limitador apenas em memória.
+
+## Checkpoint — DTOs MCP para domínio, analytics, e-mail e mailbox — 2026-12-19
+
+`CORRECTION`: além dos detalhes individuais já protegidos, as tools de leitura
+`list_domains`, `get_domain_status`, `get_usage`, `list_emails`,
+`list_mailboxes`, `list_mailbox_labels`, `list_mailbox_messages` e
+`list_mailbox_filters` agora validam respostas com schemas de saída próprios no
+MCP. Campos não previstos pelo contrato são descartados antes de serem
+serializados para o agente; `teamId` não é aceito como parte da saída MCP.
+
+`EVIDENCE/LOCAL`: `@dz23/mcp-server` `4 arquivos / 20 testes`, Prettier,
+typecheck, build e `git diff --check` terminaram com exit 0. A integração
+tenant A/B continua comprovando que os resultados de leitura não misturam
+dados entre tenants e que o conteúdo de e-mail permanece marcado como não
+confiável. O percentual oficial permanece `10,83%` (`13/120`).
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; ainda falta CI deste SHA, cobertura
+dos contratos de leitura restantes (suppressions, webhooks, API keys,
+templates e Forward) e revisão independente. M4/M5 continuam pendentes.

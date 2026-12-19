@@ -23,8 +23,28 @@ const tenantData = {
       password: "must-not-leak",
       internalPath: "/srv/private",
     },
-    usage: { tenant: "tenantA", sent: 3 },
-    emails: [{ id: "ema-101", status: "DELIVERED" }],
+    usage: {
+      result: [
+        {
+          date: "2026-12-19",
+          sent: 3,
+          delivered: 2,
+          opened: 1,
+          clicked: 0,
+          bounced: 0,
+          complained: 0,
+        },
+      ],
+      totalCounts: {
+        sent: 3,
+        delivered: 2,
+        opened: 1,
+        clicked: 0,
+        bounced: 0,
+        complained: 0,
+      },
+    },
+    emails: { data: [{ id: "ema-101", latestStatus: "DELIVERED" }], count: 1 },
     forwardingDestinations: [
       {
         id: "dst-tenant-a",
@@ -61,8 +81,28 @@ const tenantData = {
       status: "DELIVERED",
       html: "tenant B content",
     },
-    usage: { tenant: "tenantB", sent: 7 },
-    emails: [{ id: "emb-202", status: "DELIVERED" }],
+    usage: {
+      result: [
+        {
+          date: "2026-12-19",
+          sent: 7,
+          delivered: 6,
+          opened: 2,
+          clicked: 1,
+          bounced: 0,
+          complained: 0,
+        },
+      ],
+      totalCounts: {
+        sent: 7,
+        delivered: 6,
+        opened: 2,
+        clicked: 1,
+        bounced: 0,
+        complained: 0,
+      },
+    },
+    emails: { data: [{ id: "emb-202", latestStatus: "DELIVERED" }], count: 1 },
     forwardingDestinations: [
       {
         id: "dst-tenant-b",
@@ -745,8 +785,8 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       ]);
       const tenantAText = JSON.stringify(tenantATools);
       const tenantBText = JSON.stringify(tenantBTools);
-      expect(tenantAText).toContain("tenantA");
-      expect(tenantAText).not.toContain("tenantB");
+      expect(tenantAText).toContain('\\"sent\\":3');
+      expect(tenantAText).not.toContain('\\"sent\\":7');
       expect(tenantAText).toContain("untrustedContent");
       expect(tenantAText).toContain("forward-a@example.test");
       expect(tenantAText).toContain("mx-plan-tenant-a");
@@ -755,8 +795,8 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       expect(tenantAText).not.toContain("mailbox-tenant-b");
       expect(tenantAText).not.toContain("mx-plan-tenant-b");
       expect(tenantAText).not.toContain("forward-b@example.test");
-      expect(tenantBText).toContain("tenantB");
-      expect(tenantBText).not.toContain("tenantA");
+      expect(tenantBText).toContain('\\"sent\\":7');
+      expect(tenantBText).not.toContain('\\"sent\\":3');
       expect(tenantBText).toContain("forward-b@example.test");
       expect(tenantBText).toContain("mx-plan-tenant-b");
       expect(tenantBText).toContain("mailbox-tenant-b");

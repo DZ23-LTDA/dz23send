@@ -523,6 +523,141 @@ const mcpMailboxMessageSchema = z.object({
     .optional(),
 });
 
+const mcpDomainSchema = z.object({
+  id: z.number().optional(),
+  name: z.string().optional(),
+  status: z.string().optional(),
+  region: z.string().optional(),
+  clickTracking: z.boolean().optional(),
+  openTracking: z.boolean().optional(),
+  publicKey: z.string().optional(),
+  dkimStatus: z.string().nullable().optional(),
+  spfDetails: z.string().nullable().optional(),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+  dmarcAdded: z.boolean().optional(),
+  isVerifying: z.boolean().optional(),
+  errorMessage: z.string().nullable().optional(),
+  subdomain: z.string().nullable().optional(),
+  verificationError: z.string().nullable().optional(),
+  lastCheckedTime: z.string().nullable().optional(),
+  dnsRecords: z
+    .array(
+      z.object({
+        type: z.string().optional(),
+        name: z.string().optional(),
+        value: z.string().optional(),
+        ttl: z.string().optional(),
+        priority: z.string().nullable().optional(),
+        status: z.string().optional(),
+        recommended: z.boolean().optional(),
+      }),
+    )
+    .optional(),
+});
+
+const mcpUsageSchema = z.object({
+  result: z
+    .array(
+      z.object({
+        date: z.string().optional(),
+        sent: z.number().optional(),
+        delivered: z.number().optional(),
+        opened: z.number().optional(),
+        clicked: z.number().optional(),
+        bounced: z.number().optional(),
+        complained: z.number().optional(),
+      }),
+    )
+    .optional(),
+  totalCounts: z
+    .object({
+      sent: z.number().optional(),
+      delivered: z.number().optional(),
+      opened: z.number().optional(),
+      clicked: z.number().optional(),
+      bounced: z.number().optional(),
+      complained: z.number().optional(),
+    })
+    .optional(),
+});
+
+const mcpEmailSummarySchema = z.object({
+  id: z.string().optional(),
+  to: z.union([z.string(), z.array(z.string())]).optional(),
+  replyTo: z
+    .union([z.string(), z.array(z.string())])
+    .nullable()
+    .optional(),
+  cc: z
+    .union([z.string(), z.array(z.string())])
+    .nullable()
+    .optional(),
+  bcc: z
+    .union([z.string(), z.array(z.string())])
+    .nullable()
+    .optional(),
+  from: z.string().optional(),
+  subject: z.string().optional(),
+  html: z.string().nullable().optional(),
+  text: z.string().nullable().optional(),
+  createdAt: z.string().optional(),
+  updatedAt: z.string().optional(),
+  latestStatus: z.string().nullable().optional(),
+  scheduledAt: z.string().nullable().optional(),
+  domainId: z.number().nullable().optional(),
+});
+
+const mcpEmailListSchema = z.object({
+  data: z.array(mcpEmailSummarySchema).optional(),
+  count: z.number().optional(),
+});
+
+const mcpMailboxSummarySchema = z.object({
+  id: z.string().optional(),
+  address: z.string().optional(),
+  displayName: z.string().nullable().optional(),
+  quotaBytes: z.string().optional(),
+  storeProvisionedAt: z.string().nullable().optional(),
+});
+
+const mcpMailboxLabelListSchema = z.array(
+  z.object({
+    id: z.string().optional(),
+    name: z.string().optional(),
+    color: z.string().nullable().optional(),
+  }),
+);
+
+const mcpMailboxMessageListSchema = z.object({
+  data: z
+    .array(
+      z.object({
+        id: z.string().optional(),
+        messageId: z.string().optional(),
+        threadId: z.string().optional(),
+        folder: z.string().optional(),
+        from: z.string().optional(),
+        to: z.array(z.string()).optional(),
+        subject: z.string().optional(),
+        text: z.string().nullable().optional(),
+        isRead: z.boolean().optional(),
+        isStarred: z.boolean().optional(),
+        createdAt: z.string().optional(),
+      }),
+    )
+    .optional(),
+  count: z.number().optional(),
+});
+
+const mcpMailboxFilterListSchema = z.array(
+  z.object({
+    id: z.string().optional(),
+    name: z.string().optional(),
+    isActive: z.boolean().optional(),
+  }),
+);
+
 const mailboxLabelInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   name: z.string().trim().min(1).max(50),
@@ -1176,16 +1311,21 @@ export function createMcpServer(
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
-    async () => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(apiBaseUrlOverride, "/api/v1/domains", apiKey),
-          ),
-        },
-      ],
-    }),
+    async () => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        "/api/v1/domains",
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(z.array(mcpDomainSchema).parse(upstream)),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1678,20 +1818,21 @@ export function createMcpServer(
       inputSchema: { domainId: z.number().int().positive() },
       annotations: { readOnlyHint: true },
     },
-    async ({ domainId }) => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              `/api/v1/domains/${domainId}`,
-              apiKey,
-            ),
-          ),
-        },
-      ],
-    }),
+    async ({ domainId }) => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/domains/${domainId}`,
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(mcpDomainSchema.parse(upstream)),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1731,20 +1872,21 @@ export function createMcpServer(
       inputSchema: { days: z.enum(["7", "30"]).optional() },
       annotations: { readOnlyHint: true },
     },
-    async ({ days }) => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              `/api/v1/analytics/email-time-series?days=${days ?? "30"}`,
-              apiKey,
-            ),
-          ),
-        },
-      ],
-    }),
+    async ({ days }) => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/analytics/email-time-series?days=${days ?? "30"}`,
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(mcpUsageSchema.parse(upstream)),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1759,20 +1901,24 @@ export function createMcpServer(
       },
       annotations: { readOnlyHint: true },
     },
-    async ({ page, limit }) => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              `/api/v1/emails?page=${page ?? 1}&limit=${limit ?? 20}`,
-              apiKey,
-            ),
-          ),
-        },
-      ],
-    }),
+    async ({ page, limit }) => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/emails?page=${page ?? 1}&limit=${limit ?? 20}`,
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify({
+              untrustedContent: true,
+              data: mcpEmailListSchema.parse(upstream),
+            }),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1822,20 +1968,23 @@ export function createMcpServer(
       inputSchema: {},
       annotations: { readOnlyHint: true },
     },
-    async () => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              "/api/v1/mailboxes",
-              apiKey,
+    async () => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        "/api/v1/mailboxes",
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(
+              z.array(mcpMailboxSummarySchema).parse(upstream),
             ),
-          ),
-        },
-      ],
-    }),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1847,20 +1996,21 @@ export function createMcpServer(
       inputSchema: mailboxIdInputSchema,
       annotations: { readOnlyHint: true },
     },
-    async ({ mailboxId }) => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/labels`,
-              apiKey,
-            ),
-          ),
-        },
-      ],
-    }),
+    async ({ mailboxId }) => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/labels`,
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(mcpMailboxLabelListSchema.parse(upstream)),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(
@@ -1895,10 +2045,12 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              await getDz23ApiJson(
-                apiBaseUrlOverride,
-                `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/messages?${params.toString()}`,
-                apiKey,
+              mcpMailboxMessageListSchema.parse(
+                await getDz23ApiJson(
+                  apiBaseUrlOverride,
+                  `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/messages?${params.toString()}`,
+                  apiKey,
+                ),
               ),
             ),
           },
@@ -1916,20 +2068,21 @@ export function createMcpServer(
       inputSchema: mailboxIdInputSchema,
       annotations: { readOnlyHint: true },
     },
-    async ({ mailboxId }) => ({
-      content: [
-        {
-          type: "text",
-          text: JSON.stringify(
-            await getDz23ApiJson(
-              apiBaseUrlOverride,
-              `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/filters`,
-              apiKey,
-            ),
-          ),
-        },
-      ],
-    }),
+    async ({ mailboxId }) => {
+      const upstream = await getDz23ApiJson(
+        apiBaseUrlOverride,
+        `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/filters`,
+        apiKey,
+      );
+      return {
+        content: [
+          {
+            type: "text" as const,
+            text: JSON.stringify(mcpMailboxFilterListSchema.parse(upstream)),
+          },
+        ],
+      };
+    },
   );
 
   server.registerTool(

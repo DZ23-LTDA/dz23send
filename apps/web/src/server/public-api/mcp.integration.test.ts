@@ -1260,6 +1260,25 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     });
     expect(JSON.stringify(first)).not.toContain("isError");
 
+    const firstText = (first.result as { content?: Array<{ text?: string }> })
+      .content?.[0]?.text;
+    const firstEmailId = firstText
+      ? (JSON.parse(firstText) as { emailId?: string }).emailId
+      : undefined;
+    expect(firstEmailId, JSON.stringify(first)).toBeTruthy();
+
+    let firstEmail = await db.email.findUnique({
+      where: { id: firstEmailId },
+    });
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (firstEmail?.latestStatus === "SENT") break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      firstEmail = await db.email.findUnique({
+        where: { id: firstEmailId },
+      });
+    }
+    expect(firstEmail?.latestStatus).toBe("SENT");
+
     const second = await callTool(mcpUrl, mcpWriteKey, 2, "send_email", {
       from: "sender@mcp-quota.example.test",
       to: "recipient@example.test",
@@ -1268,13 +1287,41 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       confirm: true,
       idempotencyKey: "mcp-quota-send-second-001",
     });
-    expect(JSON.stringify(second)).toContain("isError");
-    expect(JSON.stringify(second)).toMatch(/daily|limit|quota/i);
+    expect(JSON.stringify(second)).not.toContain("isError");
+
+    const secondText = (second.result as { content?: Array<{ text?: string }> })
+      .content?.[0]?.text;
+    const secondEmailId = secondText
+      ? (JSON.parse(secondText) as { emailId?: string }).emailId
+      : undefined;
+    expect(secondEmailId, JSON.stringify(second)).toBeTruthy();
+
+    let secondEmail = await db.email.findUnique({
+      where: { id: secondEmailId },
+    });
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (secondEmail?.latestStatus === "FAILED") break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      secondEmail = await db.email.findUnique({
+        where: { id: secondEmailId },
+      });
+    }
+    expect(secondEmail?.latestStatus).toBe("FAILED");
+    await expect(
+      db.emailEvent.findFirst({
+        where: {
+          emailId: secondEmailId,
+          status: "FAILED",
+        },
+      }),
+    ).resolves.toMatchObject({
+      data: expect.objectContaining({ reason: "EMAIL_DAILY_LIMIT_REACHED" }),
+    });
 
     await expect(
       db.email.count({
         where: { teamId: team.id, subject: { startsWith: "MCP quota" } },
       }),
-    ).resolves.toBe(1);
+    ).resolves.toBe(2);
   });
 });

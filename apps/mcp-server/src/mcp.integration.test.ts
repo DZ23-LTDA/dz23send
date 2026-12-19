@@ -658,6 +658,9 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           messageId: "draft-message-303",
           subject: "MCP draft",
           folder: "DRAFTS",
+          updatedAt: "2026-12-19T00:00:00.000Z",
+          teamId: 303,
+          internalSecret: "drop-me",
         };
       } else if (
         request.method === "PATCH" &&
@@ -674,6 +677,9 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           messageId: "draft-message-303",
           subject: "MCP draft updated",
           folder: "DRAFTS",
+          updatedAt: "2026-12-19T00:01:00.000Z",
+          teamId: 303,
+          internalSecret: "drop-me",
         };
       } else if (
         request.method === "DELETE" &&
@@ -1291,6 +1297,8 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         },
       });
       expect(JSON.stringify(createdDraft)).toContain("draft-created-303");
+      expect(JSON.stringify(createdDraft)).not.toContain("internalSecret");
+      expect(JSON.stringify(createdDraft)).not.toContain("teamId");
       const missingMailboxDraftSendConfirmation =
         await writeClient.client.callTool({
           name: "send_mailbox_draft",

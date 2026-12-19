@@ -523,6 +523,64 @@ const mcpMailboxMessageSchema = z.object({
     .optional(),
 });
 
+const mcpMailboxMutationSchemas = {
+  mailbox: z.object({
+    id: z.string(),
+    address: z.string(),
+    displayName: z.string().nullable(),
+    quotaBytes: z.union([z.string(), z.number()]),
+    storeProvisionedAt: z.string().nullable(),
+  }),
+  label: z.object({
+    id: z.string(),
+    name: z.string(),
+    color: z.string().nullable(),
+  }),
+  filter: z.object({
+    id: z.string(),
+    name: z.string().optional(),
+    isActive: z.boolean().optional(),
+  }),
+  draft: z.object({
+    id: z.string(),
+    messageId: z.string(),
+    subject: z.string(),
+    folder: z.literal("DRAFTS"),
+    updatedAt: z.string(),
+  }),
+  deletedDraft: z.object({
+    deleted: z.literal(true),
+    id: z.string(),
+  }),
+  attachmentUpload: z.object({
+    uploadUrl: z.string().url(),
+    storageKey: z.string(),
+    expiresIn: z.number(),
+  }),
+  attachment: z.object({
+    id: z.string(),
+    filename: z.string(),
+    mimeType: z.string(),
+    sizeBytes: z.number(),
+  }),
+  sentDraft: z.object({
+    emailId: z.string(),
+    message: z.object({
+      id: z.string(),
+      messageId: z.string(),
+      threadId: z.string(),
+      folder: z.literal("SENT"),
+    }),
+  }),
+};
+
+async function serializeMcpMailboxMutation(
+  schema: { parse: (value: unknown) => unknown },
+  response: unknown,
+) {
+  return JSON.stringify(schema.parse(response));
+}
+
 const mcpDomainSchema = z.object({
   id: z.number().optional(),
   name: z.string().optional(),
@@ -2195,7 +2253,8 @@ export function createMcpServer(
         content: [
           {
             type: "text",
-            text: JSON.stringify(
+            text: await serializeMcpMailboxMutation(
+              mcpMailboxMutationSchemas.mailbox,
               await requestDz23ApiJson(
                 apiBaseUrlOverride,
                 "/api/v1/mailboxes",
@@ -2388,7 +2447,8 @@ export function createMcpServer(
         content: [
           {
             type: "text",
-            text: JSON.stringify(
+            text: await serializeMcpMailboxMutation(
+              mcpMailboxMutationSchemas.label,
               await requestDz23ApiJson(
                 apiBaseUrlOverride,
                 `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/labels`,
@@ -2435,7 +2495,8 @@ export function createMcpServer(
         content: [
           {
             type: "text",
-            text: JSON.stringify(
+            text: await serializeMcpMailboxMutation(
+              mcpMailboxMutationSchemas.filter,
               await requestDz23ApiJson(
                 apiBaseUrlOverride,
                 `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/filters`,
@@ -2473,7 +2534,8 @@ export function createMcpServer(
         content: [
           {
             type: "text",
-            text: JSON.stringify(
+            text: await serializeMcpMailboxMutation(
+              mcpMailboxMutationSchemas.draft,
               await requestDz23ApiJson(
                 apiBaseUrlOverride,
                 `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/drafts`,
@@ -2523,7 +2585,8 @@ export function createMcpServer(
         content: [
           {
             type: "text",
-            text: JSON.stringify(
+            text: await serializeMcpMailboxMutation(
+              mcpMailboxMutationSchemas.draft,
               await requestDz23ApiJson(
                 apiBaseUrlOverride,
                 `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/drafts/${encodeURIComponent(messageId)}`,
@@ -2561,7 +2624,8 @@ export function createMcpServer(
         content: [
           {
             type: "text",
-            text: JSON.stringify(
+            text: await serializeMcpMailboxMutation(
+              mcpMailboxMutationSchemas.deletedDraft,
               await requestDz23ApiJson(
                 apiBaseUrlOverride,
                 `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/drafts/${encodeURIComponent(messageId)}`,
@@ -2607,7 +2671,8 @@ export function createMcpServer(
         content: [
           {
             type: "text",
-            text: JSON.stringify(
+            text: await serializeMcpMailboxMutation(
+              mcpMailboxMutationSchemas.attachmentUpload,
               await requestDz23ApiJson(
                 apiBaseUrlOverride,
                 `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/drafts/${encodeURIComponent(messageId)}/attachments/upload-url`,
@@ -2654,7 +2719,8 @@ export function createMcpServer(
         content: [
           {
             type: "text",
-            text: JSON.stringify(
+            text: await serializeMcpMailboxMutation(
+              mcpMailboxMutationSchemas.attachment,
               await requestDz23ApiJson(
                 apiBaseUrlOverride,
                 `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/drafts/${encodeURIComponent(messageId)}/attachments`,
@@ -2692,7 +2758,8 @@ export function createMcpServer(
         content: [
           {
             type: "text",
-            text: JSON.stringify(
+            text: await serializeMcpMailboxMutation(
+              mcpMailboxMutationSchemas.sentDraft,
               await requestDz23ApiJson(
                 apiBaseUrlOverride,
                 `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/drafts/${encodeURIComponent(messageId)}/send`,
@@ -2745,7 +2812,8 @@ export function createMcpServer(
           content: [
             {
               type: "text",
-              text: JSON.stringify(
+              text: await serializeMcpMailboxMutation(
+                mcpMailboxMutationSchemas.sentDraft,
                 await requestDz23ApiJson(
                   apiBaseUrlOverride,
                   action.path(mailboxId, messageId),
@@ -2784,7 +2852,8 @@ export function createMcpServer(
         content: [
           {
             type: "text",
-            text: JSON.stringify(
+            text: await serializeMcpMailboxMutation(
+              mcpMailboxMutationSchemas.sentDraft,
               await requestDz23ApiJson(
                 apiBaseUrlOverride,
                 `/api/v1/mailboxes/${encodeURIComponent(mailboxId)}/messages/${encodeURIComponent(messageId)}/forward`,

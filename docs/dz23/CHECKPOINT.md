@@ -2626,6 +2626,23 @@ com fixture sintética e continuou aprovada.
 (`13/120`). Falta CI deste SHA, revisar respostas mutantes de Mailbox/attachments
 com contratos próprios, revisão independente e homologação externa.
 
+## Checkpoint — allowlist de respostas mutantes do Mailbox no MCP — 2026-12-19
+
+`CORRECTION`: as tools mutantes de Mailbox agora serializam DTOs Zod
+específicos para caixa, label, filtro, draft, exclusão, upload de anexo,
+anexo e envio/reply/forward. Campos upstream inesperados não são expostos ao
+agente; a URL assinada permanece somente no contrato explícito de criação de
+upload autorizado.
+
+`EVIDENCE/LOCAL`: `@dz23/mcp-server` passou em `4 arquivos / 20 testes`,
+incluindo regressão que injeta `teamId` e `internalSecret` no draft upstream e
+confirma que ambos são removidos da resposta MCP. Prettier, typecheck, build e
+`git diff --check` terminaram com exit 0.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). Falta CI deste SHA, revisão independente e homologação dos gates
+externos; esta correção não promove requisitos da matriz automaticamente.
+
 ## Checkpoint — correção do replay de Forward/MX com `observedMx: null` — 2026-12-19
 
 `ROOT_CAUSE`: o CI do commit `8719d322` falhou no teste de integração de

@@ -1732,5 +1732,7 @@ não é gravado no replay durável nem aparece em listagens/auditoria. Criação
 revogação exigem MCP_WRITE, ferramenta nomeada, confirmação, idempotência, HMAC,
 nonce anti-replay e auditoria. Replay de criação retorna `NOT_UNIQUE`. Teste de
 idempotência: 5/5; MCP: 4 arquivos/14 testes; typecheck Web/MCP, lint Web e
-build MCP locais aprovados. CI deste SHA é pendente até o push. ADR-008 registra
-o limite; SMTP, master secrets e billing continuam bloqueados.
+build MCP locais aprovados. EVIDENCE/CI: commit `587889be` e workflow
+`50435182552` terminaram `completed/success`; todos os gates do workflow
+passaram. A anotação restante é somente a depreciação do Node 20 nas actions.
+ADR-008 registra o limite; SMTP, master secrets e billing continuam bloqueados.

@@ -93,6 +93,42 @@ removidos e nenhum código experimental foi mantido.`
 
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).
 
+## Correção do ensaio LMTP — 2026-12-19
+
+Os ensaios históricos acima registram corretamente que o diálogo chegava a
+`DATA` e encerrava antes da resposta final. A causa foi identificada na
+telemetria da fixture: como a sessão LMTP é interna e não autenticada, o
+`MtaStageData` executava o filtro antispam padrão, incluindo consultas DNSBL
+de aproximadamente seis segundos cada. O cliente limitado abandonava a
+transação antes da resposta final; não era uma falha do listener, do envelope
+ou do terminador `DATA`.
+
+Correção aplicada somente ao caminho LMTP no probe:
+
+```text
+x:MtaStageData/set
+  singleton.enableSpamFilter = @{ else = "protocol != 'lmtp'" }
+```
+
+Assim, o filtro antispam continua ativo nos listeners SMTP públicos. A
+alteração não desabilita autenticação, autorização, validação de domínio ou
+qualquer política do transporte público.
+
+`EVIDENCE: 2026-12-19, PowerShell parse PASS; probe-stalwart-provision.ps1
+-SearchCount 1 -> lmtp_listener_created=True, lmtp_auth_configured=True,
+lmtp_data_configured=True, lmtp_greeting=True, lmtp_delivery=True,
+lmtp_mailbox=True, restart_recovered=True, restore_user_session_and_fts=True,
+imap_tls_login_select=True, managesieve_tls_auth_list=True; exit 0. A probe
+abriu LMTP, executou LHLO/MAIL/RCPT/DATA, recebeu resposta final 250 e
+consultou a caixa Bob via JMAP encontrando exatamente uma mensagem com o
+assunto do probe. Fixture, volumes e credenciais efêmeras foram removidos no
+finally.`
+
+Esta prova aceita o **LMTP interno Stalwart→caixa** em `linux/amd64`. Ela não
+promove sozinha F0-S3/F0-S4: ainda faltam o encadeamento Postfix→LMTP na
+composição operacional, ARM64, edição/licença, tenants Enterprise, carga,
+egress/Oracle e DR/RTO/RPO de produção.
+
 ## Reexecução do probe — 2026-12-19
 
 `docker/mail-own/probe-stalwart-provision.ps1 -SearchCount 1` terminou com

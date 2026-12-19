@@ -219,6 +219,48 @@ function Invoke-LmtpGreetingProbe {
   throw "LMTP listener did not provide a 220 greeting after bounded retries"
 }
 
+function Invoke-LmtpDeliveryProbe {
+  param([int]$Port)
+
+  $tcp = New-Object System.Net.Sockets.TcpClient
+  $reader = $null
+  $writer = $null
+  try {
+    $tcp.ReceiveTimeout = 30000
+    $tcp.SendTimeout = 5000
+    $tcp.Connect("127.0.0.1", $Port)
+    $network = $tcp.GetStream()
+    $network.ReadTimeout = 30000
+    $network.WriteTimeout = 5000
+    $reader = New-Object System.IO.StreamReader($network, [System.Text.Encoding]::ASCII, $false, 4096, $true)
+    $writer = New-Object System.IO.StreamWriter($network, [System.Text.Encoding]::ASCII, 4096, $true)
+    $writer.NewLine = "`r`n"
+    $writer.AutoFlush = $true
+    $greeting = Read-LineWithTimeout $reader 30000
+    if ($greeting -notmatch '^220\s') { throw "LMTP delivery greeting missing: $greeting" }
+    $writer.WriteLine("LHLO dz23-probe")
+    do { $line = Read-LineWithTimeout $reader 30000 } while ($line -and $line -notmatch '^250\s')
+    if ($line -notmatch '^250\s') { throw "LMTP LHLO rejected: $line" }
+    $writer.WriteLine("MAIL FROM:<alice@probe.example.test>")
+    $mailResponse = Read-LineWithTimeout $reader 30000
+    if ($mailResponse -notmatch '^250\s') { throw "LMTP MAIL FROM rejected: $mailResponse" }
+    $writer.WriteLine("RCPT TO:<bob@probe.example.test>")
+    $rcptResponse = Read-LineWithTimeout $reader 30000
+    if ($rcptResponse -notmatch '^250\s') { throw "LMTP RCPT TO rejected: $rcptResponse" }
+    $writer.WriteLine("DATA")
+    $dataResponse = Read-LineWithTimeout $reader 30000
+    if ($dataResponse -notmatch '^354\s') { throw "LMTP DATA rejected: $dataResponse" }
+    $writer.Write("From: alice@probe.example.test`r`nTo: bob@probe.example.test`r`nSubject: DZ23 LMTP delivery probe`r`nMessage-ID: <dz23-lmtp-delivery@probe.example.test>`r`nDate: Mon, 01 Jan 2024 00:00:00 +0000`r`nMIME-Version: 1.0`r`nContent-Type: text/plain; charset=utf-8`r`n`r`nLMTP delivery probe.`r`n.`r`n")
+    $finalResponse = Read-LineWithTimeout $reader 30000
+    if ($finalResponse -notmatch '^250\s') { throw "LMTP DATA final response rejected: $finalResponse" }
+    return $true
+  } finally {
+    if ($reader) { $reader.Dispose() }
+    if ($writer) { $writer.Dispose() }
+    if ($tcp) { $tcp.Dispose() }
+  }
+}
+
 function Remove-ProbeResources {
   docker rm -f $bootstrapContainer $runtimeContainer $restoreContainer 2>$null | Out-Null
   docker volume rm -f $dataVolume $configVolume $restoreDataVolume $restoreConfigVolume 2>$null | Out-Null
@@ -321,6 +363,18 @@ try {
   $lmtpAuthResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" $adminCredential $lmtpAuthSet -Tls
   $lmtpAuthConfigured = $null -eq $lmtpAuthResponse.methodResponses[0][1].notUpdated -and $null -ne $lmtpAuthResponse.methodResponses[0][1].updated
   if (-not $lmtpAuthConfigured) { throw "Stalwart LMTP AUTH policy was not updated" }
+
+  $lmtpDataSet = @{
+    methodCalls = @(, @(
+        "x:MtaStageData/set",
+        @{ update = @{ singleton = @{ enableSpamFilter = @{ else = "protocol != 'lmtp'" } } } },
+        "lmtp3"
+      ))
+    using = @("urn:ietf:params:jmap:core", "urn:stalwart:jmap")
+  } | ConvertTo-Json -Depth 16 -Compress
+  $lmtpDataResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" $adminCredential $lmtpDataSet -Tls
+  $lmtpDataConfigured = $null -eq $lmtpDataResponse.methodResponses[0][1].notUpdated -and $null -ne $lmtpDataResponse.methodResponses[0][1].updated
+  if (-not $lmtpDataConfigured) { throw "Stalwart LMTP DATA spam-filter policy was not updated" }
 
   docker restart $runtimeContainer | Out-Null
   Wait-TcpPort $httpsPort
@@ -537,6 +591,18 @@ try {
   }
   $bobSession = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/session" "bob@probe.example.test:$UserPassword" "" -Tls -Get
   $bobAccountId = $bobSession.primaryAccounts.'urn:ietf:params:jmap:mail'
+  $lmtpDeliveryOk = Invoke-LmtpDeliveryProbe $lmtpPort
+  $lmtpMailboxQuery = @{
+    methodCalls = @(, @(
+        "Email/query",
+        @{ accountId = $bobAccountId; filter = @{ subject = "DZ23 LMTP delivery probe" }; limit = 10 },
+        "lmtp4"
+      ))
+    using = @("urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail")
+  } | ConvertTo-Json -Depth 12 -Compress
+  $lmtpMailboxResponse = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/" "bob@probe.example.test:$UserPassword" $lmtpMailboxQuery -Tls
+  $lmtpMailboxResult = $lmtpMailboxResponse.methodResponses[0][1]
+  $lmtpMailboxOk = $null -ne $lmtpMailboxResult.ids -and @($lmtpMailboxResult.ids).Count -eq 1
   $crossTenantGet = @{
     methodCalls = @(, @(
         "Mailbox/get",
@@ -638,8 +704,8 @@ try {
   $domainError = if ($domainResponse.methodResponses[0][1].notCreated) { ($domainResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $accountError = if ($accountResponse.methodResponses[0][1].notCreated) { ($accountResponse.methodResponses[0][1].notCreated.PSObject.Properties | ForEach-Object { $_.Value.type } | Sort-Object -Unique) -join "," } else { "" }
   $crossTenantError = if ($crossTenantResult.type) { $crossTenantResult.type } else { "" }
-  Write-Output "search_count=$SearchCount bulk_created=$bulkCreatedCount bulk_elapsed_ms=$bulkElapsedMs fts_elapsed_ms=$ftsElapsedMs fts_p95_ms=$ftsP95Ms fts_samples=$($ftsLatenciesMs.Count) fts_unaccent=$ftsUnaccentOk fts_stemming=$ftsStemmingOk session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk lmtp_listener_created=$lmtpListenerCreated lmtp_auth_configured=$lmtpAuthConfigured lmtp_greeting=$lmtpGreetingOk runtime_read_only=$runtimeReadOnly restart_recovered=$restartOk restore_read_only=$restoreReadOnly restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
-  if (-not ($sessionOk -and $tls12Ok -and $tls13Ok -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $quotaOk -and $ftsOk -and $isolationOk -and $restartOk -and $restoreOk -and $imapOk -and $sieveOk)) {
+  Write-Output "search_count=$SearchCount bulk_created=$bulkCreatedCount bulk_elapsed_ms=$bulkElapsedMs fts_elapsed_ms=$ftsElapsedMs fts_p95_ms=$ftsP95Ms fts_samples=$($ftsLatenciesMs.Count) fts_unaccent=$ftsUnaccentOk fts_stemming=$ftsStemmingOk session_https=$sessionOk tls12=$tls12Ok tls13=$tls13Ok user_session_https=$userSessionOk domain_created=$domainOk accounts_created=$accountsOk mailbox_read=$mailboxOk email_created=$emailOk quota_enforced=$quotaOk fts_ptbr=$ftsOk isolation_cross_account=$isolationOk lmtp_listener_created=$lmtpListenerCreated lmtp_auth_configured=$lmtpAuthConfigured lmtp_data_configured=$lmtpDataConfigured lmtp_greeting=$lmtpGreetingOk lmtp_delivery=$lmtpDeliveryOk lmtp_mailbox=$lmtpMailboxOk runtime_read_only=$runtimeReadOnly restart_recovered=$restartOk restore_read_only=$restoreReadOnly restore_user_session_and_fts=$restoreOk imap_tls_login_select=$imapOk managesieve_tls_auth_list=$sieveOk session_keys=$sessionKeys domain_method=$domainMethod domain_result=$domainKeys domain_error=$domainError account_method=$accountMethod account_result=$accountKeys account_error=$accountError mailbox_error=$mailboxError email_error=$emailError quota_error=$quotaError fts_error=$ftsError cross_account_error=$crossTenantError restore_error=$restoreError"
+  if (-not ($sessionOk -and $tls12Ok -and $tls13Ok -and $userSessionOk -and $domainOk -and $accountsOk -and $mailboxOk -and $emailOk -and $quotaOk -and $ftsOk -and $isolationOk -and $lmtpDeliveryOk -and $lmtpMailboxOk -and $restartOk -and $restoreOk -and $imapOk -and $sieveOk)) {
     throw "Stalwart provisioning acceptance failed"
   }
 } finally {

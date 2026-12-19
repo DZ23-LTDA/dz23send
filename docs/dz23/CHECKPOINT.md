@@ -2338,3 +2338,31 @@ Stalwart e repetir o ensaio; somente depois integrar Postfix→LMTP.
 vazio/não vazio, MIME mínimo e `BDAT ... LAST`; a variação do envelope e do
 método de transferência não alterou o resultado. Fixture e recursos temporários
 foram removidos; nenhuma alteração experimental foi publicada.
+
+## Checkpoint — LMTP interno corrigido e entregue — 2026-12-19
+
+`ROOT CAUSE`: telemetria da fixture mostrou que o `MtaStageData` aplicava o
+filtro antispam padrão ao LMTP não autenticado. As consultas DNSBL levaram
+aproximadamente seis segundos cada e o ensaio limitado abandonava o diálogo
+antes da resposta final. O SMTP público não foi alterado.
+
+`CORRECTION`: `docker/mail-own/probe-stalwart-provision.ps1` configura
+`enableSpamFilter = @{ else = "protocol != 'lmtp'" }` via
+`x:MtaStageData/set`, adiciona uma transação LMTP real com `LHLO`, `MAIL`,
+`RCPT`, `DATA` e resposta final, e confirma a mensagem na caixa Bob via
+`Email/query`.
+
+`EVIDENCE/LOCAL`: PowerShell parse PASS; probe `-SearchCount 1` terminou com
+exit 0 e `lmtp_data_configured=True`, `lmtp_delivery=True`,
+`lmtp_mailbox=True`, `restart_recovered=True` e
+`restore_user_session_and_fts=True`. A fixture efêmera, os volumes e as
+credenciais foram removidos no `finally`.
+
+`STATUS`: LMTP interno Stalwart→caixa `VERIFICADO` em `linux/amd64`; o
+percentual oficial permanece `10,83%` (13/120), porque F0-S3/F0-S4 ainda
+incluem Postfix operacional, ARM64, licença/edição, tenants Enterprise,
+egress/Oracle, carga e DR/RTO/RPO.
+
+`NEXT`: integrar e provar Postfix→LMTP na composição operacional, depois
+executar os gates de ARM64, carga e revisão independente. Sem promoção de
+requisito amplo antes dessas evidências.

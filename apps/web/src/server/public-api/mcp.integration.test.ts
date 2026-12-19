@@ -1427,4 +1427,127 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       data: expect.objectContaining({ reason: "EMAIL_DAILY_LIMIT_REACHED" }),
     });
   });
+
+  it("applies the public daily send quota to MCP forward_mailbox_message", async () => {
+    const team = await createTeam({
+      name: "MCP forward quota team",
+      apiRateLimit: 100,
+      dailyEmailLimit: 1,
+      plan: Plan.BASIC,
+    });
+    const domain = await db.domain.create({
+      data: {
+        teamId: team.id,
+        name: "mcp-forward-quota.example.test",
+        status: DomainStatus.SUCCESS,
+        publicKey: "mcp-forward-quota-key",
+      },
+    });
+    const mailbox = await db.mailbox.create({
+      data: {
+        teamId: team.id,
+        address: "sender@mcp-forward-quota.example.test",
+        storeAccountId: "mcp-forward-quota-account",
+        storeCredentialCiphertext: "mcp-forward-quota-credential",
+      },
+    });
+    const message = await db.mailboxMessage.create({
+      data: {
+        mailboxId: mailbox.id,
+        messageId: "mcp-forward-quota-message",
+        threadId: "mcp-forward-quota-thread",
+        folder: MailboxFolder.INBOX,
+        from: "origin@example.test",
+        to: [mailbox.address],
+        cc: [],
+        bcc: [],
+        subject: "MCP forward quota source",
+        text: "forward quota source body",
+        searchText: "mcp forward quota source body",
+      },
+    });
+    await db.dailyEmailUsage.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        date: new Date().toISOString().slice(0, 10),
+        type: EmailUsageType.TRANSACTIONAL,
+        sent: 1,
+      },
+    });
+    const mcpWriteKey = await addApiKey({
+      name: "mcp-forward-quota-write",
+      permission: ApiPermission.MCP_WRITE,
+      teamId: team.id,
+    });
+
+    apiFixture = createServer(async (request, response) => {
+      const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
+      const body =
+        request.method === "GET" || request.method === "HEAD"
+          ? undefined
+          : await new Promise<Buffer>((resolve, reject) => {
+              const chunks: Buffer[] = [];
+              request.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+              request.on("end", () => resolve(Buffer.concat(chunks)));
+              request.on("error", reject);
+            });
+      const upstream = await app.fetch(
+        new Request(
+          `http://127.0.0.1${requestUrl.pathname}${requestUrl.search}`,
+          {
+            method: request.method,
+            headers: new Headers(request.headers as Record<string, string>),
+            body: body?.length ? new Uint8Array(body) : undefined,
+          },
+        ),
+      );
+      response.writeHead(upstream.status, Object.fromEntries(upstream.headers));
+      response.end(Buffer.from(await upstream.arrayBuffer()));
+    });
+    const apiUrl = await listen(apiFixture);
+    mcpFixture = createMcpHttpServer(apiUrl);
+    const mcpUrl = await listen(mcpFixture);
+
+    const result = await callTool(
+      mcpUrl,
+      mcpWriteKey,
+      1,
+      "forward_mailbox_message",
+      {
+        mailboxId: mailbox.id,
+        messageId: message.id,
+        to: ["forwarded@example.test"],
+        note: "quota reached",
+        confirm: true,
+        idempotencyKey: "mcp-forward-quota-forward-001",
+      },
+    );
+    expect(JSON.stringify(result)).not.toContain("isError");
+
+    let email = await db.email.findFirst({
+      where: {
+        teamId: team.id,
+        mailboxSendKey: `forward:${message.id}:forwarded@example.test:quota reached`,
+      },
+    });
+    for (let attempt = 0; attempt < 40; attempt += 1) {
+      if (email?.latestStatus === "FAILED") break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      email = await db.email.findFirst({
+        where: {
+          teamId: team.id,
+          mailboxSendKey: `forward:${message.id}:forwarded@example.test:quota reached`,
+        },
+      });
+    }
+    expect(email?.latestStatus).toBe("FAILED");
+    await expect(
+      db.emailEvent.findFirst({
+        where: { emailId: email?.id, status: "FAILED" },
+      }),
+    ).resolves.toMatchObject({
+      data: expect.objectContaining({ reason: "EMAIL_DAILY_LIMIT_REACHED" }),
+    });
+  });
 });

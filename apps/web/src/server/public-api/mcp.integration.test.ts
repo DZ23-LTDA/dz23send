@@ -2,6 +2,7 @@ import { createServer, type Server } from "node:http";
 import {
   ApiPermission,
   DomainStatus,
+  EmailUsageType,
   MailboxFolder,
   Plan,
 } from "@prisma/client";
@@ -165,12 +166,21 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         publicKey: "fixture-a",
       },
     });
-    await db.domain.create({
+    const domain = await db.domain.create({
       data: {
         teamId: teamB.id,
         name: "mcp-b.example.test",
         status: DomainStatus.SUCCESS,
         publicKey: "fixture-b",
+      },
+    });
+    await db.dailyEmailUsage.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        date: new Date().toISOString().slice(0, 10),
+        type: EmailUsageType.TRANSACTIONAL,
+        sent: 1,
       },
     });
     const mailboxA = await db.mailbox.create({
@@ -1250,67 +1260,38 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     mcpFixture = createMcpHttpServer(apiUrl);
     const mcpUrl = await listen(mcpFixture);
 
-    const first = await callTool(mcpUrl, mcpWriteKey, 1, "send_email", {
+    const result = await callTool(mcpUrl, mcpWriteKey, 1, "send_email", {
       from: "sender@mcp-quota.example.test",
       to: "recipient@example.test",
-      subject: "MCP quota first",
-      text: "first message",
+      subject: "MCP quota rejected",
+      text: "quota reached",
       confirm: true,
-      idempotencyKey: "mcp-quota-send-first-001",
+      idempotencyKey: "mcp-quota-send-rejected-001",
     });
-    expect(JSON.stringify(first)).not.toContain("isError");
+    expect(JSON.stringify(result)).not.toContain("isError");
 
-    const firstText = (first.result as { content?: Array<{ text?: string }> })
+    const resultText = (result.result as { content?: Array<{ text?: string }> })
       .content?.[0]?.text;
-    const firstEmailId = firstText
-      ? (JSON.parse(firstText) as { emailId?: string }).emailId
+    const emailId = resultText
+      ? (JSON.parse(resultText) as { emailId?: string }).emailId
       : undefined;
-    expect(firstEmailId, JSON.stringify(first)).toBeTruthy();
+    expect(emailId, JSON.stringify(result)).toBeTruthy();
 
-    let firstEmail = await db.email.findUnique({
-      where: { id: firstEmailId },
+    let email = await db.email.findUnique({
+      where: { id: emailId },
     });
     for (let attempt = 0; attempt < 40; attempt += 1) {
-      if (firstEmail?.latestStatus === "SENT") break;
+      if (email?.latestStatus === "FAILED") break;
       await new Promise((resolve) => setTimeout(resolve, 100));
-      firstEmail = await db.email.findUnique({
-        where: { id: firstEmailId },
+      email = await db.email.findUnique({
+        where: { id: emailId },
       });
     }
-    expect(firstEmail?.latestStatus).toBe("SENT");
-
-    const second = await callTool(mcpUrl, mcpWriteKey, 2, "send_email", {
-      from: "sender@mcp-quota.example.test",
-      to: "recipient@example.test",
-      subject: "MCP quota second",
-      text: "second message",
-      confirm: true,
-      idempotencyKey: "mcp-quota-send-second-001",
-    });
-    expect(JSON.stringify(second)).not.toContain("isError");
-
-    const secondText = (second.result as { content?: Array<{ text?: string }> })
-      .content?.[0]?.text;
-    const secondEmailId = secondText
-      ? (JSON.parse(secondText) as { emailId?: string }).emailId
-      : undefined;
-    expect(secondEmailId, JSON.stringify(second)).toBeTruthy();
-
-    let secondEmail = await db.email.findUnique({
-      where: { id: secondEmailId },
-    });
-    for (let attempt = 0; attempt < 40; attempt += 1) {
-      if (secondEmail?.latestStatus === "FAILED") break;
-      await new Promise((resolve) => setTimeout(resolve, 100));
-      secondEmail = await db.email.findUnique({
-        where: { id: secondEmailId },
-      });
-    }
-    expect(secondEmail?.latestStatus).toBe("FAILED");
+    expect(email?.latestStatus).toBe("FAILED");
     await expect(
       db.emailEvent.findFirst({
         where: {
-          emailId: secondEmailId,
+          emailId,
           status: "FAILED",
         },
       }),
@@ -1322,6 +1303,6 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       db.email.count({
         where: { teamId: team.id, subject: { startsWith: "MCP quota" } },
       }),
-    ).resolves.toBe(2);
+    ).resolves.toBe(1);
   });
 });

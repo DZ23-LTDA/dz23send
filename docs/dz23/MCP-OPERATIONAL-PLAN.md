@@ -17,9 +17,9 @@ Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.m
 
 ## Estado consolidado deste SHA
 
-**SHA:** `76e5325bc3d1f67de902209f602a27bf3a351d8e`
+**SHA:** `861a30c88e9171dd02f7232214a8616543f1e63b`
 **Branch:** `dz23/main`
-**CI:** GitHub Actions Web Tests `50464779051` — `completed/success`
+**CI:** GitHub Actions Web Tests `50467615109` — `completed/success`
 
 O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
 governança, segurança/supply-chain, build de produção, testes MCP, unitários,
@@ -39,6 +39,22 @@ typecheck, lint, build, testes MCP, unitários, API e integração no mesmo SHA.
 Isso fecha somente a correção de autorização de webhook. Auditoria de headers
 MCP em rotas não-MCP, mensagens de erro genéricas e entrega/rotação real de
 webhook continuam em revisão; não promove o produto a `RELEASE_READY`.
+
+### Auditoria de metadados MCP — 2026-12-19
+
+As rotas de auditoria de webhooks, templates, suppressions e API keys agora
+ignoram `x-dz23-mcp-tool`, confirmação, decisão e correlação quando a chave
+autenticada não é `MCP_WRITE`. Headers fornecidos por um cliente comum não
+podem se apresentar como uma operação MCP. A autorização do gateway continua
+sendo a fonte de verdade; esta correção protege também a integridade do
+registro de auditoria.
+
+`EVIDENCE`: commit `861a30c88e9171dd02f7232214a8616543f1e63b`; Prettier,
+TypeScript, lint completo e `git diff --check` passaram localmente; GitHub
+Actions Web Tests `50467615109` terminou `completed/success`, incluindo
+typecheck, lint, manifesto, segurança/supply-chain, MCP, build, unitários,
+tRPC, API e integração. SEC-03 e a cobertura dos demais handlers de auditoria
+continuam na revisão; o produto não é promovido a `RELEASE_READY`.
 
 ### Estado por camada
 

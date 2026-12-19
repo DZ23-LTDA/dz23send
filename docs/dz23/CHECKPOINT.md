@@ -1907,3 +1907,25 @@ MCP, build de produção, migrations, unitários, tRPC, API e integração.
 implementado. SEC-02 (metadados de headers MCP em rotas não-MCP), SEC-03
 (mensagens de erro) e a entrega/rotação real de webhook permanecem pendentes;
 o percentual oficial da matriz permanece `10,83%`.
+
+### SEC-02 — metadados de auditoria restritos a MCP_WRITE — 2026-12-19
+
+`CORRECTION`: `apps/web/src/server/public-api/api/webhooks.ts`, `templates.ts`,
+`suppressions.ts` e `api-keys.ts` agora só materializam `tool`, confirmação,
+decisão e `correlationId` quando `team.apiKey.permission === MCP_WRITE`.
+Chamadas API comuns podem continuar usando seus headers próprios sem adulterar
+o ator ou a operação MCP no audit log.
+
+`EVIDENCE/LOCAL`: Prettier, `pnpm --filter web exec tsc --noEmit --pretty
+false`, `pnpm lint` (6/6 tarefas) e `git diff --check` passaram.
+
+`EVIDENCE/CI`: commit `861a30c88e9171dd02f7232214a8616543f1e63b` -> GitHub
+Actions Web Tests `50467615109` terminou `completed/success`. Todos os gates
+passaram: typecheck, lint, manifesto, change control, governança, egress,
+autoridade, topologia, disclosure, secrets, supply-chain, SBOM, Trivy, ARM64,
+MCP, build de produção, migrations, unitários, tRPC, API, integração e
+cleanup dos containers.
+
+`STATUS`: proteção de metadados nos quatro handlers alterados `VERIFICADA`;
+handlers restantes e SEC-03 permanecem em revisão. O percentual oficial da
+matriz permanece `10,83%`.

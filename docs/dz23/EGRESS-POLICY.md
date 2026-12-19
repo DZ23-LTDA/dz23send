@@ -23,6 +23,22 @@ Default: deny. O compose local não constitui prova de aplicação de firewall.
 
 F0-S6 precisa aplicar nftables/policy de rede Docker em fixture descartável, testar tráfego permitido e bloqueado, coletar log/pcap sanitizado e inventariar SDKs transitivos. O probe Docker abaixo cobre a política de rede `internal` em fixture local; nftables/pcap, OCI e inventário completo de SDKs continuam pendentes. Estado: `PARTIAL`.
 
+## Reexecução atual — 2026-12-19
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File
+docker/mail-own/probe-egress-policy.ps1` terminou com exit 0 e retornou
+`mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`,
+`web_to_external_blocked=True`, `mta_network_internal=True`,
+`mta_egress_internal=False`, `web_network_internal=True`. A verificação
+posterior não encontrou containers ou redes com o prefixo
+`dz23-egress-probe`. `node scripts/verify-egress-dependencies.mjs` retornou
+`violations=0` e `pnpm topology:verify` retornou `violations=0`.
+
+Esta execução comprova a política de segmentação Docker da fixture e a
+ausência de referências de runtime proibidas no escopo verificado. Ela não
+substitui nftables/pcap, OCI ou inventário completo de SDKs; F0-S6 permanece
+`PARTIAL`.
+
 EVIDENCE: `rg -n "RESEND|IMPROVMX" apps/web package.json turbo.json packages` → nenhum uso ativo encontrado no caminho web revisado; isso não substitui prova de egress.
 
 EVIDENCE: `docker/mail-own/probe-egress-policy.ps1` -> `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`, `web_to_external_blocked=True`, `mta_network_internal=True`, `web_network_internal=True`; redes e container removidos no `finally`. Ensaio Docker local, sem inferir nftables/OCI/pcap.

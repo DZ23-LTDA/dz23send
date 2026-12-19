@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — prova atual da segmentação de egress
+
+- A fixture `docker/mail-own/probe-egress-policy.ps1` foi executada com exit 0.
+  Resultado: `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`,
+  `web_to_external_blocked=True`, `mta_network_internal=True`,
+  `mta_egress_internal=False` e `web_network_internal=True`.
+- O teardown foi verificado depois da execução: não restaram containers nem
+  redes com o prefixo `dz23-egress-probe`.
+- `node scripts/verify-egress-dependencies.mjs` retornou `violations=0`;
+  `pnpm topology:verify` retornou `violations=0`, confirmando que somente o
+  Postfix consome `mta-egress` e que a rede `mail` permanece interna.
+- Estado: evidência local atualizada para a segmentação Docker e inventário de
+  referências proibidas. F0-S6/C01 continuam `PARTIAL`: nftables/pcap,
+  execução na OCI e inventário completo de SDKs ainda não estão comprovados.
+  O percentual oficial permanece `10,83%` (13 PASS / 85 PARTIAL / 22 NOT
+  TESTED).
+
 ## Bloco 2026-12-19 — rate-limit mensurável e limitado no MCP
 
 - `apps/mcp-server/src/server.ts` agora aplica limite por chave bearer

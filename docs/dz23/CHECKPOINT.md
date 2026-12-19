@@ -1779,9 +1779,10 @@ PASS. GitHub Actions Web Tests `50442194352`, SHA
 `07f72589af575947a4c7e54bc2d7c120ab6be5b7`, terminou `completed/success`,
 incluindo API e integração.
 
-`STATUS`: rate-limit MCP `VERIFICADO`; quota de produto, cliente MCP real,
-teste de desligamento sem impacto nos módulos de e-mail e revisão independente
-continuam pendentes. A matriz oficial permanece inalterada.
+`STATUS`: rate-limit MCP `VERIFICADO`; quota de produto, consumidor MCP
+externo específico, teste de desligamento sem impacto nos módulos de e-mail e
+revisão independente continuam pendentes. A matriz oficial permanece
+inalterada.
 
 ### MCP — isolamento do kill switch Send — 2026-12-19
 
@@ -1794,6 +1795,18 @@ typecheck e Prettier aprovados. GitHub Actions Web Tests `50443255849`, SHA
 incluindo API e integração.
 
 `STATUS`: isolamento do kill switch Send `VERIFICADO`; a prova equivalente
-para Forward e Mailbox com tráfego real, quota de produto, cliente MCP real e
-revisão independente continuam pendentes. A matriz oficial permanece
+para Forward e Mailbox com tráfego real, quota de produto, consumidor MCP
+externo específico e revisão independente continuam pendentes. A matriz oficial permanece
 inalterada.
+
+### MCP — cliente oficial Streamable HTTP — 2026-12-19
+
+`EVIDENCE`: `apps/mcp-server/src/mcp.integration.test.ts` usa o cliente
+oficial do SDK (`Client` e `StreamableHTTPClientTransport`) contra o servidor
+MCP HTTP real e exercita `initialize`, `tools/list` e `tools/call`, com
+autorização, replay e isolamento tenant-scoped. O workflow
+`50443872172` no SHA `6342090f096619b87d03530ad0429b9ab24de6e5` terminou
+`completed/success`.
+
+`STATUS`: protocolo MCP Streamable HTTP `VERIFICADO`; compatibilidade com um
+consumidor externo específico e homologação operacional continuam pendentes.

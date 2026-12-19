@@ -35,7 +35,7 @@ tRPC, API e integração. Isso fecha o gate de integração contínua do MCP; n�
 | Send, templates, domínios, suppressions e webhooks | IMPLEMENTADO / LOCAL_VERIFIED; CI verde | API/MCP + workflow atual | entrega/rotação real de webhook e DNS externo |
 | Forward, aliases, MX e rollback | PARCIAL | API/MCP e integração descartável | DNS/MX externo, reconciliação e rollback homologado |
 | Mailbox, filtros, anexos, rascunhos e respostas | PARCIAL | API/MCP e CI verde | storage real e Stalwart real |
-| Kill switches, payload e timeout | LOCAL_VERIFIED | testes de boundary | medição de quota/rate-limit e cliente MCP real |
+| Kill switches, payload e timeout | LOCAL_VERIFIED | testes de boundary e CI verde | medição de quota, consumidor externo e revisão independente |
 | Release do produto MCP | NÃO PRONTO | gates anteriores parciais | M4 e M5 completos, revisão independente e aceite |
 
 Regra de status: CI verde comprova o SHA e os testes que o workflow executou;
@@ -52,13 +52,23 @@ mesmo tenant contra Postgres/Redis descartáveis.
 
 EVIDENCE: `hono.api.test.ts` — 12/12 testes PASS localmente; workflow
 `50443255849` no SHA `f1a8e0265c64a497a29a372871fbe9d37e84fd5c` — `success`,
-incluindo API e integração. Quota de produto, cliente MCP real e revisão
+incluindo API e integração. Quota de produto, consumidor MCP externo e revisão
 independente continuam pendentes.
 
 O teste de isolamento confirma que `DZ23_MODULE_SEND_ENABLED=false` retorna
 `503` somente para uma chave MCP e deixa a mesma rota disponível para uma chave
 API `FULL`. Assim, o kill switch do plano de controle não interrompe o caminho
 normal de Send; o mesmo padrão deve ser homologado para Forward e Mailbox.
+
+### Cliente MCP — protocolo Streamable HTTP verificado
+
+`apps/mcp-server/src/mcp.integration.test.ts` usa o cliente oficial do SDK
+(`Client` + `StreamableHTTPClientTransport`) contra o servidor HTTP MCP real e
+exercita `initialize`, `tools/list` e `tools/call`, incluindo leituras,
+mutações, erros de autorização, replay e isolamento entre tenants. Portanto,
+o protocolo MCP real está verificado no CI; permanece pendente somente a
+compatibilidade/homologação com um consumidor externo específico e a operação
+em ambiente real.
 
 ## Objetivo e limites
 
@@ -267,8 +277,9 @@ deny-by-default da capability matrix.
 
 ## Próximas fatias, em ordem de execução
 
-1. **M4 — hardening mensurável:** executar cliente MCP real; medir payload,
-   timeout, quota e rate-limit; testar kill switch global e por módulo com
+1. **M4 — hardening mensurável:** executar um consumidor MCP externo além do
+   cliente oficial já usado na integração; medir payload, timeout, quota e
+   rate-limit; testar kill switch global e por módulo com
    tráfego de Send/Forward/Mailbox; confirmar que o desligamento do MCP não
    interrompe os módulos de e-mail.
 2. **M2 — Forward externo:** validar DNS/MX candidato, reconciliação,

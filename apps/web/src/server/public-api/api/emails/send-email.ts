@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { ApiPermission, ProductModule } from "@prisma/client";
-import { PublicAPIApp } from "~/server/public-api/hono";
+import { getMcpAuditDetails, PublicAPIApp } from "~/server/public-api/hono";
 import { sendEmail } from "~/server/service/email-service";
 import { emailSchema } from "../../schemas/email-schema";
 import { IdempotencyService } from "~/server/service/idempotency-service";
@@ -79,7 +79,6 @@ function send(app: PublicAPIApp) {
     const idemKey = c.req.header("Idempotency-Key") ?? undefined;
     const mcpTool = c.req.header("x-dz23-mcp-tool");
     const mcpConfirmed = c.req.header("x-dz23-mcp-confirmed") === "true";
-    const correlationId = c.req.header("x-dz23-correlation-id");
     if (
       team.apiKey.permission === ApiPermission.MCP_WRITE &&
       (mcpTool !== "send_email" || !mcpConfirmed)
@@ -115,22 +114,7 @@ function send(app: PublicAPIApp) {
             action: "EMAIL_SENT",
             resourceType: "EMAIL",
             resourceId: email.id,
-            details: {
-              actor:
-                team.apiKey.permission === ApiPermission.MCP_WRITE
-                  ? "mcp"
-                  : "api",
-              apiKeyId: team.apiKeyId,
-              operation: "send_email",
-              ...(mcpTool ? { tool: mcpTool } : {}),
-              ...(mcpTool
-                ? {
-                    confirmation: mcpConfirmed,
-                    decision: mcpConfirmed ? "confirmed" : "not_confirmed",
-                  }
-                : {}),
-              ...(correlationId ? { correlationId } : {}),
-            },
+            details: getMcpAuditDetails(c, "send_email"),
             after: { emailId: email.id },
           });
         }

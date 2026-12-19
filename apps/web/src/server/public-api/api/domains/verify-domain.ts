@@ -1,7 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { PublicAPIApp } from "~/server/public-api/hono";
+import { getMcpAuditDetails, PublicAPIApp } from "~/server/public-api/hono";
 import { db } from "~/server/db";
-import { ApiPermission } from "@prisma/client";
 import { IdempotencyService } from "~/server/service/idempotency-service";
 import { appendAuditLog } from "~/server/service/audit-log";
 
@@ -60,39 +59,39 @@ function verifyDomain(app: PublicAPIApp) {
 
     // Check if API key has access to this domain
     let domain = null;
-    
+
     if (team.apiKey.domainId) {
       // If API key is restricted to a specific domain, verify the requested domain matches
       if (domainId === team.apiKey.domainId) {
         domain = await db.domain.findFirst({
-          where: { 
-            teamId: team.id, 
-            id: domainId
+          where: {
+            teamId: team.id,
+            id: domainId,
           },
         });
       }
       // If domainId doesn't match the API key's restriction, domain remains null
     } else {
       // API key has access to all team domains
-      domain = await db.domain.findFirst({ 
-        where: { 
-          teamId: team.id, 
-          id: domainId 
-        } 
+      domain = await db.domain.findFirst({
+        where: {
+          teamId: team.id,
+          id: domainId,
+        },
       });
     }
 
     if (!domain) {
-      return c.json({
-        error: team.apiKey.domainId 
-          ? "API key doesn't have access to this domain" 
-          : "Domain not found"
-      }, 404);
+      return c.json(
+        {
+          error: team.apiKey.domainId
+            ? "API key doesn't have access to this domain"
+            : "Domain not found",
+        },
+        404,
+      );
     }
 
-    const mcpTool = c.req.header("x-dz23-mcp-tool");
-    const mcpConfirmed = c.req.header("x-dz23-mcp-confirmed") === "true";
-    const correlationId = c.req.header("x-dz23-correlation-id");
     const response = await IdempotencyService.withResourceIdempotency({
       teamId: team.id,
       idemKey: c.req.header("Idempotency-Key"),
@@ -109,22 +108,7 @@ function verifyDomain(app: PublicAPIApp) {
           action: "DOMAIN_VERIFICATION_STARTED",
           resourceType: "DOMAIN",
           resourceId: String(domainId),
-          details: {
-            actor:
-              team.apiKey.permission === ApiPermission.MCP_WRITE
-                ? "mcp"
-                : "api",
-            apiKeyId: team.apiKeyId,
-            operation: "verify_domain",
-            ...(mcpTool ? { tool: mcpTool } : {}),
-            ...(mcpTool
-              ? {
-                  confirmation: mcpConfirmed,
-                  decision: mcpConfirmed ? "confirmed" : "not_confirmed",
-                }
-              : {}),
-            ...(correlationId ? { correlationId } : {}),
-          },
+          details: getMcpAuditDetails(c, "verify_domain"),
           after: { domainId, isVerifying: true },
         });
         return safeResponse;

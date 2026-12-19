@@ -1,11 +1,10 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { PublicAPIApp } from "~/server/public-api/hono";
+import { getMcpAuditDetails, PublicAPIApp } from "~/server/public-api/hono";
 import { revokeForwardingDestination } from "~/server/service/alias-service";
 import { mapForwardingError } from "./errors";
 import { IdempotencyService } from "~/server/service/idempotency-service";
 import { appendAuditLog } from "~/server/service/audit-log";
 import { db } from "~/server/db";
-import { ApiPermission } from "@prisma/client";
 
 const route = createRoute({
   method: "delete",
@@ -37,9 +36,6 @@ function revokeDestination(app: PublicAPIApp) {
   app.openapi(route, async (c) => {
     const { id } = c.req.valid("param");
     const team = c.var.team;
-    const mcpTool = c.req.header("x-dz23-mcp-tool");
-    const mcpConfirmed = c.req.header("x-dz23-mcp-confirmed") === "true";
-    const correlationId = c.req.header("x-dz23-correlation-id");
     const response = await IdempotencyService.withResourceIdempotency({
       teamId: team.id,
       idemKey: c.req.header("Idempotency-Key"),
@@ -57,22 +53,7 @@ function revokeDestination(app: PublicAPIApp) {
           action: "FORWARDING_DESTINATION_REVOKED",
           resourceType: "FORWARDING_DESTINATION",
           resourceId: id,
-          details: {
-            actor:
-              team.apiKey.permission === ApiPermission.MCP_WRITE
-                ? "mcp"
-                : "api",
-            apiKeyId: team.apiKeyId,
-            operation: "revoke_forwarding_destination",
-            ...(mcpTool ? { tool: mcpTool } : {}),
-            ...(mcpTool
-              ? {
-                  confirmation: mcpConfirmed,
-                  decision: mcpConfirmed ? "confirmed" : "not_confirmed",
-                }
-              : {}),
-            ...(correlationId ? { correlationId } : {}),
-          },
+          details: getMcpAuditDetails(c, "revoke_forwarding_destination"),
           after: safeResponse,
         });
         return safeResponse;

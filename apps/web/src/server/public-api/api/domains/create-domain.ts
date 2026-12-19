@@ -1,6 +1,6 @@
 import { createRoute, z } from "@hono/zod-openapi";
 import { DomainSchema } from "~/lib/zod/domain-schema";
-import { PublicAPIApp } from "~/server/public-api/hono";
+import { getMcpAuditDetails, PublicAPIApp } from "~/server/public-api/hono";
 import { assertApiKeyCanCreateDomains } from "~/server/public-api/api-key-scope";
 import { createDomain as createDomainService } from "~/server/service/domain-service";
 import { IdempotencyService } from "~/server/service/idempotency-service";
@@ -44,7 +44,6 @@ function createDomain(app: PublicAPIApp) {
     const body = c.req.valid("json");
     const mcpTool = c.req.header("x-dz23-mcp-tool");
     const mcpConfirmed = c.req.header("x-dz23-mcp-confirmed") === "true";
-    const correlationId = c.req.header("x-dz23-correlation-id");
     if (
       team.apiKey.permission === ApiPermission.MCP_WRITE &&
       (mcpTool !== "create_domain" || !mcpConfirmed)
@@ -71,22 +70,7 @@ function createDomain(app: PublicAPIApp) {
           action: "DOMAIN_CREATED",
           resourceType: "DOMAIN",
           resourceId: String(created.id),
-          details: {
-            actor:
-              team.apiKey.permission === ApiPermission.MCP_WRITE
-                ? "mcp"
-                : "api",
-            apiKeyId: team.apiKeyId,
-            operation: "create_domain",
-            ...(mcpTool ? { tool: mcpTool } : {}),
-            ...(mcpTool
-              ? {
-                  confirmation: mcpConfirmed,
-                  decision: mcpConfirmed ? "confirmed" : "not_confirmed",
-                }
-              : {}),
-            ...(correlationId ? { correlationId } : {}),
-          },
+          details: getMcpAuditDetails(c, "create_domain"),
           after: { id: created.id, name: created.name, region: created.region },
         });
         return created;

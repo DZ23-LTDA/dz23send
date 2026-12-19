@@ -1,5 +1,5 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { PublicAPIApp } from "~/server/public-api/hono";
+import { getMcpAuditDetails, PublicAPIApp } from "~/server/public-api/hono";
 import {
   createAlias as createAliasService,
   MAX_DESTINATIONS_PER_ALIAS,
@@ -10,7 +10,6 @@ import { ForwardingAliasSchema } from "./schemas";
 import { IdempotencyService } from "~/server/service/idempotency-service";
 import { appendAuditLog } from "~/server/service/audit-log";
 import { db } from "~/server/db";
-import { ApiPermission } from "@prisma/client";
 
 const route = createRoute({
   method: "post",
@@ -51,9 +50,6 @@ function createAlias(app: PublicAPIApp) {
   app.openapi(route, async (c) => {
     const body = c.req.valid("json");
     const team = c.var.team;
-    const mcpTool = c.req.header("x-dz23-mcp-tool");
-    const mcpConfirmed = c.req.header("x-dz23-mcp-confirmed") === "true";
-    const correlationId = c.req.header("x-dz23-correlation-id");
     try {
       const response = await IdempotencyService.withResourceIdempotency({
         teamId: team.id,
@@ -72,22 +68,7 @@ function createAlias(app: PublicAPIApp) {
             action: "FORWARDING_ALIAS_CREATED",
             resourceType: "FORWARDING_ALIAS",
             resourceId: alias.id,
-            details: {
-              actor:
-                team.apiKey.permission === ApiPermission.MCP_WRITE
-                  ? "mcp"
-                  : "api",
-              apiKeyId: team.apiKeyId,
-              operation: "create_forwarding_alias",
-              ...(mcpTool ? { tool: mcpTool } : {}),
-              ...(mcpTool
-                ? {
-                    confirmation: mcpConfirmed,
-                    decision: mcpConfirmed ? "confirmed" : "not_confirmed",
-                  }
-                : {}),
-              ...(correlationId ? { correlationId } : {}),
-            },
+            details: getMcpAuditDetails(c, "create_forwarding_alias"),
             after: safeResponse,
           });
           return safeResponse;

@@ -85,6 +85,12 @@ conexão foi encerrada antes de qualquer resposta final 250/5xx. O fechamento
 foi reproduzido após restart e impede declarar entrega ponta a ponta. Não houve
 promoção de F0-S3/F0-S4 e não foi alterado o transporte Postfix.`
 
+`EVIDENCE: 2026-12-19, variações adicionais na mesma fixture -> o fechamento
+após DATA foi reproduzido com MAIL FROM vazio e não vazio, com MIME mínimo e
+com a extensão CHUNKING/BDAT. O ensaio não encontrou diferença atribuível ao
+envelope sender ou ao uso de DATA versus BDAT. Recursos efêmeros foram
+removidos e nenhum código experimental foi mantido.`
+
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).
 
 ## Reexecução do probe — 2026-12-19

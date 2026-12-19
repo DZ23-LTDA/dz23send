@@ -2333,3 +2333,8 @@ oficial continua `10,83%` (13 PASS / 85 PARTIAL / 22 NOT TESTED).
 
 `NEXT`: capturar a causa do fechamento no pipeline de telemetria/log do
 Stalwart e repetir o ensaio; somente depois integrar Postfix→LMTP.
+
+`FOLLOW-UP EVIDENCE`: o fechamento após `DATA` também ocorreu com `MAIL FROM`
+vazio/não vazio, MIME mínimo e `BDAT ... LAST`; a variação do envelope e do
+método de transferência não alterou o resultado. Fixture e recursos temporários
+foram removidos; nenhuma alteração experimental foi publicada.

@@ -122,6 +122,35 @@ async function connectClient(url: string, apiKey: string) {
   return { client, transport };
 }
 
+async function fetchJsonRpc(
+  url: string,
+  apiKey: string,
+  message: Record<string, unknown>,
+) {
+  const response = await fetch(`${url}/mcp`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${apiKey}`,
+      accept: "application/json, text/event-stream",
+      "content-type": "application/json",
+    },
+    body: JSON.stringify(message),
+  });
+  const text = await response.text();
+  const jsonText = text.startsWith("event:")
+    ? text
+        .split(/\r?\n/)
+        .find((line) => line.startsWith("data: "))
+        ?.slice("data: ".length)
+    : text;
+  return {
+    status: response.status,
+    body: jsonText
+      ? (JSON.parse(jsonText) as Record<string, unknown>)
+      : undefined,
+  };
+}
+
 afterEach(async () => {
   await close(mcpFixture);
   await close(apiFixture);
@@ -130,6 +159,64 @@ afterEach(async () => {
 });
 
 describe("DZ23 MCP protocol and tenant isolation", () => {
+  it("works with a fetch-only Streamable HTTP consumer", async () => {
+    apiFixture = createServer((request, response) => {
+      const key = request.headers.authorization?.replace(/^Bearer\s+/i, "");
+      if (key !== keys.tenantA) {
+        response.writeHead(403).end(JSON.stringify({ error: "forbidden" }));
+        return;
+      }
+      if (request.url !== "/api/v1/domains") {
+        response.writeHead(404).end(JSON.stringify({ error: "not found" }));
+        return;
+      }
+      response
+        .writeHead(200, { "content-type": "application/json" })
+        .end(JSON.stringify(tenantData.tenantA.domains));
+    });
+    const apiUrl = await listen(apiFixture);
+    mcpFixture = createMcpHttpServer(apiUrl);
+    const mcpUrl = await listen(mcpFixture);
+
+    const initialized = await fetchJsonRpc(mcpUrl, keys.tenantA, {
+      jsonrpc: "2.0",
+      id: 1,
+      method: "initialize",
+      params: {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "fetch-only-consumer", version: "1.0.0" },
+      },
+    });
+    expect(initialized.status).toBe(200);
+    expect(initialized.body?.result).toBeDefined();
+
+    const notification = await fetchJsonRpc(mcpUrl, keys.tenantA, {
+      jsonrpc: "2.0",
+      method: "notifications/initialized",
+    });
+    expect([200, 202]).toContain(notification.status);
+
+    const tools = await fetchJsonRpc(mcpUrl, keys.tenantA, {
+      jsonrpc: "2.0",
+      id: 2,
+      method: "tools/list",
+      params: {},
+    });
+    expect(tools.status).toBe(200);
+    expect(JSON.stringify(tools.body)).toContain("list_domains");
+
+    const called = await fetchJsonRpc(mcpUrl, keys.tenantA, {
+      jsonrpc: "2.0",
+      id: 3,
+      method: "tools/call",
+      params: { name: "list_domains", arguments: {} },
+    });
+    expect(called.status).toBe(200);
+    expect(JSON.stringify(called.body)).toContain("a.example.test");
+    expect(JSON.stringify(called.body)).not.toContain("b.example.test");
+  });
+
   // The public route implementation is intentionally outside this MCP slice.
   // This fixture protects the agreed paths and payloads at the MCP boundary;
   // the web API's own route tests remain the source of truth for persistence.

@@ -210,6 +210,31 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     );
   });
 
+  it("rejects direct billing ledger updates and deletes", async () => {
+    await resetDatabase();
+    const team = await createTeam({ name: "ARC-009 Ledger Team" });
+    const row = await db.billingLedgerEntry.create({
+      data: {
+        teamId: team.id,
+        source: "manual",
+        sourceId: "arc009-payment",
+        kind: "PAYMENT_CONFIRMED",
+        idempotencyKey: "arc009-ledger-key",
+        amountCents: 1000,
+      },
+    });
+
+    await expect(
+      db.billingLedgerEntry.update({
+        where: { id: row.id },
+        data: { amountCents: 1 },
+      }),
+    ).rejects.toThrow("BillingLedgerEntry is append-only");
+    await expect(
+      db.billingLedgerEntry.delete({ where: { id: row.id } }),
+    ).rejects.toThrow("BillingLedgerEntry is append-only");
+  });
+
   it("enforces API, SMTP, suppression, Stripe, and webhook delivery keys", async () => {
     await resetDatabase();
     const team = await createTeam({ name: "ARC-009 Security Team" });

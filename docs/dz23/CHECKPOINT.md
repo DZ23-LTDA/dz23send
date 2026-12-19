@@ -2693,6 +2693,24 @@ tRPC, API e integração.
 (`13/120`). SEC-008 ainda exige decisão formal de retenção, restore/export
 homologados e revisão independente antes de PASS.
 
+## Checkpoint — enforcement de imutabilidade do BillingLedgerEntry — 2026-12-19
+
+`CORRECTION`: a migration `20261219140000_billing_ledger_append_only` instala a
+trigger `BillingLedgerEntry_append_only`. Fatos financeiros persistidos não
+podem ser alterados ou apagados por acesso direto ao banco; correções devem ser
+lançadas como entradas compensatórias. A criação idempotente e o fluxo de
+confirmação não foram alterados.
+
+`EVIDENCE/LOCAL`: fixture descartável Postgres/Redis aplicou `93 migrations`;
+`RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
+vitest.integration.config.ts src/server/data/arc-009-constraints.integration.test.ts`
+terminou com 1 arquivo e `6/6` testes aprovados, incluindo rejeição de
+`UPDATE`/`DELETE` no ledger. A fixture foi removida após o ensaio.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; o CI deste SHA ainda será registrado.
+O percentual oficial permanece `10,83%` (`13/120`) até a matriz ser atualizada
+com evidência de requisito completo.
+
 ## Checkpoint — correção do replay de Forward/MX com `observedMx: null` — 2026-12-19
 
 `ROOT_CAUSE`: o CI do commit `8719d322` falhou no teste de integração de

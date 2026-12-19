@@ -2659,8 +2659,12 @@ determinística sobre o snapshot já sanitizado.
 verificação direta do payload persistido e do hash; ESLint direcionado,
 typecheck web e `git diff --check` terminaram com exit 0.
 
-`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
-(`13/120`). Falta CI deste SHA, revisão independente e validação operacional de
+`EVIDENCE/CI`: o commit `5c3ef3232085782ed6566258fe1f881015cae020` passou no
+GitHub Actions `Web Tests`, run `50550283547`, com todos os gates verdes,
+incluindo MCP, build de produção, unit, tRPC, API e integração.
+
+`STATUS`: `IMPLEMENTED/CI_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). Falta revisão independente e validação operacional de
 retenção/restore; esta correção não promove SEC-008 automaticamente.
 
 ## Checkpoint — correção do replay de Forward/MX com `observedMx: null` — 2026-12-19

@@ -1,5 +1,30 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-19 — DSN autenticado e anti-backscatter
+
+- `dsn-service.ts` gera DSN somente para `DeliveryRecipient` terminal
+  `BOUNCED` cujo `Email.apiId` não é nulo, usando envelope SMTP vazio
+  (`MAIL FROM:<>`) e `multipart/report` com `message/delivery-status`.
+- Mensagens não autenticadas, auto-geradas, de lista/bulk ou com remetente
+  inválido são suprimidas e a decisão é persistida tenant-scoped em
+  `DsnEmission`; o corpo original nunca é carregado.
+- A chave única por destinatário/tentativa, claim `PENDING` e recuperação de
+  claim expirado impedem duplicação em replay/concor­rência do reconciliador.
+- Integração: `postfix-reconciler.ts` chama o serviço somente após uma
+  transição efetiva para `BOUNCED`; a migração é
+  `20261219120000_authenticated_dsn_emissions`.
+- Evidência local: 11 testes unitários, ESLint, typecheck e `git diff --check`
+  aprovados. A integração local foi criada, mas não executada por conflito de
+  portas na infraestrutura descartável; isso permanece explicitamente
+  `NOT_VERIFIED` localmente.
+- CI: GitHub Actions Web Tests `50500053580`, SHA `ddbd40e3`,
+  `completed/success`; migration, build, unit, tRPC, API e integração passaram.
+- Estado: C12 continua `PARTIAL`; homologação externa/produção, VERP/SRS
+  correlacionável completo e demais critérios do fluxo ainda não foram
+  comprovados integralmente.
+- Percentual oficial permanece `10,83%` (13 PASS / 85 PARTIAL / 22
+  NOT_TESTED); esta fatia adiciona evidência, mas não promove C12 a PASS.
+
 ## Bloco 2026-12-19 — seleção explícita de tenant e CI verde
 
 - Usuários pertencentes a múltiplos tenants não usam mais o primeiro tenant

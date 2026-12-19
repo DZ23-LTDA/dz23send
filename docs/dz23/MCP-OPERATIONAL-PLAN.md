@@ -4,6 +4,29 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### DSN autenticado e anti-backscatter — 2026-12-19
+
+O reconciliador Postfix agora aciona `dsn-service.ts` somente quando uma linha
+terminal efetivamente muda um `DeliveryRecipient` para `BOUNCED`. O serviço
+exige que a mensagem original tenha `Email.apiId` não nulo, valida o remetente
+como uma única mailbox e envia um `multipart/report` com `MAIL FROM:<>`,
+`Auto-Submitted: auto-generated`, `Reporting-MTA`, `Final-Recipient`,
+`Action: failed` e `Status: 5.0.0`.
+
+Mensagens não autenticadas, auto-geradas, de lista/bulk, com remetente inválido
+ou fora do tenant são suprimidas. Tanto emissão quanto supressão são
+persistidas em `DsnEmission`, com claim `PENDING`, chave única por
+`DeliveryRecipient` e recuperação de claim expirado; replay de logs não gera
+DSNs duplicados e o corpo original não é consultado.
+
+Evidência: 11 testes unitários locais, ESLint, typecheck e diff check; o CI Web
+Tests `50500053580` no SHA `ddbd40e3` concluiu `completed/success`, incluindo
+migration, produção, unit, tRPC, API e integração. A integração local dedicada
+foi adicionada, mas não executada por conflito de portas da infraestrutura
+descartável nesta estação; o CI executou a suíte de integração. C12 continua
+`PARTIAL` porque a prova ainda não cobre homologação externa/produção nem todos
+os requisitos de VERP/SRS e entregabilidade.
+
 ### Seleção explícita de tenant no dashboard — 2026-12-19
 
 O contexto web não escolhe mais arbitrariamente o primeiro tenant de um usuário
@@ -88,9 +111,9 @@ externa continuam pendentes, então a fatia permanece `PARTIAL`.
 
 ## Estado consolidado deste SHA
 
-**SHA:** `1688379f4dcae5bc0fcf7e7fd59c027f39dc6e28`
+**SHA:** `ddbd40e3f30c4911a01c9e5910db2a0921570ccb`
 **Branch:** `dz23/main`
-**CI:** GitHub Actions Web Tests `50496712252` — `completed/success`
+**CI:** GitHub Actions Web Tests `50500053580` — `completed/success`
 
 O CI verde deste SHA verificou typecheck, lint, manifesto de evidências,
 governança, segurança/supply-chain, build de produção, testes MCP, unitários,

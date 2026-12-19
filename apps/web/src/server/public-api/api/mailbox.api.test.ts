@@ -224,11 +224,7 @@ describe("public Mailbox API", () => {
         value: "invoice",
         action: "archive",
       },
-      expect.objectContaining({
-        operation: "save_mailbox_filter",
-        tool: "save_mailbox_filter",
-        confirmation: true,
-      }),
+      expect.objectContaining({ operation: "save_mailbox_filter" }),
     );
   });
 
@@ -349,11 +345,7 @@ describe("public Mailbox API", () => {
     expect(mocks.sendPublicMailboxDraft).toHaveBeenCalledWith(
       42,
       { mailboxId, messageId },
-      expect.objectContaining({
-        operation: "send_mailbox_draft",
-        tool: "send_mailbox_draft",
-        confirmation: true,
-      }),
+      expect.objectContaining({ operation: "send_mailbox_draft" }),
     );
   });
 
@@ -414,11 +406,7 @@ describe("public Mailbox API", () => {
     expect(mocks.replyPublicMailboxMessage).toHaveBeenCalledWith(
       42,
       { mailboxId, messageId: actionMessageId, text: "Resposta" },
-      expect.objectContaining({
-        operation: "reply_mailbox_message",
-        tool: "reply_mailbox_message",
-        confirmation: true,
-      }),
+      expect.objectContaining({ operation: "reply_mailbox_message" }),
     );
     expect(mocks.replyAllPublicMailboxMessage).toHaveBeenCalledWith(
       42,
@@ -494,7 +482,7 @@ describe("public Mailbox API", () => {
     expect(mocks.addPublicMailboxAttachment).toHaveBeenCalledWith(
       42,
       expect.objectContaining({ mailboxId, messageId, storageKey: expect.any(String) }),
-      expect.objectContaining({ operation: "add_mailbox_attachment", confirmation: true }),
+      expect.objectContaining({ operation: "add_mailbox_attachment" }),
     );
   });
 });

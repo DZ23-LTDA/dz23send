@@ -28,6 +28,47 @@ export type AppEnv = {
   };
 };
 
+/**
+ * Build audit metadata from the authenticated capability, never from an
+ * untrusted header alone. Ordinary API keys may send arbitrary headers, but
+ * only an MCP_WRITE credential is allowed to attribute an operation to an
+ * MCP tool or confirmation decision.
+ */
+export function getMcpAuditDetails(
+  c: Context<AppEnv>,
+  operation: string,
+): {
+  actor: "api" | "mcp";
+  apiKeyId: number;
+  operation: string;
+  tool?: string;
+  confirmation?: boolean;
+  decision?: "confirmed" | "not_confirmed";
+  correlationId?: string;
+} {
+  const isMcpWrite = c.var.team.apiKey.permission === ApiPermission.MCP_WRITE;
+  const tool = isMcpWrite ? c.req.header("x-dz23-mcp-tool") : undefined;
+  const confirmed =
+    isMcpWrite && c.req.header("x-dz23-mcp-confirmed") === "true";
+  const correlationId = isMcpWrite
+    ? c.req.header("x-dz23-correlation-id")
+    : undefined;
+
+  return {
+    actor: isMcpWrite ? "mcp" : "api",
+    apiKeyId: c.var.team.apiKeyId,
+    operation,
+    ...(tool
+      ? {
+          tool,
+          confirmation: confirmed,
+          decision: confirmed ? "confirmed" : "not_confirmed",
+        }
+      : {}),
+    ...(correlationId ? { correlationId } : {}),
+  };
+}
+
 export function getApp() {
   const app = new OpenAPIHono<AppEnv>({
     defaultHook: (result, c) => {

@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const flags = vi.hoisted(() => ({
   webhookCleanupImported: false,
+  mailOutboxReconciliationImported: false,
   isCloud: true,
 }));
 
@@ -21,6 +22,11 @@ vi.mock("~/server/service/email-queue-service", () => ({
 }));
 
 vi.mock("~/server/jobs/usage-job", () => ({}));
+
+vi.doMock("~/server/jobs/mail-outbox-reconciliation-job", () => {
+  flags.mailOutboxReconciliationImported = true;
+  return {};
+});
 
 vi.mock("~/server/jobs/domain-verification-job", () => ({
   initDomainVerificationJob: mocks.initDomain,
@@ -42,6 +48,7 @@ describe("instrumentation register", () => {
       return {};
     });
     flags.webhookCleanupImported = false;
+    flags.mailOutboxReconciliationImported = false;
     flags.isCloud = true;
     vi.stubEnv("NEXT_RUNTIME", "nodejs");
     vi.stubEnv("REDIS_URL", "redis://127.0.0.1:6380/15");
@@ -57,6 +64,7 @@ describe("instrumentation register", () => {
     expect(mocks.init).toHaveBeenCalledTimes(1);
     expect(mocks.initDomain).toHaveBeenCalledTimes(1);
     expect(flags.webhookCleanupImported).toBe(true);
+    expect(flags.mailOutboxReconciliationImported).toBe(true);
   });
 
   it("does not start the webhook cleanup job on self-hosted installs", async () => {

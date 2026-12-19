@@ -47,6 +47,8 @@ export async function register() {
         await import("~/server/jobs/postfix-log-reconciliation-job");
       }
 
+      await import("~/server/jobs/mail-outbox-reconciliation-job");
+
       if (
         process.env.DZ23_MAIL_TRANSPORT === "smtp" &&
         process.env.DZ23_DKIM_MASTER_KEY &&

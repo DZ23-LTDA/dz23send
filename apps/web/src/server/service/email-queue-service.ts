@@ -511,15 +511,18 @@ export class EmailQueueService {
       this.initializeQueue(env.AWS_DEFAULT_REGION, 1, 100);
     }
     this.initialized = true;
-    await this.recoverPendingMailOutbox();
+    await this.reconcilePendingMailOutbox();
   }
 
-  private static async recoverPendingMailOutbox() {
+  public static async reconcilePendingMailOutbox() {
+    let enqueued = 0;
+    let pending = 0;
+    let skipped = 0;
     if (!env.DZ23_MODULE_SEND_ENABLED) {
       logger.warn(
         "[EmailQueueService]: SEND module disabled; leaving recoverable outbox rows pending",
       );
-      return;
+      return { claimed: 0, enqueued, pending, skipped, disabled: true };
     }
     const rows = await claimRecoverableMailOutbox(db, {
       limit: 100,
@@ -536,6 +539,8 @@ export class EmailQueueService {
           row.emailId,
           `No queue configured for region ${payload.region}`,
         );
+        skipped += 1;
+        pending += 1;
         continue;
       }
 
@@ -558,14 +563,23 @@ export class EmailQueueService {
           },
         );
         await markMailOutboxEnqueued(db, row.emailId);
+        enqueued += 1;
       } catch (error) {
         await markMailOutboxPending(db, row.emailId, String(error));
+        pending += 1;
         logger.error(
           { emailId: row.emailId, err: error },
           "[EmailQueueService]: Failed to recover mail outbox row",
         );
       }
     }
+    return {
+      claimed: rows.length,
+      enqueued,
+      pending,
+      skipped,
+      disabled: false,
+    };
   }
 }
 

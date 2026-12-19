@@ -1863,3 +1863,23 @@ anotação é a depreciação futura do Node 20 nas actions.
 esgotada. Não equivale a teste de carga de produção, limites Oracle/MX,
 consumidor MCP externo específico ou revisão independente; M4 continua
 `PARTIAL` e o percentual oficial da matriz permanece 10,83%.`
+
+### MCP — consumidor oficial contra a API pública real — 2026-12-19
+
+`CURRENT STATE UPDATE`: `mcp.integration.test.ts` agora usa o SDK oficial
+`@modelcontextprotocol/sdk` como consumidor separado. O cliente conecta por
+`StreamableHTTPClientTransport` ao endpoint público HTTP real, lista as tools e
+chama `list_domains` com chave `MCP_READ` tenant-scoped. O teste confirma que o
+domínio autorizado é retornado e que `teamId` não vaza na resposta.
+
+`EVIDENCE/CI`: commit `688d6efc70f51c31c7a272cc63191f594b460e33` -> GitHub
+Actions Web Tests `50462147918` terminou `completed/success` em 6m51s.
+Typecheck, lint, manifesto, change control, governança, egress, autoridade,
+topologia, disclosure, secrets, supply-chain, SBOM, Trivy, ARM64, MCP, build de
+produção, migrations, unitários, tRPC, API e integração passaram. A única
+anotação é a depreciação futura do Node 20 nas actions.
+
+`STATUS`: consumidor oficial Streamable HTTP verificado contra a API pública
+real. M4 segue `PARTIAL` por tráfego operacional externo de Forward/Mailbox,
+carga/limites de produção Oracle/MX, revisão independente e homologação
+operacional. O percentual oficial da matriz permanece `10,83%`.

@@ -550,7 +550,17 @@ describe("EmailQueueService send retries", () => {
         headers: null,
       },
     });
-    expect(mockDb.emailEvent.create).not.toHaveBeenCalled();
+    expect(mockDb.emailEvent.create).toHaveBeenCalledWith({
+      data: {
+        emailId: email.id,
+        status: "SENT",
+        data: {
+          transport: "smtp",
+          transportMessageId: "ses-message-id",
+        },
+        teamId: email.teamId,
+      },
+    });
   });
 
   it.each([

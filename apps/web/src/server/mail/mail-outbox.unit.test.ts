@@ -168,6 +168,7 @@ describe("mail outbox", () => {
   it("finalizes an ambiguous outbox only when every recipient is accepted", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const emailUpdateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const emailEventCreate = vi.fn().mockResolvedValue({});
     const db = {
       deliveryRecipient: {
         findMany: vi.fn().mockResolvedValue([
@@ -177,10 +178,12 @@ describe("mail outbox", () => {
       },
       mailOutbox: { updateMany },
       email: { updateMany: emailUpdateMany },
+      emailEvent: { create: emailEventCreate },
       $transaction: vi.fn(async (callback: (tx: any) => unknown) =>
         callback({
           mailOutbox: { updateMany },
           email: { updateMany: emailUpdateMany },
+          emailEvent: { create: emailEventCreate },
         }),
       ),
     } as any;
@@ -208,6 +211,16 @@ describe("mail outbox", () => {
       where: { id: "email-1" },
       data: { latestStatus: "SENT", sesEmailId: "<email-1@dz23.local>" },
     });
+    expect(emailEventCreate).toHaveBeenCalledWith({
+      data: {
+        emailId: "email-1",
+        status: "SENT",
+        data: {
+          transport: "smtp",
+          transportMessageId: "<email-1@dz23.local>",
+        },
+      },
+    });
   });
 
   it("does not resolve an ambiguous outbox with a deferred recipient", async () => {
@@ -220,6 +233,7 @@ describe("mail outbox", () => {
       },
       mailOutbox: { updateMany: vi.fn() },
       email: { updateMany: vi.fn() },
+      emailEvent: { create: vi.fn() },
       $transaction: vi.fn(),
     } as any;
 

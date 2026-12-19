@@ -232,6 +232,7 @@ describe("Postfix queue-ID reconciliation", () => {
     ]);
     const outboxUpdate = vi.fn().mockResolvedValue({ count: 1 });
     const emailUpdate = vi.fn().mockResolvedValue({ count: 1 });
+    const emailEventCreate = vi.fn().mockResolvedValue({});
     const db = {
       deliveryRecipient: {
         updateMany: recipientUpdate,
@@ -239,10 +240,12 @@ describe("Postfix queue-ID reconciliation", () => {
       },
       mailOutbox: { updateMany: outboxUpdate },
       email: { updateMany: emailUpdate },
+      emailEvent: { create: emailEventCreate },
       $transaction: vi.fn(async (callback: (tx: any) => unknown) =>
         callback({
           mailOutbox: { updateMany: outboxUpdate },
           email: { updateMany: emailUpdate },
+          emailEvent: { create: emailEventCreate },
         }),
       ),
     } as any;
@@ -271,5 +274,15 @@ describe("Postfix queue-ID reconciliation", () => {
         },
       }),
     );
+    expect(emailEventCreate).toHaveBeenCalledWith({
+      data: {
+        emailId: "email-1",
+        status: "SENT",
+        data: {
+          transport: "smtp",
+          transportMessageId: "<abc@example.test>",
+        },
+      },
+    });
   });
 });

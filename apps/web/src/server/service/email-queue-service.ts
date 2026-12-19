@@ -826,6 +826,17 @@ async function executeEmail(job: QueueEmailJob) {
         headers: null,
       },
     });
+    await db.emailEvent.create({
+      data: {
+        emailId: email.id,
+        status: "SENT",
+        data: {
+          transport: "smtp",
+          transportMessageId: messageId,
+        },
+        teamId: email.teamId,
+      },
+    });
   } catch (error: any) {
     if (quotaReserved && !submissionStarted) {
       await releaseEmailQuota(email.id).catch((releaseError) => {

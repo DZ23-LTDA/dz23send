@@ -230,6 +230,16 @@ export async function resolveAmbiguousMailOutbox(
       where: { id: input.emailId },
       data: { latestStatus: "SENT", sesEmailId: transportMessageId },
     });
+    await tx.emailEvent.create({
+      data: {
+        emailId: input.emailId,
+        status: "SENT",
+        data: {
+          transport: "smtp",
+          transportMessageId,
+        },
+      },
+    });
     return true;
   });
 

@@ -2572,3 +2572,21 @@ chegam ao cliente MCP.
 (`13/120`). Falta publicar e verificar o CI deste SHA, revisar o rate limit
 distribuído e executar revisão independente/homologação dos requisitos
 externos. M4/M5 continuam pendentes.
+
+## Checkpoint — reconciliação da autoridade de rate-limit MCP — 2026-12-19
+
+`CORRECTION`: a documentação agora distingue o guard local por processo do
+servidor MCP, usado para rejeitar abuso antes de abrir a sessão, da autoridade
+tenant-scoped distribuída do API público, que aplica Redis para `MCP_READ` e
+`MCP_WRITE`. O guard local não é apresentado como proteção distribuída nem
+como fallback quando Redis falha; a API continua fail-closed com `503`.
+
+`EVIDENCE/STATIC`: inspeção de `apps/mcp-server/src/server.ts`,
+`apps/web/src/server/public-api/hono.ts` e
+`apps/web/src/server/public-api/rate-limit.ts`; os testes públicos existentes
+comprovam o caminho Redis para chamadas MCP. Esta alteração é documental e não
+promove nenhum requisito da matriz.
+
+`STATUS`: percentual oficial permanece `10,83%` (`13/120`). Ainda faltam
+revisão independente, consumidor MCP externo, homologações de infraestrutura e
+os requisitos PARTIAL/NOT_TESTED da matriz.

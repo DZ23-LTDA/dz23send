@@ -18,6 +18,20 @@ não é apresentado como proteção distribuída de produção. CI está pendent
 permanece `PARTIAL` até prova com consumidor externo, métricas de produção,
 kill switch independente com shutdown verificado e revisão independente.
 
+### Reconciliação da autoridade de rate-limit — estado atual
+
+Existem duas camadas deliberadas e diferentes: o boundary MCP mantém um guard
+local por processo, limitado a 10.000 chaves, para rejeitar abuso antes de
+abrir uma sessão upstream; a autoridade tenant-scoped entre réplicas é o
+rate-limit Redis aplicado pelo API público em `hono.ts`, inclusive para
+requisições com `MCP_READ` e `MCP_WRITE`. O contador local não substitui nem
+altera a quota Redis e não deve ser apresentado como proteção distribuída.
+
+Essa distinção é importante para operação: a quota Redis é a evidência de
+isolamento entre réplicas; o guard local é apenas defesa de perímetro. Falha do
+Redis no API público continua fail-closed com `503`; não há fallback local que
+libere a requisição.
+
 ### Descoberta de capacidades para agentes — 2026-12-19
 
 O servidor MCP agora oferece `get_capabilities` como consulta somente leitura.

@@ -2318,3 +2318,18 @@ managesieve_tls_auth_list=True; exit 0 e fixture/volumes removidos.`
 O listener LMTP interno e a política AUTH foram verificados após restart.
 Uma transação completa Postfix→LMTP→caixa ainda não foi aceita; F0-S3/F0-S4
 continuam `PARTIAL` até esse ensaio e revisão independente.
+
+## Checkpoint — LMTP DATA encerrando conexão — 2026-12-19
+
+`EVIDENCE`: ensaio manual raw TCP contra a fixture Stalwart v1.2.4 após
+restart -> greeting `220`, `LHLO` multiline `250`, `MAIL FROM` `250 2.1.0`,
+`RCPT TO` `250 2.1.5`, `DATA` `354`; depois de `CRLF.CRLF`, o peer fechou a
+conexão sem resposta final `250` ou `5xx`. Reproduzido com recursos efêmeros;
+nenhum recurso foi mantido.
+
+`DECISION`: não alterar o transporte Postfix nem promover F0-S3/F0-S4 sem
+provar a entrega real e a leitura da mensagem na caixa Bob. O percentual
+oficial continua `10,83%` (13 PASS / 85 PARTIAL / 22 NOT TESTED).
+
+`NEXT`: capturar a causa do fechamento no pipeline de telemetria/log do
+Stalwart e repetir o ensaio; somente depois integrar Postfix→LMTP.

@@ -78,6 +78,13 @@ O probe agora comprova o listener LMTP interno persistido após restart e a
 exceção de AUTH recomendada, mas ainda não executa uma transação completa
 Postfix→LMTP nem promove F0-S3/F0-S4 a PASS.`
 
+`EVIDENCE: 2026-12-19, ensaio LMTP manual contra a mesma fixture efêmera ->
+greeting 220; LHLO respondeu 250; MAIL FROM respondeu 250 2.1.0; RCPT TO
+respondeu 250 2.1.5; DATA respondeu 354; após o terminador CRLF.CRLF a
+conexão foi encerrada antes de qualquer resposta final 250/5xx. O fechamento
+foi reproduzido após restart e impede declarar entrega ponta a ponta. Não houve
+promoção de F0-S3/F0-S4 e não foi alterado o transporte Postfix.`
+
 Referências técnicas: [bootstrap mode](https://www.stalwart.email/docs/configuration/bootstrap-mode/), [Bootstrap JMAP object](https://www.stalwart.email/docs/ref/object/bootstrap/), [management overview](https://www.stalwart.email/docs/management/).
 
 ## Reexecução do probe — 2026-12-19

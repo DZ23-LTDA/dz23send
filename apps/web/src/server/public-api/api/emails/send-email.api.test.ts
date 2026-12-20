@@ -69,8 +69,11 @@ vi.mock("~/server/service/idempotency-service", () => ({
   IdempotencyService: {
     withIdempotency: ({ operation }: { operation: () => Promise<unknown> }) =>
       operation(),
-    withResourceIdempotency: ({ operation }: { operation: () => Promise<unknown> }) =>
-      operation(),
+    withResourceIdempotency: ({
+      operation,
+    }: {
+      operation: () => Promise<unknown>;
+    }) => operation(),
   },
 }));
 
@@ -106,7 +109,38 @@ describe("POST /v1/emails", () => {
       id: 10,
       region: "us-east-1",
     });
-    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({ enabled: true });
+    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({
+      enabled: true,
+    });
+  });
+
+  it("publishes the send operation with bearer auth and idempotency documentation", async () => {
+    const app = getApp();
+    sendEmail(app);
+
+    const response = await app.request("http://localhost/api/v1/doc");
+    expect(response.status).toBe(200);
+    const document = await response.json();
+    const operation = document.paths?.["/api/v1/emails"]?.post;
+
+    expect(document.openapi).toBe("3.1.0");
+    expect(document.components?.securitySchemes?.Bearer).toMatchObject({
+      type: "http",
+      scheme: "bearer",
+    });
+    expect(operation).toMatchObject({
+      security: [{ Bearer: [] }],
+      responses: {
+        200: {
+          description: "The message was accepted by DZ23SEND for processing.",
+        },
+      },
+    });
+    expect(
+      operation.parameters?.some(
+        (parameter: { name?: string }) => parameter.name === "Idempotency-Key",
+      ),
+    ).toBe(true);
   });
 
   it("returns 404 for a template outside the caller's team", async () => {
@@ -145,7 +179,9 @@ describe("POST /v1/emails", () => {
   });
 
   it("rejects the public API when Send is not entitled", async () => {
-    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({ enabled: false });
+    mockDb.teamModuleEntitlement.findUnique.mockResolvedValue({
+      enabled: false,
+    });
 
     const app = getApp();
     sendEmail(app);

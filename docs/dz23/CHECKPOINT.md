@@ -3074,6 +3074,25 @@ CI remoto verde antes de publicar estas evidências.
   e não foi inventada como implementada.
 - Percentual oficial permanece **10,83% (13/120 PASS)**.
 
+## Bloco 2026-12-20 — contrato OpenAPI do envio público
+
+- A operação pública `POST /api/v1/emails` agora declara explicitamente
+  autenticação Bearer no OpenAPI 3.1 e mantém a documentação do
+  `Idempotency-Key` no mesmo contrato que valida a requisição.
+- A descrição da resposta `200` foi corrigida para indicar aceitação para
+  processamento, sem prometer entrega remota ou Inbox.
+- O teste de API verifica versão OpenAPI, security scheme, operação, resposta
+  e parâmetro de idempotência: **1 arquivo, 3 testes PASS**.
+- Arquivos alterados: `apps/web/src/server/public-api/api/emails/send-email.ts`,
+  `apps/web/src/server/public-api/api/emails/send-email.api.test.ts` e
+  `docs/dz23/PUBLIC-API.md`.
+- Verificações adicionais: typecheck web, ESLint web, Prettier e
+  `git diff --check` aprovados.
+- O requisito SEND-001 ainda não é promovido automaticamente: exemplos foram
+  verificados pelo contrato local, mas falta ensaio autenticado contra um
+  ambiente de serviço implantado e revisão independente da matriz.
+- Percentual oficial permanece **10,83% (13/120 PASS)**.
+
 ## Bloco 2026-12-20 — atalhos de teclado do webmail
 
 - O webmail agora implementa atalhos de fluxo: `/` move o foco para a busca,

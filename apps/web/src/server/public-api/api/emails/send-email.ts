@@ -13,6 +13,7 @@ import { appendAuditLog } from "~/server/service/audit-log";
 const route = createRoute({
   method: "post",
   path: "/v1/emails",
+  security: [{ Bearer: [] }],
   request: {
     headers: z
       .object({
@@ -48,7 +49,7 @@ Entries expire after 24 hours. Use a unique key per logical send (for example, a
           schema: z.object({ emailId: z.string().optional() }),
         },
       },
-      description: "Retrieve the user",
+      description: "The message was accepted by DZ23SEND for processing.",
     },
   },
 });

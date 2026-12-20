@@ -21,6 +21,10 @@ curl -X POST "$DZ23SEND_URL/api/v1/emails" \
   }'
 ```
 
+The operation requires a Bearer API key. `Idempotency-Key` is optional but
+recommended for every logical send; the OpenAPI document describes the replay,
+payload-mismatch, and in-flight conflict behavior of that header.
+
 The response records acceptance by DZ23. Remote-MX acceptance and Inbox
 placement are separate delivery states and must be verified through delivery
 events; a successful HTTP response is not an Inbox guarantee.

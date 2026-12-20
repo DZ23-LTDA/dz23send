@@ -2864,9 +2864,11 @@ integração web foi executada com o ambiente local sem `RUN_INTEGRATION` e fico
 
 `INVESTIGATION`: o CI seguinte mostrou que consultar capabilities a cada
 requisição consumia o rate limit público durante sequências MCP legítimas. A
-permissão agora é cacheada somente por hash da chave, por 5 segundos, mantendo
-revalidação frequente e sem armazenar o token. A suíte MCP local permaneceu
-`21/21`, com build, `tsc --noEmit`, Prettier e `git diff --check` aprovados.
+permissão agora é cacheada somente por hash da chave, por 60 segundos, evitando
+uma nova descoberta no meio de uma sequência MCP longa sem armazenar o token.
+Autorização continua explícita (`MCP_READ`/`MCP_WRITE`) e a descoberta continua
+tenant-scoped. A suíte MCP local permaneceu `21/21`, com build, `tsc --noEmit`,
+Prettier e `git diff --check` aprovados.
 
 `CORRECTION`: a chamada autenticada de capabilities também foi excluída da
 janela de rate limit público; autenticação e autorização continuam obrigatórias.

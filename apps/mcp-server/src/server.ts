@@ -17,7 +17,10 @@ export const MCP_DISABLED_ENV_VALUE = "false";
 export const MCP_RATE_LIMIT_PER_MINUTE = 120;
 export const MCP_RATE_LIMIT_WINDOW_MS = 60_000;
 export const MCP_RATE_LIMIT_MAX_KEYS = 10_000;
-export const MCP_PERMISSION_CACHE_TTL_MS = 5_000;
+// Permission discovery is authenticated and tenant-scoped. Keep a short
+// process-local cache so each MCP session does not consume a public API
+// request or become dependent on a second live capability lookup mid-flow.
+export const MCP_PERMISSION_CACHE_TTL_MS = 60_000;
 
 export class McpRateLimiter {
   private readonly buckets = new Map<

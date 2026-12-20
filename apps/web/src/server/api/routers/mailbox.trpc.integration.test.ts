@@ -422,6 +422,66 @@ describeIntegration("mailbox authenticated send retry", () => {
     expect(result.data.map((message) => message.id)).toContain(created.id);
   });
 
+  it("filters mailbox messages by sender and an inclusive date range", async () => {
+    const inRange = await db.mailboxMessage.create({
+      data: {
+        mailboxId,
+        messageId: "advanced-filter-in-range",
+        threadId: "advanced-filter-in-range-thread",
+        folder: "INBOX",
+        from: "billing@example.test",
+        to: ["owner@example.test"],
+        cc: [],
+        bcc: [],
+        subject: "Fatura de dezembro",
+        text: "Documento fiscal",
+        createdAt: new Date("2026-12-10T12:00:00.000Z"),
+      },
+    });
+    await db.mailboxMessage.create({
+      data: {
+        mailboxId,
+        messageId: "advanced-filter-out-of-range",
+        threadId: "advanced-filter-out-of-range-thread",
+        folder: "INBOX",
+        from: "billing@example.test",
+        to: ["owner@example.test"],
+        cc: [],
+        bcc: [],
+        subject: "Fatura de janeiro",
+        text: "Documento fiscal",
+        createdAt: new Date("2027-01-10T12:00:00.000Z"),
+      },
+    });
+    await db.mailboxMessage.create({
+      data: {
+        mailboxId,
+        messageId: "advanced-filter-other-sender",
+        threadId: "advanced-filter-other-sender-thread",
+        folder: "INBOX",
+        from: "support@example.test",
+        to: ["owner@example.test"],
+        cc: [],
+        bcc: [],
+        subject: "Atendimento de dezembro",
+        text: "Documento fiscal",
+        createdAt: new Date("2026-12-10T12:00:00.000Z"),
+      },
+    });
+
+    const result = await caller().messages({
+      mailboxId,
+      folder: "INBOX",
+      from: "billing@example.test",
+      dateFrom: new Date("2026-12-01T00:00:00.000Z"),
+      dateTo: new Date("2026-12-31T23:59:59.999Z"),
+      page: 1,
+      limit: 25,
+    });
+
+    expect(result.data.map((message) => message.id)).toEqual([inRange.id]);
+  });
+
   it("keeps normalized search p95 below the candidate 800ms budget at 10k messages", async () => {
     const searchText = mailboxSearchText({
       from: "owner@example.test",

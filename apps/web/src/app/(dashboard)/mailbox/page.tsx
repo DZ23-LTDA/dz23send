@@ -78,6 +78,9 @@ export default function MailboxPage() {
   });
   const [folder, setFolder] = useState<(typeof folders)[number][0]>("INBOX");
   const [search, setSearch] = useState("");
+  const [fromFilter, setFromFilter] = useState("");
+  const [dateFromFilter, setDateFromFilter] = useState("");
+  const [dateToFilter, setDateToFilter] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [starredOnly, setStarredOnly] = useState(false);
   const [labelFilter, setLabelFilter] = useState<string>();
@@ -103,6 +106,13 @@ export default function MailboxPage() {
       mailboxId: mailboxId!,
       folder,
       search: search || undefined,
+      from: fromFilter || undefined,
+      dateFrom: dateFromFilter
+        ? new Date(`${dateFromFilter}T00:00:00`)
+        : undefined,
+      dateTo: dateToFilter
+        ? new Date(`${dateToFilter}T23:59:59.999`)
+        : undefined,
       isRead: unreadOnly ? false : undefined,
       isStarred: starredOnly ? true : undefined,
       labelId: labelFilter,
@@ -832,6 +842,30 @@ export default function MailboxPage() {
               placeholder="Buscar assunto, remetente ou texto"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
+            />
+          </div>
+          <div
+            className="grid gap-2 sm:grid-cols-3"
+            aria-label="Filtros avançados de mensagens"
+          >
+            <Input
+              aria-label="Filtrar por remetente"
+              placeholder="Remetente"
+              type="email"
+              value={fromFilter}
+              onChange={(event) => setFromFilter(event.target.value)}
+            />
+            <Input
+              aria-label="Filtrar a partir de uma data"
+              type="date"
+              value={dateFromFilter}
+              onChange={(event) => setDateFromFilter(event.target.value)}
+            />
+            <Input
+              aria-label="Filtrar até uma data"
+              type="date"
+              value={dateToFilter}
+              onChange={(event) => setDateToFilter(event.target.value)}
             />
           </div>
           {isLoading ? (

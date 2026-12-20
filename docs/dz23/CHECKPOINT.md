@@ -3021,6 +3021,25 @@ CI remoto verde antes de publicar estas evidências.
   acessibilidade/performance e store externo real.
 - Percentual oficial permanece **10,83% (13/120 PASS)**.
 
+## Bloco 2026-12-20 — filtros avançados de busca do webmail
+
+- A interface do webmail agora expõe os filtros de remetente, data inicial e
+  data final, conectados aos campos tenant-scoped já suportados pelo router.
+  O limite final é inclusivo até `23:59:59.999` no horário local do usuário.
+- O contrato foi coberto por teste de integração com mensagens do mesmo
+  remetente dentro e fora do período, além de outro remetente no mesmo dia;
+  somente a mensagem esperada foi retornada.
+- Arquivos alterados: `apps/web/src/app/(dashboard)/mailbox/page.tsx` e
+  `apps/web/src/server/api/routers/mailbox.trpc.integration.test.ts`.
+- Verificações: typecheck web, ESLint web, Prettier, `git diff --check` e teste
+  de integração direcionado — **1 arquivo, 9 testes PASS**. O Postgres/Redis
+  temporário foi executado em portas alternativas por conflito comprovado no
+  host e removido após o ensaio.
+- Este bloco melhora BOX-002, mas não promove o requisito inteiro: permanecem
+  pendentes homologação visual, sincronização IMAP completa, threading,
+  estados de entrega e revisão independente.
+- Percentual oficial permanece **10,83% (13/120 PASS)**.
+
 ## Bloco 2026-12-20 — atalhos de teclado do webmail
 
 - O webmail agora implementa atalhos de fluxo: `/` move o foco para a busca,

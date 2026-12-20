@@ -104,6 +104,16 @@ if (
   fail("resource budget helper image is not pinned");
 }
 
+if (
+  !productionCompose.includes(
+    "image: ${DZ23_MCP_IMAGE:?set DZ23_MCP_IMAGE to a digest-pinned MCP image}",
+  )
+) {
+  fail(
+    "production MCP image must be required and digest-pinned by deployment configuration",
+  );
+}
+
 const packages = new Map((spdx.packages ?? []).map((pkg) => [pkg.name, pkg]));
 for (const [image, digest] of requiredImages) {
   let imageLine = compose.match(

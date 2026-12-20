@@ -17,6 +17,9 @@ as capabilities removidas, segredo `DZ23_MCP_INTERNAL_SECRET` obrigatório e
 bind do host em `127.0.0.1:${MCP_HOST_PORT:-8787}`. O processo dentro do
 contêiner escuta em `0.0.0.0` apenas para permitir o mapeamento interno; a
 exposição pública deve ser feita deliberadamente por proxy/infraestrutura.
+O deployment também exige `DZ23_MCP_IMAGE` e recusa fallback local: o operador
+deve fornecer uma referência de registry com digest imutável para a imagem
+MCP. O workflow constrói uma imagem de CI separada e não publica tag mutável.
 `DZ23_API_URL` aponta para o serviço web interno por padrão e não substitui a
 autorização tenant-scoped do API público.
 

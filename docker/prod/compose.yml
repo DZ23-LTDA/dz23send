@@ -155,7 +155,9 @@ services:
   # Optional public control-plane boundary for AI clients. The host binding is
   # loopback by default; a reverse proxy must explicitly publish this service.
   mcp:
-    image: ${DZ23_MCP_IMAGE:-dz23/mcp:local}
+    # Production must receive an immutable, registry-qualified digest. The
+    # local image is intentionally not a safe production fallback.
+    image: ${DZ23_MCP_IMAGE:?set DZ23_MCP_IMAGE to a digest-pinned MCP image}
     build:
       context: ../..
       dockerfile: docker/Dockerfile.mcp

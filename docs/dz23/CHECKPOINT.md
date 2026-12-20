@@ -1,5 +1,16 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — imagem MCP sem fallback mutável em produção
+
+- O compose de produção agora exige `DZ23_MCP_IMAGE` com digest imutável e
+  não aceita mais `dz23/mcp:local` como fallback de deploy.
+- O verificador de supply-chain exige a forma dessa configuração; o verificador
+  de topologia injeta apenas um digest sintético no processo para materializar
+  o compose, sem representar uma imagem publicada.
+- Estado: hardening de configuração `IMPLEMENTED` + `LOCAL_VERIFIED`; não há
+  promoção de requisito de produto e o percentual oficial permanece `10,83%`
+  (`13 PASS / 85 PARTIAL / 22 NOT TESTED`).
+
 ## Bloco 2026-12-20 — reprodutibilidade do gate de topologia
 
 - `scripts/verify-mail-topology-contract.mjs` agora injeta somente no processo

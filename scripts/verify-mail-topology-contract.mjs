@@ -33,6 +33,8 @@ const environment = {
   // This synthetic process-only value is not persisted to the repository or
   // treated as a usable production credential.
   DZ23_MCP_INTERNAL_SECRET: "ci-mcp-internal-secret-012345678901234567890",
+  DZ23_MCP_IMAGE:
+    "ghcr.io/dz23/dz23-mcp@sha256:0000000000000000000000000000000000000000000000000000000000000000",
 };
 
 const result = spawnSync(

@@ -4,6 +4,7 @@ services:
       context: ../..
       dockerfile: docker/mail-own/inbound.Dockerfile
     platform: ${MAIL_PLATFORM:-linux/amd64}
+    mem_limit: 512m
     security_opt:
       - no-new-privileges:true
     read_only: true
@@ -32,6 +33,7 @@ services:
     build:
       context: ./postfix
     platform: ${MAIL_PLATFORM:-linux/amd64}
+    mem_limit: 512m
     security_opt:
       - no-new-privileges:true
     read_only: true
@@ -87,6 +89,7 @@ services:
   rspamd:
     image: rspamd/rspamd:3.11@sha256:116c2e05bb03073f5ff3b41f407fb5f9ac13ae726e8f8d0cd56231e97d49d7b7
     platform: ${MAIL_PLATFORM:-linux/amd64}
+    mem_limit: 1g
     security_opt:
       - no-new-privileges:true
     read_only: true
@@ -113,6 +116,7 @@ services:
 
   rspamd-arc-key:
     image: node:24.22.3-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+    mem_limit: 256m
     user: "1000:1000"
     security_opt:
       - no-new-privileges:true
@@ -141,6 +145,7 @@ services:
 
   rspamd-arc-init:
     image: node:24.22.3-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5
+    mem_limit: 256m
     user: "0:0"
     security_opt:
       - no-new-privileges:true
@@ -168,6 +173,7 @@ services:
   mail-cache:
     image: valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
     platform: ${MAIL_PLATFORM:-linux/amd64}
+    mem_limit: 256m
     command: ["valkey-server", "--save", "", "--appendonly", "no"]
     security_opt:
       - no-new-privileges:true
@@ -179,6 +185,7 @@ services:
   stalwart:
     image: stalwartlabs/stalwart:v1.2.4@sha256:df7bab393cf4cf35c66358cec777d8329049b523ec0a3846f79741f9136b4518
     platform: ${MAIL_PLATFORM:-linux/amd64}
+    mem_limit: 2g
     security_opt:
       - no-new-privileges:true
     read_only: true

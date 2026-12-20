@@ -65,6 +65,16 @@ try {
   if ($LASTEXITCODE -ne 0) { throw "Resource budget compose failed" }
   $maxTotalBytes = [int64]0
   $maxByService = @{}
+  $limitByService = @{}
+  foreach ($service in $services + $oneShotServices) {
+    $container = docker compose -p $project -f $composeFile ps -aq $service
+    if (-not $container) { throw "Resource budget probe did not find service for memory limit: $service" }
+    $limit = docker inspect $container --format '{{.HostConfig.Memory}}'
+    if ($LASTEXITCODE -ne 0 -or $limit -notmatch '^\d+$' -or [int64]$limit -le 0) {
+      throw "Resource budget service has no finite memory limit: $service limit=$limit"
+    }
+    $limitByService[$service] = [int64]$limit
+  }
   for ($sample = 0; $sample -lt $Samples; $sample++) {
     $rows = docker stats --no-stream --format '{{.Name}}|{{.MemUsage}}'
     $totalBytes = [int64]0
@@ -104,9 +114,13 @@ try {
   }
   $budgetBytes = [int64]$BudgetGiB * 1GB
   $withinBudget = $maxTotalBytes -lt $budgetBytes
+  $configuredLimitBytes = ($limitByService.Values | Measure-Object -Sum).Sum
+  $withinConfiguredBudget = $configuredLimitBytes -le $budgetBytes
   $serviceText = ($maxByService.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$(Format-GiB $_.Value)GiB" }) -join ","
-  Write-Output "samples=$Samples max_total_rss=$(Format-GiB $maxTotalBytes)GiB budget=${BudgetGiB}GiB within_budget=$withinBudget per_service=$serviceText one_shot=$($oneShotRows -join ',') volumes=$($volumeRows -join ',')"
-  if (-not $withinBudget) { throw "Mail fixture exceeded resource budget" }
+  $limitText = ($limitByService.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$(Format-GiB $_.Value)GiB" }) -join ","
+  Write-Output "samples=$Samples max_total_rss=$(Format-GiB $maxTotalBytes)GiB budget=${BudgetGiB}GiB within_budget=$withinBudget configured_limit=$(Format-GiB $configuredLimitBytes)GiB within_configured_budget=$withinConfiguredBudget per_service=$serviceText limits=$limitText one_shot=$($oneShotRows -join ',') volumes=$($volumeRows -join ',')"
+  if (-not $withinBudget) { throw "Mail fixture exceeded measured resource budget" }
+  if (-not $withinConfiguredBudget) { throw "Mail fixture configured memory limits exceed resource budget" }
 } finally {
   Remove-Resources
   Remove-Item Env:POSTFIX_SMTP_PORT -ErrorAction SilentlyContinue

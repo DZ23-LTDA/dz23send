@@ -3339,3 +3339,19 @@ CI remoto verde antes de publicar estas evidências.
 - C06/F0-S3 continua `PARTIAL`: a correção fecha o risco de cursor avançar
   sobre ambiguidade, mas não substitui spool/MTA externo, Oracle, DNS/TCP25,
   ARM64 completo ou entrega remota.
+
+## Bloco 2026-12-20 — limites cgroup no orçamento da fixture
+
+- `docker/mail-own/compose.yml` passou a declarar limites de memória finitos
+  para os cinco serviços persistentes e os dois one-shots do probe, com soma
+  configurada de `4.75GiB`, abaixo do teto candidato de `12GiB`.
+- `probe-resource-budget.ps1` agora inspeciona `HostConfig.Memory` de cada
+  serviço, falha fechado para limite ausente/ilimitado e verifica
+  `within_configured_budget` além do RSS medido.
+- Evidência local: `docker compose ... config --quiet` exit 0; probe com
+  3 amostras, RSS máximo `0.317GiB`, limites configurados `4.75GiB`,
+  `within_budget=True`, `within_configured_budget=True`, one-shots exit 0,
+  volumes medidos e teardown concluído.
+- C08/F0-S8/OPS-002 continuam `PARTIAL`: esta alteração não prova Oracle,
+  carga piloto, picos, swap/OOM, alertas de disco, custo ou capacidade do
+  produto completo.

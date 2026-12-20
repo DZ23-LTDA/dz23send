@@ -8,24 +8,24 @@ Data: 2026-12-12 · imagem `stalwartlabs/stalwart:v1.2.4` · fixture `docker/mai
 
 ## Observação executada
 
-| Checagem | Resultado |
-|---|---|
-| `docker compose -f docker/mail-own/compose.yml up -d --wait` | ✅ Stalwart saudável em `linux/amd64` |
-| `docker image inspect stalwartlabs/stalwart:v1.2.4` | ✅ revision `efe45e298babd96a7c20118bdb465990ff73a754`, versão OCI `v1.2`; label de licença vazio, portanto licença não foi inferida |
-| fixture `mail-own` após correção | ✅ `stalwart-config` persiste `/etc/stalwart` e `stalwart-data` persiste `/var/lib/stalwart`, cobrindo o `--config` e o `RocksDb` retornados pelo bootstrap |
-| `docker stats --no-stream` | 🌗 Stalwart `11.6MiB`, Postfix `3.793MiB`, Rspamd `296.7MiB`, Valkey `3.598MiB` no momento da leitura; não é RSS p95 nem carga de produção |
-| `HEAD http://127.0.0.1:18080/admin` em volume recém-criado | ⚠️ `404`; bootstrap sem WebUI disponível nessa leitura |
-| `HEAD http://127.0.0.1:18080/` em volume recém-criado | ⚠️ `404` |
-| fixture efêmera com `STALWART_RECOVERY_ADMIN` + `x:Bootstrap/get` | ✅ JMAP de bootstrap respondeu; credencial usada somente por ambiente efêmero e redigida |
-| `x:Bootstrap/set` declarativo + restart + `https://127.0.0.1:18443/jmap/session` | 🌗 `set` aceitou hostname/domínio de laboratório e a sessão HTTPS respondeu `200`; criação de conta, JMAP Mail e dados de caixa ainda não foram provados |
-| `docker/mail-own/probe-stalwart-provision.ps1` com segredo somente no ambiente do processo | ✅ sessão HTTPS, `x:Domain/set` e `x:Account/set` aceitos; domínio `probe.example.test` e contas `alice`/`bob` criados em fixture limpa; senha de usuário não foi inferida nem persistida |
-| probe de usuário e caixa (`JMAP session`, `Mailbox/get`, `Email/set`, `Email/query` com `ação`, IMAP STARTTLS/LOGIN/SELECT, ManageSieve STARTTLS/AUTH/LISTSCRIPTS) | ✅ todos os checks retornaram `True` na execução limpa; mensagem sintética e credenciais foram descartadas com a fixture |
-| cópia dos volumes para volumes novos + runtime recriado sem recovery admin + sessão/busca | ✅ `restore_user_session_and_fts=True`; a mensagem sintética foi encontrada no runtime restaurado |
-| quota `maxEmails=1` + segunda criação e leitura cross-account | ✅ `quota_enforced=True` com erro `overQuota`; `isolation_cross_account=True` com acesso de `alice` ao `bob` rejeitado e busca de `bob` sem mensagem de `alice` |
-| handshake HTTPS local com TLS 1.2 e TLS 1.3 | ✅ `tls12=True tls13=True`; não prova ACME, renovação, hostname público ou cadeia de CA |
-| `probe-stalwart-provision.ps1 -SearchCount 10000` | 🌗 `bulk_created=10000`, busca literal pt-BR `fts_ptbr=True`, 20 consultas após indexação, `fts_p95_ms=364.34`, média `fts_elapsed_ms=254.84`; canários sem acento/stemming retornaram `False`; ingestão sintética levou `320784ms`, com cleanup de volumes ao final |
-| listeners pós-setup em fixture efêmera | 🌗 portas IMAP TLS 993 e ManageSieve 4190 aceitaram conexão TCP; handshake/autenticação e operações ainda não foram provados |
-| teardown `down -v` | ✅ containers, rede e volumes temporários removidos |
+| Checagem                                                                                                                                                           | Resultado                                                                                                                                                                                                                                                            |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `docker compose -f docker/mail-own/compose.yml up -d --wait`                                                                                                       | ✅ Stalwart saudável em `linux/amd64`                                                                                                                                                                                                                                |
+| `docker image inspect stalwartlabs/stalwart:v1.2.4`                                                                                                                | ✅ revision `efe45e298babd96a7c20118bdb465990ff73a754`, versão OCI `v1.2`; label de licença vazio, portanto licença não foi inferida                                                                                                                                 |
+| fixture `mail-own` após correção                                                                                                                                   | ✅ `stalwart-config` persiste `/etc/stalwart` e `stalwart-data` persiste `/var/lib/stalwart`, cobrindo o `--config` e o `RocksDb` retornados pelo bootstrap                                                                                                          |
+| `docker stats --no-stream`                                                                                                                                         | 🌗 Stalwart `11.6MiB`, Postfix `3.793MiB`, Rspamd `296.7MiB`, Valkey `3.598MiB` no momento da leitura; não é RSS p95 nem carga de produção                                                                                                                           |
+| `HEAD http://127.0.0.1:18080/admin` em volume recém-criado                                                                                                         | ⚠️ `404`; bootstrap sem WebUI disponível nessa leitura                                                                                                                                                                                                               |
+| `HEAD http://127.0.0.1:18080/` em volume recém-criado                                                                                                              | ⚠️ `404`                                                                                                                                                                                                                                                             |
+| fixture efêmera com `STALWART_RECOVERY_ADMIN` + `x:Bootstrap/get`                                                                                                  | ✅ JMAP de bootstrap respondeu; credencial usada somente por ambiente efêmero e redigida                                                                                                                                                                             |
+| `x:Bootstrap/set` declarativo + restart + `https://127.0.0.1:18443/jmap/session`                                                                                   | 🌗 `set` aceitou hostname/domínio de laboratório e a sessão HTTPS respondeu `200`; criação de conta, JMAP Mail e dados de caixa ainda não foram provados                                                                                                             |
+| `docker/mail-own/probe-stalwart-provision.ps1` com segredo somente no ambiente do processo                                                                         | ✅ sessão HTTPS, `x:Domain/set` e `x:Account/set` aceitos; domínio `probe.example.test` e contas `alice`/`bob` criados em fixture limpa; senha de usuário não foi inferida nem persistida                                                                            |
+| probe de usuário e caixa (`JMAP session`, `Mailbox/get`, `Email/set`, `Email/query` com `ação`, IMAP STARTTLS/LOGIN/SELECT, ManageSieve STARTTLS/AUTH/LISTSCRIPTS) | ✅ todos os checks retornaram `True` na execução limpa; mensagem sintética e credenciais foram descartadas com a fixture                                                                                                                                             |
+| cópia dos volumes para volumes novos + runtime recriado sem recovery admin + sessão/busca                                                                          | ✅ `restore_user_session_and_fts=True`; a mensagem sintética foi encontrada no runtime restaurado                                                                                                                                                                    |
+| quota `maxEmails=1` + segunda criação e leitura cross-account                                                                                                      | ✅ `quota_enforced=True` com erro `overQuota`; `isolation_cross_account=True` com acesso de `alice` ao `bob` rejeitado e busca de `bob` sem mensagem de `alice`                                                                                                      |
+| handshake HTTPS local com TLS 1.2 e TLS 1.3                                                                                                                        | ✅ `tls12=True tls13=True`; não prova ACME, renovação, hostname público ou cadeia de CA                                                                                                                                                                              |
+| `probe-stalwart-provision.ps1 -SearchCount 10000`                                                                                                                  | 🌗 `bulk_created=10000`, busca literal pt-BR `fts_ptbr=True`, 20 consultas após indexação, `fts_p95_ms=364.34`, média `fts_elapsed_ms=254.84`; canários sem acento/stemming retornaram `False`; ingestão sintética levou `320784ms`, com cleanup de volumes ao final |
+| listeners pós-setup em fixture efêmera                                                                                                                             | 🌗 portas IMAP TLS 993 e ManageSieve 4190 aceitaram conexão TCP; handshake/autenticação e operações ainda não foram provados                                                                                                                                         |
+| teardown `down -v`                                                                                                                                                 | ✅ containers, rede e volumes temporários removidos                                                                                                                                                                                                                  |
 
 ## Decisões e limites
 
@@ -150,3 +150,25 @@ Houve retries transitórios de handshake durante o bootstrap, mas a execução
 final foi aprovada e os recursos descartáveis foram removidos pelo `finally`.
 Esta reexecução confirma o runtime local atual; não substitui ARM64, licença,
 LMTP, Oracle, carga concorrente ou RTO/RPO de produção. C07 permanece `PARTIAL`.
+
+## Verificação de plataforma e licença — 2026-12-20
+
+O índice OCI da imagem escolhida foi consultado diretamente:
+
+```text
+docker buildx imagetools inspect stalwartlabs/stalwart:v1.2.4
+index digest: sha256:df7bab393cf4cf35c66358cec777d8329049b523ec0a3846f79741f9136b4518
+linux/amd64: sha256:fb44003729eb3ad02dec53daff67b33aecb5c9b808d8595a8880ec66a0b8bb5d
+linux/arm64: sha256:2185d83096615a431036360675de9a6fe509976d6ca3d685d3842975d39d7a6c
+```
+
+Isso confirma que a tag contém um manifesto `linux/arm64`; ainda não equivale
+à execução do spike completo em ARM64 nem à medição de recursos nessa
+arquitetura.
+
+A página oficial da Community Edition declara a edição Community sob
+`AGPL-3.0` e descreve a existência separada da Enterprise Edition. Fonte:
+<https://www.stalwart.email/open-source/>. A classificação jurídica do
+produto DZ23, a análise de agregação/derivação e o mecanismo de Corresponding
+Source continuam sob o gate C10; não são inferidos apenas pela página do
+fornecedor.

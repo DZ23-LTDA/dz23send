@@ -13,7 +13,18 @@ function makeDb() {
     },
     deliveryRecipient: {
       updateMany: vi.fn().mockResolvedValue({ count: 1 }),
-      findMany: vi.fn().mockResolvedValue([{ emailId: "email-1", attempt: 1 }]),
+      // The complete-record fixture represents the durable terminal state
+      // required for the collector to resolve the SMTP-ambiguous attempt.
+      // Without these fields the new fail-closed cursor policy correctly
+      // keeps the chunk replayable as ambiguous.
+      findMany: vi.fn().mockResolvedValue([
+        {
+          emailId: "email-1",
+          attempt: 1,
+          status: "ACCEPTED",
+          transportMessageId: "<abc@example.test>",
+        },
+      ]),
     },
     mailOutbox: { updateMany: vi.fn() },
     email: { updateMany: vi.fn() },

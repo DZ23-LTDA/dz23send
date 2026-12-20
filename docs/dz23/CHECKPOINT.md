@@ -2967,3 +2967,26 @@ CI remoto verde antes de publicar estas evidências.
   `git diff --check` aprovados. O percentual oficial permanece **10,83%
   (13/120 PASS)**: a evidência local não recebe promoção sem revisão
   independente e sem os gates externos previstos.
+
+## Bloco 2026-12-20 — Forward E2E reconstruído e verificado
+
+- O ensaio com imagem antiga foi descartado porque o Postfix não conseguiu
+  publicar a porta local. A repetição com build do commit atual iniciou os
+  serviços e executou o fluxo completo.
+- O primeiro fluxo funcional encontrou uma inconsistência no verificador: o
+  SRS real inclui `correlationId`, enquanto o regex aceitava apenas o formato
+  sem esse campo. O regex foi corrigido para aceitar a correlação opcional e
+  continuar exigindo tenant, segredo e payload.
+- A repetição `probe-dual-route-e2e.ps1 -ProjectName dz23-tst007-forward-final
+-NoBuild` retornou `status=PASS`: duas entregas, destinatário inválido
+  rejeitado com `550 5.1.1`, uma única linha no sink, uma única envelope SRS,
+  conteúdo assinado preservado, cadeia ARC completa, INBOX com exatamente uma
+  mensagem e zero entrega após revogação do destino.
+- Cleanup explícito removeu containers/volumes do projeto descartável e a
+  rede efêmera foi confirmada ausente. A evidência permanece local/sintética;
+  não promove TST-007 inteiro nem FWD-003 na matriz oficial sem revisão e sem
+  retorno público SRS/MX.
+- Arquivo alterado: `docker/mail-own/probe-dual-route-e2e.ps1`; relatório
+  atualizado em `docs/dz23/TST-007-SESSION-2026-12-20.md`.
+- Percentual oficial permanece **10,83% (13/120 PASS)**. Este bloco fecha uma
+  evidência local do gate Forward, mas não altera a contagem oficial por si só.

@@ -3465,3 +3465,17 @@ CI remoto verde antes de publicar estas evidências.
 - `FWD-004` continua `PARTIAL`: esta fatia endurece o núcleo de decisão, mas
   ainda não prova propagação do token no caminho MX/inbound completo, SRS/ARC,
   spool e ensaio entre aliases em ambiente externo.
+
+## Bloco 2026-12-20 — regressão do contrato MCP operacional tenant-scoped
+
+- A suíte MCP foi repetida no SHA publicado depois da integração do roteador:
+  `4` arquivos e `29` testes aprovados, incluindo consumidor Streamable HTTP,
+  isolamento entre tenants, `MCP_READ`/`MCP_WRITE`, confirmação, idempotência,
+  rate limit, kill switches e não exposição de credenciais.
+- O build dedicado (`tsup`), typecheck do pacote MCP e Prettier também foram
+  aprovados; nenhuma alteração de código foi necessária neste bloco.
+- O contrato vigente é o adendo operacional do proprietário: `MCP_READ` é
+  somente leitura, enquanto `MCP_WRITE` é uma allowlist nomeada com confirmação,
+  idempotency key, HMAC e auditoria; isso supersede o histórico read-only inicial.
+- Permanecem `PARTIAL` a homologação com consumidor externo específico, revisão
+  independente e os stores/DNS reais dos módulos Forward/Mailbox.

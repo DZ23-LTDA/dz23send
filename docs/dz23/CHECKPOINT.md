@@ -3580,3 +3580,8 @@ CI remoto verde antes de publicar estas evidências.
   idempotency key, HMAC e auditoria; isso supersede o histórico read-only inicial.
 - Permanecem `PARTIAL` a homologação com consumidor externo específico, revisão
   independente e os stores/DNS reais dos módulos Forward/Mailbox.
+# Bloco 2026-12-20 — C04 quota no caminho webmail
+
+- Alteração: `apps/web/src/server/public-api/api/emails/c04-end-to-end.integration.test.ts` agora cobre `mailbox.sendDraft` autenticado com quota diária esgotada, exigindo falha terminal, evento `EMAIL_DAILY_LIMIT_REACHED` e ausência de DATA no MTA.
+- Evidência local: fixture descartável com Postgres/Valkey e 94 migrations; o worker registrou `dailyUsage=100`, `dailyLimit=100`; inspeção direta confirmou `Email=FAILED`, `MailOutbox=FAILED` e evento com `EMAIL_DAILY_LIMIT_REACHED`. O runner local ficou pendente no teardown após as asserções, então não é evidência de PASS remoto.
+- Estado: C04 permanece `PARTIAL`; ainda faltam CI remoto deste SHA, TLS público 587/465, rate limit operacional e Oracle. Percentual oficial permanece `11,67%` (`14 PASS / 84 PARTIAL / 22 NOT_TESTED`).

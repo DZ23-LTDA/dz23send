@@ -426,7 +426,10 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
   });
 
   it("carries an authenticated webmail draft through quota, outbox, MTA and reconciliation", async () => {
-    await db.team.update({ where: { id: teamId }, data: { plan: "BASIC" } });
+    await db.team.update({
+      where: { id: teamId },
+      data: { plan: "BASIC", dailyEmailLimit: 100 },
+    });
     const caller = createMailboxCaller({
       db,
       headers: new Headers(),
@@ -628,5 +631,65 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
         JSON.stringify(event.data).includes("EMAIL_DAILY_LIMIT_REACHED"),
       ),
     ).toBe(true);
+  });
+
+  it("applies the same daily quota outcome to an authenticated webmail draft", async () => {
+    await db.team.update({
+      where: { id: teamId },
+      data: { plan: "BASIC", dailyEmailLimit: 100 },
+    });
+    const today = format(new Date(), "yyyy-MM-dd");
+    await db.dailyEmailUsage.create({
+      data: {
+        teamId,
+        domainId,
+        date: today,
+        type: "TRANSACTIONAL",
+        sent: 100,
+      },
+    });
+
+    const caller = createMailboxCaller({
+      db,
+      headers: new Headers(),
+      session: {
+        user: {
+          id: userId,
+          email: "c04-webmail@example.test",
+          isWaitlisted: false,
+          isAdmin: false,
+          isBetaUser: true,
+        },
+      },
+    } as any);
+
+    const sent = await caller.sendDraft({ mailboxId, messageId: draftId });
+    expect(sent.folder).toBe("SENT");
+
+    let email = await db.email.findFirst({
+      where: { teamId, mailboxSendKey: `draft:${draftId}` },
+    });
+    for (let attempt = 0; attempt < 120; attempt += 1) {
+      if (email?.latestStatus === "FAILED") break;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      email = await db.email.findFirst({
+        where: { teamId, mailboxSendKey: `draft:${draftId}` },
+      });
+    }
+
+    expect(email?.latestStatus).toBe("FAILED");
+    expect(
+      events.some(
+        (event) =>
+          event.kind === "DATA" &&
+          event.recipients.includes("recipient@example.test"),
+      ),
+    ).toBe(false);
+    const failedEvent = await db.emailEvent.findFirstOrThrow({
+      where: { emailId: email!.id, status: "FAILED" },
+    });
+    expect(JSON.stringify(failedEvent.data)).toContain(
+      "EMAIL_DAILY_LIMIT_REACHED",
+    );
   });
 });

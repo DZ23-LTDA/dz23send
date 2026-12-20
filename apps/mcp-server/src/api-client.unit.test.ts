@@ -1,5 +1,9 @@
 import { describe, expect, it, vi } from "vitest";
-import { getDz23ApiJson, MCP_UPSTREAM_TIMEOUT_MS } from "./api-client.js";
+import {
+  getDz23ApiJson,
+  MCP_IDEMPOTENCY_RETRY_DELAYS_MS,
+  MCP_UPSTREAM_TIMEOUT_MS,
+} from "./api-client.js";
 
 describe("DZ23 MCP API client", () => {
   it("forwards the bearer key and parses JSON", async () => {
@@ -59,6 +63,37 @@ describe("DZ23 MCP API client", () => {
     expect(message).not.toContain("/srv/app");
   });
 
+  it("retries only a transient idempotency conflict", async () => {
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        new Response(
+          JSON.stringify({
+            error: {
+              code: "NOT_UNIQUE",
+              message:
+                "Request with same Idempotency-Key is in progress. Retry later.",
+            },
+          }),
+          { status: 409, headers: { "content-type": "application/json" } },
+        ),
+      )
+      .mockResolvedValueOnce(
+        new Response(JSON.stringify({ emailId: "email-1" }), { status: 200 }),
+      );
+
+    await expect(
+      getDz23ApiJson(
+        "https://dz23.test",
+        "/api/v1/emails",
+        "us_client_token",
+        fetcher,
+      ),
+    ).resolves.toEqual({ emailId: "email-1" });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    expect(MCP_IDEMPOTENCY_RETRY_DELAYS_MS).toEqual([100, 200, 400, 800]);
+  });
+
   it("bounds every upstream request with the MCP timeout", async () => {
     let signal: AbortSignal | undefined;
     const fetcher = vi
@@ -111,7 +146,12 @@ describe("DZ23 MCP API client", () => {
       ),
     ).resolves.toEqual({
       id: "email-1",
-      emailEvents: [{ status: "BOUNCED", data: { reason: "policy", internalPath: "/srv/app/private" } }],
+      emailEvents: [
+        {
+          status: "BOUNCED",
+          data: { reason: "policy", internalPath: "/srv/app/private" },
+        },
+      ],
     });
   });
 });

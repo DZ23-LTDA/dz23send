@@ -2,6 +2,7 @@ import { createMcpRequestSignature } from "./mcp-signature.js";
 
 type JsonRecord = Record<string, unknown>;
 export const MCP_UPSTREAM_TIMEOUT_MS = 10_000;
+export const MCP_IDEMPOTENCY_RETRY_DELAYS_MS = [100, 200, 400, 800] as const;
 
 const SENSITIVE_RESPONSE_KEYS = new Set([
   "access_token",
@@ -30,7 +31,11 @@ function isSensitiveResponseKey(key: string) {
 
 function sanitizeResponseValue(
   value: unknown,
-  options: { allowToken: boolean; allowSecret: boolean; allowUploadUrl: boolean },
+  options: {
+    allowToken: boolean;
+    allowSecret: boolean;
+    allowUploadUrl: boolean;
+  },
 ): unknown {
   if (Array.isArray(value)) {
     return value.map((item) => sanitizeResponseValue(item, options));
@@ -121,23 +126,40 @@ export async function requestDz23ApiJson(
   };
   if (options.method !== "GET") init.method = options.method;
   if (options.body !== undefined) init.body = JSON.stringify(options.body);
-  const response = await fetcher(url, init);
+  for (let attempt = 0; ; attempt += 1) {
+    const response = await fetcher(url, init);
 
-  if (!response.ok) {
-    // Do not forward arbitrary upstream response bodies to the MCP client;
-    // retain only the public error code for actionable, non-sensitive failures.
+    if (response.ok) {
+      const payload = await response.json();
+      return sanitizeUpstreamResponse(payload, mcpTool);
+    }
+
+    // A retry of the same idempotency key can arrive while the original
+    // mutation is committing. Retry only that explicit transient condition;
+    // payload conflicts and every other error remain fail-closed.
     const errorPayload = (await response.json().catch(() => null)) as {
       error?: { code?: unknown; message?: unknown };
     } | null;
-    const code =
-      typeof errorPayload?.error?.code === "string"
-        ? ` (${errorPayload.error.code})`
-        : "";
+    const errorCode = errorPayload?.error?.code;
+    const errorMessage = errorPayload?.error?.message;
+    const isTransientIdempotencyConflict =
+      response.status === 409 &&
+      errorCode === "NOT_UNIQUE" &&
+      typeof errorMessage === "string" &&
+      errorMessage.toLowerCase().includes("in progress");
+    const retryDelay = isTransientIdempotencyConflict
+      ? MCP_IDEMPOTENCY_RETRY_DELAYS_MS[attempt]
+      : undefined;
+    if (retryDelay !== undefined) {
+      await new Promise((resolve) => setTimeout(resolve, retryDelay));
+      continue;
+    }
+
+    // Do not forward arbitrary upstream response bodies to the MCP client;
+    // retain only the public error code for actionable, non-sensitive failures.
+    const code = typeof errorCode === "string" ? ` (${errorCode})` : "";
     throw new Error(
       `DZ23 API request failed with status ${response.status}${code}`,
     );
   }
-
-  const payload = await response.json();
-  return sanitizeUpstreamResponse(payload, mcpTool);
 }

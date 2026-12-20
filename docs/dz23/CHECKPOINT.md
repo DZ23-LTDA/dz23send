@@ -1,5 +1,20 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — evidência C02 de autoridade Postgres
+
+- A fixture descartável `dz23-c02-authority` aplicou as 94 migrations e
+  executou `arc-003-postgres-authority.integration.test.ts` com Postgres e
+  Valkey reais.
+- Após `FLUSHDB` e parada do Valkey, equipe, domínio, email, outbox, evento e
+  ledger continuaram legíveis no Postgres, com vínculos de tenant e chaves de
+  idempotência preservados.
+- Resultado: `1 arquivo / 1 teste`, exit code `0`; teardown removeu os
+  containers, volumes e rede. Evidência sanitizada:
+  `docs/dz23/C02-POSTGRES-AUTHORITY-EVIDENCE-2026-12-20.md`.
+- C02 permanece `PARTIAL`: a autoridade durável foi reforçada, mas ainda faltam
+  o ensaio operacional completo de SPF/DKIM/DMARC/ARC/spam/AV e a assinatura e
+  headers observados por mensagem.
+
 ## Bloco 2026-12-20 — evidência C06 Postfix por destinatário
 
 - O harness `probe-mail-outbox-real-postfix.ps1` foi corrigido para incluir o

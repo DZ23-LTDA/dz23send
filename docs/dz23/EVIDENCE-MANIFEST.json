@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "7c81843b428fce9f584b4e087a72b8064834226c",
+      "commit": "714bd9524e0e2f5bb3f92d1f6720f37fb3be78bd",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-20T19:06:16.698Z",
-    "finished_at": "2026-12-20T19:06:16.698Z",
+    "started_at": "2026-12-20T20:04:33.060Z",
+    "finished_at": "2026-12-20T20:04:33.060Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -108,10 +108,17 @@
         "sanitized": true
       },
       {
+        "id": "EVID-TST006-f1536391cb2a",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/C06-POSTFIX-RECONCILIATION-2026-12-20.md",
+        "sha256": "24831ccb8755bd770e239e465a7a91fe962dffae4c48c85e33c23bce229480fb",
+        "sanitized": true
+      },
+      {
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "99dce40faf3ad45cf98ce9b81138bf8e97174a56189077e062ef59c945d4e0b9",
+        "sha256": "9533ae0d04bacbbe66ba845ed3e65b33c374282270bde5e929121392e6e85670",
         "sanitized": true
       },
       {

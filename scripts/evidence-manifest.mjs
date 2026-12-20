@@ -24,6 +24,7 @@ const trackedFiles = [
   "docs/dz23/TST-007-SESSION-2026-12-20.md",
   "docs/dz23/BIL-007-STRIPE-CONTINGENCY-2026-12-17.md",
   "docs/dz23/C06-ATTEMPT-ISOLATION-2026-12-18.md",
+  "docs/dz23/C06-POSTFIX-RECONCILIATION-2026-12-20.md",
   "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
   "docs/dz23/TST-007-GATE0-5-2026-12-17.md",
   "docs/dz23/TST-007-SESSION-2026-12-17.md",

@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — evidência C06 Postfix por destinatário
+
+- O harness `probe-mail-outbox-real-postfix.ps1` foi corrigido para incluir o
+  teste `accepted/deferred/bounced` e para aplicar `compose.controlled-mx.yml`
+  somente nesse cenário. A tentativa anterior sem o overlay terminou em
+  timeout; não foi contada como PASS.
+- Três execuções finais passaram: supressão antes do MTA com dois destinatários
+  e replay; estados `accepted/deferred/bounced` com `deliveryRows=3`; e perda do
+  Valkey com término/substituição do worker e recuperação do outbox.
+- Evidência sanitizada completa: `docs/dz23/C06-POSTFIX-RECONCILIATION-2026-12-20.md`.
+  Resultados principais: `queueId=3AE273AFC7D`, `queueId=16FBB3AFCBA`,
+  `suppressedWithoutQueueId=1`, `replayResolved=0`,
+  `valkeyRestarted=true`, `replacementWorkerStarted=true`.
+- Estado: C06 continua `PARTIAL` até revisão independente do artefato e do
+  manifesto. O percentual oficial permanece `10,83%` (`13 PASS / 85 PARTIAL /
+22 NOT TESTED`).
+
 ## Bloco 2026-12-20 — E2E Postfix SMTP → Rspamd → LMTP → Stalwart → JMAP
 
 - Foi adicionado o fixture controlado `probe-postfix-lmtp-stalwart-e2e.ps1`

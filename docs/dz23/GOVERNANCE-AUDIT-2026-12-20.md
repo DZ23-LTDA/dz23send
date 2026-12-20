@@ -14,7 +14,7 @@ requisito foi promovido a `PASS` apenas por inspeção documental.
 | ID      | Estado    | Evidência executada                                                                                                                                                   | Limitação que impede PASS                                                                                                                  |
 | ------- | --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
 | GOV-001 | `PARTIAL` | `Import-Csv MATRIZ-DZ23SEND-V7.csv`: 120 linhas, 120 IDs únicos, todos com `test_id` e `status`; `evidencia_ref` ausente em 26 linhas                                 | A matriz ainda tem requisitos sem referência de evidência, portanto a rastreabilidade completa não está provada                            |
-| GOV-002 | `PARTIAL` | `pnpm change-control:verify`: 7 fontes, 11 marcadores e 4 checagens semânticas; V6→V7→adendo V7/V8 reconciliados                                                      | A linha GOV-002 ainda tem `evidencia_ref` vazio na matriz; revisão independente e aceite formal do dono continuam ausentes                 |
+| GOV-002 | `PARTIAL` | `pnpm change-control:verify`: 2 fontes no repositório, 11 marcadores e 4 checagens semânticas; V6→V7→adendo V7/V8 referenciados e reconciliados                       | A linha GOV-002 ainda tem `evidencia_ref` vazio na matriz; revisão independente e aceite formal do dono continuam ausentes                 |
 | GOV-003 | `PARTIAL` | `docs/dz23/ADR-006-f0-decision-register.md` indexa topologia, store, busca, DKIM, MCP, fila, storage e licença                                                        | O próprio registro informa que autenticação não possui ADR dedicada e que decisões finais/licença/revisão independente continuam pendentes |
 | GOV-004 | `PASS`    | Verificação textual dos 24 termos obrigatórios em `docs/dz23/GLOSSARY.md`: `terms_expected=24`, `terms_missing=0`; `pnpm authority:verify` passou                     | O PASS é somente do glossário e não aprova os requisitos operacionais que usam os termos                                                   |
 | GOV-005 | `PARTIAL` | V8, GOAL V7 e `OWNER-DECISIONS.md` agora têm escopo MCP consistente; os recursos fora do lançamento permanecem descritos e o MCP exige permissão/capability explícita | Não há evidência de homologação completa do build/painel e continuam pendentes hardening, revisão independente e release                   |
@@ -37,8 +37,8 @@ requisito foi promovido a `PASS` apenas por inspeção documental.
 ```text
 git diff --check                                  PASS / exit 0
 pnpm change-control:verify                        PASS / exit 0
-  change control verified: 7 versioned sources,
-  11 markers, 4 semantic checks
+  change control verified: 2 repository sources,
+  11 referenced markers, 4 semantic checks
 pnpm authority:verify                             PASS / exit 0
   functions=15, required=15, duplicates=0,
   missing=0, malformed=0

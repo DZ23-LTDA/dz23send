@@ -2917,15 +2917,17 @@ externos continuam pendentes; este bloco específico está verde no CI.
 ## Checkpoint — governança, manifesto e fixture TST-001 — 2026-12-20
 
 `CORRECTION`: a cadeia de change control foi reconciliada com GOAL V6/V7,
-Plano V7/V8 e Matriz V7. O verificador passou a validar as sete fontes, onze
-marcadores e quatro relações semânticas de supersessão. O manifesto de
+Plano V7/V8 e Matriz V7. O verificador passou a validar as duas fontes
+versionadas no repositório, onze marcadores referenciados e quatro relações
+semânticas de supersessão. O manifesto de
 evidências passou a usar registros por requisito com schema fechado, SHA-256,
 ambiente sanitizado, limitações e revisor explícito; a geração atual contém 38
 artefatos para TST-006.
 
-`EVIDENCE/LOCAL`: `pnpm change-control:verify` → exit 0 (`7` fontes, `11`
-marcadores, `4` checagens); `node scripts/evidence-manifest.mjs generate` e
-`verify` → exit 0 (`1` registro, `38` artefatos); `pnpm authority:verify`,
+`EVIDENCE/LOCAL`: `pnpm change-control:verify` → exit 0 (`2` fontes do
+repositório, `11` marcadores referenciados, `4` checagens); `node
+scripts/evidence-manifest.mjs generate` e `verify` → exit 0 (`1` registro,
+`38` artefatos); `pnpm authority:verify`,
 `pnpm ops:runbooks:verify`, `pnpm supply-chain:verify`, typecheck web/MCP,
 lint, Prettier e `git diff --check` → exit 0. As regressões de auditoria,
 billing e destinatários totalizaram `26/26` testes unitários aprovados.

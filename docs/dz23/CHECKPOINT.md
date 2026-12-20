@@ -2797,7 +2797,12 @@ com `5/5`; `prisma validate`, typecheck, ESLint focado, Prettier e
 `git diff --check` terminaram com exit code 0. Não foram usadas chaves Stripe
 reais nem o modo live.
 
-`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; CI deste SHA ainda não foi executado.
-O percentual oficial permanece `10,83%` (`13/120`), pois o requisito BIL-006
-continua PARTIAL até o ciclo completo com Stripe CLI/fixtures e reconciliação
-ser homologado. Nenhuma conclusão 10/10 foi declarada.
+`EVIDENCE/CI`: o commit `2bb87d0e` passou no GitHub Actions `Web Tests`, run
+`50559710785`, em `6m05s`, com typecheck, lint, manifesto, supply-chain,
+ARM64 smoke, MCP, build de produção, unit, tRPC, API, integração e cleanup
+verdes. O run terminou com `completed/success`.
+
+`STATUS`: `IMPLEMENTED/CI_VERIFIED`; o percentual oficial permanece `10,83%`
+(`13/120`), pois o requisito BIL-006 continua PARTIAL até o ciclo completo
+com Stripe CLI/fixtures e reconciliação ser homologado. Nenhuma conclusão 10/10
+foi declarada.

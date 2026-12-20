@@ -2824,7 +2824,11 @@ testes de rota e de serviço para os dois comportamentos.
 Prettier focado aprovado; typecheck web aprovado com exit code 0. Não foram
 usadas chaves Stripe reais nem o modo live.
 
-`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
-(`13/120`). O bloco ainda aguarda manifesto, commit, push e CI deste SHA antes
-de ser considerado `CI_VERIFIED`. BIL-006 continua PARTIAL até homologação do
-ciclo completo com Stripe CLI/fixtures e reconciliação.
+`EVIDENCE/CI`: o commit `f1de8b64` passou no GitHub Actions `Web Tests`, run
+`50562263861`, em `8m43s`, com typecheck, lint, manifesto, change control,
+segurança de supply chain, MCP, build de produção, unit, tRPC, API, integração
+e cleanup verdes. O run terminou `completed/success`.
+
+`STATUS`: `IMPLEMENTED/CI_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). BIL-006 continua PARTIAL até homologação do ciclo completo com
+Stripe CLI/fixtures e reconciliação.

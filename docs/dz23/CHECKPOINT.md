@@ -2832,3 +2832,24 @@ e cleanup verdes. O run terminou `completed/success`.
 `STATUS`: `IMPLEMENTED/CI_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). BIL-006 continua PARTIAL até homologação do ciclo completo com
 Stripe CLI/fixtures e reconciliação.
+
+## Checkpoint — bloqueio de permissão no servidor MCP — 2026-12-20
+
+`ROOT_CAUSE`: o processo MCP registrava o catálogo e atendia requisições após
+autenticar qualquer chave válida; `FULL` e `SENDING` podiam alcançar o
+transporte MCP, embora o contrato exija chave explícita `MCP_READ` ou
+`MCP_WRITE`.
+
+`CORRECTION`: o boundary MCP agora consulta `/api/v1/mcp/capabilities` antes de
+criar o transporte e rejeita `FULL`/`SENDING` com HTTP 403. A checagem conserva
+o escopo autenticado por tenant e não expõe payload upstream. Foi adicionado
+teste negativo para `FULL` e positivo para `MCP_READ`.
+
+`EVIDENCE/LOCAL`: testes unitários MCP `9/9`; build `@dz23/mcp-server` aprovado;
+`pnpm -r typecheck` aprovado com exit code 0; Prettier e `git diff --check`
+aprovados. O pacote MCP não possui script `typecheck` próprio; por isso a
+verificação usada foi a do workspace.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). O bloco aguarda manifesto, commit, push e CI. Homologação completa
+do MCP tenant-scoped e revisão independente continuam pendentes.

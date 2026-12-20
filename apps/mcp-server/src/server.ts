@@ -182,6 +182,32 @@ const mcpCapabilityStateSchema = z.object({
 
 export type McpCapabilityState = z.infer<typeof mcpCapabilityStateSchema>;
 
+export class McpPermissionError extends Error {
+  constructor(permission: McpCapabilityState["permission"]) {
+    super(`MCP requires an MCP_READ or MCP_WRITE key; received ${permission}`);
+    this.name = "McpPermissionError";
+  }
+}
+
+export async function getMcpPermission(
+  apiKey: string,
+  apiBaseUrlOverride = apiBaseUrl,
+  fetcher: typeof fetch = fetch,
+): Promise<"MCP_READ" | "MCP_WRITE"> {
+  const state = mcpCapabilityStateSchema.parse(
+    await getDz23ApiJson(
+      apiBaseUrlOverride,
+      "/api/v1/mcp/capabilities",
+      apiKey,
+      fetcher,
+    ),
+  );
+  if (state.permission !== "MCP_READ" && state.permission !== "MCP_WRITE") {
+    throw new McpPermissionError(state.permission);
+  }
+  return state.permission;
+}
+
 /**
  * Keep the tool catalog in the MCP process, but make availability depend on
  * the authenticated API key and tenant state returned by the public API.
@@ -2929,6 +2955,7 @@ async function handle(
       response.end(JSON.stringify({ error: "DZ23 MCP rate limit exceeded" }));
       return;
     }
+    await getMcpPermission(apiKey, apiBaseUrlOverride);
     const server = createMcpServer(apiKey, apiBaseUrlOverride);
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -2943,16 +2970,22 @@ async function handle(
       const tooLarge =
         error instanceof Error &&
         error.message === "MCP request body is too large";
-      response.writeHead(tooLarge ? 413 : unauthorized ? 401 : 502, {
-        "content-type": "application/json",
-      });
+      const forbidden = error instanceof McpPermissionError;
+      response.writeHead(
+        tooLarge ? 413 : forbidden ? 403 : unauthorized ? 401 : 502,
+        {
+          "content-type": "application/json",
+        },
+      );
       response.end(
         JSON.stringify({
           error: tooLarge
             ? "MCP request body is too large"
-            : unauthorized
-              ? "Unauthorized"
-              : "DZ23 MCP upstream request failed",
+            : forbidden
+              ? "MCP requires an MCP_READ or MCP_WRITE API key"
+              : unauthorized
+                ? "Unauthorized"
+                : "DZ23 MCP upstream request failed",
         }),
       );
     }

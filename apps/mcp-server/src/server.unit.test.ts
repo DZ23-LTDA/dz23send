@@ -5,6 +5,7 @@ import {
   McpRateLimiter,
   createMcpHttpServer,
   buildMcpCapabilities,
+  getMcpPermission,
   mcpServer,
 } from "./server.js";
 
@@ -27,6 +28,31 @@ afterEach(async () => {
 });
 
 describe("DZ23 MCP HTTP boundary", () => {
+  it("accepts only explicit MCP permissions at the server boundary", async () => {
+    const response = (permission: string) =>
+      new Response(
+        JSON.stringify({
+          protocol: "dz23-mcp",
+          version: "0.1.0",
+          scope: "authenticated-tenant",
+          permission,
+          modules: { send: true, forward: true, mailbox: true },
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      );
+
+    await expect(
+      getMcpPermission("full-key", "http://api.test", async () =>
+        response("FULL"),
+      ),
+    ).rejects.toThrow("MCP requires an MCP_READ or MCP_WRITE key");
+    await expect(
+      getMcpPermission("read-key", "http://api.test", async () =>
+        response("MCP_READ"),
+      ),
+    ).resolves.toBe("MCP_READ");
+  });
+
   it("filters write tools for MCP_READ and disabled tenant modules", () => {
     const capabilities = buildMcpCapabilities({
       protocol: "dz23-mcp",

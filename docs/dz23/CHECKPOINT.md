@@ -2845,10 +2845,16 @@ criar o transporte e rejeita `FULL`/`SENDING` com HTTP 403. A checagem conserva
 o escopo autenticado por tenant e não expõe payload upstream. Foi adicionado
 teste negativo para `FULL` e positivo para `MCP_READ`.
 
-`EVIDENCE/LOCAL`: testes unitários MCP `9/9`; build `@dz23/mcp-server` aprovado;
-`pnpm -r typecheck` aprovado com exit code 0; Prettier e `git diff --check`
-aprovados. O pacote MCP não possui script `typecheck` próprio; por isso a
-verificação usada foi a do workspace.
+`EVIDENCE/LOCAL`: a suíte completa MCP terminou `21/21` testes; build
+`@dz23/mcp-server` e `tsc --noEmit` do pacote foram aprovados; Prettier e
+`git diff --check` aprovados. O pacote MCP não possui script `typecheck`
+próprio; o gate CI usa `pnpm --filter=@dz23/mcp-server exec tsc --noEmit`.
+
+`INVESTIGATION`: o primeiro CI deste bloco falhou em 2 fixtures de integração
+porque esperavam que chaves revogada/sem escopo conectassem e falhassem só ao
+chamar uma ferramenta. Com o novo deny-by-default, a conexão é rejeitada;
+os fixtures foram atualizados para esse contrato. O FAIL foi reproduzido e
+corrigido localmente; nenhum teste foi desabilitado.
 
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). O bloco aguarda manifesto, commit, push e CI. Homologação completa

@@ -1352,23 +1352,8 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       await writeClient.transport.close();
     }
 
-    const revokedClient = await connectClient(mcpUrl, keys.revoked);
-    try {
-      await expect(
-        revokedClient.client.callTool({ name: "list_domains", arguments: {} }),
-      ).resolves.toMatchObject({ isError: true });
-    } finally {
-      await revokedClient.transport.close();
-    }
-
-    const noScopeClient = await connectClient(mcpUrl, keys.noReadScope);
-    try {
-      await expect(
-        noScopeClient.client.callTool({ name: "list_domains", arguments: {} }),
-      ).resolves.toMatchObject({ isError: true });
-    } finally {
-      await noScopeClient.transport.close();
-    }
+    await expect(connectClient(mcpUrl, keys.revoked)).rejects.toThrow();
+    await expect(connectClient(mcpUrl, keys.noReadScope)).rejects.toThrow();
   });
 
   it("marks message content as untrusted and sanitizes upstream errors", async () => {
@@ -1376,6 +1361,18 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       const key = request.headers.authorization?.replace(/^Bearer\s+/i, "");
       if (key !== keys.tenantA) {
         response.writeHead(403).end(JSON.stringify({ error: "forbidden" }));
+        return;
+      }
+      if (request.url === "/api/v1/mcp/capabilities") {
+        response.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify({
+            protocol: "dz23-mcp",
+            version: "0.1.0",
+            scope: "authenticated-tenant",
+            permission: "MCP_READ",
+            modules: { send: true, forward: true, mailbox: true },
+          }),
+        );
         return;
       }
       if (request.url === "/api/v1/emails/error") {

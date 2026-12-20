@@ -21,7 +21,7 @@ O produto precisa oferecer envio próprio, recebimento, caixa webmail e MCP sem 
 
 - Stalwart terminaria MX/submission, armazenaria caixas e exporia JMAP/IMAP; a política DZ23 continuaria externa para tenancy, quota e autorização.
 - Vantagem: menos processos e integração potencialmente menor para uma caixa básica.
-- Risco: a fixture ainda não provou a cadeia Postfix→LMTP nem todos os eventos de transporte por destinatário; edição/licença e recursos exigidos não foram formalmente aceitos para produção.
+- Risco residual: a cadeia local Postfix→LMTP foi provada em fixture efêmero, mas edição/licença, recursos exigidos, eventos externos por destinatário e operação de produção não foram formalmente aceitos.
 - Resultado da comparação: não escolhido neste F0 por falta de evidência operacional suficiente, não por alegação de incompatibilidade definitiva.
 
 ### T-C: Postal + Stalwart store
@@ -35,16 +35,16 @@ O produto precisa oferecer envio próprio, recebimento, caixa webmail e MCP sem 
 
 Adotar **T-A como topologia de referência do laboratório**: Postfix de borda, Rspamd na borda, política DZ23/Postgres como autoridade de negócio e Stalwart como store mediado server-side. A decisão é provisória e deliberadamente não declara produção, ARM64, licença, LMTP, Oracle, reputação ou egress público como aprovados.
 
-| Dimensão | T-A | T-B | T-C |
-|---|---|---|---|
-| Portas/auth | Postfix 25 + 587/465; testes locais existentes | Stalwart all-in-one; cadeia pública não provada | depende do runtime Postal não ensaiado |
-| Política/estado | DZ23/Postgres, outbox e reconciliador observáveis | DZ23 externo + store integrado | DZ23 externo + Postal/Store |
-| Evento por destinatário | Postfix queue-ID + `DeliveryRecipient` provados em fixture | LMTP/eventos não provados | eventos nativos não provados |
-| Caixa | Stalwart JMAP/IMAP/Sieve em fixture | Stalwart JMAP/IMAP/Sieve em fixture | Stalwart JMAP/IMAP/Sieve em fixture |
-| ARM64 | não verificado | não verificado | não verificado |
-| Licença/SHA | Rspamd/Stalwart ainda em reconciliação | Stalwart ainda em reconciliação | Postal/SHA ainda não auditados |
-| 12 GiB | amostras locais, não carga piloto completa | não medido como topologia completa | não medido |
-| Decisão F0 | referência provisória | rejeitada por falta de evidência | rejeitada por falta de evidência |
+| Dimensão                | T-A                                                                                           | T-B                                             | T-C                                    |
+| ----------------------- | --------------------------------------------------------------------------------------------- | ----------------------------------------------- | -------------------------------------- |
+| Portas/auth             | Postfix 25 + 587/465; testes locais existentes                                                | Stalwart all-in-one; cadeia pública não provada | depende do runtime Postal não ensaiado |
+| Política/estado         | DZ23/Postgres, outbox e reconciliador observáveis                                             | DZ23 externo + store integrado                  | DZ23 externo + Postal/Store            |
+| Evento por destinatário | Postfix queue-ID + `DeliveryRecipient` provados em fixture; SMTP→LMTP→JMAP provado localmente | eventos externos e operação ainda não provados  | eventos nativos não provados           |
+| Caixa                   | Stalwart JMAP/IMAP/Sieve em fixture                                                           | Stalwart JMAP/IMAP/Sieve em fixture             | Stalwart JMAP/IMAP/Sieve em fixture    |
+| ARM64                   | não verificado                                                                                | não verificado                                  | não verificado                         |
+| Licença/SHA             | Rspamd/Stalwart ainda em reconciliação                                                        | Stalwart ainda em reconciliação                 | Postal/SHA ainda não auditados         |
+| 12 GiB                  | amostras locais, não carga piloto completa                                                    | não medido como topologia completa              | não medido                             |
+| Decisão F0              | referência provisória                                                                         | rejeitada por falta de evidência                | rejeitada por falta de evidência       |
 
 ## Invariantes e limites
 
@@ -52,11 +52,11 @@ Adotar **T-A como topologia de referência do laboratório**: Postfix de borda, 
 2. Postgres é a fonte de verdade de negócio; Valkey não é fonte de recuperação.
 3. O MTA é transporte; `queue-ID` deve ser reconciliado com ID DZ23, tentativa e destinatário.
 4. A escolha não autoriza relay externo, deploy, compra de capacidade ou abertura de portas públicas.
-5. A matriz C03/F0-S3 permanece `PARTIAL` até prova ARM64, licença/edição, LMTP, egress/Oracle, carga e operação de produção.
+5. A matriz C03/F0-S3 permanece `PARTIAL` até prova ARM64, licença/edição, egress/Oracle, carga, spool externo e operação de produção; a cadeia LMTP local já foi verificada.
 
 ## Evidência e próxima prova
 
 - `docs/dz23/STALWART-SPIKE.md`: fixture Stalwart v1.2.4 em amd64, provisionamento, JMAP, IMAP TLS, Sieve, quota, isolamento, FTS e restore local.
 - `apps/smtp-server/src/submission.integration.test.ts`: AUTH após TLS em submissão e ausência de AUTH no listener MX.
 - `apps/web/src/server/mail/mail-outbox-mta-recovery.integration.test.ts`: outbox, perda de Valkey, término de worker, MTA fixture e reconciliação queue-ID.
-- Próximas provas: runtime ARM64, verificação SPDX/SHA e decisão do dono, Postfix→LMTP, carga completa e ensaio OCI/egress.
+- Próximas provas: runtime ARM64, verificação SPDX/SHA e decisão do dono, carga completa, spool/egress externo e ensaio OCI/egress.

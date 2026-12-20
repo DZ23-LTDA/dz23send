@@ -1,5 +1,26 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — E2E Postfix SMTP → Rspamd → LMTP → Stalwart → JMAP
+
+- Foi adicionado o fixture controlado `probe-postfix-lmtp-stalwart-e2e.ps1`
+  com overlay `compose.lmtp-e2e.yml`. O Stalwart provisionado é conectado à
+  rede privada do Compose, o Postfix recebe uma mensagem SMTP real e a caixa
+  é consultada por JMAP server-side.
+- Evidência local: `pwsh -NoProfile -File
+docker/mail-own/probe-postfix-lmtp-stalwart-e2e.ps1 -BootstrapPassword
+<sintético> -UserPassword <sintético> -NoBuild` → exit code 0; SMTP aceitou
+  queue-id `8C8B73AF19A`, Rspamd milter estava configurado, o mapa efetivo
+  exibiu `alice@probe.example.test lmtp:[192.168.96.4]:24`, a fila foi drenada
+  com `postqueue -f` e o JMAP encontrou exatamente uma mensagem com assunto
+  único `DZ23 Postfix LMTP E2E ...` e ID `iaaaaac`. O fixture limpou a caixa
+  pré-semeada via JMAP antes do envio e terminou com `cleanup_containers=0`.
+- O teste também verificou conectividade TCP ao LMTP e `inet_protocols=ipv4`
+  no fixture, evitando a resolução AAAA inexistente do DNS interno Docker.
+- Estado: cadeia local `IMPLEMENTED` + `LOCAL_VERIFIED`; F0-S3/C03 continuam
+  `PARTIAL` porque ARM64 de release, licença/edição, carga, egress/Oracle,
+  spool externo, operação e revisão independente ainda não foram aceitos.
+  Percentual oficial permanece `10,83%` (`13 PASS / 85 PARTIAL / 22 NOT TESTED`).
+
 ## Bloco 2026-12-20 — roteamento Postfix para caixas via LMTP
 
 - O Postfix agora aceita `POSTFIX_MAILBOX_TRANSPORT_HOST`, porta LMTP e

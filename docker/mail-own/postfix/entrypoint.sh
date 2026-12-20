@@ -15,6 +15,7 @@ postfix_runtime() { postfix -c "$runtime_config" "$@"; }
 
 postconf_runtime -e "myhostname=${POSTFIX_MYHOSTNAME:-dz23-mta.local}"
 postconf_runtime -e "inet_interfaces=all"
+postconf_runtime -e "inet_protocols=${POSTFIX_INET_PROTOCOLS:-all}"
 postconf_runtime -M smtp/inet="smtp inet n - n - - smtpd"
 postconf_runtime -e "mynetworks=127.0.0.0/8"
 postconf_runtime -e "smtpd_relay_restrictions=reject_unauth_destination"

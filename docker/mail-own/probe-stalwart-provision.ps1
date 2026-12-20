@@ -650,7 +650,7 @@ try {
   docker run --rm -v "${configVolume}:/src:ro" -v "${restoreConfigVolume}:/dst" alpine:3.20 sh -c "cp -a /src/. /dst/" | Out-Null
   $restorePortArgs = @("-p", "${restoreHttpsPort}:443")
   if ($KeepResources) {
-    $restorePortArgs += @("-p", "19994:993", "-p", "14191:4190")
+    $restorePortArgs += @("-p", "19994:993", "-p", "14191:4190", "-p", "12424:24")
   }
   docker run -d --name $restoreContainer `
     @restorePortArgs `

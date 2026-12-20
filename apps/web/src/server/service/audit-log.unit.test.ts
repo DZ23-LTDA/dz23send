@@ -55,6 +55,21 @@ describe("audit log hash-chain primitives", () => {
     expect(persisted.details).toEqual({ mailboxId: "mailbox-1" });
     expect(persisted.after).toEqual({ id: "message-1", folder: "DRAFTS" });
     expect(persisted.hash).toMatch(/^[a-f0-9]{64}$/);
+    expect(store.$executeRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it("redacts secret-like audit fields before they can enter a snapshot", () => {
+    const sanitized = sanitizeAuditJson({
+      signingSecret: "synthetic-signing-secret",
+      SMTP_PASSWORD: "synthetic-smtp-password",
+      private_key: "synthetic-private-key",
+      nested: { api_token: "synthetic-api-token", safe: "state" },
+    });
+
+    expect(sanitized).toEqual({ nested: { safe: "state" } });
+    expect(JSON.stringify(sanitized)).not.toMatch(
+      /synthetic-(signing|smtp|private|api)/,
+    );
   });
 
   it("canonicalizes sequence and timestamps deterministically", () => {
@@ -177,6 +192,19 @@ describe("audit log hash-chain primitives", () => {
       valid: false,
       index: 0,
       reason: "SEQUENCE_GAP",
+    });
+    expect(verifyAuditLogChain([rows[0]!, { ...rows[1]!, teamId: 8 }])).toEqual(
+      { valid: false, index: 1, reason: "TEAM_MISMATCH" },
+    );
+    expect(
+      verifyAuditLogChain([
+        rows[0]!,
+        { ...rows[1]!, previousHash: "wrong-predecessor" },
+      ]),
+    ).toEqual({
+      valid: false,
+      index: 1,
+      reason: "PREVIOUS_HASH_MISMATCH",
     });
   });
 

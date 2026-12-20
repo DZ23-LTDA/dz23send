@@ -1,192 +1,297 @@
-{
-  "schemaVersion": 1,
-  "hashAlgorithm": "sha256",
-  "generatedBy": "scripts/evidence-manifest.mjs",
-  "files": [
-    {
-      "path": ".github/workflows/test-web.yml",
-      "bytes": 6704,
-      "sha256": "0bed2fe6013742820ab1287ed6199c402ec8c70423b6b85c4d7a756242b8162a"
+[
+  {
+    "req_id": "TST-006",
+    "gate": "F1",
+    "test_cmd": "node scripts/evidence-manifest.mjs verify",
+    "env": {
+      "host": "local",
+      "arch": "x64",
+      "commit": "b103afc410d92d657b3859188f436bd7124287a9",
+      "versions": {
+        "node": "v26.13.1",
+        "packageManager": "pnpm@11.11.0"
+      }
     },
-    {
-      "path": "apps/web/public/.well-known/security.txt",
-      "bytes": 244,
-      "sha256": "f33a01660de1e6924d8714c27ca0578eba4de59a81324387bd783fff18a09689"
+    "started_at": "2026-12-20T04:26:05.446Z",
+    "finished_at": "2026-12-20T04:26:05.446Z",
+    "status": "PARTIAL",
+    "evidence": [
+      {
+        "id": "EVID-TST006-3e1b54d344ea",
+        "type": "sanitized-artifact",
+        "path": ".github/workflows/test-web.yml",
+        "sha256": "0bed2fe6013742820ab1287ed6199c402ec8c70423b6b85c4d7a756242b8162a",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-b96ae20e0415",
+        "type": "sanitized-artifact",
+        "path": "apps/web/public/.well-known/security.txt",
+        "sha256": "f33a01660de1e6924d8714c27ca0578eba4de59a81324387bd783fff18a09689",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-8f11856646dc",
+        "type": "sanitized-artifact",
+        "path": "docker/mail-own/compose.collector.yml",
+        "sha256": "af3655d9b3aa408ae77e1790e05d7f8db233bd91afa33ee867a756dcc47ea47c",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-d46c8fb7dcbb",
+        "type": "sanitized-artifact",
+        "path": "docker/mail-own/compose.controlled-mx.yml",
+        "sha256": "49165136d77863d617e563f579a7572b6dc22fd9beac599cbaf88c7f3b29bcb5",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-288e7b0bced3",
+        "type": "sanitized-artifact",
+        "path": "docker/mail-own/compose.forwarding.yml",
+        "sha256": "8bf0017e99cbf89f9b2ac4e55633f78f9cad85d9c8001da076ead2ee524e3882",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-e6165eb8a411",
+        "type": "sanitized-artifact",
+        "path": "docker/mail-own/compose.yml",
+        "sha256": "c60c4b3d689785359e4d81d4387b75eb1c319d63efd285146da7abe1d9466f72",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-8f0ca4aac314",
+        "type": "sanitized-artifact",
+        "path": "docker/mail-own/inbound.Dockerfile",
+        "sha256": "f57721088a00e081688004373c87eeb97b9de28ae4c3a5194ca2d1669f22805f",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-4bca47582e78",
+        "type": "sanitized-artifact",
+        "path": "docker/mail-own/postfix/Dockerfile",
+        "sha256": "5e5494d45bce93547d1b260fb09ea388ebfd15eb682dd5fc0cbe871e3b5a698d",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-e9d34e5eb322",
+        "type": "sanitized-artifact",
+        "path": "docker/mail-own/probe-resource-budget.ps1",
+        "sha256": "2b69fd5b3358b93239763dff5b237b0116a77f53bfca58a880b636e7c729ccd4",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-d5937a70af7e",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/ADR-007-mcp-operational-control-plane.md",
+        "sha256": "5474005ee1a1d7bfd7f7f410adcf7584317d13054790d861f9af2b1f5f4c2d07",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-1adb1df747fd",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/AUDIT-RETENTION.md",
+        "sha256": "32b0ed94f5a76fc9ca1f84d833f3c32fc72626da43b7d74284fe67c7ad68adb2",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-b6c57d7cf75f",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/BIL-007-STRIPE-CONTINGENCY-2026-12-17.md",
+        "sha256": "8e8cd0d4507ecbb68a2d817bd8edcf35d89cdb0d9dc7751583f57206a816a9ac",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-d3ba3099c713",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/C06-ATTEMPT-ISOLATION-2026-12-18.md",
+        "sha256": "2f7cc3ee5d797580452b7d50668902a5e9e1ac65a83a0df328fb3a61fc58771d",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-bca7d4dce31b",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/CHECKPOINT.md",
+        "sha256": "82b9deaeb47a7bdb17343761318dd9500b50e97a0aa2187bf080b535f084b412",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-9d78953bb9a0",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
+        "sha256": "fa58af1b1a580a9e2b670303c85cc55b20edfc0029050c11a1f53d2873885370",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-8a4ffe0a4060",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/EVIDENCE-MANIFEST.schema.json",
+        "sha256": "4f7b9c4a2921b3a55750423d5727289e61d2edb658b1121e4c38eb93f3adc4ab",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-c88eab9d4f94",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/FWD-E2E-2026-12-17.md",
+        "sha256": "05651087edd8955d679da6ae6e3d859e88f00ae7f21eb4fa92e425e59215d328",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-feeb1fb7a854",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/FWD-ROUTING.md",
+        "sha256": "bcdf851ff9aef9fac6359e8fca8e235c7bb20d4f9be23ded00253202c84d1912",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-7eb067638d2e",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/INBOUND-SPOOL.md",
+        "sha256": "21627f6b1513c903ca616e7a19eb479821f8738d6b7ed70f7f3c637a22b791b2",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-356efb1e1a62",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/PROD-MAIL-INTEGRATION.md",
+        "sha256": "7490894e7a31e3741846551914879d32493eb5fb265e8cb2250b22ac9a4e9821",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-db5dd9f38943",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/RESPONSIBLE-DISCLOSURE.md",
+        "sha256": "ab851240204ce343c80e5f2d380a4a5eaf3c6c8ceeca50d964e0c8f0269f826f",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-396933e79a26",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/SEO-UX-CRO-AUDIT-2026-12-18.md",
+        "sha256": "d5bdd4f2eac1c7418a3d114c0cd1586a30dee9a4a15fd9ac1feeb178160a86d9",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-4266c84e936a",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/SOURCE-OFFER.md",
+        "sha256": "58e00a4d7389fa05779302637a4543cd447d47069ec9345186ed5daae9bbdd26",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-bbd9f5172476",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/SRS.md",
+        "sha256": "174b6eac7cad0c4a1f60a427dc56fa1921e3ec7ef8281d4fc5824e6e51a2c527",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-7eddb2dd8460",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/STALWART-E2E-2026-12-17.md",
+        "sha256": "01afa1b5e4454e0efe8bc4d0ab661e6b8dd5e0b0ac48188b1febc769138cf7d2",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-140034525876",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/TST-001-RECHECK-2026-12-20.md",
+        "sha256": "c781fa29218d00e57431460ee55811e2b6c779371d4df43ef5802d354fa2cde8",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-9f865b430079",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/TST-004-AUTONOMY-2026-12-17.md",
+        "sha256": "d30c2b7f243f6bc406469569074b3d10191cd6e122830087e80bad6c31a3ca47",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-493c0ebb7a21",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/TST-007-DEMO.md",
+        "sha256": "4c671c8437d93d1fc229292c8d79eeeec0eb139fb4007b87c99606ae1321393b",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-fd6b6e10647e",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/TST-007-GATE0-5-2026-12-17.md",
+        "sha256": "6bd9b72943dccc722d0a253a205662d459fe5008de41bbb4c3c5a31e8fd6fb3f",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-6b21e214136f",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/TST-007-RETRY-2026-12-17.md",
+        "sha256": "ba98c1e298e30706b166b25165131a7c30796cf3b3437c0e4237b1ecc7ba54a9",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-6bd6a03a991d",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/TST-007-SESSION-2026-12-17.md",
+        "sha256": "6c0b15e0580c2922638b07fbf7a205d5b7c0df9914341c47440ecba38fa78786",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-0fe84bda72d4",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/TST-008-COVERAGE-2026-12-17.md",
+        "sha256": "33450f87757189bb21afeb0540c066dc62157b10a598059bcf0ddd1c2a41d3d6",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-1e9eb61d64c3",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/WEBMAIL-PERFORMANCE-BUDGET.md",
+        "sha256": "984f866df77601dba6fc5c1b2327e7961a8e9c863ab6bc7e1871171d8f7c0457",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-40f9e4edff90",
+        "type": "sanitized-artifact",
+        "path": "docs/quality-loop/state.md",
+        "sha256": "617d1324fb1c5a67b2ab2e60d8f22b584b6db68c0d5ba9406836b8b9b895bd7e",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-912c510ca268",
+        "type": "sanitized-artifact",
+        "path": "scripts/verify-egress-dependencies.mjs",
+        "sha256": "96049341dc96d404419c212a4ee01847a355e5ffb821da7ddc95243226215e72",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-6f41a378d32e",
+        "type": "sanitized-artifact",
+        "path": "scripts/verify-mail-topology-contract.mjs",
+        "sha256": "f21b7a2f70aff8c09badca49f15cd6dcdaea184dd49cca5389abf291f5a916d7",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-d5886d2d4d74",
+        "type": "sanitized-artifact",
+        "path": "scripts/verify-supply-chain-policy.mjs",
+        "sha256": "949568fde337e25ffe8667a8faf218dc1bad97ec38b4de580af92cedd94b45a5",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-2170f405b369",
+        "type": "sanitized-artifact",
+        "path": "scripts/verify-topology-spike.mjs",
+        "sha256": "69477474e3218e684f96a0288569287067b91b53b8d4418ea2b2342be486031f",
+        "sanitized": true
+      }
+    ],
+    "limitations": "Manifesto local de integridade dos artefatos selecionados. Não há revisor independente nesta execução e o registro não substitui homologação externa.",
+    "reviewer": {
+      "name": "Codex",
+      "provider": "OpenAI",
+      "is_author": true
     },
-    {
-      "path": "docker/mail-own/compose.collector.yml",
-      "bytes": 2185,
-      "sha256": "af3655d9b3aa408ae77e1790e05d7f8db233bd91afa33ee867a756dcc47ea47c"
-    },
-    {
-      "path": "docker/mail-own/compose.controlled-mx.yml",
-      "bytes": 1756,
-      "sha256": "49165136d77863d617e563f579a7572b6dc22fd9beac599cbaf88c7f3b29bcb5"
-    },
-    {
-      "path": "docker/mail-own/compose.forwarding.yml",
-      "bytes": 4648,
-      "sha256": "8bf0017e99cbf89f9b2ac4e55633f78f9cad85d9c8001da076ead2ee524e3882"
-    },
-    {
-      "path": "docker/mail-own/compose.yml",
-      "bytes": 6316,
-      "sha256": "c60c4b3d689785359e4d81d4387b75eb1c319d63efd285146da7abe1d9466f72"
-    },
-    {
-      "path": "docker/mail-own/inbound.Dockerfile",
-      "bytes": 1240,
-      "sha256": "f57721088a00e081688004373c87eeb97b9de28ae4c3a5194ca2d1669f22805f"
-    },
-    {
-      "path": "docker/mail-own/postfix/Dockerfile",
-      "bytes": 466,
-      "sha256": "5e5494d45bce93547d1b260fb09ea388ebfd15eb682dd5fc0cbe871e3b5a698d"
-    },
-    {
-      "path": "docker/mail-own/probe-resource-budget.ps1",
-      "bytes": 4855,
-      "sha256": "2b69fd5b3358b93239763dff5b237b0116a77f53bfca58a880b636e7c729ccd4"
-    },
-    {
-      "path": "docs/dz23/ADR-007-mcp-operational-control-plane.md",
-      "bytes": 4133,
-      "sha256": "5474005ee1a1d7bfd7f7f410adcf7584317d13054790d861f9af2b1f5f4c2d07"
-    },
-    {
-      "path": "docs/dz23/AUDIT-RETENTION.md",
-      "bytes": 1681,
-      "sha256": "32b0ed94f5a76fc9ca1f84d833f3c32fc72626da43b7d74284fe67c7ad68adb2"
-    },
-    {
-      "path": "docs/dz23/BIL-007-STRIPE-CONTINGENCY-2026-12-17.md",
-      "bytes": 1188,
-      "sha256": "8e8cd0d4507ecbb68a2d817bd8edcf35d89cdb0d9dc7751583f57206a816a9ac"
-    },
-    {
-      "path": "docs/dz23/C06-ATTEMPT-ISOLATION-2026-12-18.md",
-      "bytes": 1787,
-      "sha256": "2f7cc3ee5d797580452b7d50668902a5e9e1ac65a83a0df328fb3a61fc58771d"
-    },
-    {
-      "path": "docs/dz23/CHECKPOINT.md",
-      "bytes": 384993,
-      "sha256": "2fddd3c4519f2f89237c169884ba7c58228df09a02912b0871c8dd09f8c28ef3"
-    },
-    {
-      "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
-      "bytes": 3465,
-      "sha256": "fa58af1b1a580a9e2b670303c85cc55b20edfc0029050c11a1f53d2873885370"
-    },
-    {
-      "path": "docs/dz23/EVIDENCE-MANIFEST.schema.json",
-      "bytes": 817,
-      "sha256": "2bbdac92256b0741b71d196029d6c16a8c30848e5162aa8a3c5e1d45c5e75a6a"
-    },
-    {
-      "path": "docs/dz23/FWD-E2E-2026-12-17.md",
-      "bytes": 3314,
-      "sha256": "05651087edd8955d679da6ae6e3d859e88f00ae7f21eb4fa92e425e59215d328"
-    },
-    {
-      "path": "docs/dz23/FWD-ROUTING.md",
-      "bytes": 1391,
-      "sha256": "bcdf851ff9aef9fac6359e8fca8e235c7bb20d4f9be23ded00253202c84d1912"
-    },
-    {
-      "path": "docs/dz23/INBOUND-SPOOL.md",
-      "bytes": 8861,
-      "sha256": "21627f6b1513c903ca616e7a19eb479821f8738d6b7ed70f7f3c637a22b791b2"
-    },
-    {
-      "path": "docs/dz23/PROD-MAIL-INTEGRATION.md",
-      "bytes": 4199,
-      "sha256": "7490894e7a31e3741846551914879d32493eb5fb265e8cb2250b22ac9a4e9821"
-    },
-    {
-      "path": "docs/dz23/RESPONSIBLE-DISCLOSURE.md",
-      "bytes": 1427,
-      "sha256": "ab851240204ce343c80e5f2d380a4a5eaf3c6c8ceeca50d964e0c8f0269f826f"
-    },
-    {
-      "path": "docs/dz23/SEO-UX-CRO-AUDIT-2026-12-18.md",
-      "bytes": 4860,
-      "sha256": "d5bdd4f2eac1c7418a3d114c0cd1586a30dee9a4a15fd9ac1feeb178160a86d9"
-    },
-    {
-      "path": "docs/dz23/SOURCE-OFFER.md",
-      "bytes": 1124,
-      "sha256": "58e00a4d7389fa05779302637a4543cd447d47069ec9345186ed5daae9bbdd26"
-    },
-    {
-      "path": "docs/dz23/SRS.md",
-      "bytes": 5908,
-      "sha256": "174b6eac7cad0c4a1f60a427dc56fa1921e3ec7ef8281d4fc5824e6e51a2c527"
-    },
-    {
-      "path": "docs/dz23/STALWART-E2E-2026-12-17.md",
-      "bytes": 2019,
-      "sha256": "01afa1b5e4454e0efe8bc4d0ab661e6b8dd5e0b0ac48188b1febc769138cf7d2"
-    },
-    {
-      "path": "docs/dz23/TST-004-AUTONOMY-2026-12-17.md",
-      "bytes": 1286,
-      "sha256": "d30c2b7f243f6bc406469569074b3d10191cd6e122830087e80bad6c31a3ca47"
-    },
-    {
-      "path": "docs/dz23/TST-007-DEMO.md",
-      "bytes": 4130,
-      "sha256": "4c671c8437d93d1fc229292c8d79eeeec0eb139fb4007b87c99606ae1321393b"
-    },
-    {
-      "path": "docs/dz23/TST-007-GATE0-5-2026-12-17.md",
-      "bytes": 1856,
-      "sha256": "6bd9b72943dccc722d0a253a205662d459fe5008de41bbb4c3c5a31e8fd6fb3f"
-    },
-    {
-      "path": "docs/dz23/TST-007-RETRY-2026-12-17.md",
-      "bytes": 3386,
-      "sha256": "ba98c1e298e30706b166b25165131a7c30796cf3b3437c0e4237b1ecc7ba54a9"
-    },
-    {
-      "path": "docs/dz23/TST-007-SESSION-2026-12-17.md",
-      "bytes": 3353,
-      "sha256": "6c0b15e0580c2922638b07fbf7a205d5b7c0df9914341c47440ecba38fa78786"
-    },
-    {
-      "path": "docs/dz23/TST-008-COVERAGE-2026-12-17.md",
-      "bytes": 775,
-      "sha256": "33450f87757189bb21afeb0540c066dc62157b10a598059bcf0ddd1c2a41d3d6"
-    },
-    {
-      "path": "docs/dz23/WEBMAIL-PERFORMANCE-BUDGET.md",
-      "bytes": 3702,
-      "sha256": "984f866df77601dba6fc5c1b2327e7961a8e9c863ab6bc7e1871171d8f7c0457"
-    },
-    {
-      "path": "docs/quality-loop/state.md",
-      "bytes": 99638,
-      "sha256": "617d1324fb1c5a67b2ab2e60d8f22b584b6db68c0d5ba9406836b8b9b895bd7e"
-    },
-    {
-      "path": "scripts/verify-egress-dependencies.mjs",
-      "bytes": 2102,
-      "sha256": "96049341dc96d404419c212a4ee01847a355e5ffb821da7ddc95243226215e72"
-    },
-    {
-      "path": "scripts/verify-mail-topology-contract.mjs",
-      "bytes": 2891,
-      "sha256": "f21b7a2f70aff8c09badca49f15cd6dcdaea184dd49cca5389abf291f5a916d7"
-    },
-    {
-      "path": "scripts/verify-supply-chain-policy.mjs",
-      "bytes": 4176,
-      "sha256": "949568fde337e25ffe8667a8faf218dc1bad97ec38b4de580af92cedd94b45a5"
-    },
-    {
-      "path": "scripts/verify-topology-spike.mjs",
-      "bytes": 534,
-      "sha256": "69477474e3218e684f96a0288569287067b91b53b8d4418ea2b2342be486031f"
+    "external_authorization": {
+      "required": false,
+      "ref": "not-required"
     }
-  ]
-}
+  }
+]

@@ -1,25 +1,91 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "DZ23 evidence manifest",
-  "type": "object",
-  "required": ["schemaVersion", "hashAlgorithm", "generatedBy", "files"],
-  "additionalProperties": false,
-  "properties": {
-    "schemaVersion": { "const": 1 },
-    "hashAlgorithm": { "const": "sha256" },
-    "generatedBy": { "const": "scripts/evidence-manifest.mjs" },
-    "files": {
-      "type": "array",
-      "minItems": 1,
-      "items": {
+  "title": "DZ23 evidence manifest per requirement",
+  "type": "array",
+  "minItems": 1,
+  "items": {
+    "type": "object",
+    "additionalProperties": false,
+    "required": [
+      "req_id",
+      "gate",
+      "test_cmd",
+      "env",
+      "started_at",
+      "finished_at",
+      "status",
+      "evidence",
+      "limitations",
+      "reviewer",
+      "external_authorization"
+    ],
+    "properties": {
+      "req_id": { "type": "string", "pattern": "^[A-Z]+-[0-9]{3}$" },
+      "gate": { "enum": ["F0", "F1", "F2", "F3", "F4"] },
+      "test_cmd": { "type": "string", "minLength": 1 },
+      "env": {
         "type": "object",
-        "required": ["path", "bytes", "sha256"],
         "additionalProperties": false,
+        "required": ["host", "arch", "commit", "versions"],
         "properties": {
-          "path": { "type": "string", "minLength": 1 },
-          "bytes": { "type": "integer", "minimum": 0 },
-          "sha256": { "type": "string", "pattern": "^[a-f0-9]{64}$" }
+          "host": { "type": "string", "minLength": 1 },
+          "arch": { "type": "string", "minLength": 1 },
+          "commit": { "type": "string", "pattern": "^[0-9a-f]{40}$" },
+          "versions": { "type": "object", "minProperties": 1 }
         }
+      },
+      "started_at": { "type": ["string", "null"], "format": "date-time" },
+      "finished_at": { "type": ["string", "null"], "format": "date-time" },
+      "status": {
+        "enum": [
+          "PASS",
+          "FAIL",
+          "PARTIAL",
+          "NOT_TESTED",
+          "BLOCKED_BY_EXTERNAL_DEPENDENCY"
+        ]
+      },
+      "evidence": {
+        "type": "array",
+        "items": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["id", "type", "path", "sha256", "sanitized"],
+          "properties": {
+            "id": { "type": "string", "pattern": "^EVID-" },
+            "type": { "type": "string", "minLength": 1 },
+            "path": { "type": "string", "minLength": 1 },
+            "sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+            "sanitized": { "const": true }
+          }
+        }
+      },
+      "limitations": { "type": "string" },
+      "reviewer": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "provider", "is_author"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "provider": { "type": "string", "minLength": 1 },
+          "is_author": { "type": "boolean" }
+        }
+      },
+      "external_authorization": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["required", "ref"],
+        "properties": {
+          "required": { "type": "boolean" },
+          "ref": { "type": "string" }
+        }
+      }
+    },
+    "if": { "properties": { "status": { "const": "PASS" } } },
+    "then": {
+      "properties": {
+        "evidence": { "minItems": 1 },
+        "reviewer": { "properties": { "is_author": { "const": false } } }
       }
     }
   }

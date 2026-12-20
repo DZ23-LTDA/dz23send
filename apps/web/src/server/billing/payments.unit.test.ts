@@ -161,6 +161,40 @@ describe("createCheckoutSessionForTeam", () => {
     );
   });
 
+  it("creates the complete package with one line per module and one Send usage line", async () => {
+    dbState.team.findUnique.mockResolvedValue({
+      id: 23,
+      isActive: false,
+      plan: "FREE",
+      stripeCustomerId: "cus_test",
+    });
+    stripeState.sessionsCreate.mockResolvedValue({ id: "cs_complete" });
+
+    await createCheckoutSessionForTeam(23, [
+      ProductModule.SEND,
+      ProductModule.FORWARD,
+      ProductModule.MAILBOX,
+      ProductModule.SEND,
+    ]);
+
+    expect(stripeState.sessionsCreate).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        line_items: [
+          { price: "price_send", quantity: 1 },
+          { price: "price_forward", quantity: 1 },
+          { price: "price_mailbox", quantity: 1 },
+          { price: "price_usage", quantity: 1 },
+        ],
+        metadata: { teamId: 23, modules: "SEND,FORWARD,MAILBOX" },
+      }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringContaining(
+          "checkout-team-23-send-forward-mailbox-",
+        ),
+      }),
+    );
+  });
+
   it("fails closed when a requested module has no configured price", async () => {
     envState.STRIPE_FORWARD_PRICE_ID = undefined;
 

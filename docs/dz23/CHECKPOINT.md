@@ -2913,3 +2913,35 @@ e cleanup verdes. O run terminou `completed/success`.
 `STATUS`: `IMPLEMENTED/CI_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). A homologação completa do produto, revisão independente e gates
 externos continuam pendentes; este bloco específico está verde no CI.
+
+## Checkpoint — governança, manifesto e fixture TST-001 — 2026-12-20
+
+`CORRECTION`: a cadeia de change control foi reconciliada com GOAL V6/V7,
+Plano V7/V8 e Matriz V7. O verificador passou a validar as sete fontes, onze
+marcadores e quatro relações semânticas de supersessão. O manifesto de
+evidências passou a usar registros por requisito com schema fechado, SHA-256,
+ambiente sanitizado, limitações e revisor explícito; a geração atual contém 38
+artefatos para TST-006.
+
+`EVIDENCE/LOCAL`: `pnpm change-control:verify` → exit 0 (`7` fontes, `11`
+marcadores, `4` checagens); `node scripts/evidence-manifest.mjs generate` e
+`verify` → exit 0 (`1` registro, `38` artefatos); `pnpm authority:verify`,
+`pnpm ops:runbooks:verify`, `pnpm supply-chain:verify`, typecheck web/MCP,
+lint, Prettier e `git diff --check` → exit 0. As regressões de auditoria,
+billing e destinatários totalizaram `26/26` testes unitários aprovados.
+
+`EVIDENCE/TST-001`: em banco sintético isolado, Postgres `55429`, Valkey
+`56380` e arquitetura x64, foram aplicadas `94` migrations, semeados `2`
+tenants com `10.000` mensagens por caixa (`20.000` no total), e a suíte
+`mailbox.trpc.integration.test.ts` terminou `8/8` com p95 de busca de
+`104,63 ms`. A tentativa inicial com a porta Redis padrão foi rejeitada por
+colisão de porta e não foi contada como sucesso.
+
+`LIMITATION`: TST-001 continua PARTIAL; a execução local não prova máquina
+limpa, ARM64, Oracle, produção, restore, MX ou homologação externa. GOV-001 a
+GOV-007, SEC-001/003/008 e BIL-001…004 continuam com os estados da matriz;
+nenhum PASS foi criado apenas por inspeção ou teste unitário.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). O próximo gate exige revisão independente, integração do commit e
+CI remoto verde antes de publicar estas evidências.

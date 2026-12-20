@@ -99,4 +99,19 @@ describe("delivery recipient correlation", () => {
       data: { transportMessageId: "<email-1.2@dz23.local>" },
     });
   });
+
+  it("counts each normalized logical destination once across TO, CC, and BCC", () => {
+    expect(
+      expandDeliveryRecipients({
+        to: ["Primary@Example.test", "duplicate@example.test"],
+        cc: [" DUPLICATE@example.test ", "Copy@Example.test"],
+        bcc: ["copy@example.test", "Hidden@example.test"],
+      }),
+    ).toEqual([
+      { address: "primary@example.test", kind: "TO" },
+      { address: "duplicate@example.test", kind: "TO" },
+      { address: "copy@example.test", kind: "CC" },
+      { address: "hidden@example.test", kind: "BCC" },
+    ]);
+  });
 });

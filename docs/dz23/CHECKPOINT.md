@@ -1,5 +1,20 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — reprodutibilidade do gate de topologia
+
+- `scripts/verify-mail-topology-contract.mjs` agora injeta somente no processo
+  um segredo sintético para materializar o serviço MCP obrigatório do compose;
+  o gate não depende de `.env` local nem de segredo real.
+- Evidência local em ambiente sem `.env`: `pnpm topology:verify` passou com
+  `candidates=3`, `missing=0`, `mailInternal=true`,
+  `mtaEgressConsumers=[postfix]` e `violations=0`; Prettier e `git diff --check`
+  também passaram.
+- Estado: correção de reprodutibilidade `LOCAL_VERIFIED`; o resultado não
+  promove C03/F0-S3 para PASS, pois ARM64, licença/edição final, carga, OCI,
+  egress externo e operação de produção continuam pendentes.
+- O percentual oficial permanece `10,83%` (`13 PASS / 85 PARTIAL / 22 NOT
+TESTED`).
+
 ## Bloco 2026-12-20 — imagem e serviço de produção do MCP
 
 - O MCP agora possui `docker/Dockerfile.mcp` multi-stage, com imagem Node

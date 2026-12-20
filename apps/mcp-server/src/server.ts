@@ -1070,10 +1070,22 @@ function confirmationRequired(action: string) {
 export function createMcpServer(
   apiKey: string,
   apiBaseUrlOverride = apiBaseUrl,
+  permission: "MCP_READ" | "MCP_WRITE" = "MCP_WRITE",
 ) {
   const server = new McpServer({ name: "dz23-mcp", version: "0.1.0" });
+  const readOnlyTools = new Set<string>([
+    "get_capabilities",
+    ...Object.values(MCP_CAPABILITIES.modules).flatMap((module) => module.read),
+  ]);
+  const registerTool: typeof server.registerTool = (name, config, callback) => {
+    const registered = server.registerTool(name, config, callback);
+    if (permission === "MCP_READ" && !readOnlyTools.has(name)) {
+      registered.disable();
+    }
+    return registered;
+  };
 
-  server.registerTool(
+  registerTool(
     "get_capabilities",
     {
       title: "Discover DZ23 capabilities",
@@ -1103,7 +1115,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "send_email",
     {
       title: "Send an email through DZ23",
@@ -1184,7 +1196,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_domain",
     {
       title: "Create a DZ23 sending domain",
@@ -1242,7 +1254,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "verify_domain",
     {
       title: "Start DZ23 domain verification",
@@ -1282,7 +1294,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "delete_domain",
     {
       title: "Delete a DZ23 domain",
@@ -1321,7 +1333,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_forwarding_destinations",
     {
       title: "List DZ23 forwarding destinations",
@@ -1349,7 +1361,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_forwarding_aliases",
     {
       title: "List DZ23 forwarding aliases",
@@ -1377,7 +1389,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_forwarding_destination",
     {
       title: "Create a DZ23 forwarding destination",
@@ -1418,7 +1430,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_forwarding_alias",
     {
       title: "Create a DZ23 forwarding alias",
@@ -1458,7 +1470,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "revoke_forwarding_destination",
     {
       title: "Revoke a DZ23 forwarding destination",
@@ -1498,7 +1510,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_mx_cutover_plans",
     {
       title: "List DZ23 MX cutover plans",
@@ -1526,7 +1538,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "inspect_mx_cutover_plan",
     {
       title: "Inspect DZ23 MX cutover DNS",
@@ -1552,7 +1564,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_mx_cutover_plan",
     {
       title: "Create a DZ23 MX cutover plan",
@@ -1599,7 +1611,7 @@ export function createMcpServer(
     ["rollback_mx_cutover", "rollback"],
   ] as const;
   for (const [tool, action] of mxCommands) {
-    server.registerTool(
+    registerTool(
       tool,
       {
         title: `Run DZ23 MX cutover ${action}`,
@@ -1641,7 +1653,7 @@ export function createMcpServer(
     );
   }
 
-  server.registerTool(
+  registerTool(
     "list_domains",
     {
       title: "List DZ23 domains",
@@ -1667,7 +1679,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_suppressions",
     {
       title: "List DZ23 suppressions",
@@ -1693,7 +1705,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_webhooks",
     {
       title: "List DZ23 webhooks",
@@ -1718,7 +1730,7 @@ export function createMcpServer(
       };
     },
   );
-  server.registerTool(
+  registerTool(
     "get_webhook",
     {
       title: "Get a DZ23 webhook",
@@ -1743,7 +1755,7 @@ export function createMcpServer(
       };
     },
   );
-  server.registerTool(
+  registerTool(
     "create_webhook",
     {
       title: "Create a DZ23 webhook",
@@ -1785,7 +1797,7 @@ export function createMcpServer(
       };
     },
   );
-  server.registerTool(
+  registerTool(
     "update_webhook",
     {
       title: "Update a DZ23 webhook",
@@ -1829,7 +1841,7 @@ export function createMcpServer(
       };
     },
   );
-  server.registerTool(
+  registerTool(
     "set_webhook_status",
     {
       title: "Set DZ23 webhook status",
@@ -1864,7 +1876,7 @@ export function createMcpServer(
       };
     },
   );
-  server.registerTool(
+  registerTool(
     "delete_webhook",
     {
       title: "Delete a DZ23 webhook",
@@ -1898,7 +1910,7 @@ export function createMcpServer(
       };
     },
   );
-  server.registerTool(
+  registerTool(
     "list_api_keys",
     {
       title: "List DZ23 API keys",
@@ -1922,7 +1934,7 @@ export function createMcpServer(
       };
     },
   );
-  server.registerTool(
+  registerTool(
     "create_api_key",
     {
       title: "Create a DZ23 MCP API key",
@@ -1957,7 +1969,7 @@ export function createMcpServer(
       };
     },
   );
-  server.registerTool(
+  registerTool(
     "delete_api_key",
     {
       title: "Revoke a DZ23 API key",
@@ -1992,7 +2004,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_suppression",
     {
       title: "Create a DZ23 suppression",
@@ -2028,7 +2040,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "delete_suppression",
     {
       title: "Delete a DZ23 suppression",
@@ -2063,7 +2075,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_templates",
     {
       title: "List DZ23 templates",
@@ -2088,7 +2100,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_template",
     {
       title: "Create a DZ23 template",
@@ -2128,7 +2140,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "update_template",
     {
       title: "Update a DZ23 template",
@@ -2176,7 +2188,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "delete_template",
     {
       title: "Delete a DZ23 template",
@@ -2215,7 +2227,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_domain_status",
     {
       title: "Get DZ23 domain status",
@@ -2241,7 +2253,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_email_status",
     {
       title: "Get DZ23 email status",
@@ -2269,7 +2281,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_usage",
     {
       title: "Get DZ23 usage",
@@ -2295,7 +2307,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_emails",
     {
       title: "List DZ23 emails",
@@ -2327,7 +2339,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_mailbox",
     {
       title: "Create and provision a mailbox",
@@ -2366,7 +2378,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_mailboxes",
     {
       title: "List DZ23 mailboxes",
@@ -2394,7 +2406,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_mailbox_labels",
     {
       title: "List mailbox labels",
@@ -2420,7 +2432,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_mailbox_messages",
     {
       title: "List mailbox messages",
@@ -2466,7 +2478,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "list_mailbox_filters",
     {
       title: "List mailbox filters",
@@ -2492,7 +2504,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "get_mailbox_message",
     {
       title: "Get a mailbox message",
@@ -2521,7 +2533,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_mailbox_label",
     {
       title: "Create a mailbox label",
@@ -2560,7 +2572,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "save_mailbox_filter",
     {
       title: "Save a mailbox filter",
@@ -2608,7 +2620,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_mailbox_draft",
     {
       title: "Create a mailbox draft",
@@ -2651,7 +2663,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "update_mailbox_draft",
     {
       title: "Update a mailbox draft",
@@ -2698,7 +2710,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "delete_mailbox_draft",
     {
       title: "Delete a mailbox draft",
@@ -2736,7 +2748,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "create_mailbox_attachment_upload",
     {
       title: "Create a mailbox attachment upload URL",
@@ -2784,7 +2796,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "add_mailbox_attachment",
     {
       title: "Attach an uploaded object to a mailbox draft",
@@ -2832,7 +2844,7 @@ export function createMcpServer(
     },
   );
 
-  server.registerTool(
+  registerTool(
     "send_mailbox_draft",
     {
       title: "Send a mailbox draft",
@@ -2886,7 +2898,7 @@ export function createMcpServer(
       body: (input: { text: string }) => ({ text: input.text }),
     },
   ]) {
-    server.registerTool(
+    registerTool(
       action.name,
       {
         title: action.title,
@@ -2926,7 +2938,7 @@ export function createMcpServer(
     );
   }
 
-  server.registerTool(
+  registerTool(
     "forward_mailbox_message",
     {
       title: "Forward a mailbox message",
@@ -3064,8 +3076,8 @@ async function handle(
       );
       return;
     }
-    await getMcpPermission(apiKey, apiBaseUrlOverride);
-    const server = createMcpServer(apiKey, apiBaseUrlOverride);
+    const permission = await getMcpPermission(apiKey, apiBaseUrlOverride);
+    const server = createMcpServer(apiKey, apiBaseUrlOverride, permission);
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
     });

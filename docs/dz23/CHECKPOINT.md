@@ -3135,6 +3135,22 @@ CI remoto verde antes de publicar estas evidências.
   acessibilidade/performance e store externo real.
 - Percentual oficial permanece **10,83% (13/120 PASS)**.
 
+## Bloco 2026-12-20 — catálogo MCP read-only por sessão
+
+- A permissão `MCP_READ` resolvida pela API agora é passada ao construtor da
+  sessão MCP; ferramentas mutantes são desabilitadas e não aparecem em
+  `tools/list` para a chave somente leitura.
+- `MCP_WRITE` continua com as ferramentas operacionais e confirmação,
+  idempotency key e autorização tenant-scoped na API pública.
+- Arquivos alterados: `apps/mcp-server/src/server.ts`,
+  `apps/mcp-server/src/mcp.integration.test.ts` e
+  `docs/dz23/MCP-READ-CATALOG-2026-12-20.md`.
+- Verificações: typecheck MCP; `4` arquivos / `29` testes MCP; `2` arquivos /
+  `11` testes públicos MCP; `git diff --check` — todos exit code `0`.
+- Limitações: prova local; não promove produção, Oracle/DNS/MX, cliente de IA
+  externo, store Stalwart ou revisão independente.
+- Percentual oficial permanece **10,83% (13/120 PASS)**.
+
 ## Bloco 2026-12-20 — filtros avançados de busca do webmail
 
 - A interface do webmail agora expõe os filtros de remetente, data inicial e

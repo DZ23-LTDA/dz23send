@@ -909,3 +909,21 @@ operação mutante for adicionada sem um caminho representativo de cobertura.
 `VERIFICADA` localmente e ganha cobertura contra expansão acidental da
 allowlist. Isso não promove M4 nem substitui homologação externa, carga,
 revisão independente ou Oracle/MX; o percentual oficial permanece `10,83%`.
+
+### MCP — catálogo `tools/list` filtrado por permissão — 2026-12-20
+
+`IMPLEMENTATION/EVIDENCE`: a permissão autenticada agora é passada ao
+construtor da sessão MCP. Para `MCP_READ`, mutações ficam desabilitadas e não
+são publicadas no catálogo `tools/list`; `get_capabilities` e as ferramentas
+de leitura tenant-scoped permanecem disponíveis. `MCP_WRITE` mantém o catálogo
+operacional e suas exigências de confirmação/idempotência.
+
+`EVIDENCE/LOCAL`: `pnpm --filter mcp-server exec tsc --noEmit --pretty false`,
+`pnpm --filter mcp-server test` -> `4` arquivos / `29` testes aprovados, e
+testes públicos MCP -> `2` arquivos / `11` testes aprovados; todos terminaram
+com exit `0`. Detalhes sanitizados em
+`docs/dz23/MCP-READ-CATALOG-2026-12-20.md`.
+
+`STATUS`: catálogo read-only `VERIFICADO` localmente. A prova não cobre
+Oracle, DNS/MX externo, cliente de IA externo, produção ou revisão
+independente; o percentual oficial permanece `10,83%`.

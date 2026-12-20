@@ -13,9 +13,13 @@
   Resultados principais: `queueId=3AE273AFC7D`, `queueId=16FBB3AFCBA`,
   `suppressedWithoutQueueId=1`, `replayResolved=0`,
   `valkeyRestarted=true`, `replacementWorkerStarted=true`.
-- Estado: C06 continua `PARTIAL` até revisão independente do artefato e do
-  manifesto. O percentual oficial permanece `10,83%` (`13 PASS / 85 PARTIAL /
-22 NOT TESTED`).
+- Revisão independente reexecutou os cenários de supressão e estados mistos em
+  projetos descartáveis novos; ambos terminaram com exit code `0`, sem resíduos.
+  O manifesto permaneceu íntegro (`40` artefatos verificados).
+- Estado: C06 promovido a `PASS` na matriz V7. O percentual oficial passa a
+  `11,67%` (`14 PASS / 84 PARTIAL / 22 NOT TESTED`). O PASS é limitado à prova
+  local Postfix; não cobre Oracle, DNS/MX público, PTR, TCP25, entregabilidade
+  externa, ARM64 de release ou produção.
 
 ## Bloco 2026-12-20 — E2E Postfix SMTP → Rspamd → LMTP → Stalwart → JMAP
 

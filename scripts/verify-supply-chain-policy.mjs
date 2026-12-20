@@ -58,7 +58,7 @@ if (!workflow.includes("anchore/syft:v1.18.1")) {
 if (!workflow.includes("aquasec/trivy:0.58.1")) {
   fail("Trivy scan is not pinned in CI");
 }
-if (!workflow.includes("docker/setup-qemu-action@v3")) {
+if (!workflow.includes("docker/setup-qemu-action@v4")) {
   fail("QEMU setup is not present in the continuous CI workflow");
 }
 if (

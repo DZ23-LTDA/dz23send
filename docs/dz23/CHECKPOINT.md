@@ -2854,7 +2854,13 @@ próprio; o gate CI usa `pnpm --filter=@dz23/mcp-server exec tsc --noEmit`.
 porque esperavam que chaves revogada/sem escopo conectassem e falhassem só ao
 chamar uma ferramenta. Com o novo deny-by-default, a conexão é rejeitada;
 os fixtures foram atualizados para esse contrato. O FAIL foi reproduzido e
-corrigido localmente; nenhum teste foi desabilitado.
+corrigido localmente; nenhum teste foi desabilitado. O CI seguinte também
+encontrou um fixture web real usando chaves `FULL`; essas chaves foram
+convertidas para `MCP_READ`, preservando a finalidade somente leitura do teste.
+
+`EVIDENCE/LOCAL`: a suíte MCP completa permaneceu `21/21`; a suíte de
+integração web foi executada com o ambiente local sem `RUN_INTEGRATION` e ficou
+`7 testes skipped` por condição ambiental, não sendo declarada PASS.
 
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). O bloco aguarda manifesto, commit, push e CI. Homologação completa

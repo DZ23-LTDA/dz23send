@@ -225,6 +225,7 @@ export default function MailboxPage() {
     Record<string, boolean>
   >({});
   const [pendingStarMessageId, setPendingStarMessageId] = useState<string>();
+  const [isOnline, setIsOnline] = useState(true);
   const [notice, setNotice] = useState<string>();
   const [sieveName, setSieveName] = useState("meu-filtro");
   const [sieveField, setSieveField] = useState<"subject" | "from">("subject");
@@ -244,7 +245,7 @@ export default function MailboxPage() {
   }
 
   async function toggleStar(message: { id: string; isStarred: boolean }) {
-    if (!mailboxId || pendingStarMessageId) return;
+    if (!mailboxId || !isOnline || pendingStarMessageId) return;
     const previous = optimisticStarred[message.id] ?? message.isStarred;
     const next = !previous;
     setOptimisticStarred((current) => ({
@@ -354,6 +355,17 @@ export default function MailboxPage() {
   }, [messageDetail]);
 
   useEffect(() => {
+    const updateOnlineState = () => setIsOnline(window.navigator.onLine);
+    updateOnlineState();
+    window.addEventListener("online", updateOnlineState);
+    window.addEventListener("offline", updateOnlineState);
+    return () => {
+      window.removeEventListener("online", updateOnlineState);
+      window.removeEventListener("offline", updateOnlineState);
+    };
+  }, []);
+
+  useEffect(() => {
     function handleKeyboardShortcut(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setSelectedMessage(undefined);
@@ -422,6 +434,16 @@ export default function MailboxPage() {
       >
         {notice ?? ""}
       </div>
+      {!isOnline ? (
+        <div
+          role="alert"
+          className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive"
+        >
+          Sem conexão com a internet. Alterações de mensagens estão bloqueadas e
+          o texto digitado permanece nesta tela para tentar novamente quando a
+          conexão voltar.
+        </div>
+      ) : null}
       <Card className="space-y-3 p-5">
         <div>
           <h2 className="text-lg font-semibold">Filtros da caixa</h2>
@@ -492,7 +514,10 @@ export default function MailboxPage() {
             <div className="flex flex-wrap items-center gap-2">
               <Button
                 disabled={
-                  !mailboxId || !sieveValue.trim() || saveSieveFilter.isPending
+                  !isOnline ||
+                  !mailboxId ||
+                  !sieveValue.trim() ||
+                  saveSieveFilter.isPending
                 }
                 onClick={() => {
                   if (mailboxId) {
@@ -575,7 +600,9 @@ export default function MailboxPage() {
                   variant={
                     selectedLabelIds.includes(label.id) ? "default" : "outline"
                   }
-                  disabled={!selectedMessage || setLabels.isPending}
+                  disabled={
+                    !isOnline || !selectedMessage || setLabels.isPending
+                  }
                   onClick={() => {
                     if (!selectedMessage) return;
                     const next = selectedLabelIds.includes(label.id)
@@ -601,7 +628,9 @@ export default function MailboxPage() {
                 onChange={(event) => setLabelName(event.target.value)}
               />
               <Button
-                disabled={!labelName.trim() || createLabel.isPending}
+                disabled={
+                  !isOnline || !labelName.trim() || createLabel.isPending
+                }
                 onClick={async () => {
                   await createLabel.mutateAsync({
                     mailboxId,
@@ -672,7 +701,7 @@ export default function MailboxPage() {
             onChange={(event) => setNewAddress(event.target.value)}
           />
           <Button
-            disabled={!newAddress || createMailbox.isPending}
+            disabled={!isOnline || !newAddress || createMailbox.isPending}
             onClick={() =>
               void createMailbox.mutateAsync({ address: newAddress })
             }
@@ -683,21 +712,21 @@ export default function MailboxPage() {
             <>
               <Button
                 variant="outline"
-                disabled={exportMailbox.isPending}
+                disabled={!isOnline || exportMailbox.isPending}
                 onClick={() => void downloadMailboxExport("eml")}
               >
                 Exportar EML
               </Button>
               <Button
                 variant="outline"
-                disabled={exportMailbox.isPending}
+                disabled={!isOnline || exportMailbox.isPending}
                 onClick={() => void downloadMailboxExport("mbox")}
               >
                 Exportar MBOX
               </Button>
               <Button
                 variant="destructive"
-                disabled={disableMailbox.isPending}
+                disabled={!isOnline || disableMailbox.isPending}
                 onClick={() => {
                   if (
                     window.confirm("Desativar esta caixa e revogar seu acesso?")
@@ -774,6 +803,7 @@ export default function MailboxPage() {
           </label>
           <Button
             disabled={
+              !isOnline ||
               importFromImap.isPending ||
               !imapHost.trim() ||
               !imapUser.trim() ||
@@ -817,7 +847,7 @@ export default function MailboxPage() {
                     <Button
                       size="sm"
                       variant="destructive"
-                      disabled={rollbackImapImport.isPending}
+                      disabled={!isOnline || rollbackImapImport.isPending}
                       onClick={() => {
                         if (
                           window.confirm(
@@ -930,7 +960,11 @@ export default function MailboxPage() {
                       }
                       onClick={() => {
                         setSelectedMessage(message.id);
-                        if (!message.isRead && message.folder !== "DRAFTS")
+                        if (
+                          isOnline &&
+                          !message.isRead &&
+                          message.folder !== "DRAFTS"
+                        )
                           void updateMessage.mutateAsync({
                             mailboxId,
                             messageId: message.id,
@@ -964,7 +998,9 @@ export default function MailboxPage() {
                       }
                       size="sm"
                       variant="ghost"
-                      disabled={pendingStarMessageId === message.id}
+                      disabled={
+                        !isOnline || pendingStarMessageId === message.id
+                      }
                       onClick={(event) => {
                         event.stopPropagation();
                         void toggleStar(message);
@@ -1008,6 +1044,7 @@ export default function MailboxPage() {
                   <Button
                     size="sm"
                     variant="outline"
+                    disabled={!isOnline || updateMessage.isPending}
                     onClick={() =>
                       void updateMessage.mutateAsync({
                         mailboxId: mailboxId!,
@@ -1021,6 +1058,7 @@ export default function MailboxPage() {
                   <Button
                     size="sm"
                     variant="outline"
+                    disabled={!isOnline || updateMessage.isPending}
                     onClick={() =>
                       void updateMessage.mutateAsync({
                         mailboxId: mailboxId!,
@@ -1034,6 +1072,7 @@ export default function MailboxPage() {
                   <Button
                     size="sm"
                     variant="outline"
+                    disabled={!isOnline || updateMessage.isPending}
                     onClick={() =>
                       void updateMessage.mutateAsync({
                         mailboxId: mailboxId!,
@@ -1047,6 +1086,7 @@ export default function MailboxPage() {
                   <Button
                     size="sm"
                     variant="outline"
+                    disabled={!isOnline || updateMessage.isPending}
                     onClick={() =>
                       void updateMessage.mutateAsync({
                         mailboxId: mailboxId!,
@@ -1062,6 +1102,7 @@ export default function MailboxPage() {
                 <Button
                   size="sm"
                   variant="outline"
+                  disabled={!isOnline || updateMessage.isPending}
                   onClick={() =>
                     void updateMessage.mutateAsync({
                       mailboxId: mailboxId!,
@@ -1077,7 +1118,7 @@ export default function MailboxPage() {
                 <Button
                   size="sm"
                   variant="outline"
-                  disabled={setLegalHold.isPending}
+                  disabled={!isOnline || setLegalHold.isPending}
                   onClick={() =>
                     void setLegalHold.mutateAsync({
                       mailboxId: mailboxId!,
@@ -1123,6 +1164,7 @@ export default function MailboxPage() {
               <Input
                 aria-label="Adicionar anexo"
                 type="file"
+                disabled={!isOnline || createAttachmentUploadUrl.isPending}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) void uploadDraftAttachment(file);
@@ -1148,7 +1190,7 @@ export default function MailboxPage() {
               ) : null}
               <div className="flex flex-wrap gap-2">
                 <Button
-                  disabled={updateDraft.isPending}
+                  disabled={!isOnline || updateDraft.isPending}
                   onClick={() =>
                     void updateDraft.mutateAsync({
                       mailboxId: mailboxId!,
@@ -1165,7 +1207,7 @@ export default function MailboxPage() {
                   Atualizar rascunho
                 </Button>
                 <Button
-                  disabled={sendDraft.isPending}
+                  disabled={!isOnline || sendDraft.isPending}
                   onClick={() =>
                     void sendDraft.mutateAsync({
                       mailboxId: mailboxId!,
@@ -1176,7 +1218,7 @@ export default function MailboxPage() {
                   Enviar rascunho
                 </Button>
                 <Button
-                  disabled={deleteDraft.isPending}
+                  disabled={!isOnline || deleteDraft.isPending}
                   variant="outline"
                   onClick={() =>
                     void deleteDraft.mutateAsync({
@@ -1237,7 +1279,7 @@ export default function MailboxPage() {
                 />
                 <div className="flex flex-wrap gap-2">
                   <Button
-                    disabled={!replyText.trim() || reply.isPending}
+                    disabled={!isOnline || !replyText.trim() || reply.isPending}
                     onClick={() =>
                       void reply.mutateAsync({
                         mailboxId: mailboxId!,
@@ -1250,7 +1292,9 @@ export default function MailboxPage() {
                   </Button>
                   <Button
                     variant="outline"
-                    disabled={!replyText.trim() || replyAll.isPending}
+                    disabled={
+                      !isOnline || !replyText.trim() || replyAll.isPending
+                    }
                     onClick={() =>
                       void replyAll.mutateAsync({
                         mailboxId: mailboxId!,
@@ -1280,7 +1324,7 @@ export default function MailboxPage() {
                 />
                 <Button
                   variant="outline"
-                  disabled={!forwardTo.trim() || forward.isPending}
+                  disabled={!isOnline || !forwardTo.trim() || forward.isPending}
                   onClick={() =>
                     void forward.mutateAsync({
                       mailboxId: mailboxId!,
@@ -1329,6 +1373,7 @@ export default function MailboxPage() {
             aria-label="Adicionar anexo ao novo rascunho"
             type="file"
             multiple
+            disabled={!isOnline}
             onChange={(event) => {
               setNewDraftAttachments(Array.from(event.target.files ?? []));
               event.currentTarget.value = "";
@@ -1342,6 +1387,7 @@ export default function MailboxPage() {
           ) : null}
           <Button
             disabled={
+              !isOnline ||
               createDraft.isPending ||
               createAttachmentUploadUrl.isPending ||
               addDraftAttachment.isPending

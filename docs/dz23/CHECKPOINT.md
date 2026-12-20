@@ -3056,6 +3056,24 @@ CI remoto verde antes de publicar estas evidências.
   parcial completos.
 - Percentual oficial permanece **10,83% (13/120 PASS)**.
 
+## Bloco 2026-12-20 — estado offline seguro no webmail
+
+- O webmail agora observa `online`/`offline` do navegador e anuncia um alerta
+  acessível quando perde conexão.
+- Enquanto offline, ações que alteram dados ou fazem upload ficam bloqueadas;
+  campos de composição permanecem editáveis na tela para preservar o texto e
+  permitir nova tentativa após o evento `online`.
+- O comportamento não finge fila local nem sucesso: a interface informa que a
+  ação está bloqueada até a conexão voltar.
+- Arquivo alterado: `apps/web/src/app/(dashboard)/mailbox/page.tsx`.
+- Verificações locais: typecheck web, ESLint web, Prettier e `git diff --check`
+  aprovados.
+- Este bloco melhora BOX-003, mas não promove o requisito inteiro: continuam
+  pendentes homologação visual nos três viewports, WCAG 2.2 AA manual,
+  performance e uma estratégia PWA/offline persistente, que permanece opcional
+  e não foi inventada como implementada.
+- Percentual oficial permanece **10,83% (13/120 PASS)**.
+
 ## Bloco 2026-12-20 — atalhos de teclado do webmail
 
 - O webmail agora implementa atalhos de fluxo: `/` move o foco para a busca,

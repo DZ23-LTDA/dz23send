@@ -4,6 +4,7 @@ import { env } from "~/env";
 import { db } from "~/server/db";
 import { logger } from "~/server/logger/log";
 import { monitorMailRoleboxes } from "~/server/mail/mail-role-monitoring";
+import { provisionMissingMailRoleboxes } from "~/server/mail/mail-role-provisioning";
 import { BULL_PREFIX, getRedis } from "~/server/redis";
 import {
   DEFAULT_QUEUE_OPTIONS,
@@ -19,7 +20,9 @@ const queue = new Queue(MAIL_ROLE_MONITORING_QUEUE, {
 const worker = new Worker(
   MAIL_ROLE_MONITORING_QUEUE,
   async () => {
-    const result = await monitorMailRoleboxes(db);
+    const provisioning = await provisionMissingMailRoleboxes(db);
+    const monitoring = await monitorMailRoleboxes(db);
+    const result = { ...provisioning, ...monitoring };
     logger.info(
       { event: "dz23.mail.role.monitoring", ...result },
       "[MailRoleMonitoringJob]: role mailbox monitoring completed",

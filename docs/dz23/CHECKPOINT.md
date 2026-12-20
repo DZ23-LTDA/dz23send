@@ -3373,3 +3373,20 @@ CI remoto verde antes de publicar estas evidências.
 - C12 permanece `PARTIAL`: esta fatia cobre geração local do registro DNS,
   mas não prova DNS público, entrega SMTP de relatório, ingestão ponta a
   ponta, provisionamento em produção ou inspeção visual do dashboard.
+
+## Bloco 2026-12-20 — provisionamento idempotente das roles de correio
+
+- Foi adicionada `provisionMissingMailRoleboxes`, que percorre cada domínio
+  tenant-scoped e cria somente as caixas ausentes `postmaster@`, `abuse@` e
+  `tlsrpt@`, reutilizando `createMailboxForTeam` e, portanto, o mesmo saga de
+  Postgres/Stalwart e a mesma trilha de auditoria das caixas normais.
+- O job periódico de monitoramento executa o provisionamento antes de gerar
+  alertas. Roles já existentes, inclusive explicitamente desabilitadas, não
+  são reativadas silenciosamente; falhas de criação são contadas, registradas
+  e não escondem a verificação das demais roles.
+- Evidência local: monitoramento + provisionamento — 2 arquivos / 4 testes
+  aprovados; cenário de falha do store exercitado; ESLint direcionado,
+  typecheck web, Prettier e `git diff --check` aprovados.
+- C12 continua `PARTIAL`: a rotina ainda precisa ser executada e observada
+  em ambiente de produção/Oracle, com entrega real de relatórios, tratamento
+  de `abuse@` e revisão operacional independente.

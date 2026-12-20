@@ -1,6 +1,6 @@
 import type { PrismaClient } from "@prisma/client";
 
-const ROLE_LOCAL_PARTS = ["postmaster", "abuse", "tlsrpt"] as const;
+export const MAIL_ROLE_LOCAL_PARTS = ["postmaster", "abuse", "tlsrpt"] as const;
 const ALERT_DEDUPLICATION_MS = 24 * 60 * 60 * 1000;
 
 export async function monitorMailRoleboxes(
@@ -19,7 +19,7 @@ export async function monitorMailRoleboxes(
   let alertsCreated = 0;
 
   for (const domain of domains) {
-    for (const localPart of ROLE_LOCAL_PARTS) {
+    for (const localPart of MAIL_ROLE_LOCAL_PARTS) {
       const address = `${localPart}@${domain.name.toLowerCase()}`;
       const mailbox = mailboxByAddress.get(address);
       if (mailbox?.enabled) continue;

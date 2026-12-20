@@ -1181,7 +1181,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       },
     );
     expect(JSON.stringify(readOnlyMutation)).toContain(
-      "DZ23 API request failed with status 403",
+      "Tool create_domain disabled",
     );
 
     const mutationAttempt = await fetch(`${apiUrl}/api/v1/emails`, {

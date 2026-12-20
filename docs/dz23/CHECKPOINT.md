@@ -3239,3 +3239,22 @@ CI remoto verde antes de publicar estas evidências.
   pendentes homologação visual nos três viewports, revisão manual WCAG 2.2 AA,
   trace de performance e validação completa de estados offline/falha parcial.
 - Percentual oficial permanece **10,83% (13/120 PASS)**.
+
+## Bloco 2026-12-20 — envio iniciado pela UI do webmail
+
+- O build local foi reconstruído depois de encerrar dois processos-filhos Next
+  deixados por fixtures anteriores; `pnpm --filter web exec prisma generate`
+  voltou a passar e `pnpm turbo build --filter=web` terminou com `3 successful,
+  3 total`.
+- Fixture descartável `dz23-ui-e2e-3` iniciou Postgres/Valkey em `55441/56381`.
+  Um sink SMTP local em `127.0.0.1:25` capturou somente mensagens sintéticas.
+- Navegador real autenticou a fixture, criou `e2e@probe.example.test`, salvou
+  um rascunho e clicou em `Enviar rascunho`. A UI anunciou o enfileiramento;
+  o sink recebeu o remetente, destinatário, assunto e corpo esperados.
+- Postgres confirmou `latestStatus=SENT`, `MailOutbox=COMPLETED` e
+  `DeliveryRecipient=ACCEPTED`. Console do navegador: 0 erros/avisos.
+- Artefato sanitizado: `docs/dz23/C04-UI-E2E-2026-12-20.md`.
+- C04 permanece **PARTIAL**: faltam TLS público 587/465, rate limit
+  operacional, Oracle/MTA externo e revisão independente. Nenhuma entrega
+  remota ou Inbox foi alegada.
+- Percentual oficial permanece **10,83% (13/120 PASS)**.

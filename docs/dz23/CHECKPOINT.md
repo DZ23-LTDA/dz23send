@@ -2947,3 +2947,23 @@ nenhum PASS foi criado apenas por inspeção ou teste unitário.
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). O próximo gate exige revisão independente, integração do commit e
 CI remoto verde antes de publicar estas evidências.
+
+## Bloco 2026-12-20 — TST-007 Send/Mailbox e reconciliação de bounce
+
+- O probe real de Send passou em fixture descartável após corrigir duas causas
+  de evidência: a leitura de `postconf` agora consulta `/run/postfix`, que é a
+  configuração efetiva do container, e `markDeliveryAccepted` não sobrescreve
+  estados finais já reconciliados pelo MTA.
+- Resultado Send: `accepted/deferred/bounced` reconciliados por destinatário;
+  somente o destinatário aceito chegou ao MX controlado; 1 transação, 1830
+  bytes, SHA-256 sanitizado `5f5d59e631849282409ecbb8ad108906ad9b9aebfc89e39ad99657c57bfed958`.
+- Resultado Mailbox: 10.000 mensagens sintéticas, FTS p95 488,83 ms, JMAP,
+  IMAP TLS, ManageSieve, isolamento cross-account, restart e restore local
+  observados. Forward não foi promovido porque a sessão não produziu um
+  `status=PASS` verificável; cleanup foi confirmado.
+- Arquivos alterados: `delivery-recipients.ts`, `postfix-reconciler.ts`, seus
+  testes, `probe-send-mx-e2e.ps1`, manifesto e este relatório.
+- Testes locais: reconciliador/delivery recipients 14/14, typecheck web e
+  `git diff --check` aprovados. O percentual oficial permanece **10,83%
+  (13/120 PASS)**: a evidência local não recebe promoção sem revisão
+  independente e sem os gates externos previstos.

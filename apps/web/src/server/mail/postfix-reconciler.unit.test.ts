@@ -149,6 +149,45 @@ describe("Postfix queue-ID reconciliation", () => {
     );
   });
 
+  it("allows a final bounce to replace provisional SMTP acceptance", async () => {
+    const updateMany = vi.fn().mockResolvedValue({ count: 1 });
+    const findMany = vi
+      .fn()
+      .mockResolvedValue([{ emailId: "email-1", attempt: 1 }]);
+    const db = { deliveryRecipient: { updateMany, findMany } } as any;
+
+    await reconcilePostfixLogs(
+      db,
+      [
+        "postfix/cleanup[12]: BOUNCEQ1: message-id=<email-1.1@dz23.local>",
+        "postfix/smtp[13]: BOUNCEQ1: to=<bounced@example.net>, status=bounced (550 rejected)",
+      ],
+      { attempt: 1 },
+    );
+
+    const bouncedCall = updateMany.mock.calls.find(
+      ([input]) => input.data?.status === "BOUNCED",
+    );
+    expect(bouncedCall?.[0]).toEqual(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          AND: expect.arrayContaining([
+            expect.objectContaining({
+              status: {
+                in: ["SUBMITTING", "DEFERRED", "ACCEPTED", "BOUNCED"],
+              },
+            }),
+          ]),
+        }),
+        data: {
+          queueId: "BOUNCEQ1",
+          status: "BOUNCED",
+          errorCode: "POSTFIX_BOUNCED",
+        },
+      }),
+    );
+  });
+
   it("correlates an accepted Postfix message before SMTP response persistence", async () => {
     const updateMany = vi.fn().mockResolvedValue({ count: 1 });
     const findMany = vi

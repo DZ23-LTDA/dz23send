@@ -77,7 +77,14 @@ export async function markDeliveryAccepted(
   },
 ) {
   return db.deliveryRecipient.updateMany({
-    where: { emailId: input.emailId, attempt: input.attempt },
+    // Do not overwrite a final MTA result that may have been reconciled while
+    // the SMTP client was still unwinding its DATA response.  SUBMITTING is
+    // the only provisional state this worker is allowed to settle locally.
+    where: {
+      emailId: input.emailId,
+      attempt: input.attempt,
+      status: "SUBMITTING",
+    },
     data: {
       status: "ACCEPTED",
       transportMessageId: input.transportMessageId,

@@ -86,7 +86,10 @@ try {
       "maximal_queue_lifetime",
       "bounce_queue_lifetime"
     )) {
-    $value = (docker exec $postfixContainer postconf -h $parameter).Trim()
+    # The entrypoint writes the fixture configuration to /run/postfix.  Query
+    # that same configuration explicitly; the image's /etc/postfix contains
+    # Debian defaults and would make this probe validate the wrong policy.
+    $value = (docker exec $postfixContainer postconf -c /run/postfix -h $parameter).Trim()
     if ([string]::IsNullOrWhiteSpace($value)) { throw "Postfix retry policy parameter is empty: $parameter" }
     $retryPolicy[$parameter] = $value
   }

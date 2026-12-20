@@ -39,7 +39,13 @@ type PostfixCollectorDb = QuotaAwarePostfixDb & {
 
 function reconcilableStatuses(status: PostfixDeliveryStatus) {
   if (status === "ACCEPTED") return ["SUBMITTING", "DEFERRED", "ACCEPTED"];
-  if (status === "BOUNCED") return ["SUBMITTING", "DEFERRED", "BOUNCED"];
+  // A local SMTP submission can optimistically mark a recipient accepted
+  // before the MTA emits its final per-recipient result.  A later queue log
+  // with status=bounced is authoritative and must be allowed to downgrade
+  // that provisional acceptance; otherwise a rejected RCPT is permanently
+  // reported as delivered.
+  if (status === "BOUNCED")
+    return ["SUBMITTING", "DEFERRED", "ACCEPTED", "BOUNCED"];
   return {
     OR: [
       { status: { in: ["SUBMITTING", "DEFERRED"] } },

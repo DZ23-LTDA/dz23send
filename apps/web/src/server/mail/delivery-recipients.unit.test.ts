@@ -71,7 +71,7 @@ describe("delivery recipient correlation", () => {
     });
 
     expect(updateMany).toHaveBeenCalledWith({
-      where: { emailId: "email-1", attempt: 1 },
+      where: { emailId: "email-1", attempt: 1, status: "SUBMITTING" },
       data: {
         status: "ACCEPTED",
         transportMessageId: "<owned-smtp@example.test>",

@@ -222,18 +222,20 @@ model MailAuthReport {
 /// idempotency key; processing state allows failed deliveries to be retried
 /// without accepting a second successful application.
 model StripeEvent {
-  id          String    @id @default(cuid())
-  eventId     String    @unique
-  eventType   String
-  customerId  String?
-  status      String    @default("PROCESSING")
-  claimedAt   DateTime  @default(now())
-  receivedAt  DateTime  @default(now())
-  processedAt DateTime?
-  lastError   String?
+  id                String    @id @default(cuid())
+  eventId           String    @unique
+  eventType         String
+  customerId        String?
+  providerCreatedAt DateTime?
+  status            String    @default("PROCESSING")
+  claimedAt         DateTime  @default(now())
+  receivedAt        DateTime  @default(now())
+  processedAt       DateTime?
+  lastError         String?
 
   @@index([status, claimedAt])
   @@index([customerId, receivedAt])
+  @@index([customerId, providerCreatedAt])
 }
 
 /// Offline billing contingency. A reference is the idempotency key supplied

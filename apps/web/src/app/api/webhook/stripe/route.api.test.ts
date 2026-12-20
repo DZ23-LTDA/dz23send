@@ -7,6 +7,7 @@ const { state } = vi.hoisted(() => ({
     constructedEvent: null as {
       id: string;
       type: string;
+      created?: number;
       data: {
         object: {
           customer: string;
@@ -118,6 +119,7 @@ describe("stripe webhook route", () => {
     state.constructedEvent = {
       id: "evt_supported",
       type: "invoice.payment_succeeded",
+      created: 1_797_681_600,
       data: {
         object: {
           customer: "cus_test",
@@ -145,6 +147,7 @@ describe("stripe webhook route", () => {
       eventId: "evt_supported",
       eventType: "invoice.payment_succeeded",
       customerId: "cus_test",
+      providerCreatedAt: new Date(1_797_681_600 * 1000),
     });
     expect(completeStripeEvent).toHaveBeenCalledWith("evt_supported");
   });

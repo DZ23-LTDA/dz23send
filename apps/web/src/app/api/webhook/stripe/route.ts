@@ -41,11 +41,12 @@ function extractBillingEvent(event: Stripe.Event) {
   }
 
   const object = event.data.object as unknown as Record<string, unknown>;
-  const amountKey = event.type === "checkout.session.completed"
-    ? "amount_total"
-    : event.type === "payment_intent.succeeded"
-      ? "amount_received"
-      : "amount_paid";
+  const amountKey =
+    event.type === "checkout.session.completed"
+      ? "amount_total"
+      : event.type === "payment_intent.succeeded"
+        ? "amount_received"
+        : "amount_paid";
   const amount = object[amountKey];
   const sourceId = object.id;
   if (
@@ -110,10 +111,15 @@ export async function POST(req: Request) {
       );
     }
 
+    const providerCreatedAt =
+      typeof event.created === "number"
+        ? new Date(event.created * 1000)
+        : undefined;
     const claimed = await claimStripeEvent({
       eventId: event.id,
       eventType: event.type,
       customerId,
+      ...(providerCreatedAt ? { providerCreatedAt } : {}),
     });
     if (!claimed) {
       return new NextResponse("OK", { status: 200 });

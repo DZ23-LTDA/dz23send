@@ -2776,3 +2776,28 @@ uma tolerância no teste nem desabilitada qualquer asserção.
 `BillingLedgerEntry` permanece com evidência local `6/6` e CI verde. O
 percentual oficial permanece `10,83%` (`13/120`): esta correção de integridade
 não promove requisitos PARTIAL/NOT_TESTED automaticamente.
+
+## Checkpoint — ordenação de eventos Stripe — 2026-12-19
+
+`ROOT_CAUSE`: a deduplicação persistia apenas `event.id`; portanto, uma
+entrega Stripe válida mais antiga não tinha seu `event.created` comparado com
+eventos já processados do mesmo cliente.
+
+`CORRECTION`: `StripeEvent` agora persiste `providerCreatedAt` e possui índice
+por cliente/instante do provedor. O claim de um evento com timestamp anterior a
+um evento já processado é reconhecido como sucesso idempotente, marcado como
+processado e não executa novamente a sincronização de billing. A rota deriva o
+timestamp do evento Stripe e os testes da rota verificam sua propagação.
+
+`EVIDENCE/LOCAL`: migration `20261219150000_stripe_event_ordering` aplicada em
+Postgres descartável com `94 migrations`; integração
+`stripe-event-service.integration.test.ts` terminou com `2/2` testes aprovados,
+incluindo evento mais novo seguido de evento mais antigo; rota API terminou
+com `5/5`; `prisma validate`, typecheck, ESLint focado, Prettier e
+`git diff --check` terminaram com exit code 0. Não foram usadas chaves Stripe
+reais nem o modo live.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; CI deste SHA ainda não foi executado.
+O percentual oficial permanece `10,83%` (`13/120`), pois o requisito BIL-006
+continua PARTIAL até o ciclo completo com Stripe CLI/fixtures e reconciliação
+ser homologado. Nenhuma conclusão 10/10 foi declarada.

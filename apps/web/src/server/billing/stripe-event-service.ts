@@ -6,8 +6,37 @@ type StripeEventInput = {
   eventId: string;
   eventType: string;
   customerId?: string;
+  providerCreatedAt?: Date;
   now?: Date;
 };
+
+async function markIfStale(input: StripeEventInput, now: Date) {
+  if (!input.customerId || !input.providerCreatedAt) return false;
+
+  const latest = await db.stripeEvent.findFirst({
+    where: {
+      customerId: input.customerId,
+      status: "PROCESSED",
+      providerCreatedAt: { not: null },
+      NOT: { eventId: input.eventId },
+    },
+    orderBy: { providerCreatedAt: "desc" },
+    select: { providerCreatedAt: true },
+  });
+
+  if (
+    !latest?.providerCreatedAt ||
+    latest.providerCreatedAt <= input.providerCreatedAt
+  ) {
+    return false;
+  }
+
+  await db.stripeEvent.updateMany({
+    where: { eventId: input.eventId, status: "PROCESSING" },
+    data: { status: "PROCESSED", processedAt: now, lastError: null },
+  });
+  return true;
+}
 
 export async function claimStripeEvent(
   input: StripeEventInput,
@@ -20,12 +49,13 @@ export async function claimStripeEvent(
         eventId: input.eventId,
         eventType: input.eventType,
         customerId: input.customerId,
+        providerCreatedAt: input.providerCreatedAt,
         claimedAt: now,
         receivedAt: now,
         status: "PROCESSING",
       },
     });
-    return true;
+    return (await markIfStale(input, now)) ? false : true;
   } catch (error) {
     if (!isUniqueViolation(error)) throw error;
   }
@@ -34,6 +64,8 @@ export async function claimStripeEvent(
     where: { eventId: input.eventId },
   });
   if (!existing || existing.status === "PROCESSED") return false;
+
+  if (await markIfStale(input, now)) return false;
 
   const staleBefore = new Date(now.getTime() - CLAIM_TIMEOUT_MS);
   const reclaimed = await db.stripeEvent.updateMany({
@@ -49,6 +81,7 @@ export async function claimStripeEvent(
       processedAt: null,
       customerId: input.customerId,
       eventType: input.eventType,
+      providerCreatedAt: input.providerCreatedAt,
     },
   });
 

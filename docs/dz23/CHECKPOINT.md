@@ -1,5 +1,16 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — cobertura dos três kill switches MCP
+
+- A regressão de `apps/mcp-server/src/server.unit.test.ts` agora verifica a
+  associação entre cada variável `DZ23_MODULE_*_ENABLED` e uma ferramenta
+  publicada de Send, Forward e Mailbox.
+- Evidência local: suíte MCP `4` arquivos / `27` testes aprovados; build
+  `tsup`, typecheck do pacote, Prettier e `git diff --check` passaram.
+- Estado: `LOCAL_VERIFIED`; o comportamento continua sujeito a CI remoto,
+  revisão independente e homologação operacional. O percentual oficial
+  permanece `10,83%` (`13 PASS / 85 PARTIAL / 22 NOT TESTED`).
+
 ## Bloco 2026-12-20 — kill switch MCP por módulo no boundary HTTP
 
 - `apps/mcp-server/src/server.ts` passou a reutilizar os kill switches globais

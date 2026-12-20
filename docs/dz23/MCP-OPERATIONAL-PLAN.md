@@ -22,6 +22,11 @@ O GitHub Actions Web Tests `50603227143`, no SHA
 consumidor externo e homologação operacional ainda são necessários para
 promoção do gate M4.
 
+A regressão local também cobre o mapeamento dos três switches para ferramentas
+representativas: `send_email`, `create_forwarding_alias` e
+`create_mailbox_draft`. Isso evita que um novo módulo seja desligado sem que a
+allowlist correspondente falhe fechada.
+
 ### Evidência MCP atualizada — 2026-12-20
 
 Na revisão deste bloco, a suíte do servidor MCP executou **4 arquivos / 22

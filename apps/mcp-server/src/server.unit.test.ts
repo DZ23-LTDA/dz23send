@@ -3,6 +3,7 @@ import {
   MAX_MCP_BODY_BYTES,
   MCP_DISABLED_ENV_VALUE,
   McpRateLimiter,
+  MCP_MODULE_ENV,
   createMcpHttpServer,
   buildMcpCapabilities,
   getDisabledMcpModule,
@@ -89,7 +90,9 @@ describe("DZ23 MCP HTTP boundary", () => {
   });
 
   it("removes a module from discovery when its kill switch is disabled", () => {
-    const switches = getMcpModuleSwitches({ DZ23_MODULE_SEND_ENABLED: "false" });
+    const switches = getMcpModuleSwitches({
+      DZ23_MODULE_SEND_ENABLED: "false",
+    });
     const capabilities = buildMcpCapabilities(
       {
         protocol: "dz23-mcp",
@@ -112,6 +115,20 @@ describe("DZ23 MCP HTTP boundary", () => {
       undefined,
     );
   });
+
+  it.each([
+    ["send", "send_email"],
+    ["forward", "create_forwarding_alias"],
+    ["mailbox", "create_mailbox_draft"],
+  ] as const)(
+    "maps the %s kill switch to its published tools",
+    (module, toolName) => {
+      const switches = getMcpModuleSwitches({
+        [MCP_MODULE_ENV[module]]: MCP_DISABLED_ENV_VALUE,
+      });
+      expect(getDisabledMcpModule(toolName, switches)).toBe(module);
+    },
+  );
   it("rejects requests without a DZ23 bearer key before calling the API", async () => {
     const url = await listen();
     const response = await fetch(url, { method: "POST", body: "{}" });

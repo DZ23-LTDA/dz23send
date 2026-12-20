@@ -3020,3 +3020,19 @@ CI remoto verde antes de publicar estas evidências.
   pendentes a homologação E2E visual, sincronização IMAP completa, threading,
   acessibilidade/performance e store externo real.
 - Percentual oficial permanece **10,83% (13/120 PASS)**.
+
+## Bloco 2026-12-20 — atalhos de teclado do webmail
+
+- O webmail agora implementa atalhos de fluxo: `/` move o foco para a busca,
+  `c` move o foco para os destinatários de um novo rascunho e `Esc` fecha a
+  mensagem selecionada.
+- Campos editáveis e elementos contenteditable não são interceptados pelos
+  atalhos de busca/composição. Os campos também expõem `aria-keyshortcuts` e
+  título de ajuda.
+- Arquivo alterado: `apps/web/src/app/(dashboard)/mailbox/page.tsx`.
+- Verificações: typecheck web, ESLint web, Prettier e `git diff --check`
+  aprovados localmente.
+- Este bloco melhora BOX-003, mas não promove o requisito inteiro: permanecem
+  pendentes homologação visual nos três viewports, revisão manual WCAG 2.2 AA,
+  trace de performance e validação completa de estados offline/falha parcial.
+- Percentual oficial permanece **10,83% (13/120 PASS)**.

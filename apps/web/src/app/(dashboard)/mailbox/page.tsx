@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "~/trpc/react";
 import { Button } from "@usesend/ui/src/button";
 import { Card } from "@usesend/ui/src/card";
@@ -82,6 +82,8 @@ export default function MailboxPage() {
   const [starredOnly, setStarredOnly] = useState(false);
   const [labelFilter, setLabelFilter] = useState<string>();
   const [selectedMessage, setSelectedMessage] = useState<string>();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const draftToInputRef = useRef<HTMLInputElement | null>(null);
   const { data: labels } = api.mailbox.labels.useQuery(
     { mailboxId: mailboxId! },
     { enabled: Boolean(mailboxId) },
@@ -305,6 +307,36 @@ export default function MailboxPage() {
       messageDetail?.labels.map(({ label }) => label.id) ?? [],
     );
   }, [messageDetail]);
+
+  useEffect(() => {
+    function handleKeyboardShortcut(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setSelectedMessage(undefined);
+        return;
+      }
+
+      const target = event.target;
+      if (
+        target instanceof HTMLElement &&
+        (target.isContentEditable ||
+          ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName))
+      ) {
+        return;
+      }
+
+      if (!mailboxId) return;
+      if (event.key === "/") {
+        event.preventDefault();
+        searchInputRef.current?.focus();
+      } else if (event.key.toLowerCase() === "c") {
+        event.preventDefault();
+        draftToInputRef.current?.focus();
+      }
+    }
+
+    window.addEventListener("keydown", handleKeyboardShortcut);
+    return () => window.removeEventListener("keydown", handleKeyboardShortcut);
+  }, [mailboxId]);
 
   return (
     <div className="space-y-5">
@@ -762,8 +794,11 @@ export default function MailboxPage() {
               {folders.find(([value]) => value === folder)?.[1]}
             </h2>
             <Input
+              ref={searchInputRef}
               className="max-w-sm"
               aria-label="Buscar mensagens"
+              aria-keyshortcuts="/"
+              title="Atalho: /"
               placeholder="Buscar assunto, remetente ou texto"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
@@ -1160,7 +1195,10 @@ export default function MailboxPage() {
         <Card className="space-y-3 p-5">
           <h2 className="font-semibold">Novo rascunho</h2>
           <Input
+            ref={draftToInputRef}
             aria-label="Destinatários do novo rascunho"
+            aria-keyshortcuts="c"
+            title="Atalho: c"
             placeholder="Para: pessoa@exemplo.com, outra@exemplo.com"
             value={draftTo}
             onChange={(event) => setDraftTo(event.target.value)}

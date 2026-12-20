@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — SEC-008 promovido após decisão de retenção e revisão adversarial
+
+- A decisão do dono fixa retenção indefinida do `AuditLog` como default seguro:
+  sem purge automático, sem cascade de tenant e com exportação tenant-scoped,
+  paginada e verificável. Uma alteração futura exige procedimento revisado e
+  evidência de continuidade da hash-chain.
+- Revisão adversarial dos contratos de `audit-log.ts`, router e migration:
+  append-only é protegido por trigger PostgreSQL e serviço; a cadeia valida
+  tenant, sequência, predecessor e digest; snapshots `before/after` são
+  sanitizados antes da persistência; export é admin-only, tenant-scoped e
+  limitado/paginado sem carregar o histórico inteiro.
+- Teste focado `audit-log.unit.test.ts` cobre sanitização, hash-chain,
+  tamper-detection, export bounded e export paginado; CI é o gate de integração.
+- SEC-008 foi promovido de `PARTIAL` para `PASS` na matriz V7. Percentual
+  oficial esperado após a verificação: `16 PASS / 82 PARTIAL / 22 NOT_TESTED`
+  (`13,33%`).
+
 ## Bloco 2026-12-20 — CI verde da promoção ARC-003
 
 - O commit `abcc7de5` promoveu somente `ARC-003` depois da evidência real de

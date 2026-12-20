@@ -1,11 +1,13 @@
 # DZ23 AuditLog retention policy
 
-Status: implemented locally; owner/legal retention period still requires an explicit decision.
+Status: approved default; a future owner/legal decision may replace the indefinite
+period only with a reviewed archive/purge procedure and continuity evidence.
 
 ## Default policy
 
-AuditLog records are retained indefinitely until the owner approves a documented
-retention period and a reviewed purge/archive procedure. This is the safe default
+AuditLog records are retained indefinitely under the owner-approved default until
+a later documented retention period and reviewed purge/archive procedure replace
+it. This is the safe default
 for an append-only security trail: no application route performs deletion, and a
 tenant deletion cannot cascade into the audit history.
 

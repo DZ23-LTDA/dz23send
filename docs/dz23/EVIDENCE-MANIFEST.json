@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "1c1b6fcb9686d7a82c51dc6d4ae1b10db39d6713",
+      "commit": "73dbdfa9716019b2bbd290536caaa932fd75e0da",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-20T21:42:26.848Z",
-    "finished_at": "2026-12-20T21:42:26.848Z",
+    "started_at": "2026-12-20T22:46:36.759Z",
+    "finished_at": "2026-12-20T22:46:36.759Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -90,7 +90,7 @@
         "id": "EVID-TST006-1adb1df747fd",
         "type": "sanitized-artifact",
         "path": "docs/dz23/AUDIT-RETENTION.md",
-        "sha256": "32b0ed94f5a76fc9ca1f84d833f3c32fc72626da43b7d74284fe67c7ad68adb2",
+        "sha256": "0093500de86d439a8f5eb822de42c6224a6d9d47113e77a90c2abc93cab6dd85",
         "sanitized": true
       },
       {
@@ -118,7 +118,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "01d35878f3a72987d0a16354ece36801c53a8570f47cdd1a5905e10f64e3448d",
+        "sha256": "061c9f29ce4be9ddda3fd94bf52bd177e895c29d5e6d4a7601239d59ed1cc6da",
         "sanitized": true
       },
       {

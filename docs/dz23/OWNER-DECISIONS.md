@@ -9,6 +9,7 @@ Fonte colável da sessão: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\OWNER-DE
 | 13/12/2026 | A DZ23 venderá três módulos próprios: Send/API/SMTP (categoria Resend), Forward/MX (categoria ImprovMX) e Mailbox/webmail/IMAP/JMAP. As referências não são dependências, marcas revendidas ou relay externo. | REGISTRADA; preços e franquias continuam Q19 |
 | 13/12/2026 | MCP entra como módulo opcional do ecossistema DZ23; a v1 autorizada é somente leitura, tenant-scoped e sem dependência do caminho de e-mail. Ferramentas mutantes ficam pendentes de aprovação específica. | REGISTRADA; mutações pendentes |
 | 18/12/2026 | **SUPERCEDIDA pela decisão operacional:** MCP tenant-scoped deve permitir que agentes de IA consultem, criem e configurem recursos de Send, Forward e Mailbox. Ações destrutivas, DNS, credenciais, envio externo e billing exigem confirmação explícita, idempotência e auditoria; o e-mail continua independente do MCP. | REGISTRADA; exige ADR/Plano V8 e implementação por fatias |
+| 20/12/2026 | AuditLog: retenção padrão indefinida, sem purge automático ou cascade de tenant, até decisão futura de prazo e procedimento de arquivamento. Exportação tenant-scoped, paginada e verificável permanece disponível. | REGISTRADA; default seguro aprovado |
 
 | ID | Pergunta | Impacto | Resposta | Estado |
 |---|---|---|---|---|

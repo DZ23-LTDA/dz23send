@@ -17,6 +17,7 @@ export const MCP_DISABLED_ENV_VALUE = "false";
 export const MCP_RATE_LIMIT_PER_MINUTE = 120;
 export const MCP_RATE_LIMIT_WINDOW_MS = 60_000;
 export const MCP_RATE_LIMIT_MAX_KEYS = 10_000;
+export const MCP_PERMISSION_CACHE_TTL_MS = 5_000;
 
 export class McpRateLimiter {
   private readonly buckets = new Map<
@@ -189,11 +190,21 @@ export class McpPermissionError extends Error {
   }
 }
 
+const mcpPermissionCache = new Map<
+  string,
+  { permission: "MCP_READ" | "MCP_WRITE"; expiresAt: number }
+>();
+
 export async function getMcpPermission(
   apiKey: string,
   apiBaseUrlOverride = apiBaseUrl,
   fetcher: typeof fetch = fetch,
 ): Promise<"MCP_READ" | "MCP_WRITE"> {
+  const cacheKey = createHash("sha256").update(apiKey, "utf8").digest("hex");
+  const cached = mcpPermissionCache.get(cacheKey);
+  if (cached && cached.expiresAt > Date.now()) return cached.permission;
+  if (cached) mcpPermissionCache.delete(cacheKey);
+
   const state = mcpCapabilityStateSchema.parse(
     await getDz23ApiJson(
       apiBaseUrlOverride,
@@ -205,6 +216,10 @@ export async function getMcpPermission(
   if (state.permission !== "MCP_READ" && state.permission !== "MCP_WRITE") {
     throw new McpPermissionError(state.permission);
   }
+  mcpPermissionCache.set(cacheKey, {
+    permission: state.permission,
+    expiresAt: Date.now() + MCP_PERMISSION_CACHE_TTL_MS,
+  });
   return state.permission;
 }
 

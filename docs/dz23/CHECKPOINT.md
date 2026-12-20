@@ -2862,6 +2862,12 @@ convertidas para `MCP_READ`, preservando a finalidade somente leitura do teste.
 integração web foi executada com o ambiente local sem `RUN_INTEGRATION` e ficou
 `7 testes skipped` por condição ambiental, não sendo declarada PASS.
 
+`INVESTIGATION`: o CI seguinte mostrou que consultar capabilities a cada
+requisição consumia o rate limit público durante sequências MCP legítimas. A
+permissão agora é cacheada somente por hash da chave, por 5 segundos, mantendo
+revalidação frequente e sem armazenar o token. A suíte MCP local permaneceu
+`21/21`, com build, `tsc --noEmit`, Prettier e `git diff --check` aprovados.
+
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). O bloco aguarda manifesto, commit, push e CI. Homologação completa
 do MCP tenant-scoped e revisão independente continuam pendentes.

@@ -11,10 +11,16 @@ export type MailAuthReportIngestionResult =
   | { status: "IGNORED"; reason: "NOT_REPORT_ROLE" | "NO_REPORT_ATTACHMENT" }
   | { status: "REJECTED"; reason: string };
 
-function reportTypeForRole(address: string): "DMARC" | "TLS_RPT" | undefined {
-  const localPart = address.trim().toLowerCase().split("@", 1)[0];
-  if (localPart === "postmaster") return "DMARC";
-  if (localPart === "tlsrpt") return "TLS_RPT";
+/** Mailbox workers can call this service outside the SMTP size guard. */
+export const MAX_AUTH_REPORT_MESSAGE_BYTES = 25 * 1024 * 1024;
+
+function reportRole(
+  address: string,
+): { type: "DMARC" | "TLS_RPT"; domainName: string } | undefined {
+  const parts = address.trim().toLowerCase().split("@");
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return undefined;
+  if (parts[0] === "postmaster") return { type: "DMARC", domainName: parts[1] };
+  if (parts[0] === "tlsrpt") return { type: "TLS_RPT", domainName: parts[1] };
   return undefined;
 }
 
@@ -54,14 +60,13 @@ export async function ingestAuthenticationReportFromMailbox(
   input: { teamId: number; mailboxAddress: string; raw: string },
   database: PrismaClient = db,
 ): Promise<MailAuthReportIngestionResult> {
-  const type = reportTypeForRole(input.mailboxAddress);
-  if (!type) return { status: "IGNORED", reason: "NOT_REPORT_ROLE" };
+  const role = reportRole(input.mailboxAddress);
+  if (!role) return { status: "IGNORED", reason: "NOT_REPORT_ROLE" };
+  if (Buffer.byteLength(input.raw, "utf8") > MAX_AUTH_REPORT_MESSAGE_BYTES)
+    return { status: "REJECTED", reason: "REPORT_MESSAGE_TOO_LARGE" };
 
-  const domainName = input.mailboxAddress.split("@")[1]?.trim().toLowerCase();
-  if (!domainName)
-    return { status: "REJECTED", reason: "INVALID_ROLE_ADDRESS" };
   const domain = await database.domain.findFirst({
-    where: { teamId: input.teamId, name: domainName },
+    where: { teamId: input.teamId, name: role.domainName },
     select: { id: true },
   });
   if (!domain) return { status: "REJECTED", reason: "REPORT_DOMAIN_NOT_OWNED" };
@@ -73,13 +78,17 @@ export async function ingestAuthenticationReportFromMailbox(
     return { status: "REJECTED", reason: "REPORT_MIME_INVALID" };
   }
   const attachment = parsed.attachments.find((candidate) =>
-    attachmentMatches(type, candidate.contentType, candidate.filename ?? ""),
+    attachmentMatches(
+      role.type,
+      candidate.contentType,
+      candidate.filename ?? "",
+    ),
   );
   if (!attachment) return { status: "IGNORED", reason: "NO_REPORT_ATTACHMENT" };
 
   try {
     const report =
-      type === "DMARC"
+      role.type === "DMARC"
         ? await ingestDmarcAggregateReport({
             teamId: input.teamId,
             domainId: domain.id,
@@ -96,7 +105,7 @@ export async function ingestAuthenticationReportFromMailbox(
               `${attachment.contentType} ${attachment.filename ?? ""}`,
             ),
           });
-    return { status: "INGESTED", type, reportId: report.reportId };
+    return { status: "INGESTED", type: role.type, reportId: report.reportId };
   } catch (error) {
     return {
       status: "REJECTED",

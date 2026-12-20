@@ -14,7 +14,10 @@ vi.mock("./mail-auth-report-service", () => ({
   ingestTlsRptReport: ingestTls,
 }));
 
-import { ingestAuthenticationReportFromMailbox } from "./mail-auth-report-ingestion";
+import {
+  ingestAuthenticationReportFromMailbox,
+  MAX_AUTH_REPORT_MESSAGE_BYTES,
+} from "./mail-auth-report-ingestion";
 
 const DMARC_XML = `<?xml version="1.0"?><feedback><report_metadata><org_name>Example ISP</org_name><report_id>r-mime-1</report_id><date_range><begin>1700000000</begin><end>1700003600</end></date_range></report_metadata><policy_published><domain>example.test</domain><p>none</p></policy_published><record><row><source_ip>192.0.2.1</source_ip><count>1</count><policy_evaluated><disposition>none</disposition><dkim>pass</dkim><spf>pass</spf></policy_evaluated></row><identifiers><header_from>example.test</header_from></identifiers><auth_results><dkim><result>pass</result></dkim><spf><result>pass</result></spf></auth_results></record></feedback>`;
 
@@ -82,5 +85,31 @@ describe("mail authentication report ingestion", () => {
     ).resolves.toEqual({ status: "IGNORED", reason: "NOT_REPORT_ROLE" });
     expect(domainFindFirst).not.toHaveBeenCalled();
     expect(ingestTls).not.toHaveBeenCalled();
+  });
+
+  it("rejects an oversized report before MIME parsing or database access", async () => {
+    await expect(
+      ingestAuthenticationReportFromMailbox({
+        teamId: 42,
+        mailboxAddress: "postmaster@example.test",
+        raw: "x".repeat(MAX_AUTH_REPORT_MESSAGE_BYTES + 1),
+      }),
+    ).resolves.toEqual({
+      status: "REJECTED",
+      reason: "REPORT_MESSAGE_TOO_LARGE",
+    });
+    expect(domainFindFirst).not.toHaveBeenCalled();
+    expect(ingestDmarc).not.toHaveBeenCalled();
+  });
+
+  it("does not treat malformed multi-at addresses as report roles", async () => {
+    await expect(
+      ingestAuthenticationReportFromMailbox({
+        teamId: 42,
+        mailboxAddress: "postmaster@nested@example.test",
+        raw: "not a report",
+      }),
+    ).resolves.toEqual({ status: "IGNORED", reason: "NOT_REPORT_ROLE" });
+    expect(domainFindFirst).not.toHaveBeenCalled();
   });
 });

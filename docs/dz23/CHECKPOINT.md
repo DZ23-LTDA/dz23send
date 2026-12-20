@@ -3390,3 +3390,19 @@ CI remoto verde antes de publicar estas evidências.
 - C12 continua `PARTIAL`: a rotina ainda precisa ser executada e observada
   em ambiente de produção/Oracle, com entrega real de relatórios, tratamento
   de `abuse@` e revisão operacional independente.
+
+## Bloco 2026-12-20 — limite e parsing fail-closed na ingestão de relatórios
+
+- `ingestAuthenticationReportFromMailbox` agora aplica limite próprio de
+  `25 MiB` antes de chamar `simpleParser`, pois workers de mailbox podem
+  invocar o serviço fora da guarda SMTP. O excesso retorna
+  `REPORT_MESSAGE_TOO_LARGE` sem consultar domínio nem persistir dados.
+- O reconhecimento de `postmaster@` e `tlsrpt@` exige exatamente um separador
+  `@` e domínio não vazio; endereços ambíguos são mantidos fora da ingestão.
+- Evidência local: `mail-auth-report-ingestion.unit.test.ts` — 1 arquivo / 4
+  testes aprovados; ESLint direcionado, typecheck web e `git diff --check`
+  aprovados. A tentativa inicial no diretório raiz não encontrou os binários;
+  a execução válida foi repetida no pacote `apps/web`.
+- C12 continua `PARTIAL`: a proteção de entrada é local e não prova entrega
+  pública, SMTP externo, Oracle, ingestão ponta a ponta ou homologação
+  independente.

@@ -2,6 +2,8 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 export const MAX_FORWARDING_HOPS = 5;
 export const MAX_FORWARDING_DESTINATIONS = 10;
+const MAX_ROUTE_MESSAGE_ID_LENGTH = 128;
+const MAX_ROUTE_HISTORY_ENTRY_LENGTH = 320;
 
 const TOKEN_VERSION = "v1";
 
@@ -40,6 +42,24 @@ function normalizeAddress(value: string) {
   return value.trim().toLowerCase();
 }
 
+function normalizeAndValidateHistory(history: string[]) {
+  if (history.length > MAX_FORWARDING_HOPS) invalidRoute();
+  const normalized = history.map((entry) => {
+    if (
+      typeof entry !== "string" ||
+      entry.trim().length === 0 ||
+      entry.length > MAX_ROUTE_HISTORY_ENTRY_LENGTH
+    ) {
+      invalidRoute();
+    }
+    return normalizeAddress(entry);
+  });
+  if (new Set(normalized).size !== normalized.length) {
+    invalidRoute("FORWARDING_LOOP_DETECTED");
+  }
+  return normalized;
+}
+
 function encodePayload(payload: RouteTokenPayload) {
   return Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
 }
@@ -59,22 +79,25 @@ export function createForwardingRouteToken(
   secret: string,
 ) {
   if (!secret) invalidRoute("Forwarding route secret is required");
-  if (!Number.isInteger(payload.tenantId) || !payload.messageId) {
+  if (
+    !Number.isInteger(payload.tenantId) ||
+    !payload.messageId ||
+    payload.messageId.length > MAX_ROUTE_MESSAGE_ID_LENGTH
+  ) {
     invalidRoute();
   }
   if (
     !Number.isInteger(payload.hop) ||
     payload.hop < 0 ||
     payload.hop >= MAX_FORWARDING_HOPS ||
-    !Array.isArray(payload.history) ||
-    payload.history.length > MAX_FORWARDING_HOPS
+    !Array.isArray(payload.history)
   ) {
     invalidRoute();
   }
 
   const encodedPayload = encodePayload({
     ...payload,
-    history: payload.history.map(normalizeAddress),
+    history: normalizeAndValidateHistory(payload.history),
   });
   return `${TOKEN_VERSION}.${encodedPayload}.${signPayload(encodedPayload, secret)}`;
 }
@@ -90,7 +113,10 @@ export function verifyForwardingRouteToken(token: string, secret: string) {
   const expectedSignature = signPayload(encodedPayload, secret);
   const received = Buffer.from(receivedSignature, "base64url");
   const expected = Buffer.from(expectedSignature, "base64url");
-  if (received.length !== expected.length || !timingSafeEqual(received, expected)) {
+  if (
+    received.length !== expected.length ||
+    !timingSafeEqual(received, expected)
+  ) {
     invalidRoute();
   }
 
@@ -102,16 +128,19 @@ export function verifyForwardingRouteToken(token: string, secret: string) {
       !Number.isInteger(payload.tenantId) ||
       typeof payload.messageId !== "string" ||
       payload.messageId.length === 0 ||
+      payload.messageId.length > MAX_ROUTE_MESSAGE_ID_LENGTH ||
       !Number.isInteger(payload.hop) ||
       payload.hop < 0 ||
       payload.hop >= MAX_FORWARDING_HOPS ||
       !Array.isArray(payload.history) ||
-      payload.history.length > MAX_FORWARDING_HOPS ||
-      payload.history.some((entry) => typeof entry !== "string")
+      payload.history.length > MAX_FORWARDING_HOPS
     ) {
       invalidRoute();
     }
-    return payload;
+    return {
+      ...payload,
+      history: normalizeAndValidateHistory(payload.history),
+    };
   } catch {
     invalidRoute();
   }
@@ -145,7 +174,9 @@ export function resolveForwardingRecipients(
   }
 
   const routingHistory = [
-    ...(priorToken?.history ?? input.routingHistory ?? []).map(normalizeAddress),
+    ...(priorToken?.history ?? input.routingHistory ?? []).map(
+      normalizeAddress,
+    ),
     aliasAddress,
   ];
   if (routingHistory.length > MAX_FORWARDING_HOPS) {
@@ -163,7 +194,8 @@ export function resolveForwardingRecipients(
         .filter((email) => email && email !== aliasAddress),
     ),
   ];
-  if (recipients.length === 0) throw new Error("NO_VERIFIED_FORWARDING_DESTINATIONS");
+  if (recipients.length === 0)
+    throw new Error("NO_VERIFIED_FORWARDING_DESTINATIONS");
   if (recipients.length > MAX_FORWARDING_DESTINATIONS) {
     throw new Error("FORWARDING_DESTINATION_LIMIT");
   }
@@ -173,7 +205,12 @@ export function resolveForwardingRecipients(
     hop,
     routingHistory,
     routeToken: createForwardingRouteToken(
-      { tenantId: input.tenantId, messageId: input.messageId, hop, history: routingHistory },
+      {
+        tenantId: input.tenantId,
+        messageId: input.messageId,
+        hop,
+        history: routingHistory,
+      },
       input.secret,
     ),
   };

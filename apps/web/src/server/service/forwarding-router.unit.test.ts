@@ -9,7 +9,9 @@ import {
 const secret = "test-forwarding-secret";
 const verifiedAt = new Date("2026-12-13T00:00:00.000Z");
 
-function route(overrides: Partial<Parameters<typeof resolveForwardingRecipients>[0]> = {}) {
+function route(
+  overrides: Partial<Parameters<typeof resolveForwardingRecipients>[0]> = {},
+) {
   return {
     address: "alias@example.test",
     enabled: true,
@@ -32,11 +34,13 @@ describe("forwarding route safety", () => {
 
     expect(result.recipients).toEqual(["one@destination.test"]);
     expect(result.routingHistory).toEqual(["alias@example.test"]);
-    expect(verifyForwardingRouteToken(result.routeToken, secret)).toMatchObject({
-      tenantId: 7,
-      messageId: "message-1",
-      hop: 0,
-    });
+    expect(verifyForwardingRouteToken(result.routeToken, secret)).toMatchObject(
+      {
+        tenantId: 7,
+        messageId: "message-1",
+        hop: 0,
+      },
+    );
     expect(() =>
       resolveForwardingRecipients(route(), {
         tenantId: 8,
@@ -54,7 +58,9 @@ describe("forwarding route safety", () => {
       secret,
     });
     const [version, payload, signature] = first.routeToken.split(".");
-    expect(() => verifyForwardingRouteToken(`${version}.${payload}x.${signature}`, secret)).toThrow();
+    expect(() =>
+      verifyForwardingRouteToken(`${version}.${payload}x.${signature}`, secret),
+    ).toThrow();
 
     expect(() =>
       resolveForwardingRecipients(route({ address: "next@example.test" }), {
@@ -85,7 +91,12 @@ describe("forwarding route safety", () => {
     ).toThrow("FORWARDING_LOOP_DETECTED");
 
     const hopToken = createForwardingRouteToken(
-      { tenantId: 7, messageId: "message-1", hop: MAX_FORWARDING_HOPS - 1, history: [] },
+      {
+        tenantId: 7,
+        messageId: "message-1",
+        hop: MAX_FORWARDING_HOPS - 1,
+        history: [],
+      },
       secret,
     );
     expect(() =>
@@ -107,11 +118,42 @@ describe("forwarding route safety", () => {
       }),
     ).toThrow("FORWARDING_ALIAS_DISABLED");
     expect(() =>
-      resolveForwardingRecipients(route({ destinations: [{ email: "x@example.test", verifiedAt: null }] }), {
-        tenantId: 7,
-        messageId: "message-1",
-        secret,
-      }),
+      resolveForwardingRecipients(
+        route({
+          destinations: [{ email: "x@example.test", verifiedAt: null }],
+        }),
+        {
+          tenantId: 7,
+          messageId: "message-1",
+          secret,
+        },
+      ),
     ).toThrow("NO_VERIFIED_FORWARDING_DESTINATIONS");
+  });
+
+  it("rejects malformed signed history before it can reach routing", () => {
+    expect(() =>
+      createForwardingRouteToken(
+        {
+          tenantId: 7,
+          messageId: "message-1",
+          hop: 0,
+          history: ["Alias@Example.Test", "alias@example.test"],
+        },
+        secret,
+      ),
+    ).toThrow("FORWARDING_LOOP_DETECTED");
+
+    expect(() =>
+      createForwardingRouteToken(
+        {
+          tenantId: 7,
+          messageId: "m".repeat(129),
+          hop: 0,
+          history: ["alias@example.test"],
+        },
+        secret,
+      ),
+    ).toThrow();
   });
 });

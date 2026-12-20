@@ -3451,3 +3451,17 @@ CI remoto verde antes de publicar estas evidências.
 - Evidência local: `pnpm build` com variáveis efêmeras de fixture, exit code 0;
   warnings não fatais do `jsx-email`/`url.parse` foram preservados no log.
 - A correção não altera OAuth: `OAUTH_ENABLED=false` continua sendo o padrão.
+
+## Bloco 2026-12-20 — invariantes fail-closed do token de encaminhamento
+
+- O núcleo `forwarding-router` agora rejeita, na criação e na verificação do
+  token, histórico vazio, entradas excessivamente longas, aliases duplicados
+  após normalização e `messageId` acima de 128 caracteres.
+- A assinatura HMAC continua sendo conferida antes do payload ser aceito; os
+  limites e a unicidade são validados novamente depois da desserialização,
+  evitando que um token assinado por uma versão defeituosa atravesse o roteador.
+- Evidência local: `forwarding-router.unit.test.ts` — 4 testes aprovados;
+  typecheck web, ESLint direcionado, Prettier e `git diff --check` aprovados.
+- `FWD-004` continua `PARTIAL`: esta fatia endurece o núcleo de decisão, mas
+  ainda não prova propagação do token no caminho MX/inbound completo, SRS/ARC,
+  spool e ensaio entre aliases em ambiente externo.

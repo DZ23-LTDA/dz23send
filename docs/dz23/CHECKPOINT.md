@@ -1,10 +1,32 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — roteamento Postfix para caixas via LMTP
+
+- O Postfix agora aceita `POSTFIX_MAILBOX_TRANSPORT_HOST`, porta LMTP e
+  `POSTFIX_MAILBOX_TRANSPORT_DOMAIN`; cada endereço listado em
+  `POSTFIX_MAILBOX_RECIPIENTS` recebe uma entrada exata `lmtp:[host]:porta`.
+  O domínio continua com rota SMTP para `inbound`, preservando o caminho de
+  encaminhamento.
+- Evidência local: fixture Docker nomeado
+  `dz23-postfix-lmtp-route-20261213` iniciou `inbound`, Rspamd e Postfix com
+  imagem reconstruída; o mapa efetivo exibiu
+  `example.test smtp:[inbound]:10025` e
+  `bob@example.test lmtp:[stalwart]:24`; `relay_domains` e
+  `transport_maps` foram inspecionados; teardown deixou `0` containers do
+  projeto.
+- Validações: `entrypoint.sh` passou `sh -n` em Alpine; `docker compose config`
+  materializou os parâmetros sem erro. Esta prova valida a seleção de rota,
+  mas ainda não promove a entrega completa: falta executar Postfix SMTP →
+  Stalwart LMTP real e confirmar a mensagem via JMAP na caixa.
+- Estado: `IMPLEMENTED` + `LOCAL_VERIFIED` para seleção de transporte; F0-S3
+  permanece `PARTIAL`; percentual oficial permanece `10,83%`
+  (`13 PASS / 85 PARTIAL / 22 NOT TESTED`).
+
 ## Bloco 2026-12-20 — ARC-003: autoridade de negócio no Postgres após perda do Valkey
 
 - Foi adicionada a regressão `apps/web/src/server/data/arc-003-postgres-authority.integration.test.ts`.
 - Fixture descartável `unsend-test` com Postgres 16 em `127.0.0.1:55495` e Valkey 8.1 em `127.0.0.1:56495` aplicou **94 migrations** e foi removida ao final, sem containers ou rede restantes.
-- O teste criou `Team`, `Domain`, `Email`, `MailOutbox`, `OutboxEvent` e `BillingLedgerEntry`; executou `valkey-cli FLUSHDB`, parou o container Valkey; consultou os seis registros canônicos diretamente no Postgres; e reiniciou o Valkey em `finally`.
+- O teste criou `Team`, `Domain`, `Email`, `MailOutbox`, `OutboxEvent` e `BillingLedgerEntry`; executou `redis-cli FLUSHDB`, parou o container Valkey; consultou os seis registros canônicos diretamente no Postgres; e reiniciou o Valkey em `finally`.
 - Evidência: `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/data/arc-003-postgres-authority.integration.test.ts` → **1 arquivo / 1 teste aprovado**, exit code 0. O teste focal existente `mail-outbox-mta-recovery.integration.test.ts` também passou **1/1**, cobrindo recuperação de outbox e reconciliação após perda de Valkey.
 - Gates adicionais: `pnpm --filter web typecheck` → exit 0; `pnpm exec prettier --check apps/web/src/server/data/arc-003-postgres-authority.integration.test.ts` → exit 0; teardown verificado com `docker compose ... ps -a` sem recursos.
 - Estado: `IMPLEMENTED` + `LOCAL_VERIFIED`; `ARC-003` permanece `PARTIAL` até revisão independente e ensaio em ambiente de release. A matriz oficial não foi promovida artificialmente; permanece `13 PASS / 85 PARTIAL / 22 NOT TESTED` (**10,83%**).

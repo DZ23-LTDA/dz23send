@@ -31,13 +31,27 @@ postconf_runtime -e "maximal_backoff_time=${POSTFIX_MAXIMAL_BACKOFF_TIME:-4h}"
 postconf_runtime -e "maximal_queue_lifetime=${POSTFIX_MAXIMAL_QUEUE_LIFETIME:-5d}"
 postconf_runtime -e "bounce_queue_lifetime=${POSTFIX_BOUNCE_QUEUE_LIFETIME:-5d}"
 if { [ -n "${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_INBOUND_HOST:-}" ]; } || \
-   { [ -n "${POSTFIX_FORWARD_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_FORWARD_HOST:-}" ]; }; then
+   { [ -n "${POSTFIX_FORWARD_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_FORWARD_HOST:-}" ]; } || \
+   { [ -n "${POSTFIX_MAILBOX_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_MAILBOX_TRANSPORT_HOST:-}" ]; }; then
   : > "$runtime_config/transport"
   if [ -n "${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_INBOUND_HOST:-}" ]; then
     printf '%s smtp:[%s]:%s\n' \
       "$POSTFIX_INBOUND_TRANSPORT_DOMAIN" \
       "$POSTFIX_INBOUND_HOST" \
       "${POSTFIX_INBOUND_PORT:-10025}" >> "$runtime_config/transport"
+  fi
+  if [ -n "${POSTFIX_MAILBOX_TRANSPORT_HOST:-}" ] && [ -n "${POSTFIX_MAILBOX_RECIPIENTS:-}" ]; then
+    old_ifs=$IFS
+    IFS=,
+    for recipient in $POSTFIX_MAILBOX_RECIPIENTS; do
+      # Exact recipient entries take precedence over the domain transport,
+      # sending owned mailboxes to Stalwart's LMTP listener.
+      printf '%s lmtp:[%s]:%s\n' \
+        "$recipient" \
+        "$POSTFIX_MAILBOX_TRANSPORT_HOST" \
+        "${POSTFIX_MAILBOX_TRANSPORT_PORT:-24}" >> "$runtime_config/transport"
+    done
+    IFS=$old_ifs
   fi
   if [ -n "${POSTFIX_FORWARD_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_FORWARD_HOST:-}" ]; then
     printf '%s smtp:[%s]:%s\n' \
@@ -46,7 +60,7 @@ if { [ -n "${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-}" ] && [ -n "${POSTFIX_INBOUND_H
       "${POSTFIX_FORWARD_PORT:-10026}" >> "$runtime_config/transport"
   fi
   postmap_runtime "$runtime_config/transport"
-  relay_domains="${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-} ${POSTFIX_FORWARD_TRANSPORT_DOMAIN:-}"
+  relay_domains="${POSTFIX_INBOUND_TRANSPORT_DOMAIN:-} ${POSTFIX_FORWARD_TRANSPORT_DOMAIN:-} ${POSTFIX_MAILBOX_TRANSPORT_DOMAIN:-}"
   postconf_runtime -e "relay_domains=${relay_domains}"
   postconf_runtime -e "transport_maps=hash:$runtime_config/transport"
   active_recipients=""

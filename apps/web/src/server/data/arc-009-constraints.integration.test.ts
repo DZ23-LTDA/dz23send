@@ -104,6 +104,16 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     });
     expect(otherMailbox.quotaBytes).toBe(1_073_741_824n);
     expect(otherMailbox.teamId).not.toBe(mailbox.teamId);
+    await db.mailboxQuota.create({ data: { mailboxId: mailbox.id } });
+    await expectUniqueViolation(
+      db.mailboxQuota.create({ data: { mailboxId: mailbox.id } }),
+    );
+    await expect(
+      db.mailboxQuota.findUnique({ where: { mailboxId: mailbox.id } }),
+    ).resolves.toMatchObject({
+      quotaBytes: 1_073_741_824n,
+      usedBytes: 0n,
+    });
     await expectUniqueViolation(
       db.mailbox.create({
         data: { teamId: team.id, address: "mailbox@arc009.example.test" },

@@ -723,6 +723,7 @@ model Mailbox {
   labels                    MailboxLabel[]
   searchIndexState          SearchIndexState?
   importRuns                MailboxImportRun[]
+  quota                     MailboxQuota?
 
   @@unique([teamId, address])
   @@index([teamId, enabled])
@@ -748,6 +749,21 @@ model MailboxImportRun {
 
   @@index([mailboxId, createdAt])
   @@index([mailboxId, status])
+}
+
+/// Canonical per-mailbox storage quota. `Mailbox.quotaBytes` remains a
+/// compatibility mirror during the expand/contract migration and must not be
+/// changed independently by new write paths.
+model MailboxQuota {
+  id         String   @id @default(cuid())
+  mailboxId  String   @unique
+  quotaBytes BigInt   @default(1073741824)
+  usedBytes  BigInt   @default(0)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  mailbox    Mailbox  @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+
+  @@index([quotaBytes, usedBytes])
 }
 
 /// Durable idempotency record for inbound delivery retries while the external store is unavailable.

@@ -341,6 +341,7 @@ export const mailboxRouter = createTRPCRouter({
                   address,
                   displayName: input.displayName,
                   quotaBytes,
+                  quota: { create: { quotaBytes } },
                   storeAccountId: storeAccount.accountId,
                   storeCredentialCiphertext: encryptMailboxCredential(
                     storeAccount.credential,
@@ -376,6 +377,7 @@ export const mailboxRouter = createTRPCRouter({
           address,
           displayName: input.displayName,
           quotaBytes,
+          quota: { create: { quotaBytes } },
         },
         select: {
           id: true,

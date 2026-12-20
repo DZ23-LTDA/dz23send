@@ -17,12 +17,16 @@ export async function createMailboxForTeam(input: {
 }) {
   const address = input.address.trim().toLowerCase();
   const displayName = input.displayName?.trim() || undefined;
-  const store = env.DZ23_MAILBOX_STORE === "stalwart" ? stalwartAdminClient() : null;
+  const store =
+    env.DZ23_MAILBOX_STORE === "stalwart" ? stalwartAdminClient() : null;
   if (env.DZ23_MAILBOX_STORE === "stalwart" && !store) {
     throw new Error("STALWART_MAILBOX_STORE_NOT_CONFIGURED");
   }
 
-  const persist = async (storeAccount?: { accountId: string; credential: string }) =>
+  const persist = async (storeAccount?: {
+    accountId: string;
+    credential: string;
+  }) =>
     db.$transaction(async (tx) => {
       const mailbox = await tx.mailbox.create({
         data: {
@@ -30,10 +34,13 @@ export async function createMailboxForTeam(input: {
           address,
           displayName,
           quotaBytes: MAILBOX_QUOTA_BYTES,
+          quota: { create: { quotaBytes: MAILBOX_QUOTA_BYTES } },
           ...(storeAccount
             ? {
                 storeAccountId: storeAccount.accountId,
-                storeCredentialCiphertext: encryptMailboxCredential(storeAccount.credential),
+                storeCredentialCiphertext: encryptMailboxCredential(
+                  storeAccount.credential,
+                ),
                 storeProvisionedAt: new Date(),
               }
             : {}),
@@ -82,7 +89,10 @@ export async function createMailboxForTeam(input: {
         },
       });
     } catch (error) {
-      if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
         throw new Error("MAILBOX_ALREADY_EXISTS");
       }
       throw new Error("MAILBOX_PROVISIONING_FAILED", { cause: error });
@@ -92,7 +102,10 @@ export async function createMailboxForTeam(input: {
   try {
     return await persist();
   } catch (error) {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+    if (
+      error instanceof Prisma.PrismaClientKnownRequestError &&
+      error.code === "P2002"
+    ) {
       throw new Error("MAILBOX_ALREADY_EXISTS");
     }
     throw error;

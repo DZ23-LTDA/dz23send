@@ -34,9 +34,10 @@ implementação, autoridade e teste de integração antes da promoção:
 1. **DomainVerification** — hoje o estado/token ainda vive em colunas de
    `Domain`; falta uma entidade de verificação com ciclo de vida e token
    persistido somente em forma segura.
-2. **MailboxQuota** — hoje `Mailbox.quotaBytes` representa o limite; falta
-   separar limite/uso em uma autoridade própria com constraint por caixa e
-   teste de concorrência.
+2. **MailboxQuota** — `MailboxQuota` agora existe em migration própria, é
+   criado no provisionamento e tem unique por caixa; `Mailbox.quotaBytes` ainda
+   é um espelho de compatibilidade durante o expand/contract. A remoção do
+   espelho e a migração de todos os leitores permanecem pendentes.
 3. **DestinationVerification** — hoje o hash/expiração ficam em
    `ForwardingDestination`; falta a entidade de ciclo de vida/revalidação.
 4. **RoutingRule** — hoje o encaminhamento é composto por `Alias`,

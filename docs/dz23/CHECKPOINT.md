@@ -1,5 +1,17 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — início da entidade canônica MailboxQuota
+
+- A migration `20261220120000_mailbox_quota_entity` cria `MailboxQuota` com
+  `mailboxId` unique, `quotaBytes`, `usedBytes` e backfill das caixas
+  existentes.
+- O provisionamento de mailbox (service e router) cria a quota na mesma
+  transação da caixa; ARC-009 testa unique por caixa e valores iniciais.
+- Prisma validate/generate e typecheck passaram com `DATABASE_URL` sintética.
+- A etapa é `PARTIAL`: `Mailbox.quotaBytes` ainda é espelho de compatibilidade;
+  falta migrar todos os leitores para `MailboxQuota`, testar concorrência de
+  consumo e remover o campo legado em contract migration.
+
 ## Bloco 2026-12-20 — mapa de equivalência e lacunas ARC-009
 
 - `docs/dz23/ARC-009-CANONICAL-MAPPING.md` registra as autoridades reais já

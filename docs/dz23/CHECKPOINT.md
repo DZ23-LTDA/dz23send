@@ -2990,3 +2990,15 @@ CI remoto verde antes de publicar estas evidências.
   atualizado em `docs/dz23/TST-007-SESSION-2026-12-20.md`.
 - Percentual oficial permanece **10,83% (13/120 PASS)**. Este bloco fecha uma
   evidência local do gate Forward, mas não altera a contagem oficial por si só.
+
+## Bloco 2026-12-20 — MCP tenant-scoped revalidado
+
+- `pnpm --filter @dz23/mcp-server test`: 4 arquivos / 22 testes PASS.
+- `pnpm --filter @dz23/mcp-server build`: build `tsup` PASS, exit code 0.
+- Testes públicos direcionados de capabilities, assinatura e API: 3 arquivos /
+  13 testes PASS.
+- O escopo continua local: a evidência não cobre consumidor MCP externo,
+  homologação pública, métricas de produção, kill switch independente com
+  shutdown verificado ou revisão independente.
+- Percentual oficial permanece **10,83% (13/120 PASS)**; não houve promoção
+  artificial de requisitos da matriz.

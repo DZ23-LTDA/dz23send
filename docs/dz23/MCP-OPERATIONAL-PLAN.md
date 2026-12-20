@@ -4,6 +4,17 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### Evidência MCP atualizada — 2026-12-20
+
+Na revisão deste bloco, a suíte do servidor MCP executou **4 arquivos / 22
+testes**, com resultado PASS. O build `tsup` também terminou com exit code 0.
+No boundary público web, os testes direcionados de capabilities, assinatura e
+API executaram **3 arquivos / 13 testes**, com resultado PASS. Essa evidência
+confirma o contrato local e o isolamento tenant-scoped coberto pelas fixtures;
+não substitui consumidor externo, homologação pública, métricas operacionais,
+kill switch independente verificado e revisão independente. M4 e o release do
+produto permanecem `PARTIAL`/`NÃO PRONTO` até esses gates.
+
 ### Limites operacionais do boundary HTTP — 2026-12-19
 
 O boundary HTTP do MCP aplica agora rate-limit por chave bearer com janela

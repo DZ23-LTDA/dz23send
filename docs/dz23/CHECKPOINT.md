@@ -1,5 +1,15 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — mapa de equivalência e lacunas ARC-009
+
+- `docs/dz23/ARC-009-CANONICAL-MAPPING.md` registra as autoridades reais já
+  implementadas e separa cinco lacunas estruturais que ainda impedem PASS:
+  `DomainVerification`, `MailboxQuota`, `DestinationVerification`,
+  `RoutingRule` e `QuarantineItem`.
+- Nenhuma equivalência foi promovida como implementação fictícia. ARC-009 e
+  DAT-001 permanecem `PARTIAL` até cada lacuna ter contrato, persistência,
+  constraints, teste integrado e prova de isolamento por tenant.
+
 ## Bloco 2026-12-20 — BIL-001 onboarding independente e pacote completo
 
 - `manual-payment.integration.test.ts` agora executa onboarding integrado para

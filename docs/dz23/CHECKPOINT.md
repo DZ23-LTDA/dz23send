@@ -3036,3 +3036,20 @@ CI remoto verde antes de publicar estas evidências.
   pendentes homologação visual nos três viewports, revisão manual WCAG 2.2 AA,
   trace de performance e validação completa de estados offline/falha parcial.
 - Percentual oficial permanece **10,83% (13/120 PASS)**.
+
+## Bloco 2026-12-20 — navegação sequencial do webmail
+
+- O webmail agora permite navegar pela lista de mensagens com `j` (próxima) e
+  `k` (anterior), selecionando a mensagem e devolvendo o foco ao respectivo
+  controle. A seleção recebe `aria-current` e destaque visual sem remover o
+  foco visível.
+- A proteção existente para inputs, textareas, selects e contenteditable foi
+  preservada; os atalhos não interceptam edição de conteúdo.
+- Arquivo alterado: `apps/web/src/app/(dashboard)/mailbox/page.tsx`.
+- Verificações locais: typecheck web, ESLint web, Prettier, `git diff --check`,
+  manifesto de evidências, change control, autoridade, topologia, egress,
+  security.txt, runbooks e supply-chain — todos aprovados.
+- Este bloco melhora BOX-003, mas não promove o requisito inteiro: continuam
+  pendentes homologação visual nos três viewports, revisão manual WCAG 2.2 AA,
+  trace de performance e validação completa de estados offline/falha parcial.
+- Percentual oficial permanece **10,83% (13/120 PASS)**.

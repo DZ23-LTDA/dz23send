@@ -331,12 +331,42 @@ export default function MailboxPage() {
       } else if (event.key.toLowerCase() === "c") {
         event.preventDefault();
         draftToInputRef.current?.focus();
+      } else if (
+        event.key.toLowerCase() === "j" ||
+        event.key.toLowerCase() === "k"
+      ) {
+        const messageIds = messages?.data.map((message) => message.id) ?? [];
+        if (!messageIds.length) return;
+
+        event.preventDefault();
+        const currentIndex = selectedMessage
+          ? messageIds.indexOf(selectedMessage)
+          : -1;
+        const direction = event.key.toLowerCase() === "j" ? 1 : -1;
+        const nextIndex =
+          currentIndex === -1
+            ? direction === 1
+              ? 0
+              : messageIds.length - 1
+            : Math.min(
+                messageIds.length - 1,
+                Math.max(0, currentIndex + direction),
+              );
+        const nextMessageId = messageIds[nextIndex];
+        setSelectedMessage(nextMessageId);
+        requestAnimationFrame(() => {
+          document
+            .querySelector<HTMLButtonElement>(
+              `[data-mailbox-message-id="${nextMessageId}"]`,
+            )
+            ?.focus();
+        });
       }
     }
 
     window.addEventListener("keydown", handleKeyboardShortcut);
     return () => window.removeEventListener("keydown", handleKeyboardShortcut);
-  }, [mailboxId]);
+  }, [mailboxId, messages?.data, selectedMessage]);
 
   return (
     <div className="space-y-5">
@@ -819,8 +849,16 @@ export default function MailboxPage() {
                   <div className="flex items-start gap-2">
                     <button
                       type="button"
-                      className="min-w-0 flex-1 cursor-pointer text-left"
+                      data-mailbox-message-id={message.id}
+                      className={`min-w-0 flex-1 cursor-pointer rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                        selectedMessage === message.id ? "bg-muted/60" : ""
+                      }`}
                       aria-label={`Abrir mensagem ${message.subject || "sem assunto"} de ${message.from}`}
+                      aria-keyshortcuts="j k"
+                      title="Atalhos: j próxima mensagem · k mensagem anterior"
+                      aria-current={
+                        selectedMessage === message.id ? "true" : undefined
+                      }
                       onClick={() => {
                         setSelectedMessage(message.id);
                         if (!message.isRead && message.folder !== "DRAFTS")

@@ -2868,6 +2868,10 @@ permissão agora é cacheada somente por hash da chave, por 5 segundos, mantendo
 revalidação frequente e sem armazenar o token. A suíte MCP local permaneceu
 `21/21`, com build, `tsc --noEmit`, Prettier e `git diff --check` aprovados.
 
+`CORRECTION`: a chamada autenticada de capabilities também foi excluída da
+janela de rate limit público; autenticação e autorização continuam obrigatórias.
+Testes API de Hono e discovery MCP terminaram `15/15`.
+
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). O bloco aguarda manifesto, commit, push e CI. Homologação completa
 do MCP tenant-scoped e revisão independente continuam pendentes.

@@ -14,6 +14,7 @@ import {
   assertMcpCapability,
   getMcpModuleForPath,
   isMcpModuleEnabled,
+  MCP_CAPABILITIES_PATH,
 } from "./mcp-capabilities";
 import { verifyMcpRequestSignature } from "./mcp-signature";
 import { getRedis } from "~/server/redis";
@@ -219,7 +220,8 @@ export function getApp() {
       !c.var.team || // Team should be set by auth middleware for protected routes
       c.req.path.startsWith("/api/v1/doc") ||
       c.req.path.startsWith("/api/v1/ui") ||
-      c.req.path === "/api/health"
+      c.req.path === "/api/health" ||
+      c.req.path === MCP_CAPABILITIES_PATH
     ) {
       return next();
     }

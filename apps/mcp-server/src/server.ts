@@ -8,7 +8,11 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { z } from "zod";
 import { extractBearer } from "./auth.js";
-import { getDz23ApiJson, requestDz23ApiJson } from "./api-client.js";
+import {
+  Dz23ApiRequestError,
+  getDz23ApiJson,
+  requestDz23ApiJson,
+} from "./api-client.js";
 
 const port = Number(process.env.MCP_PORT ?? 8787);
 const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
@@ -2989,6 +2993,24 @@ async function handle(
         error instanceof Error &&
         error.message === "MCP request body is too large";
       const forbidden = error instanceof McpPermissionError;
+      const upstream = error instanceof Dz23ApiRequestError ? error : undefined;
+      if (upstream?.status === 403) {
+        response.writeHead(200, {
+          "content-type": "application/json",
+          "cache-control": "no-store",
+        });
+        response.end(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: null,
+            error: {
+              code: -32003,
+              message: upstream.message,
+            },
+          }),
+        );
+        return;
+      }
       response.writeHead(
         tooLarge ? 413 : forbidden ? 403 : unauthorized ? 401 : 502,
         {
@@ -3004,6 +3026,12 @@ async function handle(
               : unauthorized
                 ? "Unauthorized"
                 : "DZ23 MCP upstream request failed",
+          ...(upstream
+            ? {
+                upstreamStatus: upstream.status,
+                ...(upstream.code ? { upstreamCode: upstream.code } : {}),
+              }
+            : {}),
         }),
       );
     }

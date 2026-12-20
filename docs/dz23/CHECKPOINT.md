@@ -2883,3 +2883,27 @@ falha da implementação MCP.
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). O bloco aguarda manifesto, commit, push e CI. Homologação completa
 do MCP tenant-scoped e revisão independente continuam pendentes.
+
+## Checkpoint — retry MCP anti-replay e auditoria concorrente — 2026-12-20
+
+`ROOT_CAUSE`: retries de idempotência reutilizavam o mesmo nonce/assinatura MCP,
+e o anti-replay corretamente recusava a segunda tentativa como `403`. Em
+paralelo, `appendAuditLog(db, ...)` adquiria `pg_advisory_xact_lock` numa
+chamada separada da leitura/inserção, liberando o lock antes de calcular a
+sequência e permitindo colisão em `(teamId, sequence)`.
+
+`CORRECTION`: cada tentativa upstream agora cria nonce, timestamp e assinatura
+novos, preservando corpo e chave de idempotência. O erro upstream é tipado e
+sanitizado; falhas públicas de autorização durante discovery retornam erro
+JSON-RPC sem corpo upstream. O append do audit log usa uma transação única
+quando recebe o Prisma client raiz; clients transacionais existentes continuam
+no mesmo contexto.
+
+`EVIDENCE/LOCAL`: teste de isolamento/replay/revogação `1/1`; quotas de
+`send_email`, `send_mailbox_draft`, `forward_mailbox_message` `3/3`; quota
+concorrente `1/1`; clientes oficiais read/write `2/2`; audit-log unitário
+`10/10`; MCP unitário `22/22`; build, typecheck, Prettier, `git diff --check`
+e manifesto `37/37` verificados.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`) até o CI remoto e os gates de homologação confirmarem a alteração.

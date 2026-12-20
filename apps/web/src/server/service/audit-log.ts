@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, PrismaClient } from "@prisma/client";
 import { db } from "~/server/db";
 
 export type AuditLogInput = {
@@ -14,7 +14,7 @@ export type AuditLogInput = {
   createdAt?: Date;
 };
 
-type AuditDb = Prisma.TransactionClient;
+type AuditDb = Prisma.TransactionClient | PrismaClient;
 const MAX_AUDIT_EXPORT_ROWS = 10_000;
 
 const AUDIT_REDACTED_KEYS = new Set([
@@ -427,7 +427,10 @@ export async function exportAuditLogPage(
   };
 }
 
-export async function appendAuditLog(db: AuditDb, input: AuditLogInput) {
+async function appendAuditLogInTransaction(
+  db: Prisma.TransactionClient,
+  input: AuditLogInput,
+) {
   // Serialize the sequence and predecessor lookup per tenant. PostgreSQL
   // releases this advisory lock automatically at transaction end.
   await db.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`dz23:audit:${input.teamId}`}))`;
@@ -477,4 +480,11 @@ export async function appendAuditLog(db: AuditDb, input: AuditLogInput) {
       createdAt,
     },
   });
+}
+
+export async function appendAuditLog(db: AuditDb, input: AuditLogInput) {
+  if ("$transaction" in db && typeof db.$transaction === "function") {
+    return db.$transaction((tx) => appendAuditLogInTransaction(tx, input));
+  }
+  return appendAuditLogInTransaction(db, input);
 }

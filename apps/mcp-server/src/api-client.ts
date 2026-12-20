@@ -4,6 +4,20 @@ type JsonRecord = Record<string, unknown>;
 export const MCP_UPSTREAM_TIMEOUT_MS = 10_000;
 export const MCP_IDEMPOTENCY_RETRY_DELAYS_MS = [100, 200, 400, 800] as const;
 
+export class Dz23ApiRequestError extends Error {
+  constructor(
+    readonly status: number,
+    readonly code?: string,
+  ) {
+    super(
+      `DZ23 API request failed with status ${status}${
+        code ? ` (${code})` : ""
+      }`,
+    );
+    this.name = "Dz23ApiRequestError";
+  }
+}
+
 const SENSITIVE_RESPONSE_KEYS = new Set([
   "access_token",
   "apikey",
@@ -95,38 +109,47 @@ export async function requestDz23ApiJson(
     headers["idempotency-key"] = options.idempotencyKey;
 
   const mcpTool = headers["x-dz23-mcp-tool"];
+  let mcpSigningSecret: string | undefined;
+  let mcpCorrelationId: string | undefined;
   if (mcpTool) {
-    const secret = process.env.DZ23_MCP_INTERNAL_SECRET;
-    if (!secret || secret.length < 32) {
+    mcpSigningSecret = process.env.DZ23_MCP_INTERNAL_SECRET;
+    if (!mcpSigningSecret || mcpSigningSecret.length < 32) {
       throw new Error("DZ23_MCP_INTERNAL_SECRET is required for MCP writes");
     }
-    const body = options.body === undefined ? "" : JSON.stringify(options.body);
-    const correlationId = headers["x-dz23-correlation-id"];
-    if (!correlationId) {
+    mcpCorrelationId = headers["x-dz23-correlation-id"];
+    if (!mcpCorrelationId) {
       throw new Error("MCP write correlation ID is required");
     }
-    const signature = createMcpRequestSignature({
-      secret,
-      method: options.method,
-      path: url.pathname,
-      body,
-      tool: mcpTool,
-      confirmed: headers["x-dz23-mcp-confirmed"] === "true",
-      correlationId,
-      idempotencyKey: options.idempotencyKey,
-    });
-    headers["x-dz23-mcp-timestamp"] = signature.timestamp;
-    headers["x-dz23-mcp-nonce"] = signature.nonce;
-    headers["x-dz23-mcp-signature"] = signature.signature;
   }
 
-  const init: RequestInit = {
-    headers,
-    signal: AbortSignal.timeout(MCP_UPSTREAM_TIMEOUT_MS),
-  };
-  if (options.method !== "GET") init.method = options.method;
-  if (options.body !== undefined) init.body = JSON.stringify(options.body);
+  const body =
+    options.body === undefined ? undefined : JSON.stringify(options.body);
   for (let attempt = 0; ; attempt += 1) {
+    const requestHeaders = { ...headers };
+    if (mcpTool && mcpSigningSecret && mcpCorrelationId) {
+      // A retry is a new signed transport request. Keep the idempotency key
+      // stable, but rotate nonce/timestamp so anti-replay does not reject the
+      // legitimate retry as a duplicate MCP request.
+      const signature = createMcpRequestSignature({
+        secret: mcpSigningSecret,
+        method: options.method,
+        path: url.pathname,
+        body: body ?? "",
+        tool: mcpTool,
+        confirmed: requestHeaders["x-dz23-mcp-confirmed"] === "true",
+        correlationId: mcpCorrelationId,
+        idempotencyKey: options.idempotencyKey,
+      });
+      requestHeaders["x-dz23-mcp-timestamp"] = signature.timestamp;
+      requestHeaders["x-dz23-mcp-nonce"] = signature.nonce;
+      requestHeaders["x-dz23-mcp-signature"] = signature.signature;
+    }
+    const init: RequestInit = {
+      headers: requestHeaders,
+      signal: AbortSignal.timeout(MCP_UPSTREAM_TIMEOUT_MS),
+    };
+    if (options.method !== "GET") init.method = options.method;
+    if (body !== undefined) init.body = body;
     const response = await fetcher(url, init);
 
     if (response.ok) {
@@ -157,9 +180,9 @@ export async function requestDz23ApiJson(
 
     // Do not forward arbitrary upstream response bodies to the MCP client;
     // retain only the public error code for actionable, non-sensitive failures.
-    const code = typeof errorCode === "string" ? ` (${errorCode})` : "";
-    throw new Error(
-      `DZ23 API request failed with status ${response.status}${code}`,
+    throw new Dz23ApiRequestError(
+      response.status,
+      typeof errorCode === "string" ? errorCode : undefined,
     );
   }
 }

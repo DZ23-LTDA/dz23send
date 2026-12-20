@@ -69,8 +69,8 @@ async function mcpRequest(
       params,
     }),
   });
-  expect(response.status).toBeLessThan(300);
   const text = await response.text();
+  expect(response.status, text).toBeLessThan(300);
   if (!text.trim()) return {};
   if (response.headers.get("content-type")?.includes("application/json")) {
     return JSON.parse(text) as { result?: unknown; error?: unknown };
@@ -1196,10 +1196,21 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     });
 
     await db.apiKey.delete({ where: { clientId: revokedKey.split("_")[1] } });
-    const revokedResult = await callTool(mcpUrl, revokedKey, 3, "list_domains");
-    expect(JSON.stringify(revokedResult)).toContain(
-      "DZ23 API request failed with status 403",
+    const revokedInitialization = await mcpRequest(
+      mcpUrl,
+      revokedKey,
+      3,
+      "initialize",
+      {
+        protocolVersion: "2025-06-18",
+        capabilities: {},
+        clientInfo: { name: "dz23-web-mcp-integration", version: "0.1.0" },
+      },
     );
+    expect(revokedInitialization.error).toMatchObject({
+      code: -32003,
+      message: "DZ23 API request failed with status 403 (FORBIDDEN)",
+    });
 
     expect(domainA.teamId).toBe(teamA.id);
   });

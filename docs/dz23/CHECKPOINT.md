@@ -3406,3 +3406,21 @@ CI remoto verde antes de publicar estas evidências.
 - C12 continua `PARTIAL`: a proteção de entrada é local e não prova entrega
   pública, SMTP externo, Oracle, ingestão ponta a ponta ou homologação
   independente.
+
+## Bloco 2026-12-20 — retry idempotente da ingestão antes do dedupe JMAP
+
+- `deliverInboundMailbox` agora executa a ingestão tenant-scoped do relatório
+  antes da consulta de duplicidade no Stalwart. Se a mensagem já existir no
+  JMAP, a ingestão ainda é reexecutada; assim, uma falha transitória de
+  persistência do relatório após um import não fica mascarada por
+  `ALREADY_DELIVERED`.
+- O import continua protegido pela chave durável
+  `mailboxId + messageId`, e a persistência dos relatórios permanece
+  idempotente por tenant/tipo/report id. Mensagens ordinárias continuam
+  retornando `NOT_REPORT_ROLE` sem efeito.
+- Evidência local: `stalwart-inbound-delivery.unit.test.ts` +
+  `mail-auth-report-ingestion.unit.test.ts` — 2 arquivos / 7 testes aprovados;
+  ESLint direcionado, typecheck web, Prettier e `git diff --check` aprovados.
+- C12 permanece `PARTIAL`: o retry confiável melhora a prova local, mas ainda
+  não comprova SMTP/MX público, Oracle, entrega de relatórios externos ou
+  revisão operacional independente.

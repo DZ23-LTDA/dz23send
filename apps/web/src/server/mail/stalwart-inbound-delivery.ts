@@ -147,6 +147,19 @@ export async function deliverInboundMailbox(
     const inbox = mailboxes?.find((candidate) => candidate.role === "inbox");
     if (!inbox) throw new Error("MAILBOX_INBOX_NOT_FOUND");
 
+    // Ingest before checking the JMAP duplicate. If report persistence fails
+    // after a successful import, a retry must not lose the report merely
+    // because the message already exists in Stalwart. The report service is
+    // idempotent by tenant/type/report id, so retrying this step is safe.
+    const reportIngestion = await ingestAuthenticationReportFromMailbox(
+      {
+        teamId: input.teamId,
+        mailboxAddress: mailbox.address,
+        raw: input.raw,
+      },
+      db,
+    );
+
     const existing = await client.findEmailByMessageId(
       accountId,
       inbox.id,
@@ -172,14 +185,6 @@ export async function deliverInboundMailbox(
       imported.created as Record<string, { id?: string }> | undefined
     )?.importedEmail;
     if (!created?.id) throw new Error("MAILBOX_STORE_IMPORT_MISSING_ID");
-    const reportIngestion = await ingestAuthenticationReportFromMailbox(
-      {
-        teamId: input.teamId,
-        mailboxAddress: mailbox.address,
-        raw: input.raw,
-      },
-      db,
-    );
     await db.inboundMailboxDelivery.update({
       where: { mailboxId_messageId: { mailboxId: mailbox.id, messageId } },
       data: { status: "COMPLETED", storeEmailId: created.id },

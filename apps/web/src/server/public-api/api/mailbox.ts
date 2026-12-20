@@ -448,9 +448,11 @@ export default function registerMailboxRoutes(app: PublicAPIApp) {
               auditContext: contextDetails(c, "create_mailbox"),
             }),
         });
+        const quotaBytes = mailbox.quota?.quotaBytes ?? 0n;
+        const { quota: _quota, ...mailboxPayload } = mailbox;
         return c.json({
-          ...mailbox,
-          quotaBytes: (mailbox.quota?.quotaBytes ?? 0n).toString(),
+          ...mailboxPayload,
+          quotaBytes: quotaBytes.toString(),
           storeProvisionedAt: iso(mailbox.storeProvisionedAt),
         });
       } catch (error) {

@@ -124,10 +124,14 @@ export async function listPublicMailboxes(teamId: number) {
     },
     orderBy: { address: "asc" },
   });
-  return mailboxes.map((mailbox) => ({
-    ...mailbox,
-    quotaBytes: (mailbox.quota?.quotaBytes ?? 0n).toString(),
-  }));
+  return mailboxes.map((mailbox) => {
+    const quotaBytes = mailbox.quota?.quotaBytes ?? 0n;
+    const { quota: _quota, ...mailboxPayload } = mailbox;
+    return {
+      ...mailboxPayload,
+      quotaBytes: quotaBytes.toString(),
+    };
+  });
 }
 
 async function findMailboxStoreIdentity(teamId: number, mailboxId: string) {

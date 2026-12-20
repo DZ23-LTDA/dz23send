@@ -200,7 +200,7 @@ export default function MailboxPage() {
   const [draftSubject, setDraftSubject] = useState("");
   const [draftTo, setDraftTo] = useState("");
   const [draftText, setDraftText] = useState("");
-  const [newDraftAttachment, setNewDraftAttachment] = useState<File>();
+  const [newDraftAttachments, setNewDraftAttachments] = useState<File[]>([]);
   const [editDraftTo, setEditDraftTo] = useState("");
   const [editDraftSubject, setEditDraftSubject] = useState("");
   const [editDraftText, setEditDraftText] = useState("");
@@ -1181,15 +1181,16 @@ export default function MailboxPage() {
           <Input
             aria-label="Adicionar anexo ao novo rascunho"
             type="file"
+            multiple
             onChange={(event) => {
-              setNewDraftAttachment(event.target.files?.[0]);
+              setNewDraftAttachments(Array.from(event.target.files ?? []));
               event.currentTarget.value = "";
             }}
           />
-          {newDraftAttachment ? (
+          {newDraftAttachments.length ? (
             <p className="text-muted-foreground text-sm" role="status">
-              Anexo selecionado: {newDraftAttachment.name} ·{" "}
-              {newDraftAttachment.size} bytes
+              Anexos selecionados:{" "}
+              {newDraftAttachments.map((file) => file.name).join(", ")}
             </p>
           ) : null}
           <Button
@@ -1207,19 +1208,23 @@ export default function MailboxPage() {
                   text: draftText,
                 });
                 setSelectedMessage(created.id);
-                const attachmentUploaded = newDraftAttachment
-                  ? await uploadDraftAttachment(newDraftAttachment, created.id)
-                  : true;
+                const attachmentResults: boolean[] = [];
+                for (const file of newDraftAttachments) {
+                  attachmentResults.push(
+                    await uploadDraftAttachment(file, created.id),
+                  );
+                }
+                const attachmentsUploaded = attachmentResults.every(Boolean);
                 await utils.mailbox.messages.invalidate();
                 setDraftTo("");
                 setDraftSubject("");
                 setDraftText("");
-                setNewDraftAttachment(undefined);
+                setNewDraftAttachments([]);
                 setNotice(
-                  newDraftAttachment && attachmentUploaded
-                    ? "Rascunho salvo com anexo."
-                    : newDraftAttachment
-                      ? "Rascunho salvo, mas o anexo não foi adicionado."
+                  newDraftAttachments.length && attachmentsUploaded
+                    ? `Rascunho salvo com ${newDraftAttachments.length} anexo(s).`
+                    : newDraftAttachments.length
+                      ? "Rascunho salvo, mas um ou mais anexos não foram adicionados."
                       : "Rascunho salvo.",
                 );
               } catch {

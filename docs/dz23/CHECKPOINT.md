@@ -3007,7 +3007,9 @@ CI remoto verde antes de publicar estas evidências.
 
 - O compositor webmail agora permite selecionar um anexo antes de salvar o
   novo rascunho. O fluxo cria o draft, solicita URL de upload tenant-scoped,
-  envia o objeto privado e registra o anexo no mesmo draft.
+  envia o objeto privado e registra o anexo no mesmo draft. O seletor aceita
+  múltiplos arquivos e os envia sequencialmente, preservando os limites do
+  backend.
 - A interface bloqueia o botão enquanto há mutação em andamento, atualiza a
   lista após a criação e distingue “rascunho salvo com anexo” de “rascunho
   salvo, mas anexo não adicionado”.

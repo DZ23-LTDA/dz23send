@@ -32,6 +32,9 @@ describe("owned DNS verification", () => {
         ],
         "dz23._domainkey.example.test": [["v=DKIM1; k=rsa; p=PUBLICKEY"]],
         "_dmarc.example.test": [["v=DMARC1; p=none; pct=100"]],
+        "_smtp._tls.example.test": [
+          ["v=TLSRPTv1; rua=mailto:tlsrpt@example.test"],
+        ],
       }),
     );
 

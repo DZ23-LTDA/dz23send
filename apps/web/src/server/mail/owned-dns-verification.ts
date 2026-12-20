@@ -53,10 +53,11 @@ export async function resolveOwnedDnsRecords(
   const domain = normalizeName(config.domain);
   const dkimName = `${config.dkimSelector}._domainkey.${domain}`;
   const dmarcName = `_dmarc.${domain}`;
+  const tlsRptName = `_smtp._tls.${domain}`;
   const returnPathName = `${normalizeName(config.returnPathSubdomain ?? "mail")}.${domain}`;
   const records: OwnedDnsRecord[] = [];
 
-  const txtNames = [domain, dkimName, dmarcName];
+  const txtNames = [domain, dkimName, dmarcName, tlsRptName];
   for (const name of txtNames) {
     try {
       const answers = await resolver.resolveTxt(name);

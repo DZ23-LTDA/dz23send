@@ -3364,6 +3364,9 @@ CI remoto verde antes de publicar estas evidências.
 - A regressão cobre geração padrão, URI explícita e rejeição fail-closed de
   URI inválida, preservando os registros de verificação, DKIM, SPF, MX e
   DMARC existentes.
+- O verificador DNS consulta o mesmo nome `_smtp._tls.<domínio>` e a
+  regressão confirma a verificação completa quando o TXT é retornado em
+  múltiplos chunks.
 - Evidência local: `owned-dns-records.unit.test.ts` +
   `tls-rpt-parser.unit.test.ts` — 2 arquivos / 6 testes aprovados; ESLint
   direcionado, typecheck web, Prettier e `git diff --check` aprovados.

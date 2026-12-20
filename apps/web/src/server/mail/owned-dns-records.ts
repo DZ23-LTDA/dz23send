@@ -18,6 +18,8 @@ export type OwnedDnsConfig = {
   /** Full SPF value for deployments that authorize by A/MX instead of include. */
   spfValue?: string;
   dmarcPolicy?: "none" | "quarantine" | "reject";
+  /** RFC 8460 reporting URI. Defaults to the tenant's own TLS-RPT mailbox. */
+  tlsRptRua?: string;
 };
 
 export type OwnedDnsDrift = {
@@ -62,6 +64,10 @@ export function buildOwnedDnsRecords(config: OwnedDnsConfig): OwnedDnsRecord[] {
   if (!spfValue.toLowerCase().startsWith("v=spf1 ")) {
     throw new Error("Invalid DNS SPF value");
   }
+  const tlsRptRua = config.tlsRptRua?.trim() || `mailto:tlsrpt@${domain}`;
+  if (!/^mailto:[^\s@]+@[^\s@]+$/i.test(tlsRptRua)) {
+    throw new Error("Invalid DNS TLS-RPT reporting URI");
+  }
 
   return [
     {
@@ -89,6 +95,11 @@ export function buildOwnedDnsRecords(config: OwnedDnsConfig): OwnedDnsRecord[] {
       type: "TXT",
       name: `_dmarc.${domain}`,
       values: [`v=DMARC1; p=${policy}; pct=100`],
+    },
+    {
+      type: "TXT",
+      name: `_smtp._tls.${domain}`,
+      values: [`v=TLSRPTv1; rua=${tlsRptRua}`],
     },
   ];
 }

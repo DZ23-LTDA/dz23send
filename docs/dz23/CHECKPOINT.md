@@ -3355,3 +3355,18 @@ CI remoto verde antes de publicar estas evidências.
 - C08/F0-S8/OPS-002 continuam `PARTIAL`: esta alteração não prova Oracle,
   carga piloto, picos, swap/OOM, alertas de disco, custo ou capacidade do
   produto completo.
+
+## Bloco 2026-12-20 — TLS-RPT no conjunto de DNS próprio
+
+- `buildOwnedDnsRecords` agora gera `_smtp._tls.<domínio>` com
+  `v=TLSRPTv1; rua=mailto:tlsrpt@<domínio>` por padrão e aceita somente uma
+  URI `mailto:` tenant-controlled válida quando configurada explicitamente.
+- A regressão cobre geração padrão, URI explícita e rejeição fail-closed de
+  URI inválida, preservando os registros de verificação, DKIM, SPF, MX e
+  DMARC existentes.
+- Evidência local: `owned-dns-records.unit.test.ts` +
+  `tls-rpt-parser.unit.test.ts` — 2 arquivos / 6 testes aprovados; ESLint
+  direcionado, typecheck web, Prettier e `git diff --check` aprovados.
+- C12 permanece `PARTIAL`: esta fatia cobre geração local do registro DNS,
+  mas não prova DNS público, entrega SMTP de relatório, ingestão ponta a
+  ponta, provisionamento em produção ou inspeção visual do dashboard.

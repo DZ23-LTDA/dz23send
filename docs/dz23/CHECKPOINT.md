@@ -3274,3 +3274,23 @@ CI remoto verde antes de publicar estas evidências.
   operacional, Oracle/MTA externo e revisão independente. Nenhuma entrega
   remota ou Inbox foi alegada.
 - Percentual oficial permanece **10,83% (13/120 PASS)**.
+
+## Bloco 2026-12-20 — evidência MCP V8 operacional
+
+- O teste de integração do MCP usa o cliente oficial `@modelcontextprotocol/sdk`
+  com `StreamableHTTPClientTransport` em `/mcp`, além do consumidor HTTP bruto.
+- Dois tenants sintéticos foram conectados simultaneamente; `tools/list` e as
+  ferramentas de leitura retornaram somente dados do tenant da chave. Chaves
+  revogada e sem escopo foram recusadas.
+- Conteúdo de mensagem foi marcado como `untrustedContent`; diagnóstico
+  arbitrário do upstream não foi encaminhado ao cliente.
+- Verificações locais: `pnpm --filter mcp-server test` — 4 arquivos/29 testes;
+  typecheck, build e `git diff --check` aprovados. GitHub Actions run
+  `50623310302` terminou `success` no SHA
+  `62003e5bedb7c6d4d16169aaa525c900de52d2b0`.
+- Evidência detalhada: `docs/dz23/MCP-V8-EVIDENCE-2026-12-20.md`.
+- `MCP-001` a `MCP-004` do adendo V8 foram promovidos para `PASS` na matriz
+  V8. `MCP-005` permanece `PARTIAL`, pois ainda exige revisão das superfícies
+  externas não autorizadas e revisão independente.
+- A matriz global V7 continua em **10,83% (13/120 PASS)**; esta promoção é do
+  adendo V8 e não altera automaticamente os requisitos globais.

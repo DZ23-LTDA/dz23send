@@ -1,5 +1,18 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — rota Postfix/Rspamd/LMTP/Stalwart
+
+- O probe `probe-postfix-lmtp-stalwart-e2e.ps1` passou em fixture descartável
+  nova, com Postfix, Rspamd, inbound e Stalwart reais.
+- SMTP foi aceito (`250 2.0.0`), o queue-ID `8D90B3AF1A4` foi emitido, o
+  `transport_map` apontou `alice@probe.example.test` para LMTP na porta 24 e o
+  JMAP encontrou exatamente uma mensagem na caixa.
+- Resultado: exit code `0` e `cleanup_containers=0`. Evidência sanitizada:
+  `docs/dz23/C02-C03-POSTFIX-RSPAMD-LMTP-JMAP-EVIDENCE-2026-12-20.md`.
+- C02/C03 permanecem `PARTIAL`: a cadeia local está comprovada, mas ARM64,
+  licença/edição, DNS/MX público, Oracle, carga e produção continuam fora do
+  que foi verificado.
+
 ## Bloco 2026-12-20 — evidência C02 de autoridade Postgres
 
 - A fixture descartável `dz23-c02-authority` aplicou as 94 migrations e

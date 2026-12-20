@@ -23,7 +23,11 @@ type CheckoutOptions = {
   idempotencyKey?: string;
 };
 
-function resolveIdempotencyKey(teamId: number, modules: ProductModule[], input?: string) {
+function resolveIdempotencyKey(
+  teamId: number,
+  modules: ProductModule[],
+  input?: string,
+) {
   const trimmed = input?.trim();
   if (trimmed) return trimmed;
 
@@ -214,7 +218,9 @@ export async function syncStripeData(
   const nextPlan = getPlanFromPriceIds(priceIds);
   const lifecycle = deriveBillingLifecycle({
     status: subscription.status,
-    currentPeriodEnd: new Date(subscription.items.data[0]?.current_period_end * 1000),
+    currentPeriodEnd: new Date(
+      subscription.items.data[0]?.current_period_end * 1000,
+    ),
     now: options.now,
     refunded: options.refunded,
   });
@@ -223,8 +229,7 @@ export async function syncStripeData(
   const currentCatalog = await getCurrentCatalog();
   const shouldSendSubscriptionConfirmation = !wasPaid && isNowPaid;
   const modulePrices = {
-    [ProductModule.SEND]:
-      env.STRIPE_SEND_PRICE_ID ?? env.STRIPE_BASIC_PRICE_ID,
+    [ProductModule.SEND]: env.STRIPE_SEND_PRICE_ID ?? env.STRIPE_BASIC_PRICE_ID,
     [ProductModule.FORWARD]: env.STRIPE_FORWARD_PRICE_ID,
     [ProductModule.MAILBOX]: env.STRIPE_MAILBOX_PRICE_ID,
   };
@@ -241,10 +246,10 @@ export async function syncStripeData(
   const nextPeriodEnd = new Date(primaryItem.current_period_end * 1000);
   const renewed = Boolean(
     previousSubscription?.currentPeriodEnd &&
-      nextPeriodEnd > previousSubscription.currentPeriodEnd &&
-      (previousSubscription.status === "active" ||
-        previousSubscription.status === "trialing") &&
-      (subscription.status === "active" || subscription.status === "trialing"),
+    nextPeriodEnd > previousSubscription.currentPeriodEnd &&
+    (previousSubscription.status === "active" ||
+      previousSubscription.status === "trialing") &&
+    (subscription.status === "active" || subscription.status === "trialing"),
   );
   const billingTransitionChanged =
     previousSubscription?.status !== subscription.status ||
@@ -262,7 +267,9 @@ export async function syncStripeData(
         priceIds,
         currentPeriodEnd: new Date(primaryItem.current_period_end * 1000),
         currentPeriodStart: new Date(primaryItem.current_period_start * 1000),
-        cancelAtPeriodEnd: subscription.cancel_at ? new Date(subscription.cancel_at * 1000) : null,
+        cancelAtPeriodEnd: subscription.cancel_at
+          ? new Date(subscription.cancel_at * 1000)
+          : null,
         paymentMethod: JSON.stringify(subscription.default_payment_method),
         teamId: team.id,
       },
@@ -273,7 +280,9 @@ export async function syncStripeData(
         priceIds,
         currentPeriodEnd: new Date(primaryItem.current_period_end * 1000),
         currentPeriodStart: new Date(primaryItem.current_period_start * 1000),
-        cancelAtPeriodEnd: subscription.cancel_at ? new Date(subscription.cancel_at * 1000) : null,
+        cancelAtPeriodEnd: subscription.cancel_at
+          ? new Date(subscription.cancel_at * 1000)
+          : null,
         paymentMethod: JSON.stringify(subscription.default_payment_method),
         teamId: team.id,
         catalogVersionId: currentCatalog?.id,
@@ -312,16 +321,21 @@ export async function syncStripeData(
         idempotencyKey: `stripe:${billingEvent.eventId}`,
         amountCents: billingEvent.amountCents,
         currency: billingEvent.currency,
-        metadata: { eventId: billingEvent.eventId, eventType: billingEvent.eventType },
+        metadata: {
+          eventId: billingEvent.eventId,
+          eventType: billingEvent.eventType,
+        },
       });
     }
 
     if (billingTransitionChanged) {
       await appendAuditLog(tx, {
         teamId: team.id,
-        action: renewed
-          ? "STRIPE_BILLING_RENEWED"
-          : `STRIPE_BILLING_${lifecycle.phase}`,
+        action: options.refunded
+          ? "STRIPE_BILLING_REFUNDED"
+          : renewed
+            ? "STRIPE_BILLING_RENEWED"
+            : `STRIPE_BILLING_${lifecycle.phase}`,
         resourceType: "Subscription",
         resourceId: subscription.id,
         createdAt: options.now ?? new Date(),

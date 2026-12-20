@@ -1,46 +1,47 @@
 import { ProductModule } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { envState, dbState, stripeState, teamServiceState, auditState } = vi.hoisted(() => ({
-  envState: {
-    STRIPE_SECRET_KEY: "stripe-test-key",
-    STRIPE_SEND_PRICE_ID: "price_send",
-    STRIPE_FORWARD_PRICE_ID: "price_forward" as string | undefined,
-    STRIPE_MAILBOX_PRICE_ID: "price_mailbox",
-    STRIPE_BASIC_PRICE_ID: undefined as string | undefined,
-    STRIPE_BASIC_USAGE_PRICE_ID: "price_usage",
-    NEXTAUTH_URL: "http://localhost:3000",
-  },
-  dbState: {
-    subscription: {
-      findUnique: vi.fn(),
-      upsert: vi.fn(),
+const { envState, dbState, stripeState, teamServiceState, auditState } =
+  vi.hoisted(() => ({
+    envState: {
+      STRIPE_SECRET_KEY: "stripe-test-key",
+      STRIPE_SEND_PRICE_ID: "price_send",
+      STRIPE_FORWARD_PRICE_ID: "price_forward" as string | undefined,
+      STRIPE_MAILBOX_PRICE_ID: "price_mailbox",
+      STRIPE_BASIC_PRICE_ID: undefined as string | undefined,
+      STRIPE_BASIC_USAGE_PRICE_ID: "price_usage",
+      NEXTAUTH_URL: "http://localhost:3000",
     },
-    team: {
-      findUnique: vi.fn(),
-      update: vi.fn(),
+    dbState: {
+      subscription: {
+        findUnique: vi.fn(),
+        upsert: vi.fn(),
+      },
+      team: {
+        findUnique: vi.fn(),
+        update: vi.fn(),
+      },
+      teamModuleEntitlement: {
+        upsert: vi.fn(),
+      },
+      planCatalogVersion: {
+        findFirstOrThrow: vi.fn().mockResolvedValue({ id: "catalog-v1" }),
+      },
+      $transaction: vi.fn(),
     },
-    teamModuleEntitlement: {
-      upsert: vi.fn(),
+    stripeState: {
+      sessionsCreate: vi.fn(),
+      subscriptionsList: vi.fn(),
+      customersCreate: vi.fn(),
     },
-    planCatalogVersion: {
-      findFirstOrThrow: vi.fn().mockResolvedValue({ id: "catalog-v1" }),
+    teamServiceState: {
+      updateTeam: vi.fn(),
+      refreshTeamCache: vi.fn(),
     },
-    $transaction: vi.fn(),
-  },
-  stripeState: {
-    sessionsCreate: vi.fn(),
-    subscriptionsList: vi.fn(),
-    customersCreate: vi.fn(),
-  },
-  teamServiceState: {
-    updateTeam: vi.fn(),
-    refreshTeamCache: vi.fn(),
-  },
-  auditState: {
-    appendAuditLog: vi.fn(),
-  },
-}));
+    auditState: {
+      appendAuditLog: vi.fn(),
+    },
+  }));
 
 vi.mock("~/env", () => ({ env: envState }));
 vi.mock("~/server/db", () => ({ db: dbState }));
@@ -79,7 +80,9 @@ describe("createCheckoutSessionForTeam", () => {
     vi.clearAllMocks();
     envState.STRIPE_FORWARD_PRICE_ID = "price_forward";
     dbState.$transaction.mockImplementation(async (operation: unknown) =>
-      typeof operation === "function" ? operation(dbState) : Promise.all(operation as Promise<unknown>[]),
+      typeof operation === "function"
+        ? operation(dbState)
+        : Promise.all(operation as Promise<unknown>[]),
     );
   });
 
@@ -101,7 +104,9 @@ describe("createCheckoutSessionForTeam", () => {
         line_items: [{ price: "price_forward", quantity: 1 }],
         metadata: { teamId: 23, modules: "FORWARD" },
       }),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining("checkout-team-23-forward-") }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringContaining("checkout-team-23-forward-"),
+      }),
     );
   });
 
@@ -114,11 +119,9 @@ describe("createCheckoutSessionForTeam", () => {
     });
     stripeState.sessionsCreate.mockResolvedValue({ id: "cs_retryable" });
 
-    await createCheckoutSessionForTeam(
-      23,
-      [ProductModule.FORWARD],
-      { idempotencyKey: "checkout-request-123" },
-    );
+    await createCheckoutSessionForTeam(23, [ProductModule.FORWARD], {
+      idempotencyKey: "checkout-request-123",
+    });
 
     expect(stripeState.sessionsCreate).toHaveBeenCalledWith(
       expect.any(Object),
@@ -150,7 +153,11 @@ describe("createCheckoutSessionForTeam", () => {
         ],
         metadata: { teamId: 23, modules: "SEND,MAILBOX" },
       }),
-      expect.objectContaining({ idempotencyKey: expect.stringContaining("checkout-team-23-send-mailbox-") }),
+      expect.objectContaining({
+        idempotencyKey: expect.stringContaining(
+          "checkout-team-23-send-mailbox-",
+        ),
+      }),
     );
   });
 
@@ -303,6 +310,56 @@ describe("createCheckoutSessionForTeam", () => {
       expect.anything(),
       expect.objectContaining({
         action: "STRIPE_BILLING_RENEWED",
+        createdAt: now,
+      }),
+    );
+  });
+
+  it("revokes entitlements and audits a Stripe refund", async () => {
+    dbState.team.findUnique.mockResolvedValue({
+      id: 23,
+      isActive: true,
+      plan: "BASIC",
+    });
+    dbState.subscription.findUnique.mockResolvedValue({
+      status: "active",
+      priceIds: ["price_send"],
+      currentPeriodEnd: new Date("2027-01-01T00:00:00.000Z"),
+    });
+    dbState.subscription.upsert.mockResolvedValue({});
+    dbState.team.update.mockResolvedValue({});
+    dbState.teamModuleEntitlement.upsert.mockResolvedValue({});
+    stripeState.subscriptionsList.mockResolvedValue({
+      data: [
+        {
+          id: "sub_refunded",
+          status: "active",
+          cancel_at: null,
+          default_payment_method: null,
+          items: {
+            data: [
+              {
+                price: { id: "price_send" },
+                current_period_end: 1_800_000_000,
+                current_period_start: 1_799_000_000,
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    const now = new Date("2027-01-03T00:00:00.000Z");
+    await syncStripeData("cus_test", undefined, { now, refunded: true });
+
+    expect(dbState.team.update).toHaveBeenCalledWith({
+      where: { id: 23 },
+      data: { plan: "FREE", isActive: false },
+    });
+    expect(auditState.appendAuditLog).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: "STRIPE_BILLING_REFUNDED",
         createdAt: now,
       }),
     );

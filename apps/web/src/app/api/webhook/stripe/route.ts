@@ -28,6 +28,7 @@ const allowedEvents: Stripe.Event.Type[] = [
   "payment_intent.succeeded",
   "payment_intent.payment_failed",
   "payment_intent.canceled",
+  "charge.refunded",
 ];
 
 function extractBillingEvent(event: Stripe.Event) {
@@ -127,7 +128,9 @@ export async function POST(req: Request) {
 
     try {
       const billingEvent = extractBillingEvent(event);
-      if (billingEvent) {
+      if (event.type === "charge.refunded") {
+        await syncStripeData(customerId, undefined, { refunded: true });
+      } else if (billingEvent) {
         await syncStripeData(customerId, billingEvent);
       } else {
         await syncStripeData(customerId);

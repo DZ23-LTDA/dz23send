@@ -2806,3 +2806,25 @@ verdes. O run terminou com `completed/success`.
 (`13/120`), pois o requisito BIL-006 continua PARTIAL até o ciclo completo
 com Stripe CLI/fixtures e reconciliação ser homologado. Nenhuma conclusão 10/10
 foi declarada.
+
+## Checkpoint — reembolso Stripe e revogação de entitlement — 2026-12-19
+
+`ROOT_CAUSE`: a allowlist de eventos Stripe não incluía `charge.refunded`,
+portanto um reembolso válido podia ser reconhecido fora do fluxo de sincronização
+e não revogar os entitlements. Além disso, a precedência do log permitia que um
+evento com reembolso e avanço de período fosse auditado como renovação.
+
+`CORRECTION`: `charge.refunded` foi adicionado à allowlist da rota e agora chama
+`syncStripeData` com `refunded: true`. A transição de billing continua fail-closed
+(`FREE`/inativo e módulos desabilitados) e a auditoria prioriza
+`STRIPE_BILLING_REFUNDED` sobre `STRIPE_BILLING_RENEWED`. Foram adicionados
+testes de rota e de serviço para os dois comportamentos.
+
+`EVIDENCE/LOCAL`: rota API `6/6`; billing lifecycle + payments `12/12`;
+Prettier focado aprovado; typecheck web aprovado com exit code 0. Não foram
+usadas chaves Stripe reais nem o modo live.
+
+`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). O bloco ainda aguarda manifesto, commit, push e CI deste SHA antes
+de ser considerado `CI_VERIFIED`. BIL-006 continua PARTIAL até homologação do
+ciclo completo com Stripe CLI/fixtures e reconciliação.

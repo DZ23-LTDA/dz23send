@@ -169,4 +169,24 @@ describe("stripe webhook route", () => {
     expect(response.status).toBe(200);
     expect(syncStripeData).not.toHaveBeenCalled();
   });
+
+  it("marks a refunded Stripe charge as non-entitled billing state", async () => {
+    state.signature = "test-signature";
+    state.webhookSecret = "whsec_test";
+    state.constructedEvent = {
+      id: "evt_refunded",
+      type: "charge.refunded",
+      data: { object: { customer: "cus_test", id: "ch_refunded" } },
+    };
+
+    const response = await POST(
+      new Request("http://localhost", { method: "POST", body: "{}" }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(syncStripeData).toHaveBeenCalledWith("cus_test", undefined, {
+      refunded: true,
+    });
+    expect(completeStripeEvent).toHaveBeenCalledWith("evt_refunded");
+  });
 });

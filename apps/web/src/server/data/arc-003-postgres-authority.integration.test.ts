@@ -39,6 +39,17 @@ function docker(action: "stop" | "start", containerId: string) {
   }
 }
 
+function flushValkey(containerId: string) {
+  const result = spawnSync(
+    "docker",
+    ["exec", containerId, "valkey-cli", "FLUSHDB"],
+    { encoding: "utf8", windowsHide: true },
+  );
+  if (result.status !== 0 || result.stdout.trim() !== "OK") {
+    throw new Error(`valkey FLUSHDB failed: ${result.stderr || result.stdout}`);
+  }
+}
+
 describeIntegration("Postgres business authority", () => {
   beforeEach(async () => {
     await resetDatabase();
@@ -97,6 +108,7 @@ describeIntegration("Postgres business authority", () => {
     });
 
     const containerId = redisContainerId();
+    flushValkey(containerId);
     docker("stop", containerId);
     try {
       await expect(
@@ -108,6 +120,12 @@ describeIntegration("Postgres business authority", () => {
         db.email.findUnique({ where: { id: email.id } }),
       ).resolves.toMatchObject({
         subject: "Postgres authority",
+      });
+      await expect(
+        db.domain.findUnique({ where: { id: domain.id } }),
+      ).resolves.toMatchObject({
+        name: "arc003.example.test",
+        teamId: team.id,
       });
       await expect(
         db.mailOutbox.findUnique({ where: { emailId: email.id } }),

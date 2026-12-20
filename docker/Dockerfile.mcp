@@ -1,0 +1,27 @@
+# DZ23 MCP server image. Build from the repository root:
+#   docker build -f docker/Dockerfile.mcp .
+
+FROM node:24.22.3-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS builder
+ENV PNPM_HOME="/pnpm"
+ENV PATH="$PNPM_HOME/bin:$PNPM_HOME:$PATH"
+RUN corepack enable
+WORKDIR /repo
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY apps/mcp-server/package.json apps/mcp-server/package.json
+COPY packages/typescript-config/package.json packages/typescript-config/package.json
+COPY packages/eslint-config/package.json packages/eslint-config/package.json
+RUN pnpm install --frozen-lockfile --filter @dz23/mcp-server
+COPY packages/typescript-config/base.json packages/typescript-config/base.json
+COPY apps/mcp-server/src apps/mcp-server/src
+COPY apps/mcp-server/tsconfig.json apps/mcp-server/tsup.config.ts apps/mcp-server/
+RUN pnpm --filter @dz23/mcp-server build
+RUN pnpm --filter @dz23/mcp-server deploy --prod --legacy /out
+
+FROM node:24.22.3-alpine3.24@sha256:116b800c3754b440ee0aa3ed2f20f5bf3d99a554bfd9adeea09ea8017f6e85f5 AS runner
+WORKDIR /app
+ENV NODE_ENV=production
+COPY --from=builder /out ./
+EXPOSE 8787
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD ["node", "-e", "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+CMD ["node", "dist/server.js"]

@@ -1,5 +1,27 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — imagem e serviço de produção do MCP
+
+- O MCP agora possui `docker/Dockerfile.mcp` multi-stage, com imagem Node
+  base fixada por digest, dependências de produção reduzidas e `HEALTHCHECK`
+  para `GET /health`.
+- `docker/prod/compose.yml` inclui o serviço `mcp` com privilégio reduzido,
+  segredo interno obrigatório e bind no loopback do host por padrão
+  (`MCP_HOST_PORT`, `127.0.0.1`). A publicação externa exige configuração
+  explícita de proxy/infraestrutura; o compose não abre o serviço publicamente
+  por padrão.
+- Evidência local: `docker build -f docker/Dockerfile.mcp -t dz23/mcp:local .`
+  terminou com exit code 0; o contêiner respondeu `HTTP 200` em `/health` com
+  `{"service":"dz23-mcp","status":"ok"}`; `docker compose config --quiet`
+  passou com variáveis sintéticas de processo; supply-chain e change-control
+  passaram.
+- O workflow `test-web.yml` passa a construir a imagem no CI. Estado atual:
+  `IMPLEMENTED` + `LOCAL_VERIFIED`; CI remoto deste bloco, revisão
+  independente, readiness da API e homologação operacional ainda pendentes.
+- O percentual oficial permanece `10,83%` (`13 PASS / 85 PARTIAL / 22 NOT
+TESTED`), pois esta embalagem não promove requisitos da matriz sem os gates
+  correspondentes.
+
 ## Bloco 2026-12-20 — health check e bind configurável do MCP
 
 - `apps/mcp-server/src/server.ts` agora expõe `GET /health` sem autenticação,

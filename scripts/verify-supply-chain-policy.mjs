@@ -13,6 +13,7 @@ const staticRuntimeFiles = [
   "docker/prod/compose.mail-own.yml",
   "docker/mail-own/inbound.Dockerfile",
   "docker/mail-own/postfix/Dockerfile",
+  "docker/Dockerfile.mcp",
   ".github/workflows/test-web.yml",
 ];
 const requiredImages = new Map([
@@ -28,10 +29,22 @@ const requiredImages = new Map([
     "valkey/valkey",
     "bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f",
   ],
-  ["postgres", "ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a"],
-  ["rustfs/rustfs", "ed9210d6411d77ffceb70d94b964a3cb7d225983368bc25bebe01e995293dcc2"],
-  ["amazon/aws-cli", "526dd53df0618cd1c6fe56eb491164f542138597822e2361f5eb64c0dda41e63"],
-  ["usesend/usesend", "0828b2c36133cc89480f8272cfacdce436e4583b42936193ddaeef3938baf22a"],
+  [
+    "postgres",
+    "ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a",
+  ],
+  [
+    "rustfs/rustfs",
+    "ed9210d6411d77ffceb70d94b964a3cb7d225983368bc25bebe01e995293dcc2",
+  ],
+  [
+    "amazon/aws-cli",
+    "526dd53df0618cd1c6fe56eb491164f542138597822e2361f5eb64c0dda41e63",
+  ],
+  [
+    "usesend/usesend",
+    "0828b2c36133cc89480f8272cfacdce436e4583b42936193ddaeef3938baf22a",
+  ],
 ]);
 
 function fail(message) {
@@ -74,12 +87,20 @@ for (const [path, source] of staticRuntimeSources) {
     const fromMatch = line.match(/^\s*FROM(?:\s+--platform=\S+)?\s+(\S+)/i);
     const reference = imageMatch?.[1] ?? fromMatch?.[1];
     if (!reference || reference.startsWith("${")) continue;
-    if (!reference.includes("@sha256:")) fail(`${path} contains an unpinned image reference: ${reference}`);
+    if (!reference.includes("@sha256:"))
+      fail(`${path} contains an unpinned image reference: ${reference}`);
   }
 }
 
-const resourceProbe = await readFile("docker/mail-own/probe-resource-budget.ps1", "utf8");
-if (!resourceProbe.includes("alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc")) {
+const resourceProbe = await readFile(
+  "docker/mail-own/probe-resource-budget.ps1",
+  "utf8",
+);
+if (
+  !resourceProbe.includes(
+    "alpine:3.20@sha256:d9e853e87e55526f6b2917df91a2115c36dd7c696a35be12163d44e6e2a4b6bc",
+  )
+) {
   fail("resource budget helper image is not pinned");
 }
 

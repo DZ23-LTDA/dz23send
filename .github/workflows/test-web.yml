@@ -195,6 +195,9 @@ jobs:
           pnpm --filter=@dz23/mcp-server build
           pnpm --filter=@dz23/mcp-server exec tsc --noEmit
 
+      - name: Build MCP production image
+        run: docker build --file docker/Dockerfile.mcp --tag dz23/mcp:ci .
+
       # Next.js checks route handler signatures and page exports only during
       # a production build, which the typecheck doesn't cover.
       - name: Production build

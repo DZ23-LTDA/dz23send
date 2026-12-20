@@ -152,6 +152,34 @@ services:
       rustfs-init:
         condition: service_completed_successfully
 
+  # Optional public control-plane boundary for AI clients. The host binding is
+  # loopback by default; a reverse proxy must explicitly publish this service.
+  mcp:
+    image: ${DZ23_MCP_IMAGE:-dz23/mcp:local}
+    build:
+      context: ../..
+      dockerfile: docker/Dockerfile.mcp
+    container_name: dz23-mcp-prod
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    ports:
+      - 127.0.0.1:${MCP_HOST_PORT:-8787}:8787
+    environment:
+      MCP_PORT: 8787
+      MCP_BIND_HOST: 0.0.0.0
+      DZ23_API_URL: ${DZ23_API_URL:-http://usesend:${PORT:-3000}}
+      DZ23_MCP_ENABLED: ${DZ23_MCP_ENABLED:-true}
+      DZ23_MODULE_SEND_ENABLED: ${DZ23_MODULE_SEND_ENABLED:-true}
+      DZ23_MODULE_FORWARD_ENABLED: ${DZ23_MODULE_FORWARD_ENABLED:-true}
+      DZ23_MODULE_MAILBOX_ENABLED: ${DZ23_MODULE_MAILBOX_ENABLED:-true}
+      DZ23_MCP_INTERNAL_SECRET: ${DZ23_MCP_INTERNAL_SECRET:?set DZ23_MCP_INTERNAL_SECRET}
+    depends_on:
+      usesend:
+        condition: service_started
+
 volumes:
   database:
   cache:

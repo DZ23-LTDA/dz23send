@@ -4,6 +4,28 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### Empacotamento operacional — imagem e compose — 2026-12-20
+
+`docker/Dockerfile.mcp` produz uma imagem multi-stage dedicada ao servidor
+MCP. O runtime usa a imagem Node Alpine fixada por digest, copia somente o
+artefato `deploy --prod` do pacote MCP, executa como processo Node e expõe o
+healthcheck de liveness em `/health`. A imagem não contém o workspace inteiro
+nem exige ferramentas de desenvolvimento no runtime.
+
+O compose de produção declara o serviço `mcp` com `no-new-privileges`, todas
+as capabilities removidas, segredo `DZ23_MCP_INTERNAL_SECRET` obrigatório e
+bind do host em `127.0.0.1:${MCP_HOST_PORT:-8787}`. O processo dentro do
+contêiner escuta em `0.0.0.0` apenas para permitir o mapeamento interno; a
+exposição pública deve ser feita deliberadamente por proxy/infraestrutura.
+`DZ23_API_URL` aponta para o serviço web interno por padrão e não substitui a
+autorização tenant-scoped do API público.
+
+Evidência local: build da imagem terminou com exit code 0; contêiner efêmero
+`dz23-mcp-local` respondeu `HTTP 200` e `{"service":"dz23-mcp","status":"ok"}`
+em `/health` e foi removido após o teste; `docker compose config --quiet`,
+`pnpm supply-chain:verify` e `pnpm change-control:verify` passaram. O build
+remoto e o runtime integrado com API/Postgres ainda precisam ser verificados.
+
 ### Operação do processo MCP — liveness e bind configurável — 2026-12-20
 
 O processo expõe `GET /health` sem autenticação para liveness. A resposta não

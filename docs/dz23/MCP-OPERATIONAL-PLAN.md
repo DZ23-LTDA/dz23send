@@ -4,6 +4,21 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### Hardening do boundary HTTP — kill switch independente por módulo — 2026-12-20
+
+O servidor MCP usa os mesmos nomes de kill switch globais da API pública:
+`DZ23_MODULE_SEND_ENABLED`, `DZ23_MODULE_FORWARD_ENABLED` e
+`DZ23_MODULE_MAILBOX_ENABLED`. Quando um deles está em `false`, o módulo é
+removido da resposta de `get_capabilities` e qualquer chamada `tools/call`
+correspondente é rejeitada com `503` antes de consultar o upstream. O bloqueio
+é fail-closed e não altera as rotas normais de Send, Forward ou Mailbox.
+
+Evidência local: `apps/mcp-server/src/server.unit.test.ts` cobre descoberta
+com módulo desativado e rejeição antes do upstream; a suíte MCP executou 4
+arquivos / 24 testes, além de build `tsup`, typecheck e `git diff --check`.
+CI remoto e revisão independente ainda são necessários para promoção do gate
+M4.
+
 ### Evidência MCP atualizada — 2026-12-20
 
 Na revisão deste bloco, a suíte do servidor MCP executou **4 arquivos / 22

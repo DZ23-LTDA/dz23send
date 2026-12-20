@@ -1,5 +1,23 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — kill switch MCP por módulo no boundary HTTP
+
+- `apps/mcp-server/src/server.ts` passou a reutilizar os kill switches globais
+  da plataforma (`DZ23_MODULE_SEND_ENABLED`, `DZ23_MODULE_FORWARD_ENABLED` e
+  `DZ23_MODULE_MAILBOX_ENABLED`). `get_capabilities` não anuncia um módulo
+  desligado e chamadas `tools/call` do módulo são rejeitadas com `503` antes
+  de alcançar a API pública.
+- A rejeição é fail-closed e independente do módulo normal de e-mail; o
+  servidor MCP pode ser desligado por Send, Forward ou Mailbox sem transformar
+  o MCP em autoridade de dados nem permitir bypass por outra ferramenta.
+- Evidência local: `pnpm --filter @dz23/mcp-server test` aprovou 4 arquivos /
+  24 testes; build `tsup`, `pnpm --filter @dz23/mcp-server exec tsc --noEmit`,
+  typecheck web, manifest generate/verify e `git diff --check` passaram.
+- Estado: `IMPLEMENTED` + `LOCAL_VERIFIED`; revisão independente, consumidor
+  MCP externo, métricas operacionais e homologação Oracle/MX continuam
+  pendentes. O percentual oficial permanece `10,83%`
+  (`13 PASS / 85 PARTIAL / 22 NOT TESTED`) até promoção formal da matriz.
+
 ## Bloco 2026-12-19 — busca de mailbox por termos independentes
 
 - `mailboxSearchTerms` normaliza a consulta pt-BR e divide os termos; a rota

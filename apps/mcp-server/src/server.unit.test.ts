@@ -5,6 +5,8 @@ import {
   McpRateLimiter,
   createMcpHttpServer,
   buildMcpCapabilities,
+  getDisabledMcpModule,
+  getMcpModuleSwitches,
   getMcpPermission,
   mcpServer,
 } from "./server.js";
@@ -85,6 +87,31 @@ describe("DZ23 MCP HTTP boundary", () => {
     );
     expect(capabilities.modules.mailbox.write).toEqual([]);
   });
+
+  it("removes a module from discovery when its kill switch is disabled", () => {
+    const switches = getMcpModuleSwitches({ DZ23_MODULE_SEND_ENABLED: "false" });
+    const capabilities = buildMcpCapabilities(
+      {
+        protocol: "dz23-mcp",
+        version: "0.1.0",
+        scope: "authenticated-tenant",
+        permission: "MCP_WRITE",
+        modules: { send: true, forward: true, mailbox: true },
+      },
+      switches,
+    );
+
+    expect(capabilities.modules.send).toEqual({
+      enabled: false,
+      read: [],
+      write: [],
+    });
+    expect(capabilities.modules.forward.enabled).toBe(true);
+    expect(getDisabledMcpModule("send_email", switches)).toBe("send");
+    expect(getDisabledMcpModule("list_forwarding_aliases", switches)).toBe(
+      undefined,
+    );
+  });
   it("rejects requests without a DZ23 bearer key before calling the API", async () => {
     const url = await listen();
     const response = await fetch(url, { method: "POST", body: "{}" });
@@ -130,6 +157,41 @@ describe("DZ23 MCP HTTP boundary", () => {
     await expect(response.json()).resolves.toEqual({
       error: "DZ23 MCP is disabled",
     });
+  });
+
+  it("rejects a disabled module before contacting the upstream API", async () => {
+    vi.stubEnv("DZ23_MODULE_SEND_ENABLED", MCP_DISABLED_ENV_VALUE);
+    const server = createMcpHttpServer("http://127.0.0.1:1");
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    const address = server.address();
+    if (!address || typeof address === "string")
+      throw new Error("module kill-switch fixture did not bind");
+    try {
+      const response = await fetch(`http://127.0.0.1:${address.port}/mcp`, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer us_module_key",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: { name: "send_email", arguments: {} },
+        }),
+      });
+      expect(response.status).toBe(503);
+      await expect(response.json()).resolves.toEqual({
+        error: "DZ23 MCP module is disabled",
+        module: "send",
+      });
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    }
   });
 
   it("rate-limits each bearer key and resets after the window", async () => {

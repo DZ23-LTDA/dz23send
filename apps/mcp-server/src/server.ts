@@ -18,6 +18,11 @@ const port = Number(process.env.MCP_PORT ?? 8787);
 const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
 export const MAX_MCP_BODY_BYTES = 1024 * 1024;
 export const MCP_DISABLED_ENV_VALUE = "false";
+export const MCP_MODULE_ENV = {
+  send: "DZ23_MODULE_SEND_ENABLED",
+  forward: "DZ23_MODULE_FORWARD_ENABLED",
+  mailbox: "DZ23_MODULE_MAILBOX_ENABLED",
+} as const;
 export const MCP_RATE_LIMIT_PER_MINUTE = 120;
 export const MCP_RATE_LIMIT_WINDOW_MS = 60_000;
 export const MCP_RATE_LIMIT_MAX_KEYS = 10_000;
@@ -176,6 +181,33 @@ const MCP_CAPABILITIES = {
   },
 } as const;
 
+type McpModule = keyof typeof MCP_MODULE_ENV;
+
+export function getMcpModuleSwitches(
+  env: NodeJS.ProcessEnv = process.env,
+): Record<McpModule, boolean> {
+  return {
+    send: env[MCP_MODULE_ENV.send] !== MCP_DISABLED_ENV_VALUE,
+    forward: env[MCP_MODULE_ENV.forward] !== MCP_DISABLED_ENV_VALUE,
+    mailbox: env[MCP_MODULE_ENV.mailbox] !== MCP_DISABLED_ENV_VALUE,
+  };
+}
+
+export function getDisabledMcpModule(
+  toolName: string,
+  switches = getMcpModuleSwitches(),
+): McpModule | undefined {
+  if (toolName === "get_capabilities") return undefined;
+  for (const module of Object.keys(MCP_CAPABILITIES.modules) as McpModule[]) {
+    const tools: readonly string[] = [
+      ...MCP_CAPABILITIES.modules[module].read,
+      ...MCP_CAPABILITIES.modules[module].write,
+    ];
+    if (tools.includes(toolName)) return switches[module] ? undefined : module;
+  }
+  return undefined;
+}
+
 const mcpCapabilityStateSchema = z.object({
   protocol: z.literal("dz23-mcp"),
   version: z.string(),
@@ -235,7 +267,10 @@ export async function getMcpPermission(
  * the authenticated API key and tenant state returned by the public API.
  * No token, secret, key id, or upstream payload is copied into this response.
  */
-export function buildMcpCapabilities(state: McpCapabilityState) {
+export function buildMcpCapabilities(
+  state: McpCapabilityState,
+  switches = getMcpModuleSwitches(),
+) {
   const canRead =
     state.permission === "FULL" ||
     state.permission === "MCP_READ" ||
@@ -247,35 +282,35 @@ export function buildMcpCapabilities(state: McpCapabilityState) {
     permission: state.permission,
     modules: {
       send: {
-        enabled: state.modules.send,
+        enabled: state.modules.send && switches.send,
         read:
-          state.modules.send && canRead
+          state.modules.send && switches.send && canRead
             ? MCP_CAPABILITIES.modules.send.read
             : [],
         write:
-          state.modules.send && canWrite
+          state.modules.send && switches.send && canWrite
             ? MCP_CAPABILITIES.modules.send.write
             : [],
       },
       forward: {
-        enabled: state.modules.forward,
+        enabled: state.modules.forward && switches.forward,
         read:
-          state.modules.forward && canRead
+          state.modules.forward && switches.forward && canRead
             ? MCP_CAPABILITIES.modules.forward.read
             : [],
         write:
-          state.modules.forward && canWrite
+          state.modules.forward && switches.forward && canWrite
             ? MCP_CAPABILITIES.modules.forward.write
             : [],
       },
       mailbox: {
-        enabled: state.modules.mailbox,
+        enabled: state.modules.mailbox && switches.mailbox,
         read:
-          state.modules.mailbox && canRead
+          state.modules.mailbox && switches.mailbox && canRead
             ? MCP_CAPABILITIES.modules.mailbox.read
             : [],
         write:
-          state.modules.mailbox && canWrite
+          state.modules.mailbox && switches.mailbox && canWrite
             ? MCP_CAPABILITIES.modules.mailbox.write
             : [],
       },
@@ -1056,7 +1091,12 @@ export function createMcpServer(
       );
       return {
         content: [
-          { type: "text", text: JSON.stringify(buildMcpCapabilities(state)) },
+          {
+            type: "text",
+            text: JSON.stringify(
+              buildMcpCapabilities(state, getMcpModuleSwitches()),
+            ),
+          },
         ],
       };
     },
@@ -2977,6 +3017,37 @@ async function handle(
       response.end(JSON.stringify({ error: "DZ23 MCP rate limit exceeded" }));
       return;
     }
+    const body = await readBody(request);
+    const calls = Array.isArray(body) ? body : [body];
+    const disabledModule = calls.reduce<McpModule | undefined>(
+      (disabled, call) => {
+        if (disabled || !call || typeof call !== "object") return disabled;
+        const candidate = call as {
+          method?: unknown;
+          params?: { name?: unknown };
+        };
+        if (candidate.method !== "tools/call") return disabled;
+        const toolName =
+          typeof candidate.params?.name === "string"
+            ? candidate.params.name
+            : undefined;
+        return toolName ? getDisabledMcpModule(toolName) : disabled;
+      },
+      undefined,
+    );
+    if (disabledModule) {
+      response.writeHead(503, {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+      });
+      response.end(
+        JSON.stringify({
+          error: "DZ23 MCP module is disabled",
+          module: disabledModule,
+        }),
+      );
+      return;
+    }
     await getMcpPermission(apiKey, apiBaseUrlOverride);
     const server = createMcpServer(apiKey, apiBaseUrlOverride);
     const transport = new StreamableHTTPServerTransport({
@@ -2984,7 +3055,7 @@ async function handle(
     });
     response.on("close", () => void transport.close());
     await server.connect(transport);
-    await transport.handleRequest(request, response, await readBody(request));
+    await transport.handleRequest(request, response, body);
   } catch (error) {
     if (!response.headersSent) {
       const unauthorized =

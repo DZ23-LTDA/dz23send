@@ -3040,6 +3040,22 @@ CI remoto verde antes de publicar estas evidências.
   estados de entrega e revisão independente.
 - Percentual oficial permanece **10,83% (13/120 PASS)**.
 
+## Bloco 2026-12-20 — favorito com optimistic UI e rollback
+
+- A ação de favorito da lista de mensagens agora atualiza a interface
+  imediatamente, usa `aria-pressed`, bloqueia o duplo clique da mesma ação e
+  informa sucesso ao usuário.
+- Se a mutação tenant-scoped falhar, o estado visual retorna ao valor anterior
+  e o erro é anunciado no status acessível da tela; não há estado otimista
+  silenciosamente divergente.
+- Arquivo alterado: `apps/web/src/app/(dashboard)/mailbox/page.tsx`.
+- Verificações locais: typecheck web, ESLint web, Prettier e `git diff --check`
+  aprovados.
+- Este bloco melhora BOX-003, mas não promove o requisito inteiro: ainda faltam
+  homologação visual, WCAG 2.2 AA manual, performance e estados offline/falha
+  parcial completos.
+- Percentual oficial permanece **10,83% (13/120 PASS)**.
+
 ## Bloco 2026-12-20 — atalhos de teclado do webmail
 
 - O webmail agora implementa atalhos de fluxo: `/` move o foco para a busca,

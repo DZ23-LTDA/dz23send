@@ -221,6 +221,10 @@ export default function MailboxPage() {
   const [forwardNote, setForwardNote] = useState("");
   const [labelName, setLabelName] = useState("");
   const [selectedLabelIds, setSelectedLabelIds] = useState<string[]>([]);
+  const [optimisticStarred, setOptimisticStarred] = useState<
+    Record<string, boolean>
+  >({});
+  const [pendingStarMessageId, setPendingStarMessageId] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [sieveName, setSieveName] = useState("meu-filtro");
   const [sieveField, setSieveField] = useState<"subject" | "from">("subject");
@@ -237,6 +241,37 @@ export default function MailboxPage() {
       .split(",")
       .map((item) => item.trim())
       .filter(Boolean);
+  }
+
+  async function toggleStar(message: { id: string; isStarred: boolean }) {
+    if (!mailboxId || pendingStarMessageId) return;
+    const previous = optimisticStarred[message.id] ?? message.isStarred;
+    const next = !previous;
+    setOptimisticStarred((current) => ({
+      ...current,
+      [message.id]: next,
+    }));
+    setPendingStarMessageId(message.id);
+    try {
+      await updateMessage.mutateAsync({
+        mailboxId,
+        messageId: message.id,
+        isStarred: next,
+      });
+      setNotice(next ? "Mensagem favoritada." : "Favorito removido.");
+    } catch (error) {
+      setOptimisticStarred((current) => ({
+        ...current,
+        [message.id]: previous,
+      }));
+      setNotice(
+        error instanceof Error
+          ? `Não foi possível atualizar o favorito: ${error.message}`
+          : "Não foi possível atualizar o favorito.",
+      );
+    } finally {
+      setPendingStarMessageId(undefined);
+    }
   }
 
   async function uploadDraftAttachment(file: File, draftId?: string) {
@@ -920,22 +955,24 @@ export default function MailboxPage() {
                     </button>
                     <Button
                       aria-label={
-                        message.isStarred
+                        (optimisticStarred[message.id] ?? message.isStarred)
                           ? "Remover favorito"
                           : "Marcar favorito"
                       }
+                      aria-pressed={
+                        optimisticStarred[message.id] ?? message.isStarred
+                      }
                       size="sm"
                       variant="ghost"
+                      disabled={pendingStarMessageId === message.id}
                       onClick={(event) => {
                         event.stopPropagation();
-                        void updateMessage.mutateAsync({
-                          mailboxId,
-                          messageId: message.id,
-                          isStarred: !message.isStarred,
-                        });
+                        void toggleStar(message);
                       }}
                     >
-                      {message.isStarred ? "★" : "☆"}
+                      {(optimisticStarred[message.id] ?? message.isStarred)
+                        ? "★"
+                        : "☆"}
                     </Button>
                   </div>
                 </article>

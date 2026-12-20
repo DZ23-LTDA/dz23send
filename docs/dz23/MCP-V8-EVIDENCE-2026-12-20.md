@@ -36,6 +36,11 @@ apps/mcp-server/dist/server.js.`
 SHA 62003e5bedb7c6d4d16169aaa525c900de52d2b0 | typecheck, lint, supply-chain,
 build, unit, tRPC, API e integração aprovados.`
 
+`EVIDENCE: apps/mcp-server/src/mcp.integration.test.ts também verifica pelo
+cliente oficial que billing, oracle_query, tcp25_connect, production_deploy e
+execute_sql não aparecem no catálogo MCP_WRITE e retornam erro quando chamados;
+pnpm --filter mcp-server test -> 4 arquivos/29 testes, exit code 0.`
+
 ## Limites da evidência
 
 O ensaio usa API fixture isolada para proteger o boundary MCP. Ele não comprova

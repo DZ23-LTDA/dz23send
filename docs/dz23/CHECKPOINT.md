@@ -3294,3 +3294,16 @@ CI remoto verde antes de publicar estas evidências.
   externas não autorizadas e revisão independente.
 - A matriz global V7 continua em **10,83% (13/120 PASS)**; esta promoção é do
   adendo V8 e não altera automaticamente os requisitos globais.
+
+## Bloco 2026-12-20 — allowlist negativa do MCP_WRITE
+
+- O teste do cliente oficial agora verifica que `billing`, `oracle_query`,
+  `tcp25_connect`, `production_deploy` e `execute_sql` não são publicados nem
+  executáveis por `MCP_WRITE`.
+- As cinco tentativas retornam erro MCP sem atingir a API fixture. O teste
+  preserva a allowlist positiva dos módulos Send, Forward e Mailbox e as
+  exigências de confirmação/idempotência existentes.
+- Verificações locais: `pnpm --filter mcp-server test` — 4 arquivos/29 testes;
+  typecheck, build e `git diff --check` aprovados.
+- `MCP-005` permanece `PARTIAL`: falta revisão independente e evidência
+  persistida completa da auditoria sanitizada para promover o gate.

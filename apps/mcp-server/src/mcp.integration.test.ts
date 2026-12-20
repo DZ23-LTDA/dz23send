@@ -978,6 +978,26 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
 
     const writeClient = await connectClient(mcpUrl, keys.writeA);
     try {
+      const writeCatalog = await writeClient.client.listTools();
+      const writeToolNames = new Set(
+        writeCatalog.tools.map((tool) => tool.name),
+      );
+      const prohibitedTools = [
+        "billing",
+        "oracle_query",
+        "tcp25_connect",
+        "production_deploy",
+        "execute_sql",
+      ];
+      for (const toolName of prohibitedTools) {
+        expect(writeToolNames.has(toolName)).toBe(false);
+        const denied = await writeClient.client.callTool({
+          name: toolName,
+          arguments: {},
+        });
+        expect(denied).toMatchObject({ isError: true });
+      }
+
       const missingConfirmation = await writeClient.client.callTool({
         name: "create_domain",
         arguments: {

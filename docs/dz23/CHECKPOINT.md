@@ -3437,3 +3437,17 @@ CI remoto verde antes de publicar estas evidências.
 - C12 permanece `PARTIAL`: a mudança fecha uma inconsistência local de
   boundary/fixture, mas não prova Oracle, SMTP/MX público, entrega externa ou
   revisão operacional independente.
+
+## Bloco 2026-12-20 — allowlist de ambiente para build do web
+
+- O `turbo.json` passou a encaminhar `FROM_EMAIL` para a tarefa `build`. A
+  variável já era obrigatória para o EmailProvider do NextAuth e já estava no
+  workflow/`.env.example`, mas era descartada pelo boundary de ambiente do
+  Turbo.
+- Antes da correção, o build com ambiente válido falhava durante a coleta de
+  `/api/auth/[...nextauth]` com `No auth providers found`; após a correção, o
+  build completo terminou com `8 successful`, incluindo as 13 páginas estáticas
+  do web e os pacotes inbound, MCP, SMTP, SDK e editor.
+- Evidência local: `pnpm build` com variáveis efêmeras de fixture, exit code 0;
+  warnings não fatais do `jsx-email`/`url.parse` foram preservados no log.
+- A correção não altera OAuth: `OAUTH_ENABLED=false` continua sendo o padrão.

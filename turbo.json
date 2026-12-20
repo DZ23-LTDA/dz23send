@@ -18,6 +18,7 @@
         "AWS_SES_ENDPOINT",
         "AWS_SNS_ENDPOINT",
         "NEXTAUTH_SECRET",
+        "FROM_EMAIL",
         "NODE_ENV",
         "VERCEL_URL",
         "VERCEL",

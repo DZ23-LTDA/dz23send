@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — integração real do mailbox tRPC
+
+- A infraestrutura descartável foi executada em projeto Docker isolado
+  `dz23-mailbox-local`, com Postgres em `127.0.0.1:55439` e Valkey em
+  `127.0.0.1:56380`, sem tocar fixtures preexistentes. As 94 migrations foram
+  aplicadas e os containers foram removidos com `down -v` após o ensaio.
+- Evidência: `pnpm --filter web exec vitest run -c
+vitest.integration.config.ts src/server/api/routers/mailbox.trpc.integration.test.ts`
+  aprovou **1 arquivo / 9 testes**, exit code 0. A execução cobriu retry de
+  envio de rascunho, Sieve tenant-scoped, disable/restore auditado, legal hold,
+  busca pt-BR normalizada, filtros por remetente/data, projeção de rascunho,
+  orçamento de busca em 10.000 mensagens e isolamento entre tenants.
+- Estado: `LOCAL_VERIFIED`; a prova fortalece BOX-002/BOX-010/TST-001, mas não
+  promove requisitos porque ainda faltam E2E visual Playwright/axe, clientes
+  IMAP reais, restore operacional por caixa e homologação externa. O percentual
+  oficial permanece `10,83%` (`13 PASS / 85 PARTIAL / 22 NOT TESTED`).
+
 ## Bloco 2026-12-20 — imagem MCP sem fallback mutável em produção
 
 - O compose de produção agora exige `DZ23_MCP_IMAGE` com digest imutável e

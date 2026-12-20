@@ -443,6 +443,27 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         where: { teamId: teamA.id, name: "mcp-created.example.test" },
       }),
     ).resolves.toBe(1);
+    const createdDomainAudit = await db.auditLog.findFirst({
+      where: {
+        teamId: teamA.id,
+        action: "DOMAIN_CREATED",
+        resourceType: "DOMAIN",
+      },
+    });
+    expect(createdDomainAudit).toMatchObject({
+      details: expect.objectContaining({
+        actor: "mcp",
+        operation: "create_domain",
+        correlationId: expect.any(String),
+      }),
+    });
+    expect(JSON.stringify(createdDomainAudit)).not.toContain(
+      integrationMcpInternalSecret,
+    );
+    expect(JSON.stringify(createdDomainAudit)).not.toContain(
+      "mcp-domain-create-tenant-a-001",
+    );
+
     await expect(
       db.auditLog.findFirst({
         where: {

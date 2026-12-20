@@ -3307,3 +3307,15 @@ CI remoto verde antes de publicar estas evidências.
   typecheck, build e `git diff --check` aprovados.
 - `MCP-005` permanece `PARTIAL`: falta revisão independente e evidência
   persistida completa da auditoria sanitizada para promover o gate.
+
+## Bloco 2026-12-20 — auditoria MCP persistida e sanitizada
+
+- O teste da API pública agora consulta o `AuditLog` persistido após uma
+  mutação MCP e exige `actor=mcp`, `operation` e `correlationId`.
+- O mesmo assert confirma que o segredo interno de assinatura e a
+  `idempotency key` não são persistidos no registro de auditoria.
+- `audit-log.unit.test.ts` e `mcp-capabilities.unit.test.ts`: 2 arquivos/20
+  testes aprovados; typecheck web, ESLint do teste e `git diff --check` também
+  passaram localmente.
+- A evidência local fortalece `MCP-005`, mas ele permanece `PARTIAL` até o
+  reteste integrado no CI e a revisão independente formal.

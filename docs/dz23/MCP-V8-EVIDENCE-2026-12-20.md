@@ -41,6 +41,12 @@ cliente oficial que billing, oracle_query, tcp25_connect, production_deploy e
 execute_sql não aparecem no catálogo MCP_WRITE e retornam erro quando chamados;
 pnpm --filter mcp-server test -> 4 arquivos/29 testes, exit code 0.`
 
+`EVIDENCE: apps/web/src/server/public-api/mcp.integration.test.ts verifica o
+AuditLog persistido após create_domain: actor=mcp, operation, correlationId e
+ausência do segredo interno e da idempotency key; audit-log.unit.test.ts +
+mcp-capabilities.unit.test.ts -> 2 arquivos/20 testes, exit code 0; typecheck,
+lint e diff check aprovados.`
+
 ## Limites da evidência
 
 O ensaio usa API fixture isolada para proteger o boundary MCP. Ele não comprova

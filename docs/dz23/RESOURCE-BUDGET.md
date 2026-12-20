@@ -2,7 +2,7 @@
 
 Estado: `PARTIAL`.
 
-O probe [probe-resource-budget.ps1](../../docker/mail-own/probe-resource-budget.ps1) sobe somente a fixture `docker/mail-own`, coleta amostras de RSS dos quatro serviços próprios e mede os volumes de dados/configuração/log. O teto de planejamento usado é 12 GiB.
+O probe [probe-resource-budget.ps1](../../docker/mail-own/probe-resource-budget.ps1) sobe somente a fixture `docker/mail-own`, coleta amostras de uso de memória dos cinco serviços próprios (`inbound`, `postfix`, `rspamd`, `mail-cache` e `stalwart`) e mede os volumes de dados/configuração/log. O teto de planejamento usado é 12 GiB.
 
 ## Evidência
 
@@ -13,6 +13,8 @@ O probe [probe-resource-budget.ps1](../../docker/mail-own/probe-resource-budget.
 `EVIDENCE: pwsh -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -BudgetGiB 12 -> samples=3 max_total_rss=0.3GiB budget=12GiB within_budget=True; per_service=mail-cache=0.004GiB,postfix=0.006GiB,rspamd=0.279GiB,stalwart=0.011GiB; volumes=mail-own_stalwart-data=4096B,mail-own_stalwart-config=4096B,mail-own_rspamd-data=50053748B,mail-own_postfix-logs=4579B; exit 0.`
 
 `EVIDENCE: 2026-12-17, probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -BudgetGiB 12 -SmtpPort 11049 -SubmissionPort 11611 -> samples=3 max_total_rss=0.311GiB budget=12GiB within_budget=True; per_service=mail-cache=0.004GiB,postfix=0.004GiB,rspamd=0.282GiB,stalwart=0.022GiB; volumes observados; exit 0 e teardown concluído.`
+
+`EVIDENCE: 2026-12-20, pwsh -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-resource-budget.ps1 -Samples 3 -SampleSeconds 1 -BudgetGiB 12 -SmtpPort 11049 -SubmissionPort 11611 -> samples=3 max_total_rss=0.320GiB budget=12GiB within_budget=True; per_service=inbound=0.021GiB,mail-cache=0.004GiB,postfix=0.004GiB,rspamd=0.279GiB,stalwart=0.013GiB; one_shot=rspamd-arc-init_exit=0,rspamd-arc-key_exit=0; sete volumes medidos; exit 0 e teardown concluído.`
 
 O resultado é uma medição de fixture amd64 em repouso, não um SLO ou capacidade de produção. Faltam inventário da VM/tenancy Oracle, carga piloto, picos sob mensagens, política de swap/zram, alertas de disco 70/85/95%, custo e modelo de caixas × quota × índice × spool × backup.
 

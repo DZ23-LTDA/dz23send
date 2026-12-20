@@ -167,7 +167,7 @@ jobs:
           test -s ci-artifacts/trivy.sarif
 
       - name: Upload supply-chain evidence
-        uses: actions/upload-artifact@v5
+        uses: actions/upload-artifact@v6
         with:
           name: dz23send-supply-chain-${{ github.sha }}
           path: ci-artifacts/

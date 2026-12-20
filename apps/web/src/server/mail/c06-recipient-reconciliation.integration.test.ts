@@ -132,7 +132,12 @@ describeIntegration("C06 recipient reconciliation", () => {
         attempt: 1,
         lines: firstChunk,
       }),
-    ).resolves.toMatchObject({ advanced: true, resolved: 0, ambiguous: 1 });
+    ).resolves.toMatchObject({
+      advanced: false,
+      expectedOffset: 0n,
+      resolved: 0,
+      ambiguous: 1,
+    });
 
     await expect(
       db.deliveryRecipient.findMany({
@@ -153,12 +158,12 @@ describeIntegration("C06 recipient reconciliation", () => {
         attempt: 1,
         lines: firstChunk,
       }),
-    ).resolves.toMatchObject({ advanced: false, expectedOffset: 512n });
+    ).resolves.toMatchObject({ advanced: false, expectedOffset: 0n });
 
     await expect(
       consumePostfixLogChunk(db, {
         source: "c06-fixture",
-        startOffset: 512n,
+        startOffset: 0n,
         nextOffset: 1024n,
         attempt: 1,
         lines: [

@@ -44,6 +44,17 @@ export async function consumePostfixLogChunk(
   const reconciled = await reconcilePostfixChunk(db, input.lines, {
     attempt: input.attempt,
   });
+  // Never advance past an ambiguous event. Keeping the cursor at the same
+  // offset makes the chunk replayable after the missing/competing durable
+  // state is repaired, instead of silently losing the only log evidence that
+  // can resolve an in-flight delivery.
+  if ((reconciled.ambiguous ?? 0) > 0) {
+    return {
+      advanced: false,
+      expectedOffset: input.startOffset,
+      ...reconciled,
+    };
+  }
   const updated = await db.mailLogCursor.updateMany({
     where: { source: input.source, offset: input.startOffset },
     data: { offset: input.nextOffset },

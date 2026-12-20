@@ -3261,7 +3261,7 @@ CI remoto verde antes de publicar estas evidências.
 - O build local foi reconstruído depois de encerrar dois processos-filhos Next
   deixados por fixtures anteriores; `pnpm --filter web exec prisma generate`
   voltou a passar e `pnpm turbo build --filter=web` terminou com `3 successful,
-  3 total`.
+3 total`.
 - Fixture descartável `dz23-ui-e2e-3` iniciou Postgres/Valkey em `55441/56381`.
   Um sink SMTP local em `127.0.0.1:25` capturou somente mensagens sintéticas.
 - Navegador real autenticou a fixture, criou `e2e@probe.example.test`, salvou
@@ -3322,3 +3322,20 @@ CI remoto verde antes de publicar estas evidências.
 - `MCP-005` foi promovido a `PASS` na matriz V8. O gate de `RELEASE_READY`
   continua separado e ainda exige revisão independente, cliente comercial,
   DNS/MX externo, produção e homologação operacional.
+
+## Bloco 2026-12-20 — cursor Postfix fail-closed em evento ambíguo
+
+- `consumePostfixLogChunk` agora não avança `MailLogCursor` quando a
+  reconciliação retorna `ambiguous > 0`. O chunk permanece replayável no mesmo
+  offset até a causa da ambiguidade ser resolvida, evitando perda silenciosa do
+  único log capaz de fechar uma tentativa SMTP.
+- Os testes foram ajustados para provar `advanced=false` e
+  `expectedOffset=startOffset` no primeiro chunk ambíguo; a resolução posterior
+  reutiliza o mesmo offset e pode avançar normalmente.
+- Evidência local: unitários direcionados — 2 arquivos/10 testes aprovados;
+  integração C06 + reconciliador Postfix com Postgres/Valkey descartáveis —
+  2 arquivos/10 testes aprovados, exit 0; typecheck e ESLint direcionados —
+  exit 0; teardown da fixture concluído.
+- C06/F0-S3 continua `PARTIAL`: a correção fecha o risco de cursor avançar
+  sobre ambiguidade, mas não substitui spool/MTA externo, Oracle, DNS/TCP25,
+  ARM64 completo ou entrega remota.

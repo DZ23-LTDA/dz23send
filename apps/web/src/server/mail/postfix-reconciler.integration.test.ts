@@ -354,7 +354,12 @@ describeIntegration("Postfix recipient reconciliation", () => {
       ],
     });
 
-    expect(result).toMatchObject({ advanced: true, resolved: 0, ambiguous: 1 });
+    expect(result).toMatchObject({
+      advanced: false,
+      expectedOffset: 0n,
+      resolved: 0,
+      ambiguous: 1,
+    });
     await expect(
       db.mailOutbox.findUniqueOrThrow({ where: { emailId } }),
     ).resolves.toMatchObject({ status: "PROCESSING" });

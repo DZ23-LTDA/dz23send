@@ -42,7 +42,7 @@ function docker(action: "stop" | "start", containerId: string) {
 function flushValkey(containerId: string) {
   const result = spawnSync(
     "docker",
-    ["exec", containerId, "valkey-cli", "FLUSHDB"],
+    ["exec", containerId, "redis-cli", "FLUSHDB"],
     { encoding: "utf8", windowsHide: true },
   );
   if (result.status !== 0 || result.stdout.trim() !== "OK") {

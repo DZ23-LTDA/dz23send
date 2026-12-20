@@ -86,15 +86,15 @@ jobs:
           --health-retries 20
 
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
       - name: Setup pnpm
-        uses: pnpm/action-setup@v4
+        uses: pnpm/action-setup@v6
         with:
           version: 11.11.0
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v5
         with:
           # Same Node as production (Railway reads .nvmrc too)
           node-version-file: .nvmrc
@@ -167,14 +167,14 @@ jobs:
           test -s ci-artifacts/trivy.sarif
 
       - name: Upload supply-chain evidence
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v5
         with:
           name: dz23send-supply-chain-${{ github.sha }}
           path: ci-artifacts/
           if-no-files-found: error
 
       - name: Set up QEMU for ARM64 smoke
-        uses: docker/setup-qemu-action@v3
+        uses: docker/setup-qemu-action@v4
 
       - name: Build inbound image for ARM64 smoke
         run: |

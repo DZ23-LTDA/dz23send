@@ -1,5 +1,11 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — ARC-003 promovido com autoridade Postgres comprovada
+
+- A evidência `docs/dz23/C02-POSTGRES-AUTHORITY-EVIDENCE-2026-12-20.md` cobre exatamente o aceite de ARC-003: após `FLUSHDB` e parada do Valkey, equipe, domínio, email, `MailOutbox`, `OutboxEvent` e `BillingLedgerEntry` permaneceram legíveis no Postgres, com tenant e idempotência preservados.
+- A matriz V7 promoveu somente `ARC-003` de `PARTIAL` para `PASS`. C02 continua `PARTIAL`, pois ainda exige SPF/DKIM/DMARC/ARC/spam/AV e observação de headers/MTA; essa promoção não extrapola o escopo da prova.
+- Percentual oficial: `12,50%` (`15 PASS / 83 PARTIAL / 22 NOT TESTED`).
+
 ## Bloco 2026-12-20 — rota Postfix/Rspamd/LMTP/Stalwart
 
 - O probe `probe-postfix-lmtp-stalwart-e2e.ps1` passou em fixture descartável

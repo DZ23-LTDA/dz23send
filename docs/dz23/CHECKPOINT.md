@@ -3002,3 +3002,19 @@ CI remoto verde antes de publicar estas evidências.
   shutdown verificado ou revisão independente.
 - Percentual oficial permanece **10,83% (13/120 PASS)**; não houve promoção
   artificial de requisitos da matriz.
+
+## Bloco 2026-12-20 — anexos no compositor de novo rascunho
+
+- O compositor webmail agora permite selecionar um anexo antes de salvar o
+  novo rascunho. O fluxo cria o draft, solicita URL de upload tenant-scoped,
+  envia o objeto privado e registra o anexo no mesmo draft.
+- A interface bloqueia o botão enquanto há mutação em andamento, atualiza a
+  lista após a criação e distingue “rascunho salvo com anexo” de “rascunho
+  salvo, mas anexo não adicionado”.
+- Arquivo alterado: `apps/web/src/app/(dashboard)/mailbox/page.tsx`.
+- Verificações: typecheck web, ESLint web, Prettier e `git diff --check`
+  aprovados localmente.
+- Este bloco melhora BOX-002, mas não promove o requisito inteiro: permanecem
+  pendentes a homologação E2E visual, sincronização IMAP completa, threading,
+  acessibilidade/performance e store externo real.
+- Percentual oficial permanece **10,83% (13/120 PASS)**.

@@ -200,6 +200,7 @@ export default function MailboxPage() {
   const [draftSubject, setDraftSubject] = useState("");
   const [draftTo, setDraftTo] = useState("");
   const [draftText, setDraftText] = useState("");
+  const [newDraftAttachment, setNewDraftAttachment] = useState<File>();
   const [editDraftTo, setEditDraftTo] = useState("");
   const [editDraftSubject, setEditDraftSubject] = useState("");
   const [editDraftText, setEditDraftText] = useState("");
@@ -226,13 +227,18 @@ export default function MailboxPage() {
       .filter(Boolean);
   }
 
-  async function uploadDraftAttachment(file: File) {
-    if (!mailboxId || !messageDetail || messageDetail.folder !== "DRAFTS")
-      return;
+  async function uploadDraftAttachment(file: File, draftId?: string) {
+    const messageId = draftId ?? messageDetail?.id;
+    if (
+      !mailboxId ||
+      !messageId ||
+      (draftId === undefined && messageDetail?.folder !== "DRAFTS")
+    )
+      return false;
     try {
       const upload = await createAttachmentUploadUrl.mutateAsync({
         mailboxId,
-        messageId: messageDetail.id,
+        messageId,
         filename: file.name,
         mimeType: file.type || "application/octet-stream",
         sizeBytes: file.size,
@@ -245,16 +251,18 @@ export default function MailboxPage() {
       if (!response.ok) throw new Error("Falha ao enviar anexo");
       await addDraftAttachment.mutateAsync({
         mailboxId,
-        messageId: messageDetail.id,
+        messageId,
         filename: file.name,
         mimeType: file.type || "application/octet-stream",
         sizeBytes: file.size,
         storageKey: upload.storageKey,
       });
+      return true;
     } catch (error) {
       setNotice(
         error instanceof Error ? error.message : "Falha ao adicionar anexo.",
       );
+      return false;
     }
   }
 
@@ -1170,20 +1178,50 @@ export default function MailboxPage() {
             value={draftText}
             onChange={(event) => setDraftText(event.target.value)}
           />
+          <Input
+            aria-label="Adicionar anexo ao novo rascunho"
+            type="file"
+            onChange={(event) => {
+              setNewDraftAttachment(event.target.files?.[0]);
+              event.currentTarget.value = "";
+            }}
+          />
+          {newDraftAttachment ? (
+            <p className="text-muted-foreground text-sm" role="status">
+              Anexo selecionado: {newDraftAttachment.name} ·{" "}
+              {newDraftAttachment.size} bytes
+            </p>
+          ) : null}
           <Button
-            disabled={createDraft.isPending}
+            disabled={
+              createDraft.isPending ||
+              createAttachmentUploadUrl.isPending ||
+              addDraftAttachment.isPending
+            }
             onClick={async () => {
               try {
-                await createDraft.mutateAsync({
+                const created = await createDraft.mutateAsync({
                   mailboxId,
                   to: parseRecipients(draftTo),
                   subject: draftSubject,
                   text: draftText,
                 });
+                setSelectedMessage(created.id);
+                const attachmentUploaded = newDraftAttachment
+                  ? await uploadDraftAttachment(newDraftAttachment, created.id)
+                  : true;
+                await utils.mailbox.messages.invalidate();
                 setDraftTo("");
                 setDraftSubject("");
                 setDraftText("");
-                setNotice("Rascunho salvo.");
+                setNewDraftAttachment(undefined);
+                setNotice(
+                  newDraftAttachment && attachmentUploaded
+                    ? "Rascunho salvo com anexo."
+                    : newDraftAttachment
+                      ? "Rascunho salvo, mas o anexo não foi adicionado."
+                      : "Rascunho salvo.",
+                );
               } catch {
                 setNotice(
                   "Não foi possível salvar o rascunho. Verifique os destinatários.",

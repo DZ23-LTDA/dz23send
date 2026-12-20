@@ -2905,5 +2905,11 @@ concorrente `1/1`; clientes oficiais read/write `2/2`; audit-log unitário
 `10/10`; MCP unitário `22/22`; build, typecheck, Prettier, `git diff --check`
 e manifesto `37/37` verificados.
 
-`STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
-(`13/120`) até o CI remoto e os gates de homologação confirmarem a alteração.
+`EVIDENCE/CI`: o commit `afb1ac3c` passou no GitHub Actions `Web Tests`, run
+`50577509568`, em `8m41s`, com typecheck, lint, manifesto, change control,
+segurança de supply chain, MCP, build de produção, unit, tRPC, API, integração
+e cleanup verdes. O run terminou `completed/success`.
+
+`STATUS`: `IMPLEMENTED/CI_VERIFIED`; percentual oficial permanece `10,83%`
+(`13/120`). A homologação completa do produto, revisão independente e gates
+externos continuam pendentes; este bloco específico está verde no CI.

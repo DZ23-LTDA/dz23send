@@ -1,5 +1,17 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — CI verde da promoção ARC-003
+
+- O commit `abcc7de5` promoveu somente `ARC-003` depois da evidência real de
+  autoridade Postgres após perda do Valkey.
+- GitHub Actions Web Tests `50681978079` terminou `completed/success` no SHA
+  `abcc7de54e074554757030670efcc2d429a26ef6`, em 6m43s. Typecheck, lint,
+  manifesto, governança, segurança/supply chain, QEMU/ARM64, MCP, build de
+  produção, unitários, tRPC, API, integração e cleanup passaram.
+- A matriz oficial permanece `15 PASS / 83 PARTIAL / 22 NOT_TESTED`, ou
+  `12,50%`. CI verde valida o commit e não promove automaticamente requisitos
+  que ainda dependem de Oracle, DNS/TLS público, TCP25 ou homologação.
+
 ## Bloco 2026-12-20 — ARC-003 promovido com autoridade Postgres comprovada
 
 - A evidência `docs/dz23/C02-POSTGRES-AUTHORITY-EVIDENCE-2026-12-20.md` cobre exatamente o aceite de ARC-003: após `FLUSHDB` e parada do Valkey, equipe, domínio, email, `MailOutbox`, `OutboxEvent` e `BillingLedgerEntry` permaneceram legíveis no Postgres, com tenant e idempotência preservados.

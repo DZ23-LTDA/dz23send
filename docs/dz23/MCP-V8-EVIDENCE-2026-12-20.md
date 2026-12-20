@@ -32,8 +32,8 @@ code 0 | commit 62003e5bedb7c6d4d16169aaa525c900de52d2b0.`
 `EVIDENCE: pnpm --filter mcp-server build | tsup success, exit code 0 | bundle
 apps/mcp-server/dist/server.js.`
 
-`EVIDENCE: GitHub Actions Web Tests run 50623310302 | completed/success | head
-SHA 62003e5bedb7c6d4d16169aaa525c900de52d2b0 | typecheck, lint, supply-chain,
+`EVIDENCE: GitHub Actions Web Tests run 50629232535 | completed/success | head
+SHA 470c8c4e3bfa5337031383e8b4d5b7e3e5b0e299 | typecheck, lint, supply-chain,
 build, unit, tRPC, API e integração aprovados.`
 
 `EVIDENCE: apps/mcp-server/src/mcp.integration.test.ts também verifica pelo
@@ -49,7 +49,8 @@ lint e diff check aprovados.`
 
 ## Limites da evidência
 
-O ensaio usa API fixture isolada para proteger o boundary MCP. Ele não comprova
-Oracle, DNS/MX público, produção, cliente comercial externo, revisão
-independente ou operação de billing. `MCP-005` permanece `PARTIAL` e não há
-promoção de `RELEASE_READY` neste registro.
+O ensaio usa API fixture isolada para proteger o boundary MCP e API persistida
+em banco descartável para a auditoria. Ele não comprova Oracle, DNS/MX público,
+produção, cliente comercial externo, revisão independente ou operação de
+billing. Os cinco requisitos do adendo V8 estão `PASS` no nível de requisito;
+isso não promove o produto a `RELEASE_READY`.

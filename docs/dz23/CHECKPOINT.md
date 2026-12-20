@@ -3317,5 +3317,8 @@ CI remoto verde antes de publicar estas evidências.
 - `audit-log.unit.test.ts` e `mcp-capabilities.unit.test.ts`: 2 arquivos/20
   testes aprovados; typecheck web, ESLint do teste e `git diff --check` também
   passaram localmente.
-- A evidência local fortalece `MCP-005`, mas ele permanece `PARTIAL` até o
-  reteste integrado no CI e a revisão independente formal.
+- O CI `50629232535` terminou `success` no SHA `470c8c4e`; o assert de
+  `AuditLog` persistido passou no banco da suíte integrada.
+- `MCP-005` foi promovido a `PASS` na matriz V8. O gate de `RELEASE_READY`
+  continua separado e ainda exige revisão independente, cliente comercial,
+  DNS/MX externo, produção e homologação operacional.

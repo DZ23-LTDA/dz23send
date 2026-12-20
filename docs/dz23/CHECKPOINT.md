@@ -15,9 +15,12 @@
   `{"service":"dz23-mcp","status":"ok"}`; `docker compose config --quiet`
   passou com variáveis sintéticas de processo; supply-chain e change-control
   passaram.
-- O workflow `test-web.yml` passa a construir a imagem no CI. Estado atual:
-  `IMPLEMENTED` + `LOCAL_VERIFIED`; CI remoto deste bloco, revisão
-  independente, readiness da API e homologação operacional ainda pendentes.
+- O workflow `test-web.yml` passa a construir a imagem no CI. Evidência CI:
+  GitHub Actions Web Tests `50611050367`, no SHA `e13380cb`, terminou
+  `completed/success` em `6m56s`; MCP, build da imagem, produção, unitários,
+  API, integração e cleanup passaram. Estado atual: `IMPLEMENTED` +
+  `LOCAL_VERIFIED`; revisão independente, readiness da API e homologação
+  operacional ainda pendentes.
 - O percentual oficial permanece `10,83%` (`13 PASS / 85 PARTIAL / 22 NOT
 TESTED`), pois esta embalagem não promove requisitos da matriz sem os gates
   correspondentes.

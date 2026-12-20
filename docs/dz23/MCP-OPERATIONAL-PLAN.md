@@ -24,7 +24,10 @@ Evidência local: build da imagem terminou com exit code 0; contêiner efêmero
 `dz23-mcp-local` respondeu `HTTP 200` e `{"service":"dz23-mcp","status":"ok"}`
 em `/health` e foi removido após o teste; `docker compose config --quiet`,
 `pnpm supply-chain:verify` e `pnpm change-control:verify` passaram. O build
-remoto e o runtime integrado com API/Postgres ainda precisam ser verificados.
+remoto também passou no GitHub Actions Web Tests `50611050367` (SHA
+`e13380cb`, `6m56s`), incluindo o novo build da imagem. O runtime integrado
+com API/Postgres, readiness real e homologação operacional ainda precisam ser
+verificados.
 
 ### Operação do processo MCP — liveness e bind configurável — 2026-12-20
 

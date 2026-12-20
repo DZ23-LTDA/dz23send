@@ -49,7 +49,7 @@ export async function createMailboxForTeam(input: {
           id: true,
           address: true,
           displayName: true,
-          quotaBytes: true,
+          quota: { select: { quotaBytes: true } },
           storeProvisionedAt: true,
         },
       });
@@ -65,8 +65,10 @@ export async function createMailboxForTeam(input: {
           provisionedInStore: Boolean(storeAccount),
         },
         after: {
-          ...mailbox,
-          quotaBytes: mailbox.quotaBytes.toString(),
+          id: mailbox.id,
+          address: mailbox.address,
+          displayName: mailbox.displayName,
+          quotaBytes: (mailbox.quota?.quotaBytes ?? 0n).toString(),
           storeProvisionedAt: mailbox.storeProvisionedAt?.toISOString() ?? null,
         },
       });

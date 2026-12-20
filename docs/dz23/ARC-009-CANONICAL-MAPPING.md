@@ -37,7 +37,8 @@ implementação, autoridade e teste de integração antes da promoção:
 2. **MailboxQuota** — `MailboxQuota` agora existe em migration própria, é
    criado no provisionamento e tem unique por caixa; `Mailbox.quotaBytes` ainda
    é um espelho de compatibilidade durante o expand/contract. A remoção do
-   espelho e a migração de todos os leitores permanecem pendentes.
+   espelho e a migração de leitores de escrita permanecem pendentes; os
+   leitores de consulta já usam a entidade nova.
 3. **DestinationVerification** — hoje o hash/expiração ficam em
    `ForwardingDestination`; falta a entidade de ciclo de vida/revalidação.
 4. **RoutingRule** — hoje o encaminhamento é composto por `Alias`,

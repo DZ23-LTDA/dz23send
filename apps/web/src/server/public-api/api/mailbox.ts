@@ -171,9 +171,7 @@ const mailboxMessageSchema = z.object({
   labels: z.array(mailboxLabelRecordSchema),
 });
 
-type PublicMailboxMessage = Awaited<
-  ReturnType<typeof getPublicMailboxMessage>
->;
+type PublicMailboxMessage = Awaited<ReturnType<typeof getPublicMailboxMessage>>;
 
 function serializeMailboxMessage(message: PublicMailboxMessage) {
   return {
@@ -452,7 +450,7 @@ export default function registerMailboxRoutes(app: PublicAPIApp) {
         });
         return c.json({
           ...mailbox,
-          quotaBytes: mailbox.quotaBytes.toString(),
+          quotaBytes: (mailbox.quota?.quotaBytes ?? 0n).toString(),
           storeProvisionedAt: iso(mailbox.storeProvisionedAt),
         });
       } catch (error) {

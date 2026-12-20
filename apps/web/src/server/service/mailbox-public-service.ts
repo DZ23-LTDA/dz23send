@@ -119,14 +119,14 @@ export async function listPublicMailboxes(teamId: number) {
       id: true,
       address: true,
       displayName: true,
-      quotaBytes: true,
+      quota: { select: { quotaBytes: true } },
       storeProvisionedAt: true,
     },
     orderBy: { address: "asc" },
   });
   return mailboxes.map((mailbox) => ({
     ...mailbox,
-    quotaBytes: mailbox.quotaBytes.toString(),
+    quotaBytes: (mailbox.quota?.quotaBytes ?? 0n).toString(),
   }));
 }
 

@@ -112,13 +112,14 @@ export const mailboxRouter = createTRPCRouter({
           id: true,
           address: true,
           displayName: true,
-          quotaBytes: true,
+          quota: { select: { quotaBytes: true } },
         },
         orderBy: { address: "asc" },
       })
       .then((mailboxes) =>
         mailboxes.map((mailbox) => ({
           ...mailbox,
+          quotaBytes: mailbox.quota?.quotaBytes ?? 0n,
           store: env.DZ23_MAILBOX_STORE,
         })),
       ),
@@ -383,7 +384,7 @@ export const mailboxRouter = createTRPCRouter({
           id: true,
           address: true,
           displayName: true,
-          quotaBytes: true,
+          quota: { select: { quotaBytes: true } },
         },
       });
     }),
@@ -463,7 +464,7 @@ export const mailboxRouter = createTRPCRouter({
           id: true,
           address: true,
           displayName: true,
-          quotaBytes: true,
+          quota: { select: { quotaBytes: true } },
           storeAccountId: true,
         },
       });
@@ -526,7 +527,7 @@ export const mailboxRouter = createTRPCRouter({
           return await runMailboxProvisioningSaga({
             store,
             address: mailbox.address,
-            quotaBytes: mailbox.quotaBytes,
+            quotaBytes: mailbox.quota?.quotaBytes ?? 0n,
             provisioningKey: `team:${ctx.team.id}:address:${mailbox.address}`,
             persist: restore,
             onCompensationFailure: (error, account) => {

@@ -12,6 +12,16 @@
   falta migrar todos os leitores para `MailboxQuota`, testar concorrência de
   consumo e remover o campo legado em contract migration.
 
+## Bloco 2026-12-20 — leitores de MailboxQuota migrados
+
+- Listagem tRPC, listagem pública, criação/restore e resposta da API pública
+  passaram a ler o limite pela relação `MailboxQuota`; o snapshot do AuditLog
+  também serializa somente o valor normalizado, sem transportar `BigInt` da
+  relação.
+- Os selects legados restantes são compatibilidade de payload durante o
+  expand/contract e não são usados como fonte de decisão. A etapa continua
+  `PARTIAL` até consumo concorrente, backfill verificado e contract migration.
+
 ## Bloco 2026-12-20 — mapa de equivalência e lacunas ARC-009
 
 - `docs/dz23/ARC-009-CANONICAL-MAPPING.md` registra as autoridades reais já

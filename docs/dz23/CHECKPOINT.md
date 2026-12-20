@@ -13,6 +13,10 @@
 - Evidência local: `pnpm --filter @dz23/mcp-server test` aprovou 4 arquivos /
   24 testes; build `tsup`, `pnpm --filter @dz23/mcp-server exec tsc --noEmit`,
   typecheck web, manifest generate/verify e `git diff --check` passaram.
+- Evidência CI: GitHub Actions Web Tests `50603227143`, no SHA
+  `04d0b601c1c12267329f42aa40e6978f3f9cce4a`, terminou `completed/success` em
+  6m43s. Typecheck, lint, manifest, governança, segurança/supply chain, ARM64,
+  MCP, build de produção, unitários, tRPC, API, integração e cleanup passaram.
 - Estado: `IMPLEMENTED` + `LOCAL_VERIFIED`; revisão independente, consumidor
   MCP externo, métricas operacionais e homologação Oracle/MX continuam
   pendentes. O percentual oficial permanece `10,83%`

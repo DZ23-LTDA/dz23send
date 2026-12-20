@@ -16,8 +16,11 @@ correspondente é rejeitada com `503` antes de consultar o upstream. O bloqueio
 Evidência local: `apps/mcp-server/src/server.unit.test.ts` cobre descoberta
 com módulo desativado e rejeição antes do upstream; a suíte MCP executou 4
 arquivos / 24 testes, além de build `tsup`, typecheck e `git diff --check`.
-CI remoto e revisão independente ainda são necessários para promoção do gate
-M4.
+O GitHub Actions Web Tests `50603227143`, no SHA
+`04d0b601c1c12267329f42aa40e6978f3f9cce4a`, terminou `completed/success` em
+6m43s, incluindo MCP, build, unitários, API e integração. Revisão independente,
+consumidor externo e homologação operacional ainda são necessários para
+promoção do gate M4.
 
 ### Evidência MCP atualizada — 2026-12-20
 

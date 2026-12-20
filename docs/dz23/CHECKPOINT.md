@@ -1,5 +1,14 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — ARC-003: autoridade de negócio no Postgres após perda do Valkey
+
+- Foi adicionada a regressão `apps/web/src/server/data/arc-003-postgres-authority.integration.test.ts`.
+- Fixture descartável `unsend-test` com Postgres 16 em `127.0.0.1:55495` e Valkey 8.1 em `127.0.0.1:56495` aplicou **94 migrations** e foi removida ao final, sem containers ou rede restantes.
+- O teste criou uma entidade de tenant, `Email`, `MailOutbox`, `OutboxEvent` e `BillingLedgerEntry`; parou o container Valkey; consultou os cinco registros diretamente no Postgres; e reiniciou o Valkey em `finally`.
+- Evidência: `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c vitest.integration.config.ts src/server/data/arc-003-postgres-authority.integration.test.ts` → **1 arquivo / 1 teste aprovado**, exit code 0. O teste focal existente `mail-outbox-mta-recovery.integration.test.ts` também passou **1/1**, cobrindo recuperação de outbox e reconciliação após perda de Valkey.
+- Gates adicionais: `pnpm --filter web typecheck` → exit 0; `pnpm exec prettier --check apps/web/src/server/data/arc-003-postgres-authority.integration.test.ts` → exit 0; teardown verificado com `docker compose ... ps -a` sem recursos.
+- Estado: `IMPLEMENTED` + `LOCAL_VERIFIED`; `ARC-003` permanece `PARTIAL` até revisão independente e ensaio em ambiente de release. A matriz oficial não foi promovida artificialmente; permanece `13 PASS / 85 PARTIAL / 22 NOT TESTED` (**10,83%**).
+
 ## Bloco 2026-12-20 — integração real do mailbox tRPC
 
 - A infraestrutura descartável foi executada em projeto Docker isolado

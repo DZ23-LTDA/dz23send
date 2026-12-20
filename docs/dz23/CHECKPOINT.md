@@ -1,5 +1,16 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — BIL-001 onboarding independente e pacote completo
+
+- `manual-payment.integration.test.ts` agora executa onboarding integrado para
+  SEND, FORWARD, MAILBOX e para o pacote completo dos três módulos, verificando
+  no Postgres as três entitlements por tenant e o estado habilitado/desabilitado.
+- O teste anterior continua comprovando catálogo v1/v2, vigência e preservação
+  do snapshot da assinatura antiga; o novo cenário fecha o aceite de pacote
+  independente por módulo e pacote completo.
+- BIL-001 foi promovido de `PARTIAL` para `PASS` na matriz V7. Após CI verde,
+  o percentual esperado passa a `17 PASS / 81 PARTIAL / 22 NOT_TESTED` (`14,17%`).
+
 ## Bloco 2026-12-20 — SEC-008 promovido após decisão de retenção e revisão adversarial
 
 - A decisão do dono fixa retenção indefinida do `AuditLog` como default seguro:

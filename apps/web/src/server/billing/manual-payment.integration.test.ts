@@ -23,8 +23,18 @@ describeIntegration("manual billing contingency", () => {
     await resetDatabase();
     await createCatalogVersion(
       [
-        { plan: Plan.FREE, monthlyPriceCents: 0, includedUnits: 3_000, unitPriceCents: 0 },
-        { plan: Plan.BASIC, monthlyPriceCents: 1_500, includedUnits: 50_000, unitPriceCents: 1 },
+        {
+          plan: Plan.FREE,
+          monthlyPriceCents: 0,
+          includedUnits: 3_000,
+          unitPriceCents: 0,
+        },
+        {
+          plan: Plan.BASIC,
+          monthlyPriceCents: 1_500,
+          includedUnits: 50_000,
+          unitPriceCents: 1,
+        },
       ],
       new Date("2026-01-01T00:00:00.000Z"),
     );
@@ -49,19 +59,40 @@ describeIntegration("manual billing contingency", () => {
       db.billingLedgerEntry.count({ where: { teamId: team.id } }),
     ).resolves.toBe(1);
     await expect(
-      db.outboxEvent.count({ where: { teamId: team.id, kind: "billing.payment_confirmed" } }),
+      db.outboxEvent.count({
+        where: { teamId: team.id, kind: "billing.payment_confirmed" },
+      }),
     ).resolves.toBe(1);
-    await expect(db.subscription.count({ where: { teamId: team.id } })).resolves.toBe(1);
     await expect(
-      db.teamModuleEntitlement.findMany({ where: { teamId: team.id }, orderBy: { module: "asc" } }),
+      db.subscription.count({ where: { teamId: team.id } }),
+    ).resolves.toBe(1);
+    await expect(
+      db.teamModuleEntitlement.findMany({
+        where: { teamId: team.id },
+        orderBy: { module: "asc" },
+      }),
     ).resolves.toEqual(
       expect.arrayContaining([
-        expect.objectContaining({ module: ProductModule.SEND, enabled: true, stripePriceId: null }),
-        expect.objectContaining({ module: ProductModule.FORWARD, enabled: false, stripePriceId: null }),
-        expect.objectContaining({ module: ProductModule.MAILBOX, enabled: true, stripePriceId: null }),
+        expect.objectContaining({
+          module: ProductModule.SEND,
+          enabled: true,
+          stripePriceId: null,
+        }),
+        expect.objectContaining({
+          module: ProductModule.FORWARD,
+          enabled: false,
+          stripePriceId: null,
+        }),
+        expect.objectContaining({
+          module: ProductModule.MAILBOX,
+          enabled: true,
+          stripePriceId: null,
+        }),
       ]),
     );
-    await expect(db.auditLog.count({ where: { teamId: team.id } })).resolves.toBe(1);
+    await expect(
+      db.auditLog.count({ where: { teamId: team.id } }),
+    ).resolves.toBe(1);
 
     const concurrentInput = {
       ...input,
@@ -77,9 +108,13 @@ describeIntegration("manual billing contingency", () => {
       db.billingLedgerEntry.count({ where: { teamId: team.id } }),
     ).resolves.toBe(2);
     await expect(
-      db.outboxEvent.count({ where: { teamId: team.id, kind: "billing.payment_confirmed" } }),
+      db.outboxEvent.count({
+        where: { teamId: team.id, kind: "billing.payment_confirmed" },
+      }),
     ).resolves.toBe(2);
-    await expect(db.auditLog.count({ where: { teamId: team.id } })).resolves.toBe(2);
+    await expect(
+      db.auditLog.count({ where: { teamId: team.id } }),
+    ).resolves.toBe(2);
 
     await expect(
       confirmManualPayment({ ...input, amountCents: 1501 }),
@@ -90,8 +125,18 @@ describeIntegration("manual billing contingency", () => {
     await resetDatabase();
     await createCatalogVersion(
       [
-        { plan: Plan.FREE, monthlyPriceCents: 0, includedUnits: 3_000, unitPriceCents: 0 },
-        { plan: Plan.BASIC, monthlyPriceCents: 1_500, includedUnits: 50_000, unitPriceCents: 1 },
+        {
+          plan: Plan.FREE,
+          monthlyPriceCents: 0,
+          includedUnits: 3_000,
+          unitPriceCents: 0,
+        },
+        {
+          plan: Plan.BASIC,
+          monthlyPriceCents: 1_500,
+          includedUnits: 50_000,
+          unitPriceCents: 1,
+        },
       ],
       new Date("2026-01-01T00:00:00.000Z"),
     );
@@ -112,7 +157,9 @@ describeIntegration("manual billing contingency", () => {
         now: new Date("2026-01-15T00:00:00.000Z"),
       }),
     ).resolves.toMatchObject({ phase: "GRACE", entitled: true });
-    await expect(db.team.findUnique({ where: { id: team.id } })).resolves.toMatchObject({
+    await expect(
+      db.team.findUnique({ where: { id: team.id } }),
+    ).resolves.toMatchObject({
       isActive: true,
       plan: Plan.BASIC,
     });
@@ -123,13 +170,17 @@ describeIntegration("manual billing contingency", () => {
         now: new Date("2026-01-18T00:00:00.000Z"),
       }),
     ).resolves.toMatchObject({ phase: "SUSPENDED", entitled: false });
-    await expect(db.team.findUnique({ where: { id: team.id } })).resolves.toMatchObject({
+    await expect(
+      db.team.findUnique({ where: { id: team.id } }),
+    ).resolves.toMatchObject({
       isActive: false,
       plan: Plan.FREE,
     });
     await expect(
       db.teamModuleEntitlement.findUnique({
-        where: { teamId_module: { teamId: team.id, module: ProductModule.SEND } },
+        where: {
+          teamId_module: { teamId: team.id, module: ProductModule.SEND },
+        },
       }),
     ).resolves.toMatchObject({ enabled: false });
 
@@ -156,11 +207,15 @@ describeIntegration("manual billing contingency", () => {
         now: new Date("2026-02-03T00:00:00.000Z"),
       }),
     ).resolves.toMatchObject({ status: "REFUNDED" });
-    await expect(db.team.findUnique({ where: { id: team.id } })).resolves.toMatchObject({
+    await expect(
+      db.team.findUnique({ where: { id: team.id } }),
+    ).resolves.toMatchObject({
       isActive: false,
       plan: Plan.FREE,
     });
-    await expect(db.auditLog.count({ where: { teamId: team.id } })).resolves.toBe(6);
+    await expect(
+      db.auditLog.count({ where: { teamId: team.id } }),
+    ).resolves.toBe(6);
     const auditRows = await db.auditLog.findMany({
       where: { teamId: team.id },
       orderBy: { sequence: "asc" },
@@ -174,11 +229,71 @@ describeIntegration("manual billing contingency", () => {
       "MANUAL_BILLING_ACTIVE",
       "MANUAL_PAYMENT_REFUNDED",
     ]);
-    expect(auditRows.filter((row) => row.action.startsWith("MANUAL_BILLING_")).every((row) => row.before && row.after)).toBe(true);
-    expect(auditRows.find((row) => row.action === "MANUAL_PAYMENT_REFUNDED")).toMatchObject({
+    expect(
+      auditRows
+        .filter((row) => row.action.startsWith("MANUAL_BILLING_"))
+        .every((row) => row.before && row.after),
+    ).toBe(true);
+    expect(
+      auditRows.find((row) => row.action === "MANUAL_PAYMENT_REFUNDED"),
+    ).toMatchObject({
       createdAt: new Date("2026-02-03T00:00:00.000Z"),
       before: { status: "CONFIRMED", refundedAt: null },
       after: { status: "REFUNDED", refundedAt: "2026-02-03T00:00:00.000Z" },
     });
+  });
+
+  it("onboards each module independently and the complete three-module package", async () => {
+    await resetDatabase();
+    await createCatalogVersion(
+      [
+        {
+          plan: Plan.FREE,
+          monthlyPriceCents: 0,
+          includedUnits: 3_000,
+          unitPriceCents: 0,
+        },
+        {
+          plan: Plan.BASIC,
+          monthlyPriceCents: 1_500,
+          includedUnits: 50_000,
+          unitPriceCents: 1,
+        },
+      ],
+      new Date("2026-01-01T00:00:00.000Z"),
+    );
+
+    const moduleSets: readonly (readonly ProductModule[])[] = [
+      [ProductModule.SEND],
+      [ProductModule.FORWARD],
+      [ProductModule.MAILBOX],
+      [ProductModule.SEND, ProductModule.FORWARD, ProductModule.MAILBOX],
+    ];
+
+    for (const [index, modules] of moduleSets.entries()) {
+      const team = await createTeam({ name: `Catalog onboarding ${index}` });
+      await confirmManualPayment({
+        teamId: team.id,
+        reference: `DZ23-ONBOARD-${index + 1}`,
+        amountCents: 1_500,
+        plan: Plan.BASIC,
+        modules,
+        periodStart: new Date("2026-12-20T00:00:00.000Z"),
+        periodEnd: new Date("2027-01-20T00:00:00.000Z"),
+      });
+
+      const entitlements = await db.teamModuleEntitlement.findMany({
+        where: { teamId: team.id },
+      });
+      expect(
+        Object.fromEntries(
+          entitlements.map((row) => [row.module, row.enabled]),
+        ),
+      ).toEqual({
+        SEND: modules.includes(ProductModule.SEND),
+        FORWARD: modules.includes(ProductModule.FORWARD),
+        MAILBOX: modules.includes(ProductModule.MAILBOX),
+      });
+    }
   });
 });

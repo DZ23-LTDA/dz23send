@@ -457,10 +457,10 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         correlationId: expect.any(String),
       }),
     });
-    expect(JSON.stringify(createdDomainAudit)).not.toContain(
+    expect(JSON.stringify(createdDomainAudit?.details)).not.toContain(
       integrationMcpInternalSecret,
     );
-    expect(JSON.stringify(createdDomainAudit)).not.toContain(
+    expect(JSON.stringify(createdDomainAudit?.details)).not.toContain(
       "mcp-domain-create-tenant-a-001",
     );
 

@@ -95,12 +95,44 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       }),
     );
 
-    await db.mailbox.create({
+    const mailbox = await db.mailbox.create({
       data: { teamId: team.id, address: "mailbox@arc009.example.test" },
     });
     await expectUniqueViolation(
       db.mailbox.create({
         data: { teamId: team.id, address: "mailbox@arc009.example.test" },
+      }),
+    );
+
+    await db.searchIndexState.create({ data: { mailboxId: mailbox.id } });
+    await expectUniqueViolation(
+      db.searchIndexState.create({ data: { mailboxId: mailbox.id } }),
+    );
+
+    const message = await db.mailboxMessage.create({
+      data: {
+        mailboxId: mailbox.id,
+        messageId: "arc009-mailbox-message",
+        threadId: "arc009-thread",
+        from: "sender@example.test",
+        to: [mailbox.address],
+        cc: [],
+        bcc: [],
+        subject: "ARC-009 mailbox message",
+      },
+    });
+    await expectUniqueViolation(
+      db.mailboxMessage.create({
+        data: {
+          mailboxId: mailbox.id,
+          messageId: message.messageId,
+          threadId: "arc009-thread-duplicate",
+          from: "sender@example.test",
+          to: [mailbox.address],
+          cc: [],
+          bcc: [],
+          subject: "duplicate message id",
+        },
       }),
     );
   });

@@ -2872,6 +2872,12 @@ revalidação frequente e sem armazenar o token. A suíte MCP local permaneceu
 janela de rate limit público; autenticação e autorização continuam obrigatórias.
 Testes API de Hono e discovery MCP terminaram `15/15`.
 
+`INVESTIGATION`: o CI posterior revelou que o fixture de tenant B também testa
+uma mutação de isolamento entre tenants. A chave foi definida explicitamente
+como `MCP_WRITE`; a chave A continua `MCP_READ`, e a chave revogada continua
+somente leitura. O 403 observado era a autorização correta do fixture, não uma
+falha da implementação MCP.
+
 `STATUS`: `IMPLEMENTED/LOCAL_VERIFIED`; percentual oficial permanece `10,83%`
 (`13/120`). O bloco aguarda manifesto, commit, push e CI. Homologação completa
 do MCP tenant-scoped e revisão independente continuam pendentes.

@@ -258,7 +258,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     });
     const keyB = await addApiKey({
       name: "mcp-b",
-      permission: ApiPermission.MCP_READ,
+      permission: ApiPermission.MCP_WRITE,
       teamId: teamB.id,
     });
     const revokedKey = await addApiKey({

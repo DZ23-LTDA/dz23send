@@ -3424,3 +3424,16 @@ CI remoto verde antes de publicar estas evidências.
 - C12 permanece `PARTIAL`: o retry confiável melhora a prova local, mas ainda
   não comprova SMTP/MX público, Oracle, entrega de relatórios externos ou
   revisão operacional independente.
+
+## Bloco 2026-12-20 — propagação do cliente tenant-scoped na persistência
+
+- O serviço de DMARC/TLS-RPT passou a aceitar o mesmo cliente de banco usado
+  pelo boundary de ingestão. A validação de domínio e o `upsert` do relatório
+  deixam de cair silenciosamente no singleton global quando o worker fornece
+  um cliente/fixture específico.
+- A ingestão agora propaga explicitamente esse cliente ao parser/persistência;
+  as verificações `teamId + domainId` e a chave idempotente
+  `teamId/type/reportId` continuam obrigatórias.
+- C12 permanece `PARTIAL`: a mudança fecha uma inconsistência local de
+  boundary/fixture, mas não prova Oracle, SMTP/MX público, entrega externa ou
+  revisão operacional independente.

@@ -93,6 +93,7 @@ export async function ingestAuthenticationReportFromMailbox(
             teamId: input.teamId,
             domainId: domain.id,
             input: attachment.content,
+            database,
             compressed: /gzip|\.gz$/i.test(
               `${attachment.contentType} ${attachment.filename ?? ""}`,
             ),
@@ -101,6 +102,7 @@ export async function ingestAuthenticationReportFromMailbox(
             teamId: input.teamId,
             domainId: domain.id,
             input: attachment.content,
+            database,
             compressed: /gzip|\.gz$/i.test(
               `${attachment.contentType} ${attachment.filename ?? ""}`,
             ),

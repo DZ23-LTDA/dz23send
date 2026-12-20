@@ -111,4 +111,28 @@ describe("mail authentication report persistence", () => {
     ).rejects.toThrow("DMARC_REPORT_DOMAIN_MISMATCH");
     expect(upsert).not.toHaveBeenCalled();
   });
+
+  it("uses the database supplied by the mailbox boundary", async () => {
+    const scopedFindFirstOrThrow = vi
+      .fn()
+      .mockResolvedValue({ id: 7, name: "example.test" });
+    const scopedUpsert = vi.fn().mockResolvedValue({ id: "scoped-stored" });
+    const scopedDatabase = {
+      domain: { findFirstOrThrow: scopedFindFirstOrThrow },
+      mailAuthReport: { upsert: scopedUpsert },
+    } as never;
+
+    await expect(
+      ingestDmarcAggregateReport({
+        teamId: 42,
+        domainId: 7,
+        input: DMARC_REPORT,
+        database: scopedDatabase,
+      }),
+    ).resolves.toEqual({ id: "scoped-stored" });
+    expect(scopedFindFirstOrThrow).toHaveBeenCalledTimes(2);
+    expect(scopedUpsert).toHaveBeenCalledOnce();
+    expect(findFirstOrThrow).not.toHaveBeenCalled();
+    expect(upsert).not.toHaveBeenCalled();
+  });
 });

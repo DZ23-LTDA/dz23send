@@ -86,6 +86,7 @@
         "LOG_LEVEL",
         "REDIS_KEY_PREFIX",
         "RUN_INTEGRATION",
+        "RUN_ARC_003",
         "RUN_REAL_MTA",
         "RUN_REAL_MTA_EXTERNAL_WORKER",
         "DZ23_EXTERNAL_WORKER_READY_FILE",

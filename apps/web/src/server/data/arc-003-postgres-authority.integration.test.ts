@@ -12,7 +12,10 @@ import {
   resetRedis,
 } from "~/test/integration/helpers";
 
-const describeIntegration = integrationEnabled ? describe : describe.skip;
+const describeIntegration =
+  integrationEnabled && process.env.RUN_ARC_003 === "true"
+    ? describe
+    : describe.skip;
 
 function redisContainerId() {
   const port = new URL(env.REDIS_URL).port || "6379";

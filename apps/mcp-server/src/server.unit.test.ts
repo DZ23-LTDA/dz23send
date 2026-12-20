@@ -139,9 +139,32 @@ describe("DZ23 MCP HTTP boundary", () => {
 
   it("does not expose an unrelated route", async () => {
     const url = await listen();
-    const response = await fetch(url.replace("/mcp", "/health"));
+    const response = await fetch(url.replace("/mcp", "/metrics"));
 
     expect(response.status).toBe(404);
+  });
+
+  it("exposes an unauthenticated liveness check without tenant data", async () => {
+    const url = await listen();
+    const response = await fetch(url.replace("/mcp", "/health"));
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({
+      service: "dz23-mcp",
+      status: "ok",
+    });
+  });
+
+  it("reports the disabled state through health without exposing configuration", async () => {
+    vi.stubEnv("DZ23_MCP_ENABLED", MCP_DISABLED_ENV_VALUE);
+    const url = await listen();
+    const response = await fetch(url.replace("/mcp", "/health"));
+
+    expect(response.status).toBe(503);
+    await expect(response.json()).resolves.toEqual({
+      service: "dz23-mcp",
+      status: "disabled",
+    });
   });
 
   it("rejects an oversized MCP body before parsing it", async () => {

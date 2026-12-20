@@ -1,5 +1,18 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-20 — health check e bind configurável do MCP
+
+- `apps/mcp-server/src/server.ts` agora expõe `GET /health` sem autenticação,
+  retornando apenas `service` e `status`; o kill switch global responde `503`
+  com estado `disabled` sem consultar a API nem revelar dados do tenant.
+- O listener usa `MCP_BIND_HOST` com padrão `127.0.0.1`, mantendo o default
+  seguro e permitindo publicação explícita atrás de proxy/container.
+- Evidência local: 4 arquivos / 29 testes MCP aprovados, build `tsup`,
+  typecheck, Prettier, change-control, manifesto e `git diff --check` passaram.
+- Estado: `LOCAL_VERIFIED`; health não comprova readiness da API nem
+  homologação externa. O percentual oficial permanece `10,83%`
+  (`13 PASS / 85 PARTIAL / 22 NOT TESTED`).
+
 ## Bloco 2026-12-20 — cobertura dos três kill switches MCP
 
 - A regressão de `apps/mcp-server/src/server.unit.test.ts` agora verifica a

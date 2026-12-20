@@ -4,6 +4,20 @@ Data: 2026-12-19 (revisão V8.3)
 Escopo: MCP tenant-scoped para agentes de IA configurarem Send, Forward e Mailbox
 Fonte: `docs/dz23/OWNER-DECISIONS.md` e `ADR-007-mcp-operational-control-plane.md`
 
+### Operação do processo MCP — liveness e bind configurável — 2026-12-20
+
+O processo expõe `GET /health` sem autenticação para liveness. A resposta não
+contém tenant, chave, configuração da API nem conteúdo de mensagens: retorna
+somente `service=dz23-mcp` e `status=ok|disabled`; quando o kill switch global
+está desligado, o endpoint retorna HTTP `503`. O listener usa
+`MCP_BIND_HOST` (padrão seguro `127.0.0.1`) e `MCP_PORT` (padrão `8787`), o que
+permite publicação atrás de um reverse proxy ou dentro de um container sem
+forçar exposição pública no processo.
+
+Evidência local: `server.unit.test.ts` cobre liveness habilitado e desligado;
+build e typecheck do pacote devem ser executados no bloco. Isso é um health
+check de processo, não prova readiness da API, DNS/MX, Stalwart ou produção.
+
 ### Hardening do boundary HTTP — kill switch independente por módulo — 2026-12-20
 
 O servidor MCP usa os mesmos nomes de kill switch globais da API pública:

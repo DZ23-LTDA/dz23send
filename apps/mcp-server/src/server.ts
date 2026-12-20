@@ -16,6 +16,7 @@ import {
 
 const port = Number(process.env.MCP_PORT ?? 8787);
 const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
+export const MCP_BIND_HOST = process.env.MCP_BIND_HOST ?? "127.0.0.1";
 export const MAX_MCP_BODY_BYTES = 1024 * 1024;
 export const MCP_DISABLED_ENV_VALUE = "false";
 export const MCP_MODULE_ENV = {
@@ -2988,6 +2989,21 @@ async function handle(
   apiBaseUrlOverride: string,
   rateLimiter: McpRateLimiter,
 ) {
+  if (request.url === "/health") {
+    const enabled = process.env.DZ23_MCP_ENABLED !== MCP_DISABLED_ENV_VALUE;
+    response.writeHead(enabled ? 200 : 503, {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+    });
+    response.end(
+      JSON.stringify({
+        service: "dz23-mcp",
+        status: enabled ? "ok" : "disabled",
+      }),
+    );
+    return;
+  }
+
   if (request.url !== "/mcp") {
     response.writeHead(404).end("Not found");
     return;
@@ -3121,7 +3137,7 @@ export function createMcpHttpServer(
 export const mcpServer = createMcpHttpServer();
 
 if (process.env.NODE_ENV !== "test") {
-  mcpServer.listen(port, "127.0.0.1", () => {
-    console.log(`DZ23 MCP listening on http://127.0.0.1:${port}/mcp`);
+  mcpServer.listen(port, MCP_BIND_HOST, () => {
+    console.log(`DZ23 MCP listening on http://${MCP_BIND_HOST}:${port}/mcp`);
   });
 }

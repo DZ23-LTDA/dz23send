@@ -4301,6 +4301,23 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-21 — harness de orçamento tornou-se terminável e diagnosticável
+
+- `docker/mail-own/probe-resource-budget.ps1` recebeu `ComposeTimeoutSeconds`
+  (padrão 300 s), execução supervisionada do `docker compose up --build
+  --wait`, captura separada de stdout/stderr e encerramento do processo em
+  timeout.
+- Ensaio controlado com `-ComposeTimeoutSeconds 30` terminou em exit code `1`
+  com a mensagem e saída do BuildKit/Compose anexadas ao erro, em vez de ficar
+  pendente indefinidamente. O `finally` removeu a rede, volumes e containers;
+  `docker ps -a --filter name=mail-own` não retornou recursos.
+- `pwsh -NoProfile -File docker/mail-own/probe-resource-budget.ps1 -?` e
+  `git diff --check` passaram. A mudança e sua justificativa foram registradas
+  em `docs/dz23/FORK-CHANGES.md`.
+- O ensaio não mediu RSS completo, portanto `OPS-002` permanece `PARTIAL`; não
+  houve promoção artificial de requisito.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-21 — probe local de orçamento sem conclusão
 
 - O comando `probe-resource-budget.ps1 -Samples 2 -SampleSeconds 1

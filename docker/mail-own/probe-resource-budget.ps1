@@ -4,7 +4,9 @@ param(
   [int]$SampleSeconds = 1,
   [int]$BudgetGiB = 12,
   [int]$SmtpPort = 11026,
-  [int]$SubmissionPort = 11588
+  [int]$SubmissionPort = 11588,
+  [ValidateRange(30, 1800)]
+  [int]$ComposeTimeoutSeconds = 300
 )
 
 $ErrorActionPreference = "Stop"
@@ -71,14 +73,45 @@ function Remove-Resources {
   }
 }
 
+function Start-ComposeWithTimeout {
+  param([int]$TimeoutSeconds)
+
+  $stdoutPath = Join-Path ([IO.Path]::GetTempPath()) "dz23-resource-budget-$PID.stdout.log"
+  $stderrPath = Join-Path ([IO.Path]::GetTempPath()) "dz23-resource-budget-$PID.stderr.log"
+  $process = $null
+  try {
+    $process = Start-Process -FilePath "docker" -ArgumentList @(
+      "compose", "-p", $project, "-f", $composeFile,
+      "up", "-d", "--build", "--wait"
+    ) -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath -PassThru
+
+    if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
+      try { $process.Kill($true) } catch { }
+      $stdout = if (Test-Path $stdoutPath) { (Get-Content $stdoutPath -Raw).Trim() } else { "" }
+      $stderr = if (Test-Path $stderrPath) { (Get-Content $stderrPath -Raw).Trim() } else { "" }
+      throw "Resource budget compose timed out after ${TimeoutSeconds}s. stdout=$stdout stderr=$stderr"
+    }
+
+    if ($process.ExitCode -ne 0) {
+      $stdout = if (Test-Path $stdoutPath) { (Get-Content $stdoutPath -Raw).Trim() } else { "" }
+      $stderr = if (Test-Path $stderrPath) { (Get-Content $stderrPath -Raw).Trim() } else { "" }
+      throw "Resource budget compose failed with exit=$($process.ExitCode). stdout=$stdout stderr=$stderr"
+    }
+  } finally {
+    if ($process -and -not $process.HasExited) {
+      try { $process.Kill($true) } catch { }
+    }
+    Remove-Item $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue
+  }
+}
+
 try {
   Remove-Resources
   $env:POSTFIX_SMTP_PORT = "$SmtpPort"
   $env:POSTFIX_SUBMISSION_PORT = "$SubmissionPort"
   # Build the local inbound/Postfix images so the measurement cannot reuse a
   # stale image from a previous checkout or an older hardening revision.
-  docker compose -p $project -f $composeFile up -d --build --wait | Out-Null
-  if ($LASTEXITCODE -ne 0) { throw "Resource budget compose failed" }
+  Start-ComposeWithTimeout -TimeoutSeconds $ComposeTimeoutSeconds
   $maxTotalBytes = [int64]0
   $maxByService = @{}
   $limitByService = @{}

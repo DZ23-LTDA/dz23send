@@ -28,6 +28,9 @@
 - `apps/web/src/server/service/email-queue-service.unit.test.ts`: regressão para a política fail-closed do transporte de produção.
 - `apps/web/src/editor-dependencies.unit.test.ts`: parser de lockfile tolerante a CRLF.
 - `package.json` e `apps/web/package.json`: runners de integração portáveis.
+- `docker/mail-own/probe-resource-budget.ps1`: o probe agora impõe timeout
+  configurável ao `docker compose up --build --wait` e preserva stdout/stderr
+  no erro, evitando execução indefinida e diagnóstico vazio do harness.
 
 Nenhum arquivo do clone `useSend-main` foi usado como destino de edição.
 

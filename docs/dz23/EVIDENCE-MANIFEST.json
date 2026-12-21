@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "202a3b994b0f5f4f0ff1dcd46ecc90485372db4a",
+      "commit": "8def2b7b53b93f55d184f9de3b6c8975e2ef3178",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-21T19:24:23.560Z",
-    "finished_at": "2026-12-21T19:24:23.560Z",
+    "started_at": "2026-12-21T19:27:36.689Z",
+    "finished_at": "2026-12-21T19:27:36.689Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -83,7 +83,7 @@
         "id": "EVID-TST006-e9d34e5eb322",
         "type": "sanitized-artifact",
         "path": "docker/mail-own/probe-resource-budget.ps1",
-        "sha256": "307c513d04dfc83c2e38c50613b98b418dc7335fa23dc9c859ca6fe97f731a0b",
+        "sha256": "b345f0857a516f3268b6012816747f206552ada95ac47ea335667aadd5050915",
         "sanitized": true
       },
       {
@@ -132,7 +132,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "b5c3d20bc54fc94985dffea253e14f713524c9a64538b2b8a495891451550569",
+        "sha256": "7e44141bb2abc2770a7dd1e6e87fed947ae50466a47a7f8412c41f07bc63285a",
         "sanitized": true
       },
       {

@@ -312,3 +312,15 @@ Postgres/Redis 1/1 com criação, revogação, replay, audit log e isolamento te
 workflow GitHub Actions `50329493448` terminou `success` no SHA `4f7327c`.
 Esta fatia não promove MX/DNS, reconciliação, revogação via MCP ou
 homologação externa.
+
+## Workflows de publicação sem falha falsa — 2026-12-21
+
+- `.github/workflows/release-js-package.yml`: desativa o cache automático do
+  `setup-node` porque o pnpm só é instalado na etapa seguinte; a instalação
+  explícita do pnpm permanece obrigatória.
+- `.github/workflows/release-python-package.yml`: declara `id-token: write`
+  para trusted publishing, usa `packages-dir` e só publica quando o segredo
+  `PYPI_API_TOKEN` está configurado. O build continua executando mesmo quando
+  o fork não possui credencial de publicação.
+- Causa registrada: o CI do SHA `592036d3` falhou no JS com `pnpm` ausente no
+  PATH durante o cache do `setup-node` e no Python por OIDC sem permissão.

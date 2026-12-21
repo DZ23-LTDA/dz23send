@@ -239,6 +239,47 @@ describeIntegration("mailbox authenticated send retry", () => {
     ]);
   });
 
+  it("lists active and suspended mailboxes only for the authenticated team admin", async () => {
+    await db.mailboxQuota.create({
+      data: { mailboxId, quotaBytes: 4000n, usedBytes: 500n },
+    });
+    const suspendedMailbox = await db.mailbox.create({
+      data: {
+        teamId,
+        address: "suspended@example.test",
+        enabled: false,
+        quota: { create: { quotaBytes: 2000n } },
+      },
+    });
+    const foreignTeam = await createTeam({ name: "Mailbox foreign admin" });
+    const foreignMailbox = await db.mailbox.create({
+      data: {
+        teamId: foreignTeam.id,
+        address: "foreign@example.test",
+        quota: { create: { quotaBytes: 2000n } },
+      },
+    });
+
+    await expect(caller().adminList()).resolves.toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: mailboxId,
+          address: "owner@example.test",
+          enabled: true,
+          quotaAvailable: true,
+        }),
+        expect.objectContaining({
+          id: suspendedMailbox.id,
+          address: "suspended@example.test",
+          enabled: false,
+          quotaAvailable: true,
+        }),
+      ]),
+    );
+    const rows = await caller().adminList();
+    expect(rows.map((row) => row.id)).not.toContain(foreignMailbox.id);
+  });
+
   it("does not report a missing canonical quota row as zero", async () => {
     await expect(caller().list()).resolves.toEqual([
       expect.objectContaining({

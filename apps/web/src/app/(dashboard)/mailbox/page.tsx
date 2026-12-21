@@ -51,6 +51,9 @@ export default function MailboxPage() {
     error: mailboxesError,
     refetch: refetchMailboxes,
   } = api.mailbox.list.useQuery();
+  const { data: adminMailboxes } = api.mailbox.adminList.useQuery(undefined, {
+    enabled: currentIsAdmin,
+  });
   const [selectedMailbox, setSelectedMailbox] = useState<string>();
   const mailboxId = selectedMailbox ?? mailboxes?.[0]?.id;
   const mailboxStore = mailboxes?.find(
@@ -162,6 +165,24 @@ export default function MailboxPage() {
       setNotice("Caixa desativada e credencial revogada.");
     },
   });
+  const restoreMailbox = api.mailbox.restore.useMutation({
+    onSuccess: async () => {
+      await Promise.all([
+        utils.mailbox.list.invalidate(),
+        utils.mailbox.adminList.invalidate(),
+      ]);
+      setNotice("Caixa restaurada e acesso reativado.");
+    },
+  });
+  const setMailboxQuota = api.mailbox.setQuota.useMutation({
+    onSuccess: async () => {
+      await Promise.all([
+        utils.mailbox.list.invalidate(),
+        utils.mailbox.adminList.invalidate(),
+      ]);
+      setNotice("Quota atualizada.");
+    },
+  });
   const exportMailbox = api.mailbox.exportMessages.useMutation();
   const createDraft = api.mailbox.createDraft.useMutation();
   const updateDraft = api.mailbox.updateDraft.useMutation({
@@ -242,6 +263,7 @@ export default function MailboxPage() {
     { enabled: Boolean(mailboxId && messageDetail?.threadId) },
   );
   const [newAddress, setNewAddress] = useState("");
+  const [quotaDrafts, setQuotaDrafts] = useState<Record<string, string>>({});
   const [draftSubject, setDraftSubject] = useState("");
   const [draftTo, setDraftTo] = useState("");
   const [draftText, setDraftText] = useState("");
@@ -825,6 +847,93 @@ export default function MailboxPage() {
           ) : null}
         </div>
       </Card>
+      {currentIsAdmin ? (
+        <Card className="space-y-4 p-5" aria-label="Administração de caixas">
+          <div>
+            <h2 className="font-semibold">Administração de caixas</h2>
+            <p className="text-sm text-muted-foreground">
+              Gerencie quota e ciclo de vida sem acessar mensagens ou
+              credenciais. Caixas suspensas permanecem visíveis para restauração
+              tenant-scoped.
+            </p>
+          </div>
+          {adminMailboxes?.length ? (
+            <div className="space-y-3">
+              {adminMailboxes.map((mailbox) => {
+                const quotaDraft =
+                  quotaDrafts[mailbox.id] ??
+                  mailbox.quotaBytes?.toString() ??
+                  "";
+                return (
+                  <div
+                    key={mailbox.id}
+                    className="flex flex-col gap-3 rounded-md border p-3 md:flex-row md:items-center md:justify-between"
+                  >
+                    <div>
+                      <p className="font-medium">
+                        {mailbox.displayName || mailbox.address}
+                      </p>
+                      <p className="text-sm text-muted-foreground">
+                        {mailbox.enabled ? "Ativa" : "Suspensa"} · uso{" "}
+                        {formatMailboxBytes(mailbox.usedBytes)}
+                        {mailbox.quotaAvailable
+                          ? ` / ${formatMailboxBytes(mailbox.quotaBytes)}`
+                          : " · quota indisponível"}
+                      </p>
+                    </div>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Input
+                        aria-label={`Quota de ${mailbox.address} em bytes`}
+                        inputMode="numeric"
+                        value={quotaDraft}
+                        onChange={(event) =>
+                          setQuotaDrafts((current) => ({
+                            ...current,
+                            [mailbox.id]: event.target.value,
+                          }))
+                        }
+                        className="w-40"
+                      />
+                      <Button
+                        variant="outline"
+                        disabled={
+                          !quotaDraft ||
+                          setMailboxQuota.isPending ||
+                          !/^\d+$/.test(quotaDraft)
+                        }
+                        onClick={() =>
+                          void setMailboxQuota.mutateAsync({
+                            mailboxId: mailbox.id,
+                            quotaBytes: quotaDraft,
+                          })
+                        }
+                      >
+                        Salvar quota
+                      </Button>
+                      {!mailbox.enabled ? (
+                        <Button
+                          disabled={restoreMailbox.isPending}
+                          onClick={() =>
+                            void restoreMailbox.mutateAsync({
+                              mailboxId: mailbox.id,
+                            })
+                          }
+                        >
+                          Restaurar
+                        </Button>
+                      ) : null}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">
+              Nenhuma caixa cadastrada neste tenant.
+            </p>
+          )}
+        </Card>
+      ) : null}
       {mailboxId && currentIsAdmin ? (
         <Card className="space-y-4 border-dashed p-5">
           <div>

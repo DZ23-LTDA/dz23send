@@ -3802,4 +3802,25 @@ PARTIAL / 22 NOT_TESTED`).
 - BOX-010 permanece `PARTIAL`: ainda faltam UI administrativa para ciclo de
   vida/quota, E2E com dois tenants contra Stalwart real, anexos e revisão
   independente. Percentual oficial permanece `14,17%` (`17 PASS / 81
-  PARTIAL / 22 NOT_TESTED`).
+PARTIAL / 22 NOT_TESTED`).
+
+# Bloco 2026-12-21 — administração tenant-scoped de caixas
+
+- `mailbox.adminList` expõe apenas caixas do tenant autenticado para papéis
+  administrativos, incluindo estado ativo/suspenso e quota canônica sem
+  retornar o objeto relacional bruto.
+- O webmail administrativo agora permite consultar caixas suspensas, salvar
+  quota em bytes e restaurar uma caixa sem expor mensagens ou credenciais.
+  Os controles têm estados de pending e validação numérica no cliente; a
+  autorização e os limites permanecem no servidor.
+- Evidência real: Postgres/Valkey descartáveis com 95 migrations;
+  `mailbox.trpc.integration.test.ts` — 1 arquivo / 15 testes aprovados / 0
+  skipped / exit code 0. Lint, typecheck, `git diff --check`, manifesto de
+  evidências, change-control e matriz de autoridade também passaram.
+- O Web Tests remoto do commit `592036d3` terminou verde. Os workflows de
+  publicação apresentaram falhas de configuração (cache prematuro do pnpm e
+  publicação PyPI sem credencial); as correções estão locais e ainda precisam
+  de CI remoto próprio.
+- BOX-010 continua `PARTIAL`: falta E2E visual desktop/mobile com dois tenants,
+  Stalwart real, anexos e revisão independente. Percentual oficial permanece
+  `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

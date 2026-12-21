@@ -148,6 +148,31 @@ export const mailboxRouter = createTRPCRouter({
         })),
       ),
   ),
+  adminList: mailboxAdminProcedure.query(({ ctx }) =>
+    ctx.db.mailbox
+      .findMany({
+        where: { teamId: ctx.team.id },
+        select: {
+          id: true,
+          address: true,
+          displayName: true,
+          enabled: true,
+          quota: { select: { quotaBytes: true, usedBytes: true } },
+        },
+        orderBy: [{ enabled: "desc" }, { address: "asc" }],
+      })
+      .then((mailboxes) =>
+        mailboxes.map((mailbox) => ({
+          id: mailbox.id,
+          address: mailbox.address,
+          displayName: mailbox.displayName,
+          enabled: mailbox.enabled,
+          quotaAvailable: Boolean(mailbox.quota),
+          quotaBytes: mailbox.quota?.quotaBytes ?? null,
+          usedBytes: mailbox.quota?.usedBytes ?? null,
+        })),
+      ),
+  ),
   listImapImports: mailboxAdminProcedure
     .input(z.object({ mailboxId: z.string().cuid() }))
     .query(({ ctx, input }) =>

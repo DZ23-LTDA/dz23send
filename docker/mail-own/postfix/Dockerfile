@@ -1,3 +1,6 @@
+# trivy:ignore:AVD-DS-0002 -- Postfix entrypoint must initialize and bind the
+# privileged MTA ports as root; the compose service drops all other caps and
+# runs read-only with a dedicated spool/config volume.
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e
 
 RUN apt-get update \

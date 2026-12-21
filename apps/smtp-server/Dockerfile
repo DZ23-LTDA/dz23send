@@ -27,6 +27,9 @@ RUN rm -rf node_modules apps/smtp-server/node_modules \
   && pnpm install --frozen-lockfile --prod --filter smtp-server
 
 # --- Production stage
+# trivy:ignore:AVD-DS-0002 -- this edge image binds privileged SMTP ports;
+# production deployment must grant only NET_BIND_SERVICE and keep all other
+# capabilities dropped.
 FROM node:22.23.5-alpine3.24 AS production
 
 # Same layout as the repo: pnpm links the app's dependencies from the root

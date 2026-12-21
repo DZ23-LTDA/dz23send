@@ -131,6 +131,8 @@ export const env = createEnv({
     S3_COMPATIBLE_API_URL: z.string().optional(),
     S3_COMPATIBLE_PUBLIC_URL: z.string().optional(),
     S3_COMPATIBLE_BUCKET: z.string().optional(),
+    /** Private bucket reserved for tenant-scoped mailbox attachments. */
+    MAILBOX_ATTACHMENTS_BUCKET: z.string().optional(),
     STRIPE_SECRET_KEY: z.string().optional(),
     STRIPE_BASIC_PRICE_ID: z.string().optional(),
     STRIPE_BASIC_USAGE_PRICE_ID: z.string().optional(),
@@ -275,6 +277,7 @@ export const env = createEnv({
     S3_COMPATIBLE_API_URL: process.env.S3_COMPATIBLE_API_URL,
     S3_COMPATIBLE_PUBLIC_URL: process.env.S3_COMPATIBLE_PUBLIC_URL,
     S3_COMPATIBLE_BUCKET: process.env.S3_COMPATIBLE_BUCKET,
+    MAILBOX_ATTACHMENTS_BUCKET: process.env.MAILBOX_ATTACHMENTS_BUCKET,
     STRIPE_SECRET_KEY: process.env.STRIPE_SECRET_KEY,
     STRIPE_BASIC_PRICE_ID: process.env.STRIPE_BASIC_PRICE_ID,
     STRIPE_BASIC_USAGE_PRICE_ID: process.env.STRIPE_BASIC_USAGE_PRICE_ID,

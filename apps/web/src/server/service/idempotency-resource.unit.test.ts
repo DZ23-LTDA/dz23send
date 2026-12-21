@@ -20,6 +20,7 @@ vi.mock("~/server/redis", () => ({
 }));
 
 import { IdempotencyService } from "~/server/service/idempotency-service";
+import { canonicalizePayload } from "~/server/utils/idempotency";
 
 const record = {
   teamId: 7,
@@ -106,6 +107,31 @@ describe("resource API idempotency", () => {
       }),
     ).rejects.toMatchObject({ code: "NOT_UNIQUE" });
     expect(operation).not.toHaveBeenCalled();
+  });
+
+  it("replaces an expired result instead of treating it as in progress", async () => {
+    mockDb.apiIdempotencyRecord.findUnique.mockResolvedValue({
+      ...record,
+      bodyHash: canonicalizePayload({
+        name: "example.test",
+        region: "us-east-1",
+      }).bodyHash,
+      expiresAt: new Date(Date.now() - 1_000),
+      response: null,
+    });
+    const operation = vi.fn().mockResolvedValue({ id: 43 });
+
+    const result = await IdempotencyService.withResourceIdempotency({
+      teamId: 7,
+      idemKey: "domain-create-123456",
+      payload: { name: "example.test", region: "us-east-1" },
+      operationName: "create_domain",
+      operation,
+    });
+
+    expect(result).toEqual({ id: 43 });
+    expect(operation).toHaveBeenCalledOnce();
+    expect(mockDb.apiIdempotencyRecord.upsert).toHaveBeenCalledOnce();
   });
 
   it("redacts one-time secrets from the durable replay record", async () => {

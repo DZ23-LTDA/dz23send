@@ -9,6 +9,14 @@ import { env } from "~/env";
 
 let S3: S3Client | null = null;
 export const DEFAULT_BUCKET = env.S3_COMPATIBLE_BUCKET || "unsend";
+export const MAILBOX_ATTACHMENTS_BUCKET =
+  env.MAILBOX_ATTACHMENTS_BUCKET || `${DEFAULT_BUCKET}-private`;
+
+export function bucketForStorageKey(key: string, bucket = DEFAULT_BUCKET) {
+  return key.startsWith("mailbox-attachments/")
+    ? MAILBOX_ATTACHMENTS_BUCKET
+    : bucket;
+}
 
 export const isStorageConfigured = () =>
   !!(
@@ -54,7 +62,7 @@ export const getDocumentUploadUrl = async (
   const url = await getSignedUrl(
     s3Client,
     new PutObjectCommand({
-      Bucket: bucket,
+      Bucket: bucketForStorageKey(key, bucket),
       Key: key,
       ContentType: fileType,
     }),
@@ -79,7 +87,10 @@ export const getDocumentDownloadUrl = async (
 
   return getSignedUrl(
     s3Client,
-    new GetObjectCommand({ Bucket: bucket, Key: key }),
+    new GetObjectCommand({
+      Bucket: bucketForStorageKey(key, bucket),
+      Key: key,
+    }),
     { expiresIn: 60 },
   );
 };
@@ -91,7 +102,10 @@ export const getDocumentBytes = async (
   const s3Client = getClient();
   if (!s3Client) throw new Error("R2 is not configured");
   const response = await s3Client.send(
-    new GetObjectCommand({ Bucket: bucket, Key: key }),
+    new GetObjectCommand({
+      Bucket: bucketForStorageKey(key, bucket),
+      Key: key,
+    }),
   );
   if (!response.Body) throw new Error("Attachment object is empty");
   return Buffer.from(await response.Body.transformToByteArray());
@@ -103,5 +117,10 @@ export const deleteDocumentObject = async (
 ) => {
   const s3Client = getClient();
   if (!s3Client) throw new Error("R2 is not configured");
-  await s3Client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));
+  await s3Client.send(
+    new DeleteObjectCommand({
+      Bucket: bucketForStorageKey(key, bucket),
+      Key: key,
+    }),
+  );
 };

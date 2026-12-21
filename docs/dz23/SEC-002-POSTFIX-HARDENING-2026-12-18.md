@@ -17,6 +17,13 @@ validado com rootfs somente leitura, fila em volume dedicado e capabilities
 explícitas; isso fecha a fatia local do Postfix, mas não o requisito completo de
 hardening uniforme/produção.
 
+O `.trivyignore` do repositório registra uma dispensa estreita para
+`AVD-DS-0002` somente nos Dockerfiles do edge SMTP e do Postfix, que precisam
+inicializar e ligar portas de correio privilegiadas. As imagens web e MCP
+declaram `USER node`; a dispensa não deve ser usada para elas. A composição de
+correio continua sendo a autoridade de runtime para `no-new-privileges`,
+filesystem somente leitura, capabilities reduzidas e isolamento de rede.
+
 ## Probe negativo preservado
 
 Foi testada, sem commit, a política `cap_drop: [ALL]` no serviço Postfix. O

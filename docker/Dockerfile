@@ -20,7 +20,6 @@ RUN corepack enable
 
 FROM base AS builder
 RUN apk add --no-cache libc6-compat
-RUN apk update
 # Set working directory
 WORKDIR /app
 # Replace <your-major-version> with the major version installed in your repository. For example:
@@ -37,7 +36,6 @@ RUN pnpm turbo prune web --docker
 # Add lockfile and package.json's of isolated subworkspace
 FROM base AS installer
 RUN apk add --no-cache libc6-compat
-RUN apk update
 WORKDIR /app
 
 # First install the dependencies (as they change less often)
@@ -99,6 +97,11 @@ RUN for package in engines engines-version debug fetch-engine get-platform confi
       ln -s "$target" "/app/node_modules/@prisma/$package"; \
     fi; \
   done
+
+# The runtime only needs to read the traced application and execute Node.
+# Keep the image non-root; deployment-specific bind permissions belong to the
+# service definition, not the application image.
+USER node
 
 # set this so it throws error where starting server
 ENV SKIP_ENV_VALIDATION="false"

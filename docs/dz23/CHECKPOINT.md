@@ -3844,3 +3844,33 @@ PARTIAL / 22 NOT_TESTED`).
   faltam Stalwart real, isolamento comprovado com dois tenants, anexos,
   auditoria visual WCAG e revisão independente. Percentual oficial permanece
   `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+# Bloco 2026-12-21 — segurança de anexos, idempotência e gates de CI
+
+- A separação de armazenamento foi implementada para que chaves com prefixo
+  `mailbox-attachments/` usem um bucket privado configurável, enquanto assets
+  públicos continuam no bucket público. O compose cria os dois buckets, aplica
+  política pública somente ao bucket de imagens e o web runtime recebe o bucket
+  privado explicitamente.
+- O runtime web e MCP agora declaram `USER node`; os `apk update` redundantes
+  foram removidos. O Trivy do workflow usa `.trivyignore` explicitamente, ignora
+  somente as chaves TLS sintéticas conhecidas e falha com findings HIGH/CRITICAL.
+  A dispensa `AVD-DS-0002` está documentada para os dois MTAs privilegiados;
+  compose continua sendo a autoridade de capabilities.
+- O override de Vite foi elevado para `7.3.8`; `pnpm audit --prod` não reportou
+  advisories no ambiente local.
+- Corrigido o kill switch de Send para `/api/v1/api-keys` e corrigida a
+  idempotência para substituir registros expirados após adquirir o lock, com
+  regressão unitária. A remoção de supressão passou a ser exclusivamente local,
+  sem chamada AWS SES; endpoints SES/SNS não são mais injetados no compose de
+  produção.
+- Evidência executada: 2 arquivos / 17 testes unitários afetados aprovados,
+  typecheck exit code 0, lint exit code 0, compose de produção validado com
+  variáveis obrigatórias de configuração exit code 0, quatro Dockerfiles
+  submetidos ao Trivy config com `.trivyignore` exit code 0 e `git diff --check`
+  sem erro.
+- Ainda não há promoção de requisito na matriz V7: falta teste real de acesso
+  anônimo/signed URL e isolamento entre tenants para anexos, revisão
+  independente dos artefatos, cosign/attestation/licenças e CI remoto do novo
+  commit. O status oficial permanece `14,17%` (`17 PASS / 81 PARTIAL / 22
+  NOT_TESTED`).

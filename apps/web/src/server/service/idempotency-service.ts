@@ -199,6 +199,7 @@ export const IdempotencyService = {
       where: { teamId_idempotencyKey: { teamId, idempotencyKey: idemKey } },
     });
     if (existing) {
+      const isExpired = existing.expiresAt <= new Date();
       if (
         existing.operation !== operationName ||
         existing.bodyHash !== payloadHash
@@ -209,21 +210,23 @@ export const IdempotencyService = {
             "Idempotency-Key already used with a different operation or payload",
         });
       }
-      if (rejectReplay) {
+      // An expired record is no longer a replay. It may be replaced after the
+      // distributed lock is acquired below, including a one-time response.
+      if (rejectReplay && !isExpired) {
         throw new UnsendApiError({
           code: "NOT_UNIQUE",
           message:
             "This idempotency key was already used; one-time secret responses cannot be replayed",
         });
       }
-      if (existing.expiresAt <= new Date() || existing.response === null) {
+      if (!isExpired && existing.response === null) {
         throw new UnsendApiError({
           code: "NOT_UNIQUE",
           message:
             "Request with same Idempotency-Key is in progress. Retry later.",
         });
       }
-      return existing.response as TResult;
+      if (!isExpired) return existing.response as TResult;
     }
 
     const lockAcquired = await this.acquireLock(teamId, idemKey);

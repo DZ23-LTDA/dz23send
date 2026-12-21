@@ -54,6 +54,8 @@ describe("MCP capability boundary", () => {
   it.each([
     ["/api/v1/domains", ProductModule.SEND],
     ["/api/v1/emails/email-1", ProductModule.SEND],
+    ["/api/v1/api-keys", ProductModule.SEND],
+    ["/api/v1/api-keys/key-1", ProductModule.SEND],
     ["/api/v1/analytics/email-time-series", ProductModule.SEND],
     ["/api/v1/forwarding/destinations", ProductModule.FORWARD],
     ["/api/v1/mailboxes/mailbox-1/messages", ProductModule.MAILBOX],

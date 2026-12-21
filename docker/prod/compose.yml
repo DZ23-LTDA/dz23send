@@ -66,8 +66,9 @@ services:
       retries: 5
       start_period: 40s
 
-  # Creates the bucket, lets the dashboard upload to it (CORS) and makes
-  # objects publicly readable so images load in sent emails. Safe to rerun.
+  # Creates the public image bucket and the private mailbox attachment bucket.
+  # Only the image bucket receives a public-read policy. Mailbox attachments
+  # are always served through short-lived, tenant-authorized signed URLs.
   rustfs-init:
     image: amazon/aws-cli:2.34.30@sha256:526dd53df0618cd1c6fe56eb491164f542138597822e2361f5eb64c0dda41e63
     restart: "no"
@@ -82,6 +83,7 @@ services:
       AWS_DEFAULT_REGION: us-east-1
       AWS_EC2_METADATA_DISABLED: "true"
       BUCKET: ${S3_COMPATIBLE_BUCKET:-unsend}
+      MAILBOX_BUCKET: ${MAILBOX_ATTACHMENTS_BUCKET:-${S3_COMPATIBLE_BUCKET:-unsend}-private}
       APP_ORIGIN: ${NEXTAUTH_URL:?err}
     depends_on:
       rustfs:
@@ -90,6 +92,7 @@ services:
       - |
         s3="aws --endpoint-url http://rustfs:9000 s3api"
         $$s3 head-bucket --bucket "$$BUCKET" >/dev/null 2>&1 || $$s3 create-bucket --bucket "$$BUCKET"
+        $$s3 head-bucket --bucket "$$MAILBOX_BUCKET" >/dev/null 2>&1 || $$s3 create-bucket --bucket "$$MAILBOX_BUCKET"
         $$s3 put-bucket-cors --bucket "$$BUCKET" --cors-configuration \
           '{"CORSRules":[{"AllowedOrigins":["'"$$APP_ORIGIN"'"],"AllowedMethods":["GET","HEAD","PUT"],"AllowedHeaders":["*"],"ExposeHeaders":["ETag"],"MaxAgeSeconds":3600}]}'
         $$s3 put-bucket-policy --bucket "$$BUCKET" --policy \
@@ -117,9 +120,6 @@ services:
       - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
       - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:?err}
       - SNS_SIGNATURE_VERIFICATION=${SNS_SIGNATURE_VERIFICATION:-enforce}
-      # Optional: point SES/SNS at an emulator such as LocalStack. Empty means AWS.
-      - AWS_SES_ENDPOINT=${AWS_SES_ENDPOINT:-}
-      - AWS_SNS_ENDPOINT=${AWS_SNS_ENDPOINT:-}
       # Production mail is always submitted to the DZ23-operated SMTP boundary.
       - DZ23_MAIL_TRANSPORT=smtp
       # Required to encrypt tenant DKIM private keys before they reach Postgres.
@@ -143,6 +143,7 @@ services:
       - S3_COMPATIBLE_API_URL=${S3_COMPATIBLE_API_URL:-}
       - S3_COMPATIBLE_PUBLIC_URL=${S3_COMPATIBLE_PUBLIC_URL:-}
       - S3_COMPATIBLE_BUCKET=${S3_COMPATIBLE_BUCKET:-dz23-mail}
+      - MAILBOX_ATTACHMENTS_BUCKET=${MAILBOX_ATTACHMENTS_BUCKET:-${S3_COMPATIBLE_BUCKET:-dz23-mail}-private}
       - WEBHOOK_ALLOW_PRIVATE_URLS=${WEBHOOK_ALLOW_PRIVATE_URLS:-}
     depends_on:
       postgres:

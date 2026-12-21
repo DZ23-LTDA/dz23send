@@ -5,7 +5,7 @@ export type McpModuleSwitches = Record<ProductModule, boolean>;
 /** Resolve the product boundary for a public API path before a MCP call runs. */
 export function getMcpModuleForPath(path: string): ProductModule | undefined {
   if (
-    /^\/api\/v1\/(?:domains|emails|analytics|templates|suppressions|webhooks)\b/.test(
+    /^\/api\/v1\/(?:domains|emails|analytics|templates|suppressions|webhooks|api-keys)\b/.test(
       path,
     ) ||
     path === "/api/v1/emails"

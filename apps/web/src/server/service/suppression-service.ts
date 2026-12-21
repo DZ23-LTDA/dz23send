@@ -2,7 +2,6 @@ import { SuppressionReason, SuppressionList } from "@prisma/client";
 import { db } from "../db";
 import { UnsendApiError } from "~/server/public-api/api-error";
 import { logger } from "../logger/log";
-import { deleteFromSesSuppressionList } from "../aws/ses";
 
 export type AddSuppressionParams = {
   email: string;
@@ -122,55 +121,9 @@ export class SuppressionService {
     }
   }
 
-  /**
-   * Remove email from suppression list (both local DB and AWS SES)
-   */
+  /** Remove email from the tenant-owned suppression list. */
   static async removeSuppression(email: string, teamId: number): Promise<void> {
     const normalizedEmail = email.toLowerCase().trim();
-
-    // Get all unique regions from team's domains for AWS SES cleanup
-    try {
-      const teamDomains = await db.domain.findMany({
-        where: { teamId },
-        select: { region: true },
-      });
-      const uniqueRegions = [...new Set(teamDomains.map((d) => d.region))];
-
-      // Attempt to remove from AWS SES in all regions (best effort, don't throw)
-      if (uniqueRegions.length > 0) {
-        const results = await Promise.allSettled(
-          uniqueRegions.map((region) =>
-            deleteFromSesSuppressionList(normalizedEmail, region),
-          ),
-        );
-
-        // Check for failures - deleteFromSesSuppressionList returns false on error
-        const failures = results.filter(
-          (r) =>
-            r.status === "rejected" ||
-            (r.status === "fulfilled" && r.value === false),
-        );
-        if (failures.length > 0) {
-          logger.warn(
-            {
-              teamId,
-              failedRegions: failures.length,
-              totalRegions: uniqueRegions.length,
-            },
-            "Some AWS SES regions failed during suppression removal",
-          );
-        }
-      }
-    } catch (error) {
-      // AWS SES cleanup failure should not block local DB deletion
-      logger.error(
-        {
-          teamId,
-          errorName: error instanceof Error ? error.name : "UnknownError",
-        },
-        "Failed to cleanup AWS SES suppression (continuing with local deletion)",
-      );
-    }
 
     // Delete from local database
     try {

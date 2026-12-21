@@ -161,9 +161,12 @@ jobs:
             aquasec/trivy:0.58.1 fs /repo \
             --scanners vuln,secret,misconfig \
             --ignore-unfixed \
+            --ignorefile /repo/.trivyignore \
+            --skip-files /repo/apps/smtp-server/src/__fixtures__/tls/key-a.pem \
+            --skip-files /repo/apps/smtp-server/src/__fixtures__/tls/key-b.pem \
             --format sarif \
             --output /repo/ci-artifacts/trivy.sarif \
-            --exit-code 0
+            --exit-code 1
           test -s ci-artifacts/trivy.sarif
 
       - name: Upload supply-chain evidence

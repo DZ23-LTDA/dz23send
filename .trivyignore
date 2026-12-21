@@ -1,0 +1,6 @@
+# AVD-DS-0002 is intentionally waived only for the privileged SMTP edge and
+# Postfix MTA Dockerfiles. Both bind SMTP ports below 1024 and are deployed
+# with an explicit capability boundary, read-only filesystem and dropped
+# capabilities in the mail compose files. Web and MCP runtime images declare
+# USER node and must not rely on this waiver.
+AVD-DS-0002

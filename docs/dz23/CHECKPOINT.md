@@ -1,5 +1,23 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-21 — proteção contra CI sem término e manifesto reconciliado
+
+- O workflow `.github/workflows/test-web.yml` agora limita o teste de
+  integração a 15 minutos e o job `web-tests` inteiro a 45 minutos. A medida
+  não transforma falha em sucesso: apenas garante encerramento determinístico
+  para investigação e limpeza.
+- A primeira verificação após a alteração detectou que o workflow novo não
+  estava refletido no `EVIDENCE-MANIFEST.json`; o manifesto foi regenerado e
+  verificado com 50 artefatos.
+- Gates locais executados no SHA `9c7ea55f`: `mcp:boundary:verify` (0
+  violações), `launch-scope:verify`, `ops:runbooks:verify` (10 runbooks / 8
+  marcadores), Prettier e `web typecheck` (exit code 0).
+- Commits locais: `9ebf75eb` (limite do job) e `9c7ea55f` (manifesto). Não
+  publicados: o branch remoto real `dz23/main` permanece em `f2f31c8c` e a
+  execução remota observada ainda não tem estado terminal.
+- Estado: melhoria de CI `IMPLEMENTED` + `LOCAL_VERIFIED`; release e
+  publicação permanecem pendentes de CI terminal e verde.
+
 ## Bloco 2026-12-20 — início da entidade canônica MailboxQuota
 
 - A migration `20261220120000_mailbox_quota_entity` cria `MailboxQuota` com

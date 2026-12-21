@@ -4126,3 +4126,28 @@ NOT_TESTED`).
 - O workflow `50761174989` falhou antes, no commit `fb6e2af7`, somente porque o
   manifesto ainda apontava para o checkpoint anterior; essa falha foi corrigida
   pelo commit `83ef3d33` e não representa falha de teste do produto.
+
+## 2026-12-21 — FWD-004: fixture de duas aliases e recuperação após restart
+
+- `InboundWorker` agora trata rejeições terminais de encaminhamento (`loop`,
+  hop limit, contexto/token inválido e destino incompatível) como conclusão do
+  destino, removendo o registro do spool em vez de repetir indefinidamente.
+- `apps/web/scripts/seed-forwarding-fixture.mjs` ganhou o modo
+  `FORWARDING_LOOP_FIXTURE=true`, que cria a cadeia real
+  `inbox@example.test -> next@example.test -> inbox@example.test` com dois
+  destinos tenant-scoped. O modo normal de mailbox permanece inalterado.
+- `probe-dual-route-e2e.ps1 -TwoAliasLoop` agora envia por SMTP, exige o
+  segundo salto persistido, reinicia o processo `inbound` e exige spool vazio
+  após a rejeição terminal. O Compose aceita os dois destinatários no Postfix.
+- Testes locais: inbound `62/62 PASS`; endpoint + router web `12/12 PASS`;
+  lint, typecheck, build inbound, Prettier, Compose config, manifesto de 41
+  artefatos e `git diff --check` PASS.
+- Commit publicado: `4686eb53bf616fde10ad5d19ab46228b8e004e54`.
+- Web Tests `50765878290`: `completed/success` em 8m47s; typecheck, lint,
+  manifesto, governança, segurança/supply-chain, ARM64, MCP, produção,
+  unitários, tRPC, API e integração passaram.
+- O E2E real com Stalwart ainda não foi executado: as credenciais efêmeras
+  `DZ23_STALWART_BOOTSTRAP_PASSWORD` e `DZ23_STALWART_USER_PASSWORD` não estão
+  presentes neste ambiente. FWD-004 permanece `PARTIAL`; nenhum requisito foi
+  promovido por esta preparação.
+- **Status oficial:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

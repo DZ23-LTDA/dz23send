@@ -4084,3 +4084,14 @@ NOT_TESTED`).
 - Evidência local após a correção: `pnpm --filter web lint` PASS;
   `pnpm --filter web typecheck` PASS; `git diff --check` PASS. Novo CI remoto
   obrigatório antes de declarar o GitHub verde.
+
+## 2026-12-21 — CI verde após allowlist do segredo de rota
+
+- Commit publicado: `891bbec9644b5888462ba5a41fb785e7fb80d451`.
+- Web Tests `50754739213`: `completed/success` em 9m, com typecheck, lint,
+  manifesto, controle de mudanças, políticas, secrets scan, SBOM, Trivy,
+  smoke ARM64, build inbound, MCP, build de produção, unit, tRPC, API e
+  integração aprovados.
+- O commit `891bbec9` é a evidência remota verde do bloco; FWD-004 permanece
+  `PARTIAL` por ainda faltar o ensaio integrado de dois aliases com restart,
+  headers públicos completos e SMTP real.

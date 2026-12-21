@@ -387,7 +387,9 @@ describe("forwarding route safety", () => {
             {
               id: "shared-destination",
               tenantId: 8,
-              deliver: async () => delivered.push("unexpected"),
+              deliver: async () => {
+                delivered.push("unexpected");
+              },
             },
           ],
         ]),

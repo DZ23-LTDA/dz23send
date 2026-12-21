@@ -5,6 +5,7 @@ param(
   [string]$ProjectName = "dz23-dual-route-e2e",
   [switch]$NoBuild,
   [switch]$ChaosMailboxFailure,
+  [switch]$TwoAliasLoop,
   [switch]$KeepResources
 )
 
@@ -65,6 +66,7 @@ try {
   $env:FORWARDING_STALWART_URL = "https://dz23-stalwart-probe-restore"
   $env:FORWARDING_STALWART_ADMIN_USER = $adminParts[0]
   $env:FORWARDING_STALWART_ADMIN_PASSWORD = $adminParts[1]
+  $env:FORWARDING_LOOP_FIXTURE = if ($TwoAliasLoop) { "true" } else { "false" }
 
   if ($NoBuild) {
     # Compose still builds an image declared with `build:` when it is absent
@@ -83,8 +85,11 @@ try {
   $fixtureTeamId = [string]$fixture.teamId
   $fixtureDestinationId = [string]$fixture.destinationId
   $fixtureMailboxId = [string]$fixture.mailboxId
-  if ([string]::IsNullOrWhiteSpace($fixtureDestinationId)) { throw "forwarding fixture did not return a destinationId" }
-  if ([string]::IsNullOrWhiteSpace($fixtureMailboxId)) { throw "forwarding fixture did not return a mailboxId" }
+  $fixtureDestinationAId = [string]$fixture.destinationAId
+  $fixtureDestinationBId = [string]$fixture.destinationBId
+  if (-not $TwoAliasLoop -and [string]::IsNullOrWhiteSpace($fixtureDestinationId)) { throw "forwarding fixture did not return a destinationId" }
+  if (-not $TwoAliasLoop -and [string]::IsNullOrWhiteSpace($fixtureMailboxId)) { throw "forwarding fixture did not return a mailboxId" }
+  if ($TwoAliasLoop -and ([string]::IsNullOrWhiteSpace($fixtureDestinationAId) -or [string]::IsNullOrWhiteSpace($fixtureDestinationBId))) { throw "loop forwarding fixture did not return both destination IDs" }
   # The inbound service starts before the fixture creates its routes. Restart it
   # after seeding so its initial signed snapshot is the fixture snapshot; the
   # bounded route check below then verifies the control-plane view as well.
@@ -94,7 +99,12 @@ try {
   $routeLast = $null
   for ($attempt = 0; $attempt -lt 60; $attempt++) {
     $routeLast = Invoke-Compose @("exec", "-T", "inbound", "node", "-e", "fetch('http://mail-web:3000/api/internal/inbound/routes',{headers:{Authorization:'Bearer '+process.env.DZ23_INBOUND_SYNC_TOKEN}}).then(async r=>console.log(JSON.stringify({status:r.status,body:await r.text()}))).catch(error=>console.log(JSON.stringify({status:0,error:String(error)})))") | Select-Object -Last 1
-    if ($routeLast -match [regex]::Escape($fixtureDestinationId) -and $routeLast -match [regex]::Escape($fixtureMailboxId)) {
+    $routeReady = if ($TwoAliasLoop) {
+      $routeLast -match [regex]::Escape($fixtureDestinationAId) -and $routeLast -match [regex]::Escape($fixtureDestinationBId)
+    } else {
+      $routeLast -match [regex]::Escape($fixtureDestinationId) -and $routeLast -match [regex]::Escape($fixtureMailboxId)
+    }
+    if ($routeReady) {
       $routeReady = $true
       break
     }
@@ -103,6 +113,43 @@ try {
   if (-not $routeReady) { throw "inbound route snapshot did not expose forwarding and mailbox IDs within bounded wait: $routeLast" }
   Wait-TcpPort -Port 11025
   Start-Sleep -Seconds 3
+
+  if ($TwoAliasLoop) {
+    $loopMessageId = "<dz23-forwarding-loop@fixture.test>"
+    $loopProbe = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -MessageId $loopMessageId | ConvertTo-Json -Compress
+    if ($LASTEXITCODE -ne 0) { throw "two-alias loop SMTP probe failed" }
+    $inboundContainer = "$ProjectName-inbound-1"
+    $loopSpoolAfterFirstHop = $null
+    for ($attempt = 0; $attempt -lt 60; $attempt++) {
+      $spoolJson = & docker exec $inboundContainer sh -c "if [ -f /var/lib/dz23/inbound-spool.json ]; then cat /var/lib/dz23/inbound-spool.json; else printf '[]'; fi" | Select-Object -Last 1
+      try { $candidate = $spoolJson | ConvertFrom-Json } catch { $candidate = @() }
+      $loopSpoolAfterFirstHop = @($candidate)
+      if ($loopSpoolAfterFirstHop.Count -ge 1) { break }
+      Start-Sleep -Seconds 1
+    }
+    if ($loopSpoolAfterFirstHop.Count -lt 1) { throw "two-alias loop did not create a durable second-hop spool record" }
+
+    Invoke-Compose @("restart", "inbound") | Out-Null
+    Invoke-Compose @("up", "-d", "--wait", "inbound") | Out-Null
+    $finalLoopSpool = @()
+    for ($attempt = 0; $attempt -lt 120; $attempt++) {
+      $finalSpoolJson = & docker exec $inboundContainer sh -c "if [ -f /var/lib/dz23/inbound-spool.json ]; then cat /var/lib/dz23/inbound-spool.json; else printf '[]'; fi" | Select-Object -Last 1
+      try { $parsedFinalSpool = $finalSpoolJson | ConvertFrom-Json } catch { $parsedFinalSpool = @() }
+      $finalLoopSpool = if ($null -eq $parsedFinalSpool) { @() } else { @($parsedFinalSpool) }
+      if ($finalLoopSpool.Count -eq 0) { break }
+      Start-Sleep -Seconds 1
+    }
+    if ($finalLoopSpool.Count -ne 0) { throw "two-alias loop spool was not drained after process restart: $($finalLoopSpool | ConvertTo-Json -Compress)" }
+    [pscustomobject]@{
+      status = "PASS"
+      twoAliasLoop = $true
+      smtpProbe = $loopProbe
+      spoolAfterFirstHop = $loopSpoolAfterFirstHop
+      finalSpool = [pscustomobject]@{ remaining = $finalLoopSpool.Count }
+      processRestarted = $true
+    } | ConvertTo-Json -Depth 8 -Compress
+    return
+  }
 
   if ($ChaosMailboxFailure) {
     $chaosMessageId = "<dz23-forwarding-chaos@fixture.test>"
@@ -247,5 +294,5 @@ try {
   } | ConvertTo-Json -Depth 8 -Compress
 } finally {
   if (-not $preserveResources) { Remove-Resources }
-  Remove-Item Env:DZ23_STALWART_BOOTSTRAP_PASSWORD,Env:DZ23_STALWART_USER_PASSWORD,Env:FORWARDING_STALWART_ADMIN_PASSWORD -ErrorAction SilentlyContinue
+  Remove-Item Env:DZ23_STALWART_BOOTSTRAP_PASSWORD,Env:DZ23_STALWART_USER_PASSWORD,Env:FORWARDING_STALWART_ADMIN_PASSWORD,Env:FORWARDING_LOOP_FIXTURE -ErrorAction SilentlyContinue
 }

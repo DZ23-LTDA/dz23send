@@ -5,6 +5,7 @@ const state = vi.hoisted(() => ({
   DZ23_FORWARDING_ROUTE_SECRET: "r".repeat(32),
   DZ23_FORWARDING_DOMAIN: "forward.example.test",
   result: { status: "DELIVERED", transportId: "<transport-1>" },
+  resolveError: undefined as string | undefined,
 }));
 
 vi.mock("~/env", () => ({ env: state }));
@@ -17,12 +18,15 @@ vi.mock("~/server/db", () => ({
 }));
 vi.mock("~/server/mail/owned-smtp", () => ({ sendOwnedSmtpRawEmail: vi.fn() }));
 vi.mock("~/server/service/alias-service", () => ({
-  resolveAliasForwarding: vi.fn(async () => ({
-    recipients: ["next@forward.example.test"],
-    hop: 1,
-    routeToken: "v1.next.signed",
-    routingHistory: ["alias@example.test", "next@example.test"],
-  })),
+  resolveAliasForwarding: vi.fn(async () => {
+    if (state.resolveError) throw new Error(state.resolveError);
+    return {
+      recipients: ["next@forward.example.test"],
+      hop: 1,
+      routeToken: "v1.next.signed",
+      routingHistory: ["alias@example.test", "next@example.test"],
+    };
+  }),
 }));
 vi.mock("~/server/service/forwarding-delivery", () => ({
   deliverForwardingMessage: vi.fn(async () => state.result),
@@ -105,5 +109,30 @@ describe("private inbound delivery endpoint", () => {
     expect(response.status).toBe(202);
     await expect(response.json()).resolves.toMatchObject({ status: "BUSY" });
     state.result = { status: "DELIVERED", transportId: "<transport-1>" };
+  });
+
+  it("returns loop rejection as a terminal 409 for the inbound worker", async () => {
+    state.resolveError = "FORWARDING_LOOP_DETECTED";
+    const response = await POST(
+      new Request("http://localhost/internal", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${state.DZ23_INBOUND_SYNC_TOKEN}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          messageId: "message-loop",
+          teamId: 7,
+          destinationId: "destination-1",
+          recipient: "next@example.test",
+          raw: "Subject: loop\r\n\r\nbody",
+        }),
+      }),
+    );
+    expect(response.status).toBe(409);
+    await expect(response.json()).resolves.toMatchObject({
+      error: "FORWARDING_LOOP_DETECTED",
+    });
+    state.resolveError = undefined;
   });
 });

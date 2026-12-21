@@ -22,6 +22,8 @@ export const DEFAULT_CATCH_ALL_POLICY = {
   tarpitMs: 250,
 } as const;
 
+const TERMINAL_FORWARDING_DELIVERY_PREFIX = "INBOUND_FORWARDING_TERMINAL:";
+
 /**
  * Public SMTP transport metadata for forwarding route continuity.
  *
@@ -333,6 +335,13 @@ export function enabledRouteTargets(
   );
 }
 
+function isTerminalForwardingDeliveryError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    error.message.startsWith(TERMINAL_FORWARDING_DELIVERY_PREFIX)
+  );
+}
+
 export class DurableSpool {
   private writeLock: Promise<void> = Promise.resolve();
 
@@ -560,26 +569,33 @@ export class InboundWorker {
         if (!destination || destination.tenantId !== record.tenantId) {
           throw new Error("INBOUND_DESTINATION_TENANT_MISMATCH");
         }
-        await destination.deliver({
-          id: record.id,
-          tenantId: record.tenantId,
-          recipient: record.recipient,
-          raw: record.raw,
-          mailFrom:
-            record.mailFrom &&
-            destination.forwardingDomain &&
-            destination.srsSecrets?.length
-              ? mintSrsAddress({
-                  originalSender: record.mailFrom,
-                  tenantId: record.tenantId,
-                  forwardingDomain: destination.forwardingDomain,
-                  secrets: destination.srsSecrets,
-                  correlationId: `${record.id}:${destination.id}`,
-                })
-              : record.mailFrom,
-          routeToken: record.routeToken,
-          routingHistory: record.routingHistory,
-        });
+        try {
+          await destination.deliver({
+            id: record.id,
+            tenantId: record.tenantId,
+            recipient: record.recipient,
+            raw: record.raw,
+            mailFrom:
+              record.mailFrom &&
+              destination.forwardingDomain &&
+              destination.srsSecrets?.length
+                ? mintSrsAddress({
+                    originalSender: record.mailFrom,
+                    tenantId: record.tenantId,
+                    forwardingDomain: destination.forwardingDomain,
+                    secrets: destination.srsSecrets,
+                    correlationId: `${record.id}:${destination.id}`,
+                  })
+                : record.mailFrom,
+            routeToken: record.routeToken,
+            routingHistory: record.routingHistory,
+          });
+        } catch (error) {
+          if (!isTerminalForwardingDeliveryError(error)) throw error;
+          await this.spool.markDelivered(record.id, destinationId);
+          deliveredTargetKeys.add(destinationId);
+          continue;
+        }
         await this.spool.markDelivered(record.id, destinationId);
         deliveredTargetKeys.add(destinationId);
       }

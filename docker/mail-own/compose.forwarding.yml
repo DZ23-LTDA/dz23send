@@ -10,7 +10,13 @@ services:
       - forwarding-sink-data:/var/lib/dz23-sink
     networks: [mail]
     healthcheck:
-      test: ["CMD", "node", "-e", "const s=require('net').connect(10026,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))"]
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "const s=require('net').connect(10026,'127.0.0.1',()=>{s.end();process.exit(0)});s.on('error',()=>process.exit(1))",
+        ]
       interval: 2s
       timeout: 3s
       retries: 20
@@ -63,6 +69,7 @@ services:
       DZ23_FORWARDING_DOMAIN: forward.test
       DZ23_SRS_SECRET_ID: fixture-current
       DZ23_SRS_SECRET: fixture-srs-secret-0123456789
+      FORWARDING_LOOP_FIXTURE: ${FORWARDING_LOOP_FIXTURE:-false}
     extra_hosts:
       - host.docker.internal:host-gateway
     volumes:
@@ -77,7 +84,11 @@ services:
       forwarding-sink:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"fetch('http://127.0.0.1:3000/api/internal/inbound/routes',{headers:{Authorization:'Bearer '+process.env.DZ23_INBOUND_SYNC_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))\""]
+      test:
+        [
+          "CMD-SHELL",
+          'node -e "fetch(''http://127.0.0.1:3000/api/internal/inbound/routes'',{headers:{Authorization:''Bearer ''+process.env.DZ23_INBOUND_SYNC_TOKEN}}).then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"',
+        ]
       interval: 3s
       timeout: 5s
       retries: 30
@@ -99,8 +110,8 @@ services:
       POSTFIX_FORWARD_TRANSPORT_DOMAIN: forward.test
       POSTFIX_FORWARD_HOST: forwarding-sink
       POSTFIX_FORWARD_PORT: 10026
-      POSTFIX_INBOUND_RECIPIENTS: inbox@example.test,sink@forward.test
-      POSTFIX_FORWARDING_RECIPIENTS: inbox@example.test,sink@forward.test
+      POSTFIX_INBOUND_RECIPIENTS: inbox@example.test,next@example.test,sink@forward.test
+      POSTFIX_FORWARDING_RECIPIENTS: inbox@example.test,next@example.test,sink@forward.test
       POSTFIX_MAILBOX_RECIPIENTS: ""
       POSTFIX_MODULE_FORWARD_ENABLED: ${DZ23_MODULE_FORWARD_ENABLED:-true}
       POSTFIX_MODULE_MAILBOX_ENABLED: ${DZ23_MODULE_MAILBOX_ENABLED:-true}

@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "83ef3d33edfca3786a8c1678ea85a15932628fee",
+      "commit": "5f1874c309bd85f93fdf96e8caf1f978c72fc4bc",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-21T08:44:12.301Z",
-    "finished_at": "2026-12-21T08:44:12.301Z",
+    "started_at": "2026-12-21T09:02:44.515Z",
+    "finished_at": "2026-12-21T09:02:44.515Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -48,7 +48,7 @@
         "id": "EVID-TST006-288e7b0bced3",
         "type": "sanitized-artifact",
         "path": "docker/mail-own/compose.forwarding.yml",
-        "sha256": "8bf0017e99cbf89f9b2ac4e55633f78f9cad85d9c8001da076ead2ee524e3882",
+        "sha256": "a4696687f03f012cfbd2de9dda7dc31f68170f9e0015b6ec6aa1d5cfd5366682",
         "sanitized": true
       },
       {

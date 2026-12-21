@@ -103,7 +103,25 @@ async function deliverDestination(
       Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000),
     ),
   });
-  if (!response.ok) throw new Error(`INBOUND_DELIVERY_HTTP_${response.status}`);
+  if (!response.ok) {
+    if (response.status === 409) {
+      const payload = (await response.json().catch(() => null)) as {
+        error?: unknown;
+      } | null;
+      const error =
+        typeof payload?.error === "string" ? payload.error : undefined;
+      if (
+        error === "FORWARDING_LOOP_DETECTED" ||
+        error === "FORWARDING_HOP_LIMIT" ||
+        error === "FORWARDING_ROUTE_CONTEXT_MISMATCH" ||
+        error === "INVALID_FORWARDING_ROUTE_TOKEN" ||
+        error === "FORWARDING_ROUTE_DESTINATION_MISMATCH"
+      ) {
+        throw new Error(`INBOUND_FORWARDING_TERMINAL:${error}`);
+      }
+    }
+    throw new Error(`INBOUND_DELIVERY_HTTP_${response.status}`);
+  }
   const result = (await response.json().catch(() => null)) as {
     status?: unknown;
   } | null;

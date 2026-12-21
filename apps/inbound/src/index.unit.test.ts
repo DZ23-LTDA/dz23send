@@ -444,6 +444,22 @@ describe("inbound routing and durable spool", () => {
     expect(await spool.records()).toEqual([]);
   });
 
+  it("consumes a terminal forwarding rejection instead of retrying the loop", async () => {
+    const { spool } = await fixture();
+    const worker = new InboundWorker(spool, table, new Map(), {
+      deliverDestination: async () => {
+        throw new Error("INBOUND_FORWARDING_TERMINAL:FORWARDING_LOOP_DETECTED");
+      },
+    });
+
+    await spool.enqueue(message({ recipient: "alias@example.test" }));
+    await expect(worker.runOnce()).resolves.toEqual({
+      delivered: 1,
+      rejected: 0,
+    });
+    expect(await spool.records()).toEqual([]);
+  });
+
   it("keeps a forwarding spool record pending while forwarding is disabled", async () => {
     const { spool } = await fixture();
     const delivered: string[] = [];

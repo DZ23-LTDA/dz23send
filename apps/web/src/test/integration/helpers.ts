@@ -42,7 +42,7 @@ async function closeWorker(worker: unknown) {
         gracefullyClosed = true;
       })
       .catch(() => undefined),
-    new Promise<void>((resolve) => setTimeout(resolve, 15_000)),
+    new Promise<void>((resolve) => setTimeout(resolve, 30_000)),
   ]);
   if (!gracefullyClosed) {
     // Integration teardown owns these workers. Force-close only after the

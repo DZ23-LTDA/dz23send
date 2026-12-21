@@ -4301,6 +4301,19 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-21 — regressão web unitária e API
+
+- `pnpm --filter=web test:unit` terminou com exit code `0`: 124 arquivos e 843
+  testes aprovados.
+- `pnpm --filter=web test:api` terminou com exit code `0`: 15 arquivos e 125
+  testes aprovados.
+- Os logs contêm erros deliberadamente gerados por fixtures (assinatura SNS
+  inválida, Redis indisponível e store indisponível); os testes esperam esses
+  caminhos fail-closed e não houve falha de suíte.
+- A regressão local do pacote web permanece aprovada; isso não substitui E2E
+  externo, Oracle, revisão independente ou homologação comercial.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-21 — gates de segurança, cadeia e lançamento revalidados
 
 - `pnpm egress:verify` passou com `0` pacotes proibidos nos quatro roots de

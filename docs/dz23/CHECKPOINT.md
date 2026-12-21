@@ -3880,3 +3880,8 @@ PARTIAL / 22 NOT_TESTED`).
   para bloquear somente `HIGH,CRITICAL`, mantendo scanners de vulnerabilidade,
   secrets e misconfiguração ativos. O novo commit precisa de Web Tests remoto
   verde antes do encerramento deste bloco.
+- O ajuste foi verificado no GitHub: Web Tests `50725582539` para o SHA
+  `40206363` terminou `success` em 9m21s, com Trivy, build, unit, tRPC, API e
+  integration tests aprovados. O bloco de CI/security está integrado e verde;
+  os requisitos funcionais da matriz V7 continuam em `14,17%` até haver novas
+  evidências de homologação.

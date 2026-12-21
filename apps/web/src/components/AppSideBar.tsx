@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  BookUser,
   Code,
   Cog,
   MessageSquare,
@@ -9,7 +8,6 @@ import {
   LayoutTemplate,
   Mail,
   Server,
-  Volume2,
   BookOpenText,
   BarChart3,
   LogOutIcon,
@@ -89,20 +87,6 @@ const generalItems = [
     title: "Reputação de e-mail",
     url: "/mail-auth-reports",
     icon: ShieldCheck,
-  },
-];
-
-// Marketing items
-const marketingItems = [
-  {
-    title: "Contacts",
-    url: "/contacts",
-    icon: BookUser,
-  },
-  {
-    title: "Campaigns",
-    url: "/campaigns",
-    icon: Volume2,
   },
 ];
 
@@ -207,33 +191,8 @@ export function AppSidebar() {
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
-        <SidebarGroup>
-          <SidebarGroupLabel>
-            <span>Marketing</span>
-          </SidebarGroupLabel>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {marketingItems.map((item) => {
-                const isActive = pathname?.startsWith(item.url);
-                return (
-                  <SidebarMenuItem key={item.title}>
-                    <SidebarMenuButton
-                      asChild
-                      tooltip={item.title}
-                      isActive={isActive}
-                      className="text-sidebar-foreground"
-                    >
-                      <Link href={item.url}>
-                        <item.icon />
-                        <span>{item.title}</span>
-                      </Link>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
-                );
-              })}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
+        {/* Campaigns and contact lists are intentionally not linked by default.
+            They remain outside the DZ23SEND launch scope (GOV-005). */}
         <SidebarGroup>
           <SidebarGroupLabel>
             <span>Settings</span>

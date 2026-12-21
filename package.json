@@ -29,6 +29,7 @@
     "egress:verify": "node scripts/verify-egress-dependencies.mjs",
     "mcp:boundary:verify": "node scripts/verify-mcp-boundary.mjs",
     "authority:verify": "node scripts/verify-authority-matrix.mjs",
+    "launch-scope:verify": "node scripts/verify-launch-scope.mjs",
     "topology:verify": "node scripts/verify-topology-spike.mjs && node scripts/verify-mail-topology-contract.mjs",
     "security-txt:verify": "node scripts/verify-security-txt.mjs",
     "supply-chain:verify": "node scripts/verify-supply-chain-policy.mjs",

@@ -4252,6 +4252,17 @@ NOT_TESTED`).
   isso não foi tratado como PASS nem como falha do produto.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
 
+## 2026-12-21 — menu padrão alinhado ao escopo de lançamento
+
+- A sidebar deixou de exibir `Contacts`, `Campaigns` e o grupo `Marketing` por
+  padrão; as rotas upstream não foram apagadas.
+- `scripts/verify-launch-scope.mjs` falha se esses links ou o grupo voltarem ao
+  menu padrão e foi incluído no workflow `Web Tests`.
+- A verificação local do guard retornou exit code `0`. Isso cobre somente a
+  exposição padrão do painel; não promove `GOV-005` sem a evidência de build,
+  homologação e revisão independente exigida pelo aceite completo.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
 ## 2026-12-21 — CI remoto verde após reexecução do workflow
 
 - O GitHub Actions Web Tests `50844009144`, no SHA `75a1e1e609132ab8f00a227f6d07b91805554565`, terminou `completed/success` após a reexecução.

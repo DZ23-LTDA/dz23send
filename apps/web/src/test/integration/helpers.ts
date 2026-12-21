@@ -169,6 +169,10 @@ export async function resetRedis() {
 }
 
 export async function closeIntegrationConnections() {
+  // Workers may still be processing a queued job while a suite tears down.
+  // Close them before Prisma/Redis so a late quota lookup cannot hit a closed
+  // Prisma engine and surface an opaque "Response from the Engine was empty".
+  await resetSharedQueueWorkers();
   await db.$disconnect();
 
   const redis = getRedis();

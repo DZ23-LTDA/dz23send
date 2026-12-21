@@ -4301,6 +4301,23 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-21 — correção de lifecycle dos workers de integração
+
+- A causa provável do `Prisma Engine response was empty` foi corrigida em
+  `apps/web/src/test/integration/helpers.ts`: `closeIntegrationConnections()`
+  agora chama `resetSharedQueueWorkers()` antes de desconectar Prisma e Redis.
+  Isso impede que um job BullMQ continue acessando quota enquanto o engine é
+  encerrado.
+- ESLint do helper e `pnpm --filter=web typecheck` terminaram com exit code `0`.
+- Reteste sequencial de `forward_mailbox_message` + quota concorrente passou com
+  `2 passed / 6 skipped`, exit code `0`, em 45,94 s; teardown removeu a
+  infraestrutura de teste. O erro do engine não reapareceu nesse recorte.
+- O arquivo MCP completo ainda não foi aprovado em uma única execução: a
+  execução ampla deixou de emitir progresso após alguns casos e foi encerrada
+  de forma controlada. Portanto, a correção está `LOCAL_VERIFIED` nos recortes,
+  não `HOMOLOGATED`, e nenhum requisito da matriz foi promovido.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-21 — regressão tRPC
 
 - `pnpm --filter=web test:trpc` terminou com exit code `0`: 10 arquivos e 57

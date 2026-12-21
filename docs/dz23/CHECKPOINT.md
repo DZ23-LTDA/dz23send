@@ -4313,6 +4313,25 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   infraestrutura local, não uma falha do produto e não autoriza promoção.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
 
+## 2026-12-21 — build reproduzido com configuração equivalente ao CI
+
+- O build local anterior havia sido executado sem `DATABASE_URL` e `REDIS_URL`,
+  portanto produziu `getaddrinfo ENOTFOUND undefined` durante a coleta de
+  páginas. Esse resultado foi classificado como limitação de ambiente, não
+  como PASS nem como falha confirmada do produto.
+- O build foi repetido com URLs locais sintéticas equivalentes às variáveis do
+  workflow (`DATABASE_URL`, `REDIS_URL`, `NEXTAUTH_URL`, `NEXTAUTH_SECRET`,
+  `FROM_EMAIL`, `NEXT_PUBLIC_IS_CLOUD`), sem expor credenciais. Resultado:
+  `pnpm build:web` terminou com exit code `0`, gerou `/status` e não emitiu
+  `ENOTFOUND undefined`.
+- Permanecem avisos verificáveis e não bloqueantes: dependência dinâmica do
+  pacote `jsx-email` e depreciação Node `DEP0169` (`url.parse`) em dependência.
+  Eles não foram ocultados nem promovidos a PASS.
+- O manifesto deve ser regenerado após este checkpoint. O CI oficial ainda
+  está em andamento no SHA remoto `f2f31c8c`; as correções locais continuam
+  sem publicação até haver resultado verde.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-21 — menu padrão alinhado ao escopo de lançamento
 
 - A sidebar deixou de exibir `Contacts`, `Campaigns` e o grupo `Marketing` por

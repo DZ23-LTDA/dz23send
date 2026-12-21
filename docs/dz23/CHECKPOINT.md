@@ -1,5 +1,18 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-21 — build de produção e rota `/status`
+
+- `SKIP_ENV_VALIDATION=true NEXT_PUBLIC_IS_CLOUD=true pnpm build:web` terminou
+  com exit code `0` em `5m33.774s`; o relatório do Next incluiu `/status` como
+  rota estática (`223 B`, First Load JS `108 kB`).
+- O build compilou e verificou tipos com sucesso, mas emitiu warnings
+  repetidos `getaddrinfo ENOTFOUND undefined` durante a coleta de páginas. A
+  saída não é tratada como ausência de defeitos: a causa do hostname indefinido
+  e o comportamento em ambiente configurado permanecem pendentes de
+  investigação.
+- Estado: build `LOCAL_VERIFIED` com limitação ambiental registrada; COM-004
+  permanece `PARTIAL` e não houve promoção de requisito.
+
 ## Bloco 2026-12-21 — proteção contra CI sem término e manifesto reconciliado
 
 - O workflow `.github/workflows/test-web.yml` agora limita o teste de

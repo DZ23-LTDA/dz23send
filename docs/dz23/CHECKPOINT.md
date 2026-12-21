@@ -3722,3 +3722,22 @@ CI remoto verde antes de publicar estas evidências.
 - C08/C12 permanecem `PARTIAL` até a evidência integrada/operacional exigida
   pela matriz V7, revisão independente e CI remoto deste SHA. O percentual
   oficial vigente é `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+# Bloco 2026-12-20 — quota canônica visível no webmail
+
+- `mailbox.list` passa a retornar `usedBytes`, `quotaBytes` e
+  `quotaAvailable` diretamente de `MailboxQuota`, sempre filtrando pelo
+  `teamId` autenticado. Caixa legada sem linha canônica retorna quota
+  indisponível (`null`), nunca `0` silencioso.
+- O webmail exibe uso/limite e barra acessível com `role=progressbar`,
+  percentuais e alertas para quota próxima do limite. Também apresenta um
+  estado explícito quando a quota não está disponível, sem inventar um limite.
+- Evidência local: typecheck web, ESLint direcionado, Prettier e
+  `git diff --check` aprovados. Foram adicionados testes de integração para
+  isolamento entre tenants e ausência de quota canônica. A suíte tRPC local
+  encontrou `9 skipped` porque `RUN_INTEGRATION=true`/infra descartável não
+  estavam habilitados neste ambiente; portanto não é evidência de PASS.
+- Estado: `BOX-010`, `BIL-004`, `ARC-009` e `ARC-010` continuam `PARTIAL`;
+  falta executar a integração com Postgres, ciclo completo de anexos/rascunhos,
+  E2E visual desktop/mobile e CI remoto. Percentual oficial permanece
+  `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

@@ -8,6 +8,32 @@ import { Input } from "@usesend/ui/src/input";
 import { H1 } from "@usesend/ui";
 import { useTeam } from "~/providers/team-context";
 
+function formatMailboxBytes(bytes: bigint | null | undefined) {
+  if (bytes == null) return "indisponível";
+  const value = Number(bytes);
+  if (!Number.isSafeInteger(value) || value < 0) return "indisponível";
+  if (value < 1024) return `${value} B`;
+  const units = ["KiB", "MiB", "GiB", "TiB"];
+  let amount = value;
+  let unit = -1;
+  while (amount >= 1024 && unit < units.length - 1) {
+    amount /= 1024;
+    unit += 1;
+  }
+  return `${amount.toFixed(amount >= 10 ? 0 : 1)} ${units[unit]}`;
+}
+
+function mailboxQuotaPercent(
+  usedBytes: bigint | null | undefined,
+  quotaBytes: bigint | null | undefined,
+) {
+  if (usedBytes == null || quotaBytes == null || quotaBytes <= 0n) return null;
+  const used = Number(usedBytes);
+  const quota = Number(quotaBytes);
+  if (!Number.isSafeInteger(used) || !Number.isSafeInteger(quota)) return null;
+  return Math.min(100, Math.max(0, Math.round((used / quota) * 100)));
+}
+
 export default function MailboxPage() {
   const { currentIsAdmin } = useTeam();
   const folders = [
@@ -31,6 +57,13 @@ export default function MailboxPage() {
     (mailbox) => mailbox.id === mailboxId,
   )?.store;
   const sieveAvailable = mailboxStore === "stalwart";
+  const selectedMailboxDetails = mailboxes?.find(
+    (mailbox) => mailbox.id === mailboxId,
+  );
+  const quotaPercent = mailboxQuotaPercent(
+    selectedMailboxDetails?.usedBytes,
+    selectedMailboxDetails?.quotaBytes,
+  );
   const [imapHost, setImapHost] = useState("");
   const [imapPort, setImapPort] = useState("993");
   const [imapSecure, setImapSecure] = useState(true);
@@ -690,6 +723,57 @@ export default function MailboxPage() {
           </Button>
         ))}
       </div>
+      {selectedMailboxDetails ? (
+        <Card className="space-y-3 p-5" aria-label="Uso da caixa">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <h2 className="font-semibold">Uso da caixa</h2>
+              <p className="text-sm text-muted-foreground">
+                Consumo persistido na quota canônica desta caixa.
+              </p>
+            </div>
+            {selectedMailboxDetails.quotaAvailable ? (
+              <p className="text-sm font-medium">
+                {formatMailboxBytes(selectedMailboxDetails.usedBytes)} /{" "}
+                {formatMailboxBytes(selectedMailboxDetails.quotaBytes)}
+              </p>
+            ) : null}
+          </div>
+          {selectedMailboxDetails.quotaAvailable && quotaPercent != null ? (
+            <div
+              role="progressbar"
+              aria-label="Percentual de quota utilizado"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={quotaPercent}
+              className="h-2 overflow-hidden rounded-full bg-muted"
+            >
+              <div
+                className={`h-full transition-[width] ${
+                  quotaPercent >= 90
+                    ? "bg-destructive"
+                    : quotaPercent >= 75
+                      ? "bg-amber-500"
+                      : "bg-primary"
+                }`}
+                style={{ width: `${quotaPercent}%` }}
+              />
+            </div>
+          ) : null}
+          {!selectedMailboxDetails.quotaAvailable ? (
+            <p role="alert" className="text-sm text-destructive">
+              A quota desta caixa ainda não está disponível. O sistema não
+              exibirá um limite fictício; sincronize ou reprovisione a caixa
+              antes de confiar neste indicador.
+            </p>
+          ) : quotaPercent != null && quotaPercent >= 90 ? (
+            <p role="status" className="text-sm text-destructive">
+              Quota quase esgotada. Novas mensagens poderão ser recusadas pelo
+              backend quando o limite for atingido.
+            </p>
+          ) : null}
+        </Card>
+      ) : null}
       <Card className="space-y-3 p-5">
         <h2 className="font-semibold">Criar caixa</h2>
         <div className="flex flex-wrap gap-2">

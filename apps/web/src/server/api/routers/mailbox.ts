@@ -129,14 +129,18 @@ export const mailboxRouter = createTRPCRouter({
           id: true,
           address: true,
           displayName: true,
-          quota: { select: { quotaBytes: true } },
+          quota: { select: { quotaBytes: true, usedBytes: true } },
         },
         orderBy: { address: "asc" },
       })
       .then((mailboxes) =>
         mailboxes.map((mailbox) => ({
           ...mailbox,
-          quotaBytes: mailbox.quota?.quotaBytes ?? 0n,
+          // A missing canonical row is an unavailable quota, not zero usage.
+          // The UI must not present a legacy mailbox as if it had a real limit.
+          quotaAvailable: Boolean(mailbox.quota),
+          quotaBytes: mailbox.quota?.quotaBytes ?? null,
+          usedBytes: mailbox.quota?.usedBytes ?? null,
           store: env.DZ23_MAILBOX_STORE,
         })),
       ),

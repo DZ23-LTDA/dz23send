@@ -206,6 +206,50 @@ describeIntegration("mailbox authenticated send retry", () => {
     expect(mockListMailboxSieveScripts).not.toHaveBeenCalled();
   });
 
+  it("returns canonical quota usage only for the authenticated team", async () => {
+    await db.mailboxQuota.create({
+      data: {
+        mailboxId,
+        quotaBytes: 1000n,
+        usedBytes: 275n,
+      },
+    });
+    const foreignTeam = await createTeam({ name: "Foreign Quota Team" });
+    const foreignMailbox = await db.mailbox.create({
+      data: {
+        teamId: foreignTeam.id,
+        address: "quota-foreign@example.test",
+      },
+    });
+    await db.mailboxQuota.create({
+      data: {
+        mailboxId: foreignMailbox.id,
+        quotaBytes: 9000n,
+        usedBytes: 8000n,
+      },
+    });
+
+    await expect(caller().list()).resolves.toEqual([
+      expect.objectContaining({
+        id: mailboxId,
+        quotaAvailable: true,
+        quotaBytes: 1000n,
+        usedBytes: 275n,
+      }),
+    ]);
+  });
+
+  it("does not report a missing canonical quota row as zero", async () => {
+    await expect(caller().list()).resolves.toEqual([
+      expect.objectContaining({
+        id: mailboxId,
+        quotaAvailable: false,
+        quotaBytes: null,
+        usedBytes: null,
+      }),
+    ]);
+  });
+
   it("revokes the persisted mailbox credential when an admin disables a mailbox", async () => {
     await expect(caller().disable({ mailboxId })).resolves.toEqual({
       disabled: true,

@@ -302,7 +302,7 @@ function Copy-DockerVolume {
     & docker run --name $CopyContainer --rm `
       -v "${SourceVolume}:/src:ro" `
       -v "${DestinationVolume}:/dst" `
-      alpine:3.20 sh -c "cp -a /src/. /dst/"
+      alpine:3.20 sh -c "tar -C /src -cf - . | tar -C /dst -xf -"
     [int]$LASTEXITCODE
   } -ArgumentList $SourceVolume, $DestinationVolume, $CopyContainer
 

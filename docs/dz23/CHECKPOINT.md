@@ -4227,3 +4227,15 @@ NOT_TESTED`).
   usa containers nomeados e remove o container em `finally`, entregando falha
   terminal diagnosticável quando o Docker não responde.
 - O E2E ainda não foi promovido: **14,17%** (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+## 2026-12-21 — FWD-004: restore corrigido, build do compose bloqueado
+
+- O copy de volumes foi trocado de `cp -a` para pipeline `tar`; o smoke test
+  com dois volumes vazios terminou `exit 0`. No E2E, bootstrap, runtime,
+  backup/restore e restore `healthy` passaram usando portas dinâmicas.
+- A execução seguinte ficou sem progresso em `docker compose up -d --build
+  --wait` durante a reconstrução do `mail-web`, antes de iniciar os serviços
+  do projeto. O processo foi encerrado e o teardown exato confirmou remoção
+  dos recursos da execução.
+- FWD-004 continua `PARTIAL`/`NOT_VERIFIED`; status oficial: **14,17%**
+  (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

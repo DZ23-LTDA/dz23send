@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "891bbec9644b5888462ba5a41fb785e7fb80d451",
+      "commit": "fb6e2af76bfeb3573120c121c94f5363228fad45",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-21T08:00:36.159Z",
-    "finished_at": "2026-12-21T08:00:36.159Z",
+    "started_at": "2026-12-21T08:33:55.451Z",
+    "finished_at": "2026-12-21T08:33:55.451Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -118,7 +118,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "6d0ffdb01bde6a1a962d6e6510cdc5de8d3eb3146638a73b9171719a5e8ca002",
+        "sha256": "66e0dae2cb7cb00145dde8cfbb372850ab7f69d87b21c961fec0a393dd8930aa",
         "sanitized": true
       },
       {
@@ -146,7 +146,7 @@
         "id": "EVID-TST006-feeb1fb7a854",
         "type": "sanitized-artifact",
         "path": "docs/dz23/FWD-ROUTING.md",
-        "sha256": "bcdf851ff9aef9fac6359e8fca8e235c7bb20d4f9be23ded00253202c84d1912",
+        "sha256": "9e00d5d064608114da18579db350b487d67919cae1e3426226afc0350bc73d00",
         "sanitized": true
       },
       {

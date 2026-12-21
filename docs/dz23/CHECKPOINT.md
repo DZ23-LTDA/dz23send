@@ -4190,3 +4190,16 @@ NOT_TESTED`).
   produto.
 - FWD-004 permanece `PARTIAL`; a matriz não foi promovida. **Status oficial:**
   **14,17%** (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+## 2026-12-21 — FWD-004: CI verde e E2E bloqueado no provisionador
+
+- O commit `5c9280f7` foi publicado em `dz23/main` e o GitHub Actions Web Tests
+  run `50830308830` terminou `completed/success`; typecheck, lint, manifesto,
+  segurança, ARM64, MCP, build de produção e testes web passaram.
+- A nova execução local do E2E pós-hardening falhou antes do forwarding, no
+  provisionamento JMAP do Stalwart (`curl` com resposta vazia/timeout). Uma
+  tentativa subsequente ficou presa no processo de compose sem containers do
+  projeto; os PIDs e recursos nomeados foram encerrados/removidos.
+- Isso é `NOT_VERIFIED` por infraestrutura local, não PASS nem FAIL do
+  produto. FWD-004 continua `PARTIAL` e a matriz permanece em **14,17%**
+  (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

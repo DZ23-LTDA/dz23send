@@ -3967,6 +3967,14 @@ PARTIAL / 22 NOT_TESTED`).
   testes positivos por tenant serem executados.
 - **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED).
 
+## 2026-12-21 — correção final da proporção da logo da sidebar
+
+- A auditoria visual identificou a causa do desalinhamento: o SVG horizontal tem proporção `2694/660 = 4,0818`, mas a sidebar aplicava `132x28` (`h-7`), deixando a caixa incompatível e o badge Beta fora do alinhamento esperado.
+- `apps/web/src/components/AppSideBar.tsx` agora usa `h-8 w-auto max-w-[132px]` nas variantes clara e escura. A largura passa a acompanhar a proporção intrínseca do asset; o favicon recolhido não foi alterado.
+- Verificações locais: Prettier PASS, `pnpm --filter web typecheck` PASS, `git diff --check` PASS.
+- Publicado no SHA `2c6f9afbc89be6f6a7002ba4a63dd68be2e17e1d`; Web Tests `50742135911` terminou `completed/success`.
+- Esta correção visual não promove requisito funcional da matriz. **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED).
+
 ### Correção do gate remoto
 
 - O Web Tests `50736481158` executou os 30 testes e o build, mas falhou no

@@ -18,6 +18,8 @@ import {
 } from "~/server/service/domain-service";
 import { sendEmail } from "~/server/service/email-service";
 import { SesSettingsService } from "~/server/service/ses-settings-service";
+import { env } from "~/env";
+import { isOwnedSmtpProduction } from "~/server/mail/transport-policy";
 import {
   getValidSesRegions,
   sesRegionSchema,
@@ -25,6 +27,7 @@ import {
 
 export const domainRouter = createTRPCRouter({
   getAvailableRegions: protectedProcedure.query(async () => {
+    if (isOwnedSmtpProduction(env)) return [env.AWS_DEFAULT_REGION];
     const settings = await SesSettingsService.getAllSettings();
     return getValidSesRegions(settings.map((setting) => setting.region));
   }),

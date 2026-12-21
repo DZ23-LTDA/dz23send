@@ -200,7 +200,10 @@ export const adminRouter = createTRPCRouter({
     }),
 
   getSesSettings: adminProcedure.query(async () => {
-    assertLegacySesControlAvailable();
+    // The owned SMTP deployment has no SES control-plane configuration. The
+    // dashboard uses an empty result to avoid rendering a legacy setup wizard;
+    // mutations and account/quota operations remain fail-closed below.
+    if (isOwnedSmtpProduction(env)) return [];
     return SesSettingsService.getAllSettings();
   }),
 

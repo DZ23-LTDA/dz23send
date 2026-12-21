@@ -500,7 +500,12 @@ export class EmailQueueService {
   }
 
   public static async init() {
-    const sesSettings = await db.sesSetting.findMany();
+    // Legacy SES rows can remain in an upgraded database, but they must not
+    // select rates or regions for the DZ23-owned SMTP runtime.
+    const sesSettings =
+      env.NODE_ENV === "production" && env.DZ23_MAIL_TRANSPORT === "smtp"
+        ? []
+        : await db.sesSetting.findMany();
     for (const sesSetting of sesSettings) {
       this.initializeQueue(
         sesSetting.region,

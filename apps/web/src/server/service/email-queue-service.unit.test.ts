@@ -312,6 +312,31 @@ describe("EmailQueueService job options", () => {
     }
   });
 
+  it("ignores legacy SES rows in the owned SMTP production runtime", async () => {
+    const originalNodeEnv = (env as { NODE_ENV?: string }).NODE_ENV;
+    const originalTransport = (env as { DZ23_MAIL_TRANSPORT?: string })
+      .DZ23_MAIL_TRANSPORT;
+    try {
+      (env as { NODE_ENV?: string }).NODE_ENV = "production";
+      (env as { DZ23_MAIL_TRANSPORT?: string }).DZ23_MAIL_TRANSPORT = "smtp";
+      mockDb.sesSetting.findMany.mockResolvedValue([
+        { region: "eu-west-1", sesEmailRateLimit: 99, transactionalQuota: 9 },
+      ]);
+
+      await EmailQueueService.init();
+
+      expect(mockDb.sesSetting.findMany).not.toHaveBeenCalled();
+      expect(EmailQueueService.transactionalQueue.has("us-east-1")).toBe(true);
+      expect(EmailQueueService.transactionalQueue.has("eu-west-1")).toBe(
+        false,
+      );
+    } finally {
+      (env as { NODE_ENV?: string }).NODE_ENV = originalNodeEnv;
+      (env as { DZ23_MAIL_TRANSPORT?: string }).DZ23_MAIL_TRANSPORT =
+        originalTransport;
+    }
+  });
+
   it("keeps new outbox rows pending while the SEND module is disabled", async () => {
     const originalEnabled = (env as { DZ23_MODULE_SEND_ENABLED?: boolean })
       .DZ23_MODULE_SEND_ENABLED;

@@ -3903,3 +3903,23 @@ PARTIAL / 22 NOT_TESTED`).
   mas não substitui o teste de egress bloqueado/permitido em ambiente de
   produção. Percentual oficial permanece `14,17%` (`17 PASS / 81 PARTIAL / 22
   NOT_TESTED`).
+
+# Bloco 2026-12-21 — runtime próprio ignora configuração SES legada
+
+- O dashboard administrativo agora trata `getSesSettings` como lista vazia no
+  modo de produção `DZ23_MAIL_TRANSPORT=smtp`, evitando que a configuração
+  histórica do SES abra um wizard incompatível com a operação própria. As
+  mutations e consultas de conta/quota SES continuam bloqueadas com
+  `PRECONDITION_FAILED`.
+- `domain.getAvailableRegions` passa a oferecer somente a região padrão do
+  runtime próprio, sem consultar a tabela `SesSetting`. A inicialização de
+  `EmailQueueService` ignora linhas SES antigas em produção SMTP e cria apenas
+  as filas da região própria; fora desse modo, o caminho legado permanece
+  compatível.
+- Evidência local: 2 arquivos / 26 testes focados aprovados; suíte unitária
+  completa `124 arquivos / 835 testes` aprovada; typecheck, lint e
+  `git diff --check` aprovados.
+- O bloco não promove requisito da matriz V7: ele reduz a superfície legada e
+  reforça a autonomia do runtime, mas ainda não comprova nftables/pcap/OCI,
+  TLS público ou homologação externa. Percentual oficial permanece `14,17%`
+  (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

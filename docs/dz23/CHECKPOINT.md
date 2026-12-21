@@ -4301,6 +4301,21 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-21 — gates de regressão do workspace
+
+- `pnpm lint` terminou com exit code `0`: 6 pacotes lintados, 6 tarefas
+  concluídas, sem warnings permitidos.
+- `pnpm --filter=web typecheck` terminou com exit code `0`.
+- `pnpm authority:verify` terminou com exit code `0`: 15 funções obrigatórias,
+  0 duplicidades, 0 ausências e 0 registros malformados.
+- `pnpm launch-scope:verify` terminou com exit code `0`.
+- `pnpm ops:runbooks:verify` terminou com exit code `0`: 10 runbooks e 8
+  marcadores obrigatórios.
+- Estes gates são regressão local; não substituem E2E externo, homologação
+  Oracle, revisão independente nem aceite do dono. O percentual oficial não
+  muda.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-21 — COM-004 pacote de documentação operacional
 
 - Foram adicionados `ONBOARDING-DZ23SEND.md`, `RUNBOOK-OPERACAO-DZ23SEND.md`,

@@ -1394,4 +1394,188 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       await client.transport.close();
     }
   });
+
+  it("requires confirmation before every mutable tool reaches the public API", async () => {
+    let unexpectedApiCall = false;
+    apiFixture = createServer((request, response) => {
+      if (request.url === "/api/v1/mcp/capabilities") {
+        response.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify({
+            protocol: "dz23-mcp",
+            version: "0.1.0",
+            scope: "authenticated-tenant",
+            permission: "MCP_WRITE",
+            modules: { send: true, forward: true, mailbox: true },
+          }),
+        );
+        return;
+      }
+      unexpectedApiCall = true;
+      response.writeHead(500, { "content-type": "application/json" }).end(
+        JSON.stringify({
+          error: "mutation reached fixture without confirmation",
+        }),
+      );
+    });
+    const apiUrl = await listen(apiFixture);
+    mcpFixture = createMcpHttpServer(apiUrl);
+    const mcpUrl = await listen(mcpFixture);
+    const client = await connectClient(mcpUrl, keys.writeA);
+
+    const cases: Array<[string, Record<string, unknown>]> = [
+      [
+        "send_email",
+        {
+          from: "a@example.test",
+          to: "b@example.test",
+          subject: "x",
+          text: "x",
+        },
+      ],
+      ["create_domain", { name: "new.example.test", region: "us-east-1" }],
+      ["verify_domain", { domainId: 303 }],
+      ["delete_domain", { domainId: 303 }],
+      ["create_forwarding_destination", { email: "f@example.test" }],
+      [
+        "create_forwarding_alias",
+        { address: "alias@example.test", destinationIds: ["dst-303"] },
+      ],
+      ["revoke_forwarding_destination", { destinationId: "dst-303" }],
+      [
+        "create_mx_cutover_plan",
+        {
+          domain: "new.example.test",
+          previousMx: ["old.example.test"],
+          candidateMx: ["mx.example.test"],
+        },
+      ],
+      ["verify_mx_cutover_plan", { id: "mx-303" }],
+      ["begin_mx_cutover_parallel", { id: "mx-303" }],
+      ["activate_mx_cutover", { id: "mx-303" }],
+      ["rollback_mx_cutover", { id: "mx-303" }],
+      [
+        "create_webhook",
+        {
+          url: "https://hooks.example.test/a",
+          eventTypes: ["email.delivered"],
+        },
+      ],
+      [
+        "update_webhook",
+        { webhookId: "wh-303", url: "https://hooks.example.test/b" },
+      ],
+      ["set_webhook_status", { webhookId: "wh-303", status: "PAUSED" }],
+      ["delete_webhook", { webhookId: "wh-303" }],
+      ["create_api_key", { name: "MCP test", permission: "MCP_READ" }],
+      ["delete_api_key", { keyId: 303 }],
+      [
+        "create_suppression",
+        { email: "blocked@example.test", reason: "MANUAL" },
+      ],
+      ["delete_suppression", { email: "blocked@example.test" }],
+      ["create_template", { name: "T", subject: "Subject" }],
+      ["update_template", { templateId: "tpl-303", subject: "Updated" }],
+      ["delete_template", { templateId: "tpl-303" }],
+      ["create_mailbox", { address: "box@example.test" }],
+      ["create_mailbox_label", { mailboxId: "mailbox-303", name: "Projetos" }],
+      [
+        "save_mailbox_filter",
+        {
+          mailboxId: "mailbox-303",
+          name: "Finance",
+          field: "subject",
+          operator: "contains",
+          value: "invoice",
+          action: "archive",
+        },
+      ],
+      [
+        "create_mailbox_draft",
+        { mailboxId: "mailbox-303", to: ["b@example.test"], subject: "Draft" },
+      ],
+      [
+        "update_mailbox_draft",
+        {
+          mailboxId: "mailbox-303",
+          messageId: "draft-303",
+          to: ["b@example.test"],
+        },
+      ],
+      [
+        "delete_mailbox_draft",
+        { mailboxId: "mailbox-303", messageId: "draft-303" },
+      ],
+      [
+        "create_mailbox_attachment_upload",
+        {
+          mailboxId: "mailbox-303",
+          messageId: "draft-303",
+          filename: "a.txt",
+          mimeType: "text/plain",
+          sizeBytes: 1,
+        },
+      ],
+      [
+        "add_mailbox_attachment",
+        {
+          mailboxId: "mailbox-303",
+          messageId: "draft-303",
+          filename: "a.txt",
+          mimeType: "text/plain",
+          sizeBytes: 1,
+          storageKey: "tenant/mailbox/a.txt",
+        },
+      ],
+      [
+        "send_mailbox_draft",
+        { mailboxId: "mailbox-303", messageId: "draft-303" },
+      ],
+      [
+        "reply_mailbox_message",
+        { mailboxId: "mailbox-303", messageId: "message-303", text: "reply" },
+      ],
+      [
+        "reply_all_mailbox_message",
+        {
+          mailboxId: "mailbox-303",
+          messageId: "message-303",
+          text: "reply all",
+        },
+      ],
+      [
+        "forward_mailbox_message",
+        {
+          mailboxId: "mailbox-303",
+          messageId: "message-303",
+          to: ["b@example.test"],
+        },
+      ],
+    ];
+
+    try {
+      for (const [name, arguments_] of cases) {
+        const result = await client.client.callTool({
+          name,
+          arguments: {
+            ...arguments_,
+            idempotencyKey: `mcp-confirmation-${name}-001`,
+          },
+        });
+        expect(result, name).toMatchObject({ isError: true });
+        const content = result.content?.[0];
+        expect(content?.type, name).toBe("text");
+        const confirmation = JSON.parse(
+          content?.type === "text" ? content.text : "{}",
+        ) as { confirmationRequired?: boolean; action?: string };
+        expect(confirmation, name).toEqual({
+          confirmationRequired: true,
+          action: name,
+        });
+      }
+      expect(cases).toHaveLength(35);
+      expect(unexpectedApiCall).toBe(false);
+    } finally {
+      await client.transport.close();
+    }
+  });
 });

@@ -3951,3 +3951,19 @@ PARTIAL / 22 NOT_TESTED`).
 - **Limitação:** ESLint local não executado porque o binário não está disponível no ambiente (`eslint` não encontrado); o gate remoto permanece obrigatório.
 - **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED). Esta correção visual não promove requisito funcional da matriz.
 
+## 2026-12-21 — cobertura de confirmação do MCP operacional
+
+- `apps/mcp-server/src/mcp.integration.test.ts` agora percorre os 35 caminhos
+  mutáveis publicados pelo MCP, incluindo Send, Forward, Webhooks, Templates,
+  API keys, Suppressions e Mailbox (caixas, filtros, rascunhos, anexos,
+  replies e forward).
+- Cada caso envia uma requisição sem `confirm=true` e com chave de
+  idempotência válida; o teste exige `confirmationRequired` para a ação exata
+  e verifica que nenhum request mutável alcança a API pública.
+- Evidência local: suíte MCP `4 arquivos / 30 testes` PASS; build `tsup` PASS;
+  `pnpm mcp:boundary:verify` retornou `violations=0`; `git diff --check` PASS.
+- Esta é uma proteção de contrato e não substitui a integração de persistência
+  real das 35 mutações; o requisito MCP continua `PARTIAL` até esse E2E e os
+  testes positivos por tenant serem executados.
+- **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED).
+

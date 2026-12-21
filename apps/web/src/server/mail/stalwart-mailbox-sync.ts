@@ -14,6 +14,10 @@ import {
   markSearchIndexRebuilding,
   type SearchIndexStateDb,
 } from "./mailbox-search-index-state";
+import {
+  releaseMailboxQuota,
+  reserveMailboxQuota,
+} from "~/server/service/mailbox-quota-service";
 
 const USING = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
 const MAIL_ACCOUNT = "urn:ietf:params:jmap:mail";
@@ -118,6 +122,7 @@ export async function syncStalwartMailbox(
   db: PrismaClient,
   mailbox: {
     id: string;
+    teamId: number;
     storeAccountId: string | null;
     storeCredentialCiphertext: string | null;
   },
@@ -202,57 +207,23 @@ export async function syncStalwartMailbox(
   const knownLabelIds = new Set(labels.map((label) => label.id));
   for (const email of emails) {
     const threadSeed = email.threadId ?? email.id;
-    const projected = await db.mailboxMessage.upsert({
+    const existing = await db.mailboxMessage.findUnique({
       where: { storeEmailId: email.id },
-      create: {
-        mailboxId: mailbox.id,
-        messageId: localId(`message:${email.id}`),
-        storeEmailId: email.id,
-        storeMessageId: email.messageId?.[0],
-        storeThreadId: email.threadId,
-        threadId: localId(`thread:${threadSeed}`),
-        folder: folderFor(email, mailboxes),
-        from: addressList(email.from)[0] ?? "unknown@invalid",
-        to: addressList(email.to),
-        cc: addressList(email.cc),
-        bcc: addressList(email.bcc),
-        subject: email.subject ?? "(sem assunto)",
-        text: bodyText(email),
-        searchText: mailboxSearchText({
-          from: addressList(email.from)[0] ?? "unknown@invalid",
-          subject: email.subject ?? "(sem assunto)",
-          text: bodyText(email),
-        }),
-        isRead: Boolean(email.keywords?.$seen),
-        isStarred: Boolean(email.keywords?.$flagged),
-        sizeBytes: email.size ?? 0,
+      select: {
+        id: true,
+        mailboxId: true,
+        sizeBytes: true,
+        attachments: { select: { sizeBytes: true } },
       },
-      update: {
-        mailboxId: mailbox.id,
-        storeMessageId: email.messageId?.[0],
-        storeThreadId: email.threadId,
-        threadId: localId(`thread:${threadSeed}`),
-        folder: folderFor(email, mailboxes),
-        from: addressList(email.from)[0] ?? "unknown@invalid",
-        to: addressList(email.to),
-        cc: addressList(email.cc),
-        bcc: addressList(email.bcc),
-        subject: email.subject ?? "(sem assunto)",
-        text: bodyText(email),
-        searchText: mailboxSearchText({
-          from: addressList(email.from)[0] ?? "unknown@invalid",
-          subject: email.subject ?? "(sem assunto)",
-          text: bodyText(email),
-        }),
-        isRead: Boolean(email.keywords?.$seen),
-        isStarred: Boolean(email.keywords?.$flagged),
-        sizeBytes: email.size ?? 0,
-      },
-      select: { id: true },
     });
+    if (existing && existing.mailboxId !== mailbox.id) {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: "Stalwart message belongs to another mailbox",
+      });
+    }
     const parts = attachmentParts(email.bodyStructure);
     const importedAttachments: Array<{
-      messageId: string;
       filename: string;
       mimeType: string;
       sizeBytes: number;
@@ -304,36 +275,110 @@ export async function syncStalwartMailbox(
         });
       }
       importedAttachments.push({
-        messageId: projected.id,
         filename,
         mimeType: part.type ?? "application/octet-stream",
         sizeBytes: bytes.length,
         storageKey,
       });
     }
-    await db.$transaction([
-      db.mailboxMessageAttachment.deleteMany({
+    const nextBytes =
+      (email.size ?? 0) +
+      importedAttachments.reduce(
+        (total, attachment) => total + attachment.sizeBytes,
+        0,
+      );
+    const previousBytes =
+      (existing?.sizeBytes ?? 0) +
+      (existing?.attachments.reduce(
+        (total, attachment) => total + attachment.sizeBytes,
+        0,
+      ) ?? 0);
+    await db.$transaction(async (tx) => {
+      if (nextBytes > previousBytes) {
+        await reserveMailboxQuota(tx, {
+          teamId: mailbox.teamId,
+          mailboxId: mailbox.id,
+          bytes: nextBytes - previousBytes,
+        });
+      } else if (previousBytes > nextBytes) {
+        await releaseMailboxQuota(tx, {
+          teamId: mailbox.teamId,
+          mailboxId: mailbox.id,
+          bytes: previousBytes - nextBytes,
+        });
+      }
+      const projected = await tx.mailboxMessage.upsert({
+        where: { storeEmailId: email.id },
+        create: {
+          mailboxId: mailbox.id,
+          messageId: localId(`message:${email.id}`),
+          storeEmailId: email.id,
+          storeMessageId: email.messageId?.[0],
+          storeThreadId: email.threadId,
+          threadId: localId(`thread:${threadSeed}`),
+          folder: folderFor(email, mailboxes),
+          from: addressList(email.from)[0] ?? "unknown@invalid",
+          to: addressList(email.to),
+          cc: addressList(email.cc),
+          bcc: addressList(email.bcc),
+          subject: email.subject ?? "(sem assunto)",
+          text: bodyText(email),
+          searchText: mailboxSearchText({
+            from: addressList(email.from)[0] ?? "unknown@invalid",
+            subject: email.subject ?? "(sem assunto)",
+            text: bodyText(email),
+          }),
+          isRead: Boolean(email.keywords?.$seen),
+          isStarred: Boolean(email.keywords?.$flagged),
+          sizeBytes: email.size ?? 0,
+        },
+        update: {
+          mailboxId: mailbox.id,
+          storeMessageId: email.messageId?.[0],
+          storeThreadId: email.threadId,
+          threadId: localId(`thread:${threadSeed}`),
+          folder: folderFor(email, mailboxes),
+          from: addressList(email.from)[0] ?? "unknown@invalid",
+          to: addressList(email.to),
+          cc: addressList(email.cc),
+          bcc: addressList(email.bcc),
+          subject: email.subject ?? "(sem assunto)",
+          text: bodyText(email),
+          searchText: mailboxSearchText({
+            from: addressList(email.from)[0] ?? "unknown@invalid",
+            subject: email.subject ?? "(sem assunto)",
+            text: bodyText(email),
+          }),
+          isRead: Boolean(email.keywords?.$seen),
+          isStarred: Boolean(email.keywords?.$flagged),
+          sizeBytes: email.size ?? 0,
+        },
+        select: { id: true },
+      });
+      await tx.mailboxMessageAttachment.deleteMany({
         where: { messageId: projected.id },
-      }),
-      ...(importedAttachments.length
-        ? [
-            db.mailboxMessageAttachment.createMany({
-              data: importedAttachments,
-            }),
-          ]
-        : []),
-      db.mailboxMessageLabel.deleteMany({ where: { messageId: projected.id } }),
-      ...Object.keys(email.keywords ?? {})
+      });
+      if (importedAttachments.length) {
+        await tx.mailboxMessageAttachment.createMany({
+          data: importedAttachments.map((attachment) => ({
+            ...attachment,
+            messageId: projected.id,
+          })),
+        });
+      }
+      await tx.mailboxMessageLabel.deleteMany({
+        where: { messageId: projected.id },
+      });
+      for (const labelId of Object.keys(email.keywords ?? {})
         .map(mailboxLabelIdFromStalwartKeyword)
         .filter((labelId): labelId is string =>
           Boolean(labelId && knownLabelIds.has(labelId)),
-        )
-        .map((labelId) =>
-          db.mailboxMessageLabel.create({
-            data: { messageId: projected.id, labelId },
-          }),
-        ),
-    ]);
+        )) {
+        await tx.mailboxMessageLabel.create({
+          data: { messageId: projected.id, labelId },
+        });
+      }
+    });
   }
   return emails.length;
 }
@@ -346,7 +391,12 @@ export async function syncConfiguredMailbox(
   if (env.DZ23_MAILBOX_STORE !== "stalwart") return 0;
   const mailbox = await db.mailbox.findFirst({
     where: { id: mailboxId, teamId, enabled: true },
-    select: { id: true, storeAccountId: true, storeCredentialCiphertext: true },
+    select: {
+      id: true,
+      teamId: true,
+      storeAccountId: true,
+      storeCredentialCiphertext: true,
+    },
   });
   if (!mailbox) return 0;
   // CI and deployment regenerate Prisma. Keep the compatibility assertion at

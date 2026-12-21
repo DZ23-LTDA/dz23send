@@ -71,7 +71,9 @@ describe("StalwartJmapClient", () => {
         const method = call?.[0];
         const responseBody =
           method === "x:Domain/get"
-            ? { methodResponses: [["x:Domain/get", { list: [] }, "domain-get"]] }
+            ? {
+                methodResponses: [["x:Domain/get", { list: [] }, "domain-get"]],
+              }
             : method === "x:Domain/set"
               ? {
                   methodResponses: [
@@ -83,34 +85,43 @@ describe("StalwartJmapClient", () => {
                   ],
                 }
               : method === "x:Account/query"
-                ? { methodResponses: [["x:Account/query", { ids: [] }, "account-query"]] }
-              : method === "x:Account/set" && call?.[1].create
                 ? {
                     methodResponses: [
-                      [
-                        "x:Account/set",
-                        { created: { newAccount: { id: "account-1" } } },
-                        "account-create",
-                      ],
+                      ["x:Account/query", { ids: [] }, "account-query"],
                     ],
                   }
-                : method === "Email/set"
+                : method === "x:Account/set" && call?.[1].create
                   ? {
-                      methodResponses: [["Email/set", { updated: {} }, "email-update"]],
+                      methodResponses: [
+                        [
+                          "x:Account/set",
+                          { created: { newAccount: { id: "account-1" } } },
+                          "account-create",
+                        ],
+                      ],
                     }
-                : {
-                    methodResponses: [
-                      ["x:Account/set", {}, "account-destroy"],
-                    ],
-                  };
+                  : method === "Email/set"
+                    ? {
+                        methodResponses: [
+                          ["Email/set", { updated: {} }, "email-update"],
+                        ],
+                      }
+                    : {
+                        methodResponses: [
+                          ["x:Account/set", {}, "account-destroy"],
+                        ],
+                      };
         response.writeHead(200, { "content-type": "application/json" });
         response.end(JSON.stringify(responseBody));
       });
     });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     const address = server.address();
-    if (!address || typeof address === "string") throw new Error("server did not start");
+    if (!address || typeof address === "string")
+      throw new Error("server did not start");
 
     const client = new StalwartJmapClient(
       "admin:password",
@@ -121,7 +132,7 @@ describe("StalwartJmapClient", () => {
       BigInt(1024),
     );
     await client.updateEmail("account-1", "email-1", {
-      keywords: { "$seen": true },
+      keywords: { $seen: true },
     });
     await client.deleteAccount(account.accountId);
 
@@ -161,9 +172,12 @@ describe("StalwartJmapClient", () => {
       });
     });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     const address = server.address();
-    if (!address || typeof address === "string") throw new Error("server did not start");
+    if (!address || typeof address === "string")
+      throw new Error("server did not start");
 
     const client = new StalwartJmapClient(
       "admin:password",
@@ -193,20 +207,58 @@ describe("StalwartJmapClient", () => {
         methods.push(call[0]);
         const responseBody =
           call[0] === "x:Domain/get"
-            ? { methodResponses: [["x:Domain/get", { list: [{ id: "domain-1", name: "example.test" }] }, call[2]]] }
+            ? {
+                methodResponses: [
+                  [
+                    "x:Domain/get",
+                    { list: [{ id: "domain-1", name: "example.test" }] },
+                    call[2],
+                  ],
+                ],
+              }
             : call[0] === "x:Account/query"
-              ? { methodResponses: [["x:Account/query", { ids: ["account-1"] }, call[2]]] }
+              ? {
+                  methodResponses: [
+                    ["x:Account/query", { ids: ["account-1"] }, call[2]],
+                  ],
+                }
               : call[0] === "x:Account/get"
-                ? { methodResponses: [["x:Account/get", { list: [{ id: "account-1", description: `DZ23 mailbox ${createHash("sha256").update("saga-key").digest("hex")}` }] }, call[2]]] }
-                : { methodResponses: [["x:Account/set", { updated: { "account-1": {} } }, call[2]]] };
+                ? {
+                    methodResponses: [
+                      [
+                        "x:Account/get",
+                        {
+                          list: [
+                            {
+                              id: "account-1",
+                              description: `DZ23 mailbox ${createHash("sha256").update("saga-key").digest("hex")}`,
+                            },
+                          ],
+                        },
+                        call[2],
+                      ],
+                    ],
+                  }
+                : {
+                    methodResponses: [
+                      [
+                        "x:Account/set",
+                        { updated: { "account-1": {} } },
+                        call[2],
+                      ],
+                    ],
+                  };
         response.writeHead(200, { "content-type": "application/json" });
         response.end(JSON.stringify(responseBody));
       });
     });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     const address = server.address();
-    if (!address || typeof address === "string") throw new Error("server did not start");
+    if (!address || typeof address === "string")
+      throw new Error("server did not start");
 
     const client = new StalwartJmapClient(
       "admin:password",
@@ -234,19 +286,18 @@ describe("StalwartJmapClient", () => {
       response.end(
         JSON.stringify({
           methodResponses: [
-            [
-              "error",
-              { type: "accountNotFound" },
-              "account-destroy",
-            ],
+            ["error", { type: "accountNotFound" }, "account-destroy"],
           ],
         }),
       );
     });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     const address = server.address();
-    if (!address || typeof address === "string") throw new Error("server did not start");
+    if (!address || typeof address === "string")
+      throw new Error("server did not start");
 
     const client = new StalwartJmapClient(
       "admin:password",
@@ -309,13 +360,15 @@ describe("StalwartJmapClient", () => {
                       messageId: ["<message-1@example.test>"],
                       threadId: "thread-1",
                       mailboxIds: { "inbox-1": true },
-                      keywords: { "$seen": true, "dz23-label-clabel123": true },
+                      keywords: { $seen: true, "dz23-label-clabel123": true },
                       from: [{ email: "sender@example.test" }],
                       to: [{ email: "alice@example.test" }],
                       subject: "Ação recebida",
                       receivedAt: "2026-12-13T00:00:00.000Z",
                       size: 42,
-                      bodyValues: { "1": { type: "text/plain", value: "corpo" } },
+                      bodyValues: {
+                        "1": { type: "text/plain", value: "corpo" },
+                      },
                       bodyStructure: {
                         type: "multipart/mixed",
                         subParts: [
@@ -340,12 +393,19 @@ describe("StalwartJmapClient", () => {
       });
     });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     const address = server.address();
-    if (!address || typeof address === "string") throw new Error("server did not start");
+    if (!address || typeof address === "string")
+      throw new Error("server did not start");
 
-    vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { status: 200 })));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async () => new Response(null, { status: 200 })),
+    );
     const upsert = vi.fn().mockResolvedValue({ id: "c-projected" });
+    const findUnique = vi.fn().mockResolvedValue(null);
     const deleteMany = vi.fn();
     const create = vi.fn();
     const labelFindMany = vi.fn().mockResolvedValue([{ id: "clabel123" }]);
@@ -353,8 +413,21 @@ describe("StalwartJmapClient", () => {
     const messageLabelCreate = vi.fn();
     const count = await syncStalwartMailbox(
       {
-        $transaction: vi.fn(async (operations: unknown[]) => Promise.all(operations)),
-        mailboxMessage: { upsert },
+        $executeRaw: vi.fn().mockResolvedValue(1),
+        $transaction: vi.fn(async (operations: unknown) =>
+          typeof operations === "function"
+            ? operations({
+                $executeRaw: vi.fn().mockResolvedValue(1),
+                mailboxMessage: { upsert },
+                mailboxMessageAttachment: { deleteMany, createMany: create },
+                mailboxMessageLabel: {
+                  deleteMany: messageLabelDeleteMany,
+                  create: messageLabelCreate,
+                },
+              })
+            : Promise.all(operations as Promise<unknown>[]),
+        ),
+        mailboxMessage: { findUnique, upsert },
         mailboxMessageAttachment: { deleteMany, createMany: create },
         mailboxLabel: { findMany: labelFindMany },
         mailboxMessageLabel: {
@@ -364,6 +437,7 @@ describe("StalwartJmapClient", () => {
       } as any,
       {
         id: "c-mailbox",
+        teamId: 7,
         storeAccountId: "account-1",
         storeCredentialCiphertext: encryptMailboxCredential(
           "alice@example.test:password",
@@ -410,26 +484,34 @@ describe("StalwartJmapClient", () => {
 
   it("downloads a protected JMAP blob through the server-side client", async () => {
     const server = http.createServer((request, response) => {
-      expect(request.url).toContain("/jmap/download/account-1/blob-1/report.txt");
+      expect(request.url).toContain(
+        "/jmap/download/account-1/blob-1/report.txt",
+      );
       response.writeHead(200, { "content-type": "application/octet-stream" });
       response.end(Buffer.from("attachment-bytes"));
     });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     const address = server.address();
-    if (!address || typeof address === "string") throw new Error("server did not start");
+    if (!address || typeof address === "string")
+      throw new Error("server did not start");
 
     const client = new StalwartJmapClient(
       "alice@example.test:password",
       `http://127.0.0.1:${address.port}`,
     );
-    await expect(client.downloadBlob("account-1", "blob-1", "report.txt")).resolves.toEqual(
-      Buffer.from("attachment-bytes"),
-    );
+    await expect(
+      client.downloadBlob("account-1", "blob-1", "report.txt"),
+    ).resolves.toEqual(Buffer.from("attachment-bytes"));
   });
 
   it("uploads a blob and creates an email through mediated JMAP", async () => {
-    const received = { bytes: Buffer.alloc(0), email: undefined as Record<string, any> | undefined };
+    const received = {
+      bytes: Buffer.alloc(0),
+      email: undefined as Record<string, any> | undefined,
+    };
     const server = http.createServer((request, response) => {
       const chunks: Buffer[] = [];
       request.on("data", (chunk: Buffer) => chunks.push(chunk));
@@ -445,21 +527,36 @@ describe("StalwartJmapClient", () => {
         };
         received.email = body.methodCalls[0]?.[1].create?.newEmail;
         response.writeHead(200, { "content-type": "application/json" });
-        response.end(JSON.stringify({
-          methodResponses: [["Email/set", { created: { newEmail: { id: "email-created" } } }, "email-create"]],
-        }));
+        response.end(
+          JSON.stringify({
+            methodResponses: [
+              [
+                "Email/set",
+                { created: { newEmail: { id: "email-created" } } },
+                "email-create",
+              ],
+            ],
+          }),
+        );
       });
     });
     servers.push(server);
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
     const serverAddress = server.address();
-    if (!serverAddress || typeof serverAddress === "string") throw new Error("server did not start");
+    if (!serverAddress || typeof serverAddress === "string")
+      throw new Error("server did not start");
 
     const client = new StalwartJmapClient(
       "alice@example.test:password",
       `http://127.0.0.1:${serverAddress.port}`,
     );
-    const blobId = await client.uploadBlob("account-1", Buffer.from("file"), "text/plain");
+    const blobId = await client.uploadBlob(
+      "account-1",
+      Buffer.from("file"),
+      "text/plain",
+    );
     const result = await client.createEmail("account-1", {
       bodyStructure: { type: "text/plain", partId: "1" },
       bodyValues: { "1": { value: "body" } },
@@ -467,7 +564,11 @@ describe("StalwartJmapClient", () => {
     });
 
     expect(received.bytes).toEqual(Buffer.from("file"));
-    expect(received.email).toMatchObject({ attachments: [{ blobId: "blob-uploaded" }] });
-    expect((result.created as Record<string, { id: string }>).newEmail?.id).toBe("email-created");
+    expect(received.email).toMatchObject({
+      attachments: [{ blobId: "blob-uploaded" }],
+    });
+    expect(
+      (result.created as Record<string, { id: string }>).newEmail?.id,
+    ).toBe("email-created");
   });
 });

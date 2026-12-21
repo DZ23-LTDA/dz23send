@@ -48,6 +48,12 @@
   usa o `teamId` da própria mailbox. Evidência local:
   `imap-mailbox-import.unit.test.ts` (5 testes), typecheck e diff-check
   aprovados; integração remota aguarda o próximo CI.
+- A sincronização JMAP/Stalwart agora calcula o delta entre mensagem/anexos
+  projetados e o estado persistido, reserva ou libera `MailboxQuota` dentro da
+  transação que substitui anexos/labels, e rejeita colisão de `storeEmailId`
+  entre mailboxes. Evidência local: `stalwart-jmap.unit.test.ts` e
+  `stalwart-mailbox-sync.unit.test.ts` (11 testes), typecheck e diff-check
+  aprovados; integração remota aguarda o próximo CI.
 
 ## Bloco 2026-12-20 — mapa de equivalência e lacunas ARC-009
 

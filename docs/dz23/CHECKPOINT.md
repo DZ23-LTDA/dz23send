@@ -4070,9 +4070,17 @@ NOT_TESTED`).
 ### Evidência remota do bloco FWD-004
 
 - Commit publicado: `2556b7ecb2e7ccb16f2fd6f3880498e201e13b20`.
-- Web Tests `50753636479`: `completed/success`; typecheck, lint, manifesto,
-  segurança, MCP, build, unitários, tRPC, API e integração concluídos sem
-  falha.
-- O CI verde valida o contrato publicado, mas não altera sozinho o status da
-  matriz: FWD-004 continua `PARTIAL` até o ensaio de dois aliases com restart,
-  headers e SMTP reais.
+- Web Tests `50753636479`: `completed/failure` no lint, porque a nova variável
+  `DZ23_FORWARDING_ROUTE_SECRET` ainda não estava declarada no `turbo.json`.
+  O gate remoto não foi considerado verde.
+- FWD-004 continua `PARTIAL` até o ensaio de dois aliases com restart, headers
+  e SMTP reais.
+
+## 2026-12-21 — correção do lint da configuração de rota
+
+- `turbo.json` agora declara `DZ23_FORWARDING_ROUTE_SECRET` nos ambientes de
+  build e lint, eliminando o warning `turbo/no-undeclared-env-vars` que fez o
+  Web Tests `50753960682` falhar no commit documental anterior.
+- Evidência local após a correção: `pnpm --filter web lint` PASS;
+  `pnpm --filter web typecheck` PASS; `git diff --check` PASS. Novo CI remoto
+  obrigatório antes de declarar o GitHub verde.

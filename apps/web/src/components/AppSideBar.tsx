@@ -56,6 +56,7 @@ import {
 import { FeedbackDialog } from "./FeedbackDialog";
 import { env } from "~/env";
 import Image from "next/image";
+import { useTheme } from "@usesend/ui";
 
 // General items
 const generalItems = [
@@ -142,6 +143,7 @@ const settingsItems = [
 
 export function AppSidebar() {
   const { data: session } = useSession();
+  const { resolvedTheme } = useTheme();
   const showFeedback = isCloud();
 
   const pathname = usePathname();
@@ -151,20 +153,16 @@ export function AppSidebar() {
       <SidebarHeader>
         <div className="flex h-8 min-w-0 items-center gap-2 px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <Image
-            src="/dz23send-logo-light.svg"
+            src={
+              resolvedTheme === "dark"
+                ? "/dz23send-logo.svg"
+                : "/dz23send-logo-light.svg"
+            }
             alt="DZ23SEND"
             width={132}
             height={32}
             priority
-            className="h-8 w-auto max-w-[132px] shrink-0 object-contain object-left dark:hidden group-data-[collapsible=icon]:hidden"
-          />
-          <Image
-            src="/dz23send-logo.svg"
-            alt="DZ23SEND"
-            width={132}
-            height={32}
-            priority
-            className="hidden h-8 w-auto max-w-[132px] shrink-0 object-contain object-left dark:block group-data-[collapsible=icon]:hidden"
+            className="h-8 w-[132px] shrink-0 object-contain object-left group-data-[collapsible=icon]:hidden"
           />
           <Image
             src="/dz23send-favicon.svg"

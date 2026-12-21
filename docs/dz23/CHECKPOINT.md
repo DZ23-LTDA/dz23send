@@ -4301,6 +4301,19 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-21 — probe local de orçamento sem conclusão
+
+- O comando `probe-resource-budget.ps1 -Samples 2 -SampleSeconds 1
+  -SmtpPort 11049 -SubmissionPort 11611 -BudgetGiB 12` iniciou os builds de
+  `mail-own-inbound` e `mail-own-postfix`, mas ficou sem saída ou avanço por
+  vários ciclos de observação.
+- O processo e seus filhos foram encerrados de forma controlada após a
+  inspeção dos PIDs; não houve resultado de medição, alerta ou violação de
+  orçamento. O requisito `OPS-002` permanece `PARTIAL`, sem promoção.
+- O evento é uma limitação do harness/Docker local, não uma conclusão sobre a
+  capacidade do produto. O CI remoto continua sendo acompanhado separadamente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-21 — gates de regressão do workspace
 
 - `pnpm lint` terminou com exit code `0`: 6 pacotes lintados, 6 tarefas

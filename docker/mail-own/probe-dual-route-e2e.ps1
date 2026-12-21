@@ -66,6 +66,10 @@ try {
   $env:FORWARDING_STALWART_URL = "https://dz23-stalwart-probe-restore"
   $env:FORWARDING_STALWART_ADMIN_USER = $adminParts[0]
   $env:FORWARDING_STALWART_ADMIN_PASSWORD = $adminParts[1]
+  # The loop fixture uses the internal example.test domain so the route proof
+  # is carried through the real SMTP second hop. Normal forwarding keeps the
+  # external forward.test domain.
+  $env:FORWARDING_DOMAIN = if ($TwoAliasLoop) { "example.test" } else { "forward.test" }
   $env:FORWARDING_LOOP_FIXTURE = if ($TwoAliasLoop) { "true" } else { "false" }
 
   if ($NoBuild) {
@@ -124,7 +128,14 @@ try {
       $spoolJson = & docker exec $inboundContainer sh -c "if [ -f /var/lib/dz23/inbound-spool.json ]; then cat /var/lib/dz23/inbound-spool.json; else printf '[]'; fi" | Select-Object -Last 1
       try { $candidate = $spoolJson | ConvertFrom-Json } catch { $candidate = @() }
       $loopSpoolAfterFirstHop = @($candidate)
-      if ($loopSpoolAfterFirstHop.Count -ge 1) { break }
+      $observedSecondHop = @($loopSpoolAfterFirstHop | Where-Object {
+          $_.recipient -eq "next@example.test" -and
+          -not [string]::IsNullOrWhiteSpace([string]$_.routeToken)
+      })
+      $originalHopRemaining = @($loopSpoolAfterFirstHop | Where-Object {
+          $_.recipient -eq "inbox@example.test"
+      })
+      if ($observedSecondHop.Count -eq 1 -and $originalHopRemaining.Count -eq 0) { break }
       Start-Sleep -Seconds 1
     }
     $secondHop = @($loopSpoolAfterFirstHop | Where-Object {
@@ -132,6 +143,8 @@ try {
         -not [string]::IsNullOrWhiteSpace([string]$_.routeToken)
     })
     if ($secondHop.Count -ne 1) { throw "two-alias loop did not create exactly one durable second-hop record with a route token: $($loopSpoolAfterFirstHop | ConvertTo-Json -Compress)" }
+    $originalHopRemaining = @($loopSpoolAfterFirstHop | Where-Object { $_.recipient -eq "inbox@example.test" })
+    if ($originalHopRemaining.Count -ne 0) { throw "two-alias loop restarted before the original hop was durably completed: $($loopSpoolAfterFirstHop | ConvertTo-Json -Compress)" }
 
     $inboundStartedBefore = docker inspect --format '{{.State.StartedAt}}' $inboundContainer
     Invoke-Compose @("restart", "inbound") | Out-Null

@@ -64,6 +64,37 @@ describe("local SRS envelope core", () => {
     ).toThrow("INVALID_SRS_SIGNATURE");
   });
 
+  it("collapses an authenticated nested SRS sender before the next hop", () => {
+    const firstHop = mintSrsAddress({
+      originalSender: "sender@example.test",
+      tenantId: 7,
+      forwardingDomain: "forward.example.test",
+      secrets: [current],
+      correlationId: "first-hop-message",
+      now: 1_000,
+    });
+    const secondHop = mintSrsAddress({
+      originalSender: firstHop,
+      tenantId: 7,
+      forwardingDomain: "forward.example.test",
+      secrets: [current],
+      correlationId: "second-hop-message",
+      now: 1_001,
+    });
+
+    expect(Buffer.byteLength(secondHop, "utf8")).toBeLessThanOrEqual(254);
+    expect(verifySrsAddress({
+      address: secondHop,
+      tenantId: 7,
+      forwardingDomain: "forward.example.test",
+      secrets: [current],
+      now: 1_002,
+    })).toMatchObject({
+      originalSender: "sender@example.test",
+      correlationId: "second-hop-message",
+    });
+  });
+
   it("enforces time bounds and input validation", () => {
     const address = mintSrsAddress({ originalSender: "sender@example.test", tenantId: 7, forwardingDomain: "forward.example.test", secrets: [current], now: 1_000 });
     expect(() => verifySrsAddress({ address, tenantId: 7, forwardingDomain: "forward.example.test", secrets: [current], now: 1_000 + 604_801 })).toThrow("SRS_EXPIRED_OR_INVALID_TIME");

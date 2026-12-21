@@ -41,6 +41,39 @@ function fakeDb() {
 }
 
 describe("forwarding delivery effect", () => {
+  it("keeps the signed route identity stable across a new local SMTP message id", async () => {
+    const fake = fakeDb();
+    const db = fake as unknown as Parameters<
+      typeof deliverForwardingMessage
+    >[0];
+    const routeSecret = "route-secret-for-cross-hop-test-32-bytes";
+    const routeToken = createForwardingRouteToken(
+      {
+        tenantId: 7,
+        messageId: "stable-route-message",
+        hop: 0,
+        history: ["alias@example.test"],
+      },
+      routeSecret,
+    );
+
+    await expect(
+      deliverForwardingMessage(
+        db,
+        {
+          messageId: "new-local-smtp-message",
+          teamId: 7,
+          destinationId: "destination-1",
+          raw: "Subject: test\r\n\r\nbody",
+          routeToken,
+          routeContextMessageId: "stable-route-message",
+          routeSecret,
+        },
+        vi.fn(async () => "<transport-cross-hop>"),
+      ),
+    ).resolves.toMatchObject({ status: "DELIVERED" });
+  });
+
   it("delivers once and returns the durable result on replay", async () => {
     const fake = fakeDb();
     const db = fake as unknown as Parameters<

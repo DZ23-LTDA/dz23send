@@ -3,6 +3,7 @@ import { db } from "~/server/db";
 import { sendOwnedSmtpRawEmail } from "~/server/mail/owned-smtp";
 import { deliverForwardingMessage } from "~/server/service/forwarding-delivery";
 import { resolveAliasForwarding } from "~/server/service/alias-service";
+import { verifyForwardingRouteToken } from "~/server/service/forwarding-router";
 import {
   readLimitedJson,
   RequestBodyTooLargeError,
@@ -97,8 +98,14 @@ export async function POST(request: Request) {
   }
 
   try {
+    const routeContextMessageId = input.routeToken
+      ? verifyForwardingRouteToken(
+          input.routeToken,
+          env.DZ23_FORWARDING_ROUTE_SECRET ?? "",
+        ).messageId
+      : input.messageId;
     const route = await resolveAliasForwarding(input.teamId, input.recipient, {
-      messageId: input.messageId,
+      messageId: routeContextMessageId,
       secret: env.DZ23_FORWARDING_ROUTE_SECRET ?? "",
       routeToken: input.routeToken,
       routingHistory: input.routingHistory,
@@ -133,6 +140,7 @@ export async function POST(request: Request) {
         mailFrom: input.mailFrom,
         routeToken: route.routeToken,
         routingHistory: route.routingHistory,
+        routeContextMessageId,
         routeSecret: env.DZ23_FORWARDING_ROUTE_SECRET,
       },
       sendOwnedSmtpRawEmail,

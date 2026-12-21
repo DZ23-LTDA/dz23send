@@ -2,7 +2,10 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 
 const SRS_PREFIX = "SRS0";
 const SIGNATURE_BYTES = 18;
-const MAX_ADDRESS_BYTES = 320;
+// RFC 5321 limits an SMTP path mailbox to 254 octets in practice. Keep the
+// envelope below that limit so a forwarding hop cannot create an invalid SMTP
+// MAIL FROM address.
+const MAX_ADDRESS_BYTES = 254;
 const EMAIL_RE = /^[^\s@<>]+@[^\s@<>]+$/;
 
 export type SrsSecret = {
@@ -122,13 +125,49 @@ function decodeCorrelation(encoded: string | undefined): string | undefined {
   return decoded;
 }
 
+function collapseNestedSender(
+  sender: string,
+  tenantId: number,
+  forwardingDomain: string,
+  secrets: SrsSecret[],
+  now: number,
+): string {
+  // Rewriting an already rewritten sender must not recursively encode the
+  // complete previous SRS address. When it is one of our authenticated SRS
+  // envelopes, recover the original sender and mint a fresh envelope for the
+  // current hop. Unknown external SRS addresses remain unchanged and are
+  // rejected below if they cannot fit the SMTP limit.
+  if (!sender.toUpperCase().startsWith(`${SRS_PREFIX}=`) || !sender.includes("@")) {
+    return sender;
+  }
+  try {
+    return verifySrsAddress({
+      address: sender,
+      tenantId,
+      forwardingDomain,
+      secrets,
+      now,
+    }).originalSender;
+  } catch {
+    return sender;
+  }
+}
+
 export function mintSrsAddress(options: SrsMintOptions): string {
   const now = options.now ?? Math.floor(Date.now() / 1000);
   if (!Number.isInteger(options.tenantId) || options.tenantId < 1) throw new Error("INVALID_SRS_TENANT");
-  const originalSender = normalizeAddress(options.originalSender);
-  if (!EMAIL_RE.test(originalSender)) throw new Error("INVALID_SRS_SENDER");
   const forwardingDomain = assertDomain(options.forwardingDomain);
   const secret = activeSecret(options.secrets, now);
+  const originalSender = normalizeAddress(
+    collapseNestedSender(
+      options.originalSender.trim(),
+      options.tenantId,
+      forwardingDomain,
+      options.secrets,
+      now,
+    ),
+  );
+  if (!EMAIL_RE.test(originalSender)) throw new Error("INVALID_SRS_SENDER");
   const payload = encodeSender(originalSender);
   const correlationId = options.correlationId
     ? encodeCorrelation(options.correlationId)

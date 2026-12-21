@@ -66,7 +66,10 @@ services:
       STALWART_DEFAULT_DOMAIN: example.test
       STALWART_INSECURE_TLS: "true"
       DZ23_INBOUND_SYNC_TOKEN: ${FORWARDING_SYNC_TOKEN:?set FORWARDING_SYNC_TOKEN}
-      DZ23_FORWARDING_DOMAIN: forward.test
+      DZ23_FORWARDING_DOMAIN: ${FORWARDING_DOMAIN:-forward.test}
+      # Deterministic secret for the disposable local forwarding fixture.
+      # Production deployments must provide their own secret through a secret store.
+      DZ23_FORWARDING_ROUTE_SECRET: fixture-forwarding-route-secret-0123456789
       DZ23_SRS_SECRET_ID: fixture-current
       DZ23_SRS_SECRET: fixture-srs-secret-0123456789
       FORWARDING_LOOP_FIXTURE: ${FORWARDING_LOOP_FIXTURE:-false}
@@ -91,7 +94,8 @@ services:
         ]
       interval: 3s
       timeout: 5s
-      retries: 30
+      start_period: 60s
+      retries: 60
 
   inbound:
     environment:

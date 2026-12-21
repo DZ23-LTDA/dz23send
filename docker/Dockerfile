@@ -11,10 +11,14 @@ ENV NEXT_PUBLIC_IS_CLOUD="false"
 ENV npm_config_fetch_timeout=600000
 ENV npm_config_fetch_retries=5
 ENV npm_config_fetch_retry_maxtimeout=300000
+ENV pnpm_config_fetch_timeout=1200000
+ENV pnpm_config_fetch_retries=5
+ENV pnpm_config_fetch_retry_maxtimeout=300000
 # The public registry is intermittently slow in the probe environment. Keep
 # metadata requests bounded so one saturated connection does not invalidate the
 # whole reproducible image build.
 ENV npm_config_network_concurrency=4
+ENV pnpm_config_network_concurrency=4
 
 RUN corepack enable
 

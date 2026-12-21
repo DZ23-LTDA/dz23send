@@ -10,6 +10,8 @@ export type ForwardingDeliveryInput = {
   mailFrom?: string;
   routeToken?: string;
   routingHistory?: string[];
+  /** Stable message identity carried by the signed route token across SMTP hops. */
+  routeContextMessageId?: string;
   /** Internal-only secret supplied by the authenticated delivery boundary. */
   routeSecret?: string;
 };
@@ -136,9 +138,11 @@ function validateInput(input: ForwardingDeliveryInput) {
       }
       throw new Error("INVALID_FORWARDING_ROUTE_TOKEN");
     }
+    const routeContextMessageId =
+      input.routeContextMessageId ?? input.messageId;
     if (
       proof.tenantId !== input.teamId ||
-      proof.messageId !== input.messageId ||
+      proof.messageId !== routeContextMessageId ||
       (input.routingHistory &&
         JSON.stringify(proof.history) !== JSON.stringify(input.routingHistory))
     ) {

@@ -292,9 +292,10 @@ if (worker) {
     }
     try {
       await worker.runOnce();
-    } catch {
+    } catch (error) {
       console.error(
         "DZ23 inbound delivery worker failed; retaining spool record",
+        error instanceof Error ? error.message : String(error),
       );
     } finally {
       running = false;

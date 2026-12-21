@@ -33,6 +33,7 @@ vi.mock("~/server/service/forwarding-delivery", () => ({
 }));
 
 import { POST } from "./route";
+import { createForwardingRouteToken } from "~/server/service/forwarding-router";
 
 describe("private inbound delivery endpoint", () => {
   it("does not disclose delivery configuration and rejects bad tokens", async () => {
@@ -52,6 +53,15 @@ describe("private inbound delivery endpoint", () => {
   });
 
   it("accepts a valid authenticated forwarding effect", async () => {
+    const incomingRouteToken = createForwardingRouteToken(
+      {
+        tenantId: 7,
+        messageId: "route-message-1",
+        hop: 0,
+        history: ["alias@example.test"],
+      },
+      state.DZ23_FORWARDING_ROUTE_SECRET,
+    );
     const response = await POST(
       new Request("http://localhost/internal", {
         method: "POST",
@@ -65,7 +75,7 @@ describe("private inbound delivery endpoint", () => {
           destinationId: "destination-1",
           recipient: "next@example.test",
           raw: "Subject: test\r\n\r\nbody",
-          routeToken: "v1.proof.signature",
+          routeToken: incomingRouteToken,
           routingHistory: ["alias@example.test"],
         }),
       }),
@@ -81,6 +91,7 @@ describe("private inbound delivery endpoint", () => {
       expect.objectContaining({
         routeToken: "v1.next.signed",
         routingHistory: ["alias@example.test", "next@example.test"],
+        routeContextMessageId: "route-message-1",
         routeSecret: state.DZ23_FORWARDING_ROUTE_SECRET,
         raw: expect.stringContaining("X-DZ23-Forwarding-Route: v1.next.signed"),
       }),

@@ -3885,3 +3885,21 @@ PARTIAL / 22 NOT_TESTED`).
   integration tests aprovados. O bloco de CI/security está integrado e verde;
   os requisitos funcionais da matriz V7 continuam em `14,17%` até haver novas
   evidências de homologação.
+
+# Bloco 2026-12-21 — bloquear superfícies SES/SNS em produção própria
+
+- Criada uma política central `isOwnedSmtpProduction` para identificar o modo
+  de produção operado por SMTP próprio.
+- As procedures administrativas de SES agora falham com
+  `PRECONDITION_FAILED` antes de consultar conta, quota ou configurações quando
+  o modo próprio está ativo. Fora desse modo, a compatibilidade legada continua
+  disponível para desenvolvimento/testes explícitos.
+- `GET` e `POST /api/ses_callback` retornam `410` em produção SMTP própria,
+  antes de ler payload, validar assinatura ou enfileirar eventos SNS/SES.
+- Evidência local: política + callback API — 2 arquivos / 18 testes aprovados;
+  typecheck, lint e `git diff --check` aprovados. Ainda falta a execução do
+  workflow remoto e a prova de rede OCI/nftables/pcap exigida por C01.
+- C01 permanece `PARTIAL`: esta correção fecha as superfícies de aplicação,
+  mas não substitui o teste de egress bloqueado/permitido em ambiente de
+  produção. Percentual oficial permanece `14,17%` (`17 PASS / 81 PARTIAL / 22
+  NOT_TESTED`).

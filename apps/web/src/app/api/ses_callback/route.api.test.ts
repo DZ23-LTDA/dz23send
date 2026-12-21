@@ -16,6 +16,7 @@ const {
   },
   mockEnv: {
     NODE_ENV: "test",
+    DZ23_MAIL_TRANSPORT: undefined as string | undefined,
     SNS_SIGNATURE_VERIFICATION: "enforce",
     AWS_SNS_ENDPOINT: undefined as string | undefined,
   },
@@ -106,6 +107,8 @@ beforeEach(() => {
   state.signatureValid = false;
   state.subscribeUrlTrusted = false;
   state.useRealValidator = false;
+  mockEnv.NODE_ENV = "test";
+  mockEnv.DZ23_MAIL_TRANSPORT = undefined;
   mockEnv.SNS_SIGNATURE_VERIFICATION = "enforce";
   mockEnv.AWS_SNS_ENDPOINT = undefined;
   mockLogger.error.mockClear();
@@ -113,6 +116,19 @@ beforeEach(() => {
 });
 
 describe("ses_callback route", () => {
+  it("fails closed when owned SMTP is the production transport", async () => {
+    mockEnv.NODE_ENV = "production";
+    mockEnv.DZ23_MAIL_TRANSPORT = "smtp";
+
+    const response = await postRequest(forgedNotification());
+
+    expect(response.status).toBe(410);
+    await expect(response.json()).resolves.toEqual({
+      data: "SES callback disabled for owned SMTP production",
+    });
+    expect(mockQueue).not.toHaveBeenCalled();
+  });
+
   it("rejects a forged notification with an invalid signature", async () => {
     const response = await postRequest(forgedNotification());
 

@@ -13,18 +13,34 @@ import {
   readLimitedJson,
   RequestBodyTooLargeError,
 } from "~/server/http/read-limited-json";
+import { isOwnedSmtpProduction } from "~/server/mail/transport-policy";
 
 export const dynamic = "force-dynamic";
 
 export async function GET() {
+  if (isOwnedSmtpProduction(env)) {
+    return Response.json(
+      { data: "SES callback disabled for owned SMTP production" },
+      { status: 410 },
+    );
+  }
   return Response.json({ data: "Hello" });
 }
 
 export async function POST(req: Request) {
+  if (isOwnedSmtpProduction(env)) {
+    return Response.json(
+      { data: "SES callback disabled for owned SMTP production" },
+      { status: 410 },
+    );
+  }
   let data: SnsNotificationMessage;
 
   try {
-    data = (await readLimitedJson(req, MAX_SNS_BODY_BYTES)) as SnsNotificationMessage;
+    data = (await readLimitedJson(
+      req,
+      MAX_SNS_BODY_BYTES,
+    )) as SnsNotificationMessage;
   } catch (error) {
     if (error instanceof RequestBodyTooLargeError) {
       return Response.json({ data: "Payload too large" }, { status: 413 });

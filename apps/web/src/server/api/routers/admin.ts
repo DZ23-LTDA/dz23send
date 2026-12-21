@@ -26,9 +26,19 @@ import {
   reconcileManualPaymentLifecycle,
   refundManualPayment as refundManualPaymentService,
 } from "~/server/billing/manual-billing-lifecycle";
+import { isOwnedSmtpProduction } from "~/server/mail/transport-policy";
 
 /** Applications shown per filter on the admin waitlist page, newest first. */
 const PENDING_PAGE = 100;
+
+function assertLegacySesControlAvailable() {
+  if (isOwnedSmtpProduction(env)) {
+    throw new TRPCError({
+      code: "PRECONDITION_FAILED",
+      message: "SES controls are disabled when production uses owned SMTP",
+    });
+  }
+}
 
 const waitlistUserSelection = {
   id: true,
@@ -190,10 +200,14 @@ export const adminRouter = createTRPCRouter({
     }),
 
   getSesSettings: adminProcedure.query(async () => {
+    assertLegacySesControlAvailable();
     return SesSettingsService.getAllSettings();
   }),
 
-  getDefaultSesRegion: adminProcedure.query(() => env.AWS_DEFAULT_REGION),
+  getDefaultSesRegion: adminProcedure.query(() => {
+    assertLegacySesControlAvailable();
+    return env.AWS_DEFAULT_REGION;
+  }),
 
   getQuotaForRegion: adminProcedure
     .input(
@@ -202,6 +216,7 @@ export const adminRouter = createTRPCRouter({
       }),
     )
     .query(async ({ input }) => {
+      assertLegacySesControlAvailable();
       const acc = await getAccount(input.region);
       return acc.SendQuota?.MaxSendRate;
     }),
@@ -216,6 +231,7 @@ export const adminRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ input }) => {
+      assertLegacySesControlAvailable();
       return SesSettingsService.createSesSetting({
         region: input.region,
         usesendUrl: input.usesendUrl,
@@ -233,6 +249,7 @@ export const adminRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ input }) => {
+      assertLegacySesControlAvailable();
       return SesSettingsService.updateSesSetting({
         id: input.settingsId,
         sendingRateLimit: input.sendRate,
@@ -247,6 +264,7 @@ export const adminRouter = createTRPCRouter({
       }),
     )
     .query(async ({ input }) => {
+      assertLegacySesControlAvailable();
       return SesSettingsService.getSetting(
         input.region ?? env.AWS_DEFAULT_REGION,
       );

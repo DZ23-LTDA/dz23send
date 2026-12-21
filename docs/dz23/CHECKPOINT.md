@@ -4151,3 +4151,25 @@ NOT_TESTED`).
   presentes neste ambiente. FWD-004 permanece `PARTIAL`; nenhum requisito foi
   promovido por esta preparação.
 - **Status oficial:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+## 2026-12-21 — FWD-004: E2E dual-route executado com SRS encadeado
+
+- O ensaio descartável `probe-dual-route-e2e.ps1 -TwoAliasLoop -NoBuild`
+  executou Postfix, inbound, control-plane, Postgres, Redis e Stalwart real
+  provisionado, usando a cadeia `inbox@example.test -> next@example.test ->
+  inbox@example.test`.
+- Resultado observado: SMTP aceitou a mensagem, exatamente um segundo salto
+  durável com `routeToken` foi criado, o processo inbound foi reiniciado e o
+  spool terminou vazio (`finalSpool.remaining=0`). O probe também rejeita
+  corrida do primeiro salto e resíduos de containers/volumes.
+- O ensaio descobriu `SRS_ADDRESS_TOO_LONG`; `mintSrsAddress` agora colapsa
+  somente SRS autenticado do próprio tenant antes de cunhar o hop seguinte e
+  mantém o envelope dentro de 254 octetos. SRS externo desconhecido não é
+  aceito como autoridade.
+- Evidência sanitizada: `docs/dz23/FWD-004-EVIDENCE-2026-12-21.md`, incluída
+  no `EVIDENCE-MANIFEST.json` após geração/verificação com 41 artefatos.
+- Testes locais: inbound `125/125 PASS`, web direcionado `13/13 PASS`, build
+  inbound e `git diff --check` PASS. GitHub Actions Web Tests run 1181 no SHA
+  `e3180872` terminou `completed/success`.
+- A revisão independente de FWD-004 ainda está pendente. Até ela, a matriz
+  permanece sem promoção: **14,17%** (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

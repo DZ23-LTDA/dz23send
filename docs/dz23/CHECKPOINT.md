@@ -3975,6 +3975,13 @@ PARTIAL / 22 NOT_TESTED`).
 - Publicado no SHA `2c6f9afbc89be6f6a7002ba4a63dd68be2e17e1d`; Web Tests `50742135911` terminou `completed/success`.
 - Esta correção visual não promove requisito funcional da matriz. **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED).
 
+## 2026-12-21 — FWD-004: prova local reforçada, sem promoção
+
+- `apps/web/src/server/service/forwarding-router.unit.test.ts` passou a exercitar `DurableSpool` e `InboundWorker` com ciclo de dois aliases, limite autenticado de hops, reabertura do spool entre etapas, inspeção de `hop`/`routingHistory` e rejeição de `Destination` pertencente a outro tenant.
+- Evidência local: forwarding `1 arquivo / 8 testes` PASS; inbound `6 arquivos / 58 testes` PASS; build `@dz23/inbound` PASS; Prettier e `git diff --check` PASS.
+- Revisão independente confirmou os testes e encontrou uma limitação de escopo: o helper ainda compõe manualmente a ponte de entrega e re-enfileiramento; falta uma integração com o adaptador produtivo completo entre `alias-service`, spool e inbound, além de restart/processo real e cenários completos de header público. FWD-004 permanece `PARTIAL` por esse motivo.
+- Nenhum requisito foi promovido e nenhum critério foi relaxado. **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED).
+
 ### Correção do gate remoto
 
 - O Web Tests `50736481158` executou os 30 testes e o build, mas falhou no

@@ -1,4 +1,13 @@
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import {
+  DurableSpool,
+  InboundWorker,
+  type AliasTable,
+  type InboundMessage,
+} from "../../../../inbound/src/index.js";
 import {
   MAX_FORWARDING_HOPS,
   createForwardingRouteToken,
@@ -8,6 +17,81 @@ import {
 
 const secret = "test-forwarding-secret";
 const verifiedAt = new Date("2026-12-13T00:00:00.000Z");
+
+async function withLocalSpool<T>(
+  run: (spool: DurableSpool, spoolPath: string) => Promise<T>,
+) {
+  const root = await mkdtemp(join(tmpdir(), "dz23-fwd004-"));
+  const spoolPath = join(root, "inbound-spool.json");
+  try {
+    return await run(new DurableSpool(spoolPath), spoolPath);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}
+
+function forwardingRoute(address: string, destination: string) {
+  return {
+    address,
+    enabled: true,
+    destinations: [{ email: destination, verifiedAt }],
+  };
+}
+
+function forwardingTable(aliases: string[]): AliasTable {
+  return {
+    tenants: {
+      "7": {
+        aliases: Object.fromEntries(
+          aliases.map((alias) => [alias, [`destination:${alias}`]]),
+        ),
+      },
+    },
+  };
+}
+
+async function runLocalForwardingHop(
+  spool: DurableSpool,
+  table: AliasTable,
+  nextByAlias: Map<string, string>,
+  delivered: string[],
+  mutateForwardedMessage?: (message: InboundMessage) => InboundMessage,
+) {
+  const pending: InboundMessage[] = [];
+  const aliasByDestination = new Map<string, string>();
+  for (const tenant of Object.values(table.tenants)) {
+    for (const [alias, ids] of Object.entries(tenant.aliases)) {
+      for (const id of ids) aliasByDestination.set(id, alias);
+    }
+  }
+  const worker = new InboundWorker(spool, table, new Map(), {
+    deliverDestination: async (destinationId, message) => {
+      const alias = aliasByDestination.get(destinationId);
+      if (!alias) throw new Error(`UNKNOWN_TEST_DESTINATION:${destinationId}`);
+      const next = nextByAlias.get(alias);
+      if (!next) throw new Error(`UNKNOWN_TEST_ALIAS:${alias}`);
+      const result = resolveForwardingRecipients(forwardingRoute(alias, next), {
+        tenantId: message.tenantId,
+        messageId: message.id,
+        secret,
+        routeToken: message.routeToken,
+        routingHistory: message.routingHistory,
+      });
+      const forwarded: InboundMessage = {
+        ...message,
+        recipient: result.recipients[0]!,
+        routeToken: result.routeToken,
+        routingHistory: result.routingHistory,
+      };
+      pending.push(mutateForwardedMessage?.(forwarded) ?? forwarded);
+      delivered.push(alias);
+    },
+  });
+
+  const result = await worker.runOnce();
+  for (const message of pending) await spool.enqueue(message);
+  return result;
+}
 
 function route(
   overrides: Partial<Parameters<typeof resolveForwardingRecipients>[0]> = {},
@@ -155,5 +239,172 @@ describe("forwarding route safety", () => {
         secret,
       ),
     ).toThrow();
+  });
+
+  it("cuts a two-alias loop through DurableSpool and InboundWorker", async () => {
+    await withLocalSpool(async (spool, spoolPath) => {
+      const table = forwardingTable(["a@example.test", "b@example.test"]);
+      const nextByAlias = new Map([
+        ["a@example.test", "b@example.test"],
+        ["b@example.test", "a@example.test"],
+      ]);
+      const delivered: string[] = [];
+
+      await spool.enqueue({
+        id: "loop-message",
+        tenantId: 7,
+        recipient: "a@example.test",
+        raw: "Subject: loop\r\n\r\nbody",
+      });
+
+      await expect(
+        runLocalForwardingHop(spool, table, nextByAlias, delivered),
+      ).resolves.toEqual({ delivered: 1, rejected: 0 });
+      let reopenedSpool = new DurableSpool(spoolPath);
+      expect(
+        verifyForwardingRouteToken(
+          (await reopenedSpool.records())[0]!.routeToken!,
+          secret,
+        ),
+      ).toMatchObject({ hop: 0, history: ["a@example.test"] });
+      await expect(
+        runLocalForwardingHop(reopenedSpool, table, nextByAlias, delivered),
+      ).resolves.toEqual({ delivered: 1, rejected: 0 });
+      reopenedSpool = new DurableSpool(spoolPath);
+      expect(
+        verifyForwardingRouteToken(
+          (await reopenedSpool.records())[0]!.routeToken!,
+          secret,
+        ),
+      ).toMatchObject({
+        hop: 1,
+        history: ["a@example.test", "b@example.test"],
+      });
+
+      await expect(
+        runLocalForwardingHop(reopenedSpool, table, nextByAlias, delivered),
+      ).rejects.toThrow("FORWARDING_LOOP_DETECTED");
+
+      expect(delivered).toEqual(["a@example.test", "b@example.test"]);
+      expect(await reopenedSpool.records()).toHaveLength(1);
+    });
+  });
+
+  it("stops a local forwarding chain at the authenticated hop limit", async () => {
+    await withLocalSpool(async (spool, spoolPath) => {
+      const aliases = Array.from(
+        { length: MAX_FORWARDING_HOPS + 1 },
+        (_, index) => `hop-${index}@example.test`,
+      );
+      const table = forwardingTable(aliases);
+      const nextByAlias = new Map(
+        aliases.map((alias, index) => [
+          alias,
+          aliases[index + 1] ?? aliases[0]!,
+        ]),
+      );
+      const delivered: string[] = [];
+
+      await spool.enqueue({
+        id: "hop-message",
+        tenantId: 7,
+        recipient: aliases[0]!,
+        raw: "Subject: hops\r\n\r\nbody",
+      });
+
+      let activeSpool = spool;
+      for (let index = 0; index < MAX_FORWARDING_HOPS; index += 1) {
+        await expect(
+          runLocalForwardingHop(activeSpool, table, nextByAlias, delivered),
+        ).resolves.toEqual({ delivered: 1, rejected: 0 });
+        activeSpool = new DurableSpool(spoolPath);
+      }
+      await expect(
+        runLocalForwardingHop(activeSpool, table, nextByAlias, delivered),
+      ).rejects.toThrow("FORWARDING_HOP_LIMIT");
+
+      expect(delivered).toHaveLength(MAX_FORWARDING_HOPS);
+      expect(await activeSpool.records()).toHaveLength(1);
+    });
+  });
+
+  it("rejects a forwarded token when the next spool record changes tenant", async () => {
+    await withLocalSpool(async (spool) => {
+      const table: AliasTable = {
+        tenants: {
+          "7": { aliases: { "a@example.test": ["destination:a"] } },
+          "8": { aliases: { "b@example.test": ["destination:b"] } },
+        },
+      };
+      const nextByAlias = new Map([
+        ["a@example.test", "b@example.test"],
+        ["b@example.test", "a@example.test"],
+      ]);
+      const delivered: string[] = [];
+
+      await spool.enqueue({
+        id: "tenant-message",
+        tenantId: 7,
+        recipient: "a@example.test",
+        raw: "Subject: tenant\r\n\r\nbody",
+      });
+
+      await expect(
+        runLocalForwardingHop(
+          spool,
+          table,
+          nextByAlias,
+          delivered,
+          (message) => ({
+            ...message,
+            tenantId: 8,
+          }),
+        ),
+      ).resolves.toEqual({ delivered: 1, rejected: 0 });
+
+      await expect(
+        runLocalForwardingHop(spool, table, nextByAlias, delivered),
+      ).rejects.toThrow("FORWARDING_ROUTE_CONTEXT_MISMATCH");
+
+      expect(delivered).toEqual(["a@example.test"]);
+      expect(await spool.records()).toHaveLength(1);
+    });
+  });
+
+  it("rejects a destination owned by another tenant before delivery", async () => {
+    await withLocalSpool(async (spool) => {
+      const delivered: string[] = [];
+      const worker = new InboundWorker(
+        spool,
+        {
+          tenants: {
+            "7": { aliases: { "a@example.test": ["shared-destination"] } },
+          },
+        },
+        new Map([
+          [
+            "shared-destination",
+            {
+              id: "shared-destination",
+              tenantId: 8,
+              deliver: async () => delivered.push("unexpected"),
+            },
+          ],
+        ]),
+      );
+
+      await spool.enqueue({
+        id: "cross-tenant-destination",
+        tenantId: 7,
+        recipient: "a@example.test",
+        raw: "Subject: tenant destination\r\n\r\nbody",
+      });
+
+      await expect(worker.runOnce()).rejects.toThrow(
+        "INBOUND_DESTINATION_TENANT_MISMATCH",
+      );
+      expect(delivered).toEqual([]);
+      expect(await spool.records()).toHaveLength(1);
+    });
   });
 });

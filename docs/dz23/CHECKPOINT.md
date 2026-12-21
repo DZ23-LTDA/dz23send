@@ -54,6 +54,12 @@
   entre mailboxes. Evidência local: `stalwart-jmap.unit.test.ts` e
   `stalwart-mailbox-sync.unit.test.ts` (11 testes), typecheck e diff-check
   aprovados; integração remota aguarda o próximo CI.
+- A auditoria de escritores de `MailboxMessage`/anexos não encontrou caminho de
+  produção fora da contabilidade: API/tRPC, serviço público, IMAP, retenção e
+  sincronização Stalwart estão ligados ao serviço canônico. A matriz de
+  autoridade foi atualizada para separar quota de envio da quota de
+  armazenamento da mailbox; o requisito amplo continua `PARTIAL` até a
+  homologação operacional externa prevista na Matriz V7.
 
 ## Bloco 2026-12-20 — mapa de equivalência e lacunas ARC-009
 

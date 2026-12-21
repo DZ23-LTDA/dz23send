@@ -3942,3 +3942,12 @@ PARTIAL / 22 NOT_TESTED`).
   das 15 tools mutáveis sem cobertura ponta a ponta, incluindo confirmação,
   idempotência, auditoria e isolamento entre tenants. Percentual oficial
   permanece `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+## 2026-12-21 — correção de composição da marca no painel
+
+- **Objetivo:** alinhar o cabeçalho da barra lateral ao layout do DZ23SEND sem distorcer o wordmark.
+- **Arquivo alterado:** `apps/web/src/components/AppSideBar.tsx`.
+- **Correção:** wordmark com proporção fixa no estado expandido, variante claro/escuro conforme o tema, símbolo no estado recolhido e badge Beta oculto quando não há espaço.
+- **Verificações locais:** Prettier PASS; `pnpm --filter web typecheck` PASS; `git diff --check` PASS.
+- **Limitação:** ESLint local não executado porque o binário não está disponível no ambiente (`eslint` não encontrado); o gate remoto permanece obrigatório.
+- **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED). Esta correção visual não promove requisito funcional da matriz.
+

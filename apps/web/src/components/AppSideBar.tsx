@@ -149,18 +149,38 @@ export function AppSidebar() {
   return (
     <Sidebar collapsible="icon" variant="sidebar">
       <SidebarHeader>
-        <SidebarGroupLabel>
-          <div className="flex items-center gap-2">
-            <Image
-              src="/dz23send-logo-light.svg"
-              alt="DZ23SEND"
-              width={132}
-              height={32}
-              className="h-7 w-auto max-w-[8.25rem] rounded-sm object-contain object-left"
-            />
-            <Badge variant="outline">Beta</Badge>
-          </div>
-        </SidebarGroupLabel>
+        <div className="flex h-8 min-w-0 items-center gap-2 px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
+          <Image
+            src="/dz23send-logo-light.svg"
+            alt="DZ23SEND"
+            width={132}
+            height={32}
+            priority
+            className="h-7 w-[132px] shrink-0 object-contain object-left dark:hidden group-data-[collapsible=icon]:hidden"
+          />
+          <Image
+            src="/dz23send-logo.svg"
+            alt="DZ23SEND"
+            width={132}
+            height={32}
+            priority
+            className="hidden h-7 w-[132px] shrink-0 object-contain object-left dark:block group-data-[collapsible=icon]:hidden"
+          />
+          <Image
+            src="/dz23send-favicon.svg"
+            alt="DZ23SEND"
+            width={28}
+            height={28}
+            priority
+            className="hidden h-7 w-7 shrink-0 object-contain group-data-[collapsible=icon]:block"
+          />
+          <Badge
+            variant="outline"
+            className="shrink-0 group-data-[collapsible=icon]:hidden"
+          >
+            Beta
+          </Badge>
+        </div>
       </SidebarHeader>
       <SidebarContent>
         <SidebarGroup>

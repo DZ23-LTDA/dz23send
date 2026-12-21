@@ -3923,3 +3923,22 @@ PARTIAL / 22 NOT_TESTED`).
   reforça a autonomia do runtime, mas ainda não comprova nftables/pcap/OCI,
   TLS público ou homologação externa. Percentual oficial permanece `14,17%`
   (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+# Bloco 2026-12-21 — gate de fronteira arquitetural do MCP
+
+- Criado `scripts/verify-mcp-boundary.mjs`, que percorre o código-fonte do
+  MCP e falha se aparecer import/require direto de Prisma, Redis/Valkey,
+  filesystem, execução de processos, clientes SMTP/IMAP ou infraestrutura
+  Stalwart/Postfix/JMAP/IMAP. O MCP continua usando somente a API pública como
+  caminho operacional.
+- O gate foi conectado ao script `mcp:boundary:verify`, ao manifesto de
+  evidências e ao job `MCP tests, build, and type check` do Web Tests. Isso
+  converte a garantia de fronteira, antes somente estática, em regressão
+  automática de CI.
+- Evidência local: `pnpm mcp:boundary:verify` retornou `violations=0`; MCP
+  `4 arquivos / 29 testes` aprovados; build `tsup`, typecheck e `git diff
+  --check` aprovados.
+- O bloco não promove o requisito MCP: ainda falta executar a matriz integrada
+  das 15 tools mutáveis sem cobertura ponta a ponta, incluindo confirmação,
+  idempotência, auditoria e isolamento entre tenants. Percentual oficial
+  permanece `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

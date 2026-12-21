@@ -195,6 +195,7 @@ jobs:
 
       - name: MCP tests, build, and type check
         run: |
+          pnpm mcp:boundary:verify
           pnpm --filter=@dz23/mcp-server test
           pnpm --filter=@dz23/mcp-server build
           pnpm --filter=@dz23/mcp-server exec tsc --noEmit

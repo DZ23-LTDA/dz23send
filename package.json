@@ -27,6 +27,7 @@
     "lint": "turbo lint",
     "evidence:manifest": "node scripts/evidence-manifest.mjs",
     "egress:verify": "node scripts/verify-egress-dependencies.mjs",
+    "mcp:boundary:verify": "node scripts/verify-mcp-boundary.mjs",
     "authority:verify": "node scripts/verify-authority-matrix.mjs",
     "topology:verify": "node scripts/verify-topology-spike.mjs && node scripts/verify-mail-topology-contract.mjs",
     "security-txt:verify": "node scripts/verify-security-txt.mjs",

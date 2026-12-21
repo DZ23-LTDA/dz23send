@@ -6,21 +6,21 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "4ab57d14cb168773ed5937bd35683dceffbf77cd",
+      "commit": "14dd2db73d8487f6524d267c8b44fc8add0bcd63",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-21T05:00:08.836Z",
-    "finished_at": "2026-12-21T05:00:08.836Z",
+    "started_at": "2026-12-21T05:09:59.631Z",
+    "finished_at": "2026-12-21T05:09:59.631Z",
     "status": "PARTIAL",
     "evidence": [
       {
         "id": "EVID-TST006-3e1b54d344ea",
         "type": "sanitized-artifact",
         "path": ".github/workflows/test-web.yml",
-        "sha256": "c5962d27120bdf51a2fcfb0213802fc7264dda94f6665e61a2789056473402a2",
+        "sha256": "18646e8f3ca42e9d2c6b868380130859ca4b2b48c1f6b94d4cc6872eb36f2d8b",
         "sanitized": true
       },
       {
@@ -118,7 +118,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "9ba9cb2f8fcd64765dffceb5a6351d62806fb5b9e5f285edbf15b6dcd2d98083",
+        "sha256": "7d2b60c6240d9832e8ad65c74bc0f20246b989410376af5174b92177299f3d3d",
         "sanitized": true
       },
       {
@@ -280,6 +280,13 @@
         "type": "sanitized-artifact",
         "path": "scripts/verify-mail-topology-contract.mjs",
         "sha256": "1439181c5a706569cf9b38ccf79eeaba49926182a6a6d1607e6bbb1824a32152",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-afe72a08c38f",
+        "type": "sanitized-artifact",
+        "path": "scripts/verify-mcp-boundary.mjs",
+        "sha256": "50ec74315a07afb1054d40677c0870574519e64b093e61ee2eddb6a95b583e8f",
         "sanitized": true
       },
       {

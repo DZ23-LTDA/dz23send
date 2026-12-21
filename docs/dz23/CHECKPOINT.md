@@ -4203,3 +4203,17 @@ NOT_TESTED`).
 - Isso é `NOT_VERIFIED` por infraestrutura local, não PASS nem FAIL do
   produto. FWD-004 continua `PARTIAL` e a matriz permanece em **14,17%**
   (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+## 2026-12-21 — FWD-004: isolamento do provisionador do E2E
+
+- O harness Stalwart agora aceita `ResourcePrefix` e `DynamicPorts`. O
+  dual-route deriva containers/volumes do `ProjectName`, usa portas efêmeras e
+  referencia o restore pelo nome e porta retornados pelo provisionador; os
+  probes legados mantêm os defaults anteriores.
+- Verificação local: parser PowerShell e `git diff --check` passaram. O
+  provisionamento isolado criou runtime e restore `healthy` sem colisão. A
+  execução dual-route avançou até a cópia dos volumes, mas o `docker run`
+  usado para `cp -a` não concluiu; a execução foi encerrada e os recursos
+  dinâmicos foram removidos.
+- FWD-004 continua `PARTIAL`/`NOT_VERIFIED`; não houve promoção nem alteração
+  do status oficial: **14,17%** (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

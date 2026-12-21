@@ -5,6 +5,8 @@ param(
   [string]$UserPassword = $env:DZ23_STALWART_USER_PASSWORD,
   [ValidateRange(1, 10000)]
   [int]$SearchCount = 1,
+  [string]$ResourcePrefix = "dz23-stalwart-probe",
+  [switch]$DynamicPorts,
   [switch]$KeepResources
 )
 
@@ -14,17 +16,38 @@ if ([string]::IsNullOrWhiteSpace($BootstrapPassword) -or [string]::IsNullOrWhite
   throw "Set DZ23_STALWART_BOOTSTRAP_PASSWORD and DZ23_STALWART_USER_PASSWORD in the process environment."
 }
 
-$bootstrapContainer = "dz23-stalwart-probe-bootstrap"
-$runtimeContainer = "dz23-stalwart-probe-runtime"
-$restoreContainer = "dz23-stalwart-probe-restore"
-$dataVolume = "dz23-stalwart-probe-data"
-$configVolume = "dz23-stalwart-probe-config"
-$restoreDataVolume = "dz23-stalwart-probe-restore-data"
-$restoreConfigVolume = "dz23-stalwart-probe-restore-config"
+$safeResourcePrefix = ($ResourcePrefix -replace '[^a-zA-Z0-9_.-]', '-')
+if ([string]::IsNullOrWhiteSpace($safeResourcePrefix)) {
+  throw "ResourcePrefix must contain at least one Docker-safe character."
+}
+$bootstrapContainer = "${safeResourcePrefix}-bootstrap"
+$runtimeContainer = "${safeResourcePrefix}-runtime"
+$restoreContainer = "${safeResourcePrefix}-restore"
+$dataVolume = "${safeResourcePrefix}-data"
+$configVolume = "${safeResourcePrefix}-config"
+$restoreDataVolume = "${safeResourcePrefix}-restore-data"
+$restoreConfigVolume = "${safeResourcePrefix}-restore-config"
 $bootstrapPort = 18082
 $httpsPort = 18444
 $lmtpPort = 12424
 $restoreHttpsPort = 18445
+
+function Get-FreeTcpPort {
+  $listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, 0)
+  try {
+    $listener.Start()
+    return ([System.Net.IPEndPoint]$listener.LocalEndpoint).Port
+  } finally {
+    $listener.Stop()
+  }
+}
+
+if ($DynamicPorts) {
+  $bootstrapPort = Get-FreeTcpPort
+  $httpsPort = Get-FreeTcpPort
+  $lmtpPort = Get-FreeTcpPort
+  $restoreHttpsPort = Get-FreeTcpPort
+}
 
 function Invoke-Jmap {
   param(

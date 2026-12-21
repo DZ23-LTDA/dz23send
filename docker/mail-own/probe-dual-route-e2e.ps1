@@ -15,6 +15,15 @@ $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot "..\..")).Path
 $composeBase = Join-Path $PSScriptRoot "compose.yml"
 $composeForwarding = Join-Path $PSScriptRoot "compose.forwarding.yml"
 $composeArgs = @("-p", $ProjectName, "-f", $composeBase, "-f", $composeForwarding)
+$safeProjectName = ($ProjectName -replace '[^a-zA-Z0-9_.-]', '-')
+$stalwartResourcePrefix = "dz23-stalwart-probe-$safeProjectName"
+$stalwartBootstrapContainer = "${stalwartResourcePrefix}-bootstrap"
+$stalwartRuntimeContainer = "${stalwartResourcePrefix}-runtime"
+$stalwartRestoreContainer = "${stalwartResourcePrefix}-restore"
+$stalwartDataVolume = "${stalwartResourcePrefix}-data"
+$stalwartConfigVolume = "${stalwartResourcePrefix}-config"
+$stalwartRestoreDataVolume = "${stalwartResourcePrefix}-restore-data"
+$stalwartRestoreConfigVolume = "${stalwartResourcePrefix}-restore-config"
 
 if ([string]::IsNullOrWhiteSpace($BootstrapPassword) -or [string]::IsNullOrWhiteSpace($UserPassword)) {
   throw "Set DZ23_STALWART_BOOTSTRAP_PASSWORD and DZ23_STALWART_USER_PASSWORD in the process environment."
@@ -41,8 +50,8 @@ function Remove-Resources {
     if ($remainingContainers.Count -gt 0 -or $remainingVolumes.Count -gt 0 -or $remainingNetworks.Count -gt 0) {
       throw "fixture cleanup left resources for project $ProjectName"
     }
-    & docker rm -f dz23-stalwart-probe-bootstrap dz23-stalwart-probe-runtime dz23-stalwart-probe-restore 2>$null | Out-Null
-    & docker volume rm -f dz23-stalwart-probe-data dz23-stalwart-probe-config dz23-stalwart-probe-restore-data dz23-stalwart-probe-restore-config 2>$null | Out-Null
+    & docker rm -f $stalwartBootstrapContainer $stalwartRuntimeContainer $stalwartRestoreContainer 2>$null | Out-Null
+    & docker volume rm -f $stalwartDataVolume $stalwartConfigVolume $stalwartRestoreDataVolume $stalwartRestoreConfigVolume 2>$null | Out-Null
   } finally {
     $ErrorActionPreference = $previousErrorAction
   }
@@ -51,9 +60,9 @@ function Remove-Resources {
 try {
   $env:DZ23_STALWART_BOOTSTRAP_PASSWORD = $BootstrapPassword
   $env:DZ23_STALWART_USER_PASSWORD = $UserPassword
-  . (Join-Path $PSScriptRoot "probe-stalwart-provision.ps1") -SearchCount 1 -KeepResources | Out-Null
+  . (Join-Path $PSScriptRoot "probe-stalwart-provision.ps1") -SearchCount 1 -ResourcePrefix $stalwartResourcePrefix -DynamicPorts -KeepResources | Out-Null
   if (-not $adminCredential) { throw "Stalwart admin credential was not retained in dot-sourced scope" }
-  Wait-TcpPort -Port 18445
+  Wait-TcpPort -Port $restoreHttpsPort
   $adminParts = $adminCredential.Split(":", 2)
 
   $env:FORWARDING_DB_USER = "usesend"
@@ -64,7 +73,7 @@ try {
   # Attach the provisioned read-only store to the private Compose network. This
   # avoids a flaky Docker Desktop host-gateway hop while keeping the same real
   # Stalwart runtime and its externally provisioned data/config volumes.
-  $env:FORWARDING_STALWART_URL = "https://dz23-stalwart-probe-restore"
+  $env:FORWARDING_STALWART_URL = "https://$restoreContainer"
   $env:FORWARDING_STALWART_ADMIN_USER = $adminParts[0]
   $env:FORWARDING_STALWART_ADMIN_PASSWORD = $adminParts[1]
   # The loop fixture uses the internal example.test domain so the route proof
@@ -82,7 +91,7 @@ try {
     $upArguments = @("up", "-d", "--build", "--wait")
   }
   Invoke-Compose $upArguments | Out-Null
-  & docker network connect "${ProjectName}_mail" "dz23-stalwart-probe-restore" | Out-Null
+  & docker network connect "${ProjectName}_mail" $restoreContainer | Out-Null
   if ($LASTEXITCODE -ne 0) { throw "could not attach the provisioned Stalwart to the Compose mail network" }
   $fixtureOutput = Invoke-Compose @("run", "--rm", "mail-web", "node", "/app/apps/web/scripts/seed-forwarding-fixture.mjs") | Select-Object -Last 1
   $fixture = $fixtureOutput | ConvertFrom-Json
@@ -180,7 +189,7 @@ try {
     $chaosMessageId = "<dz23-forwarding-chaos@fixture.test>"
     # mail-web talks to the provisioned runtime on the private Compose network,
     # not to the compose Stalwart service used by the base fixture.
-    $stalwartContainer = "dz23-stalwart-probe-restore"
+    $stalwartContainer = $restoreContainer
     $inboundContainer = "$ProjectName-inbound-1"
     $sinkContainer = "$ProjectName-forwarding-sink-1"
     $mailWebContainer = "$ProjectName-mail-web-1"
@@ -211,7 +220,7 @@ try {
     for ($attempt = 0; $attempt -lt 60; $attempt++) {
       $state = docker inspect --format '{{.State.Status}}' $stalwartContainer 2>$null
       if ($state -eq "running") {
-        try { Wait-TcpPort -Port 18445; $stalwartReady = $true; break } catch { }
+        try { Wait-TcpPort -Port $restoreHttpsPort; $stalwartReady = $true; break } catch { }
       }
       Start-Sleep -Seconds 1
     }

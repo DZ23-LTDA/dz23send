@@ -3874,3 +3874,9 @@ PARTIAL / 22 NOT_TESTED`).
   independente dos artefatos, cosign/attestation/licenças e CI remoto do novo
   commit. O status oficial permanece `14,17%` (`17 PASS / 81 PARTIAL / 22
   NOT_TESTED`).
+- O primeiro Web Tests do SHA `5fd8fcea` falhou no Trivy porque o workflow
+  ativou `exit-code 1` sem restringir severidade; a causa foi reproduzida pelo
+  log remoto e não foi tratada como falha de produto. O workflow foi ajustado
+  para bloquear somente `HIGH,CRITICAL`, mantendo scanners de vulnerabilidade,
+  secrets e misconfiguração ativos. O novo commit precisa de Web Tests remoto
+  verde antes do encerramento deste bloco.

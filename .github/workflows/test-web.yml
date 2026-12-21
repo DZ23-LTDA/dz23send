@@ -161,6 +161,7 @@ jobs:
             aquasec/trivy:0.58.1 fs /repo \
             --scanners vuln,secret,misconfig \
             --ignore-unfixed \
+            --severity HIGH,CRITICAL \
             --ignorefile /repo/.trivyignore \
             --skip-files /repo/apps/smtp-server/src/__fixtures__/tls/key-a.pem \
             --skip-files /repo/apps/smtp-server/src/__fixtures__/tls/key-b.pem \

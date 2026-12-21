@@ -4014,3 +4014,11 @@ PARTIAL / 22 NOT_TESTED`).
 - O `EVIDENCE-MANIFEST.json` foi regenerado e verificado no SHA que originou o rerun (`bffa9bdd...`), com 41 artefatos e hashes íntegros. O manifesto continua `PARTIAL` por não possuir revisor independente.
 - **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED).
 
+## 2026-12-21 — seleção de tema da logo da sidebar corrigida
+
+- `apps/web/src/components/AppSideBar.tsx` passou a selecionar a variante clara ou escura pela propriedade `resolvedTheme` do provider existente, evitando que a logo escura seja exibida em uma barra clara por divergência entre CSS e tema efetivo.
+- A caixa do wordmark permanece fixa em `132x32`, preservando a proporção do SVG e o estado recolhido com favicon.
+- Evidência local: Prettier PASS; `pnpm --filter web typecheck` PASS; `git diff --check` PASS.
+- Evidência remota: commit `c9c97917d52d4c26de82c66374f771fc92d74f87`; Web Tests `50747068576` terminou `completed/success` com typecheck, lint, manifest, segurança, MCP, build e testes unitários/API/integração aprovados.
+- Esta correção visual não promove requisito funcional da matriz. **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED). Próxima frente: integração produtiva FWD-004 ou persistência real do MCP, após auditoria de escopo.
+

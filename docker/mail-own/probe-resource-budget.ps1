@@ -43,6 +43,22 @@ function Format-GiB {
   return [math]::Round($Bytes / 1GB, 3)
 }
 
+function Read-CgroupMemoryLimit {
+  param([string]$Container)
+  $raw = docker exec $Container sh -c 'if [ -r /sys/fs/cgroup/memory.max ]; then printf "v2:"; cat /sys/fs/cgroup/memory.max; elif [ -r /sys/fs/cgroup/memory/memory.limit_in_bytes ]; then printf "v1:"; cat /sys/fs/cgroup/memory/memory.limit_in_bytes; else printf "missing"; fi' 2>&1
+  if ($LASTEXITCODE -ne 0) { throw "Resource budget probe could not read cgroup memory limit: $Container output=$raw" }
+  $value = (($raw | Select-Object -Last 1) -join "").Trim()
+  if ($value -notmatch '^(?<version>v1|v2):(?<limit>\d+)$') {
+    throw "Resource budget service has no finite cgroup memory limit: $Container cgroup=$value"
+  }
+  $limit = [int64]$Matches.limit
+  # Linux cgroup v1 represents an unlimited limit with a value near INT64_MAX.
+  if ($limit -le 0 -or $limit -ge 9223372036854771712) {
+    throw "Resource budget service has an unlimited cgroup memory limit: $Container cgroup=$value"
+  }
+  return [pscustomobject]@{ Version = $Matches.version; Bytes = $limit }
+}
+
 function Remove-Resources {
   $previousPreference = $ErrorActionPreference
   try {
@@ -66,6 +82,7 @@ try {
   $maxTotalBytes = [int64]0
   $maxByService = @{}
   $limitByService = @{}
+  $cgroupLimitByService = @{}
   foreach ($service in $services + $oneShotServices) {
     $container = docker compose -p $project -f $composeFile ps -aq $service
     if (-not $container) { throw "Resource budget probe did not find service for memory limit: $service" }
@@ -74,6 +91,13 @@ try {
       throw "Resource budget service has no finite memory limit: $service limit=$limit"
     }
     $limitByService[$service] = [int64]$limit
+    if ($service -in $services) {
+      $cgroup = Read-CgroupMemoryLimit $container
+      if ($cgroup.Bytes -ne [int64]$limit) {
+        throw "Resource budget cgroup limit differs from configured limit: $service configured=$limit cgroup=$($cgroup.Bytes)"
+      }
+      $cgroupLimitByService[$service] = $cgroup.Bytes
+    }
   }
   for ($sample = 0; $sample -lt $Samples; $sample++) {
     $rows = docker stats --no-stream --format '{{.Name}}|{{.MemUsage}}'
@@ -118,7 +142,8 @@ try {
   $withinConfiguredBudget = $configuredLimitBytes -le $budgetBytes
   $serviceText = ($maxByService.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$(Format-GiB $_.Value)GiB" }) -join ","
   $limitText = ($limitByService.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$(Format-GiB $_.Value)GiB" }) -join ","
-  Write-Output "samples=$Samples max_total_rss=$(Format-GiB $maxTotalBytes)GiB budget=${BudgetGiB}GiB within_budget=$withinBudget configured_limit=$(Format-GiB $configuredLimitBytes)GiB within_configured_budget=$withinConfiguredBudget per_service=$serviceText limits=$limitText one_shot=$($oneShotRows -join ',') volumes=$($volumeRows -join ',')"
+  $cgroupText = ($cgroupLimitByService.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$(Format-GiB $_.Value)GiB" }) -join ","
+  Write-Output "samples=$Samples max_total_rss=$(Format-GiB $maxTotalBytes)GiB budget=${BudgetGiB}GiB within_budget=$withinBudget configured_limit=$(Format-GiB $configuredLimitBytes)GiB within_configured_budget=$withinConfiguredBudget per_service=$serviceText limits=$limitText cgroup_limits=$cgroupText one_shot=$($oneShotRows -join ',') volumes=$($volumeRows -join ',')"
   if (-not $withinBudget) { throw "Mail fixture exceeded measured resource budget" }
   if (-not $withinConfiguredBudget) { throw "Mail fixture configured memory limits exceed resource budget" }
 } finally {

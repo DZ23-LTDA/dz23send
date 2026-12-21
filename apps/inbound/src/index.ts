@@ -219,6 +219,25 @@ export function routeTargets(
   }));
 }
 
+/** Automatic and list traffic must not enter the forwarding loop. */
+export function hasForwardingLoopHeaders(raw: string): boolean {
+  const headerBlock = raw.split(/\r?\n\r?\n/, 1)[0] ?? "";
+  const headers = new Map<string, string[]>();
+  for (const line of headerBlock.replace(/\r?\n[ \t]+/g, " ").split(/\r?\n/)) {
+    const separator = line.indexOf(":");
+    if (separator <= 0) continue;
+    const name = line.slice(0, separator).trim().toLowerCase();
+    const value = line.slice(separator + 1).trim();
+    headers.set(name, [...(headers.get(name) ?? []), value]);
+  }
+  const autoSubmitted = headers.get("auto-submitted") ?? [];
+  if (autoSubmitted.some((value) => value.toLowerCase() !== "no")) return true;
+  const precedence = (headers.get("precedence") ?? []).some((value) =>
+    /(^|[\s,])(list|bulk|junk)(?:$|[\s,])/i.test(value),
+  );
+  return precedence || (headers.get("list-id") ?? []).some(Boolean);
+}
+
 export function enabledRouteTargets(
   targets: InboundRouteTarget[],
   switches: InboundModuleSwitches = {},
@@ -395,11 +414,16 @@ export class InboundWorker {
       }
 
       const allTargets = routeTargets(record.tenantId, record.recipient, table);
-      const targets = enabledRouteTargets(allTargets, this.options);
-      const modulePaused = targets.length < allTargets.length;
+      const blockedForwarding = hasForwardingLoopHeaders(record.raw);
+      const routableTargets = blockedForwarding
+        ? allTargets.filter((target) => target.kind === "mailbox")
+        : allTargets;
+      const targets = enabledRouteTargets(routableTargets, this.options);
+      const modulePaused =
+        !blockedForwarding && targets.length < allTargets.length;
       if (
-        allTargets.length === 0 ||
-        (allTargets.length > MAX_FORWARDING_DESTINATIONS && !modulePaused)
+        routableTargets.length === 0 ||
+        (routableTargets.length > MAX_FORWARDING_DESTINATIONS && !modulePaused)
       ) {
         rejected += 1;
         await this.spool.remove(record.id);
@@ -417,7 +441,7 @@ export class InboundWorker {
       );
       if (
         targets.length === 0 ||
-        (targets.length < allTargets.length && pendingTargets.length === 0)
+        (targets.length < routableTargets.length && pendingTargets.length === 0)
       ) {
         continue;
       }

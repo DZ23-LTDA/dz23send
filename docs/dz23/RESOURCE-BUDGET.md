@@ -22,9 +22,12 @@ O compose da fixture agora declara `mem_limit` finito para cada serviço
 persistente e one-shot observado pelo probe: `inbound=512MiB`,
 `postfix=512MiB`, `rspamd=1GiB`, `mail-cache=256MiB`, `stalwart=2GiB` e
 `rspamd-arc-init`/`rspamd-arc-key=256MiB` cada. O probe consulta
-`HostConfig.Memory` depois da criação dos containers, falha se algum limite
-estiver ausente ou ilimitado e verifica a soma configurada contra o teto de
-12 GiB.
+`HostConfig.Memory` depois da criação dos containers e, para cada serviço
+persistente, lê o limite efetivo em `/sys/fs/cgroup/memory.max` (cgroup v2) ou
+`/sys/fs/cgroup/memory/memory.limit_in_bytes` (cgroup v1). O probe falha se o
+limite estiver ausente, ilimitado ou diferente da configuração declarada, e
+verifica a soma configurada contra o teto de 12 GiB. Os one-shots são validados
+por `HostConfig.Memory` porque podem terminar antes da leitura do cgroup.
 
 `EVIDENCE: docker compose -f docker/mail-own/compose.yml config --quiet -> exit 0; probe local com 3 amostras -> max_total_rss=0.317GiB, budget=12GiB, within_budget=True, configured_limit=4.75GiB, within_configured_budget=True, limites finitos em todos os sete serviços, ambos one-shots exit=0, volumes medidos e teardown concluído.`
 

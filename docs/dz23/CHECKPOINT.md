@@ -3702,3 +3702,23 @@ CI remoto verde antes de publicar estas evidências.
 - Alteração: `apps/web/src/server/public-api/api/emails/c04-end-to-end.integration.test.ts` agora cobre `mailbox.sendDraft` autenticado com quota diária esgotada, exigindo falha terminal, evento `EMAIL_DAILY_LIMIT_REACHED` e ausência de DATA no MTA.
 - Evidência local: fixture descartável com Postgres/Valkey e 94 migrations; o worker registrou `dailyUsage=100`, `dailyLimit=100`; inspeção direta confirmou `Email=FAILED`, `MailOutbox=FAILED` e evento com `EMAIL_DAILY_LIMIT_REACHED`. O runner local ficou pendente no teardown após as asserções, então não é evidência de PASS remoto.
 - Estado: C04 permanece `PARTIAL`; ainda faltam CI remoto deste SHA, TLS público 587/465, rate limit operacional e Oracle. Percentual oficial permanece `11,67%` (`14 PASS / 84 PARTIAL / 22 NOT_TESTED`).
+
+# Bloco 2026-12-20 — proteção contra loops de encaminhamento e limite cgroup
+
+- O worker inbound agora identifica cabeçalhos `Auto-Submitted`,
+  `Precedence` e `List-Id` que indicam tráfego automático/lista. Mensagens
+  desse tipo não são reenviadas; quando também possuem uma caixa local, a
+  entrega à caixa é preservada. Mensagens somente de encaminhamento são
+  rejeitadas e removidas do spool para não repetir indefinidamente.
+- O probe de orçamento da fixture mail-own passou a comparar o limite de
+  memória efetivo no cgroup v1/v2 com `HostConfig.Memory` para os serviços
+  persistentes, mantendo a validação de teto, RSS, one-shots e volumes.
+- Evidência local: inbound — 6 arquivos / 58 testes aprovados, typecheck,
+  Prettier e `git diff --check`; compose e parser PowerShell aprovados;
+  probe end-to-end — `samples=2`, `max_total_rss=0.309GiB`,
+  `within_budget=True`, `configured_limit=4.75GiB`,
+  `within_configured_budget=True`, cgroup efetivo coincidente e one-shots
+  com `exit=0`. O ambiente Docker foi confirmado limpo após o probe.
+- C08/C12 permanecem `PARTIAL` até a evidência integrada/operacional exigida
+  pela matriz V7, revisão independente e CI remoto deste SHA. O percentual
+  oficial vigente é `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

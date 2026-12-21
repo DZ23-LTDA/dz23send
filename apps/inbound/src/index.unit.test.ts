@@ -9,6 +9,7 @@ import {
   InboundWorker,
   createInboundSmtpServer,
   enabledRouteTargets,
+  hasForwardingLoopHeaders,
   isStructurallyValidDsn,
   normalizeEnvelopeMailFrom,
   recipientUsesCatchAll,
@@ -192,6 +193,78 @@ function message(overrides: Partial<InboundMessage> = {}): InboundMessage {
 }
 
 describe("inbound routing and durable spool", () => {
+  it.each([
+    ["Auto-Submitted: auto-generated\r\n\r\nbody", true],
+    ["Precedence: list\r\n\r\nbody", true],
+    ["List-Id: <list.example.test>\r\n\r\nbody", true],
+    ["Auto-Submitted: no\r\n\r\nbody", false],
+    ["Subject: ordinary\r\n\r\nbody", false],
+  ])("classifies forwarding loop headers", (raw, expected) => {
+    expect(hasForwardingLoopHeaders(raw)).toBe(expected);
+  });
+
+  it("blocks automatic/list forwarding while preserving a mailbox target", async () => {
+    const { spool } = await fixture();
+    const dualTable: AliasTable = {
+      tenants: {
+        "7": {
+          aliases: { "dual@example.test": ["dest-a"] },
+          mailboxes: { "dual@example.test": ["mailbox-7"] },
+        },
+      },
+    };
+    const delivered: string[] = [];
+    const worker = new InboundWorker(
+      spool,
+      dualTable,
+      new Map([
+        [
+          "dest-a",
+          {
+            id: "dest-a",
+            tenantId: 7,
+            deliver: async () => {
+              delivered.push("forward");
+            },
+          },
+        ],
+      ]),
+      {
+        deliverMailbox: async () => {
+          delivered.push("mailbox");
+        },
+      },
+    );
+
+    await spool.enqueue(
+      message({
+        recipient: "dual@example.test",
+        raw: "Auto-Submitted: auto-generated\r\nList-Id: <list.test>\r\n\r\nbody",
+      }),
+    );
+    await expect(worker.runOnce()).resolves.toEqual({
+      delivered: 1,
+      rejected: 0,
+    });
+    expect(delivered).toEqual(["mailbox"]);
+    await expect(spool.records()).resolves.toEqual([]);
+  });
+
+  it("rejects a forwarding-only automatic message instead of retrying it forever", async () => {
+    const { spool } = await fixture();
+    const worker = new InboundWorker(spool, table, new Map(), {
+      deliverDestination: async () => {
+        throw new Error("should not forward");
+      },
+    });
+    await spool.enqueue(message({ raw: "Precedence: bulk\r\n\r\nbody" }));
+    await expect(worker.runOnce()).resolves.toEqual({
+      delivered: 0,
+      rejected: 1,
+    });
+    await expect(spool.records()).resolves.toEqual([]);
+  });
+
   it("rejects SMTP recipients when their module kill switch is disabled", async () => {
     const { spool } = await fixture();
     const forwardServer = createInboundSmtpServer({

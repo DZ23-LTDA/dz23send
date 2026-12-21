@@ -156,7 +156,7 @@ export function AppSidebar() {
             width={132}
             height={32}
             priority
-            className="h-7 w-[132px] shrink-0 object-contain object-left dark:hidden group-data-[collapsible=icon]:hidden"
+            className="h-8 w-auto max-w-[132px] shrink-0 object-contain object-left dark:hidden group-data-[collapsible=icon]:hidden"
           />
           <Image
             src="/dz23send-logo.svg"
@@ -164,7 +164,7 @@ export function AppSidebar() {
             width={132}
             height={32}
             priority
-            className="hidden h-7 w-[132px] shrink-0 object-contain object-left dark:block group-data-[collapsible=icon]:hidden"
+            className="hidden h-8 w-auto max-w-[132px] shrink-0 object-contain object-left dark:block group-data-[collapsible=icon]:hidden"
           />
           <Image
             src="/dz23send-favicon.svg"

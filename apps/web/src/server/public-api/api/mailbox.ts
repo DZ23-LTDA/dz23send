@@ -285,6 +285,18 @@ function mapError(error: unknown): never {
       message: "Mailbox provisioning failed",
     });
   }
+  if (message === "MAILBOX_QUOTA_EXCEEDED") {
+    throw new UnsendApiError({
+      code: "BAD_REQUEST",
+      message: "Mailbox storage quota exceeded",
+    });
+  }
+  if (message === "MAILBOX_QUOTA_UNAVAILABLE") {
+    throw new UnsendApiError({
+      code: "INTERNAL_SERVER_ERROR",
+      message: "Mailbox storage quota is unavailable",
+    });
+  }
   throw error;
 }
 

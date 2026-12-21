@@ -27,6 +27,10 @@ import {
   safeAttachmentName,
   validateAttachmentPayload,
 } from "~/server/mail/mailbox-attachments";
+import {
+  releaseMailboxQuota,
+  reserveMailboxQuota,
+} from "~/server/service/mailbox-quota-service";
 
 export type MailboxMessageQuery = {
   mailboxId: string;
@@ -73,34 +77,42 @@ async function ensurePendingPublicMailboxMessage(
     text: string;
   },
 ) {
-  const existing = await db.mailboxMessage.findFirst({
-    where: {
+  return db.$transaction(async (tx) => {
+    const existing = await tx.mailboxMessage.findFirst({
+      where: {
+        mailboxId: input.mailboxId,
+        sendKey: input.sendKey,
+        mailbox: { teamId, enabled: true },
+      },
+    });
+    if (existing) return existing;
+    const sizeBytes = Buffer.byteLength(input.text);
+    await reserveMailboxQuota(tx, {
+      teamId,
       mailboxId: input.mailboxId,
-      sendKey: input.sendKey,
-      mailbox: { teamId, enabled: true },
-    },
-  });
-  if (existing) return existing;
-  return db.mailboxMessage.create({
-    data: {
-      mailboxId: input.mailboxId,
-      messageId: `pending-${randomUUID()}`,
-      threadId: input.threadId,
-      folder: MailboxFolder.SENT,
-      from: input.from,
-      to: input.to,
-      cc: [],
-      bcc: [],
-      subject: input.subject,
-      text: input.text,
-      sendKey: input.sendKey,
-      searchText: mailboxSearchText({
+      bytes: sizeBytes,
+    });
+    return tx.mailboxMessage.create({
+      data: {
+        mailboxId: input.mailboxId,
+        messageId: `pending-${randomUUID()}`,
+        threadId: input.threadId,
+        folder: MailboxFolder.SENT,
         from: input.from,
+        to: input.to,
+        cc: [],
+        bcc: [],
         subject: input.subject,
         text: input.text,
-      }),
-      sizeBytes: Buffer.byteLength(input.text),
-    },
+        sendKey: input.sendKey,
+        searchText: mailboxSearchText({
+          from: input.from,
+          subject: input.subject,
+          text: input.text,
+        }),
+        sizeBytes,
+      },
+    });
   });
 }
 
@@ -355,7 +367,7 @@ async function findPublicDraft(
       outboundEmailId: null,
       mailbox: { teamId, enabled: true },
     },
-    select: { id: true, from: true, outboundEmailId: true },
+    select: { id: true, from: true, outboundEmailId: true, sizeBytes: true },
   });
 }
 
@@ -371,6 +383,12 @@ export async function createPublicMailboxDraft(
   if (!mailbox) throw new Error("MAILBOX_NOT_FOUND");
 
   return db.$transaction(async (tx) => {
+    const textBytes = Buffer.byteLength(input.text);
+    await reserveMailboxQuota(tx, {
+      teamId,
+      mailboxId: mailbox.id,
+      bytes: textBytes,
+    });
     const draft = await tx.mailboxMessage.create({
       data: {
         mailboxId: mailbox.id,
@@ -388,7 +406,7 @@ export async function createPublicMailboxDraft(
           subject: input.subject,
           text: input.text,
         }),
-        sizeBytes: Buffer.byteLength(input.text),
+        sizeBytes: textBytes,
       },
       select: {
         id: true,
@@ -419,6 +437,21 @@ export async function updatePublicMailboxDraft(
   if (!draft) throw new Error("DRAFT_NOT_FOUND");
 
   return db.$transaction(async (tx) => {
+    const previousBytes = draft.sizeBytes;
+    const nextBytes = Buffer.byteLength(input.text);
+    if (nextBytes > previousBytes) {
+      await reserveMailboxQuota(tx, {
+        teamId,
+        mailboxId: input.mailboxId,
+        bytes: nextBytes - previousBytes,
+      });
+    } else if (previousBytes > nextBytes) {
+      await releaseMailboxQuota(tx, {
+        teamId,
+        mailboxId: input.mailboxId,
+        bytes: previousBytes - nextBytes,
+      });
+    }
     const updated = await tx.mailboxMessage.update({
       where: { id: draft.id },
       data: {
@@ -430,7 +463,7 @@ export async function updatePublicMailboxDraft(
           subject: input.subject,
           text: input.text,
         }),
-        sizeBytes: Buffer.byteLength(input.text),
+        sizeBytes: nextBytes,
       },
       select: {
         id: true,
@@ -529,6 +562,11 @@ export async function addPublicMailboxAttachment(
     throw new Error("MAILBOX_ATTACHMENT_INVALID");
   }
   return db.$transaction(async (tx) => {
+    await reserveMailboxQuota(tx, {
+      teamId,
+      mailboxId: input.mailboxId,
+      bytes: input.sizeBytes,
+    });
     const attachment = await tx.mailboxMessageAttachment.create({
       data: {
         messageId: draft.id,
@@ -563,10 +601,35 @@ export async function deletePublicMailboxDraft(
   input: { mailboxId: string; messageId: string },
   auditContext: MailboxAuditContext = {},
 ) {
-  const draft = await findPublicDraft(teamId, input.mailboxId, input.messageId);
+  const draft = await db.mailboxMessage.findFirst({
+    where: {
+      id: input.messageId,
+      mailboxId: input.mailboxId,
+      folder: MailboxFolder.DRAFTS,
+      outboundEmailId: null,
+      mailbox: { teamId, enabled: true },
+    },
+    select: {
+      id: true,
+      from: true,
+      outboundEmailId: true,
+      sizeBytes: true,
+      attachments: { select: { sizeBytes: true } },
+    },
+  });
   if (!draft) throw new Error("DRAFT_NOT_FOUND");
 
   return db.$transaction(async (tx) => {
+    await releaseMailboxQuota(tx, {
+      teamId,
+      mailboxId: input.mailboxId,
+      bytes:
+        draft.sizeBytes +
+        draft.attachments.reduce(
+          (total, attachment) => total + attachment.sizeBytes,
+          0,
+        ),
+    });
     await tx.mailboxMessage.delete({ where: { id: draft.id } });
     await appendAuditLog(tx, {
       teamId,

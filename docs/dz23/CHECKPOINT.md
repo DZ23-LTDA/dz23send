@@ -22,6 +22,17 @@
   expand/contract e não são usados como fonte de decisão. A etapa continua
   `PARTIAL` até consumo concorrente, backfill verificado e contract migration.
 
+## Bloco 2026-12-21 — reserva transacional de MailboxQuota
+
+- `mailbox-quota-service.ts` adiciona reserva/liberação atômica, com condição de
+  limite no PostgreSQL e validação de `teamId` pelo relacionamento da caixa.
+- Criação/edição/remoção de drafts, anexos e mensagens pendentes de reply/forward
+  agora ajustam `MailboxQuota.usedBytes` dentro da mesma transação dos dados.
+- `arc-009-constraints.integration.test.ts` cobre duas reservas concorrentes e
+  rejeição de acesso de outro tenant. A execução local foi `NOT_VERIFIED` porque
+  o Postgres de integração `127.0.0.1:54329` não estava disponível; o CI remoto
+  deve ser a evidência de integração para este bloco.
+
 ## Bloco 2026-12-20 — mapa de equivalência e lacunas ARC-009
 
 - `docs/dz23/ARC-009-CANONICAL-MAPPING.md` registra as autoridades reais já

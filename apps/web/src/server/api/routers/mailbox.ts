@@ -51,6 +51,7 @@ import {
 import { env } from "~/env";
 import { appendAuditLog } from "~/server/service/audit-log";
 import { logger } from "~/server/logger/log";
+import { reserveMailboxQuota } from "~/server/service/mailbox-quota-service";
 
 function mailboxThreadId() {
   return `c${randomUUID().replaceAll("-", "")}`;
@@ -74,33 +75,46 @@ async function ensurePendingMailboxMessage(
     text: string;
   },
 ) {
-  const existing = await db.mailboxMessage.findFirst({
-    where: { mailboxId: data.mailboxId, sendKey: data.sendKey },
-  });
-  if (existing) return existing;
-  try {
-    return await db.mailboxMessage.create({
-      data: {
-        ...data,
-        searchText: mailboxSearchText(data),
-        messageId: `pending-${randomUUID()}`,
-        folder: MailboxFolder.DRAFTS,
-        sizeBytes: Buffer.byteLength(data.text),
-        isRead: true,
-      },
+  return db.$transaction(async (tx) => {
+    const existing = await tx.mailboxMessage.findFirst({
+      where: { mailboxId: data.mailboxId, sendKey: data.sendKey },
     });
-  } catch (error) {
-    if (
-      error instanceof Prisma.PrismaClientKnownRequestError &&
-      error.code === "P2002"
-    ) {
-      const raced = await db.mailboxMessage.findFirst({
-        where: { mailboxId: data.mailboxId, sendKey: data.sendKey },
+    if (existing) return existing;
+    const mailbox = await tx.mailbox.findFirst({
+      where: { id: data.mailboxId, enabled: true },
+      select: { teamId: true },
+    });
+    if (!mailbox) throw new TRPCError({ code: "NOT_FOUND" });
+    const sizeBytes = Buffer.byteLength(data.text);
+    await reserveMailboxQuota(tx, {
+      teamId: mailbox.teamId,
+      mailboxId: data.mailboxId,
+      bytes: sizeBytes,
+    });
+    try {
+      return await tx.mailboxMessage.create({
+        data: {
+          ...data,
+          searchText: mailboxSearchText(data),
+          messageId: `pending-${randomUUID()}`,
+          folder: MailboxFolder.DRAFTS,
+          sizeBytes,
+          isRead: true,
+        },
       });
-      if (raced) return raced;
+    } catch (error) {
+      if (
+        error instanceof Prisma.PrismaClientKnownRequestError &&
+        error.code === "P2002"
+      ) {
+        const raced = await tx.mailboxMessage.findFirst({
+          where: { mailboxId: data.mailboxId, sendKey: data.sendKey },
+        });
+        if (raced) return raced;
+      }
+      throw error;
     }
-    throw error;
-  }
+  });
 }
 
 export const mailboxRouter = createTRPCRouter({

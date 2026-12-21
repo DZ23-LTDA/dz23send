@@ -11,6 +11,7 @@ import {
   integrationEnabled,
   resetDatabase,
 } from "~/test/integration/helpers";
+import { reserveMailboxQuota } from "~/server/service/mailbox-quota-service";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
 
@@ -216,6 +217,61 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         },
       }),
     );
+  });
+
+  it("reserves mailbox quota atomically and remains tenant-scoped", async () => {
+    await resetDatabase();
+    const owner = await createUser({
+      email: "arc009-quota-owner@example.test",
+    });
+    const team = await createTeam({ name: "ARC-009 Quota Team" });
+    const otherTeam = await createTeam({ name: "ARC-009 Quota Other Team" });
+    await attachUserToTeam(owner.id, team.id);
+    const mailbox = await db.mailbox.create({
+      data: { teamId: team.id, address: "quota@arc009.example.test" },
+    });
+    const otherMailbox = await db.mailbox.create({
+      data: { teamId: otherTeam.id, address: "quota@other.example.test" },
+    });
+    await db.mailboxQuota.create({
+      data: { mailboxId: mailbox.id, quotaBytes: 100n },
+    });
+    await db.mailboxQuota.create({
+      data: { mailboxId: otherMailbox.id, quotaBytes: 100n },
+    });
+
+    const results = await Promise.allSettled([
+      reserveMailboxQuota(db, {
+        teamId: team.id,
+        mailboxId: mailbox.id,
+        bytes: 80,
+      }),
+      reserveMailboxQuota(db, {
+        teamId: team.id,
+        mailboxId: mailbox.id,
+        bytes: 80,
+      }),
+    ]);
+    expect(
+      results.filter((result) => result.status === "fulfilled"),
+    ).toHaveLength(1);
+    expect(
+      results.filter((result) => result.status === "rejected"),
+    ).toHaveLength(1);
+    await expect(
+      db.mailboxQuota.findUnique({ where: { mailboxId: mailbox.id } }),
+    ).resolves.toMatchObject({ usedBytes: 80n, quotaBytes: 100n });
+
+    await expect(
+      reserveMailboxQuota(db, {
+        teamId: team.id,
+        mailboxId: otherMailbox.id,
+        bytes: 1,
+      }),
+    ).rejects.toThrow("MAILBOX_QUOTA_EXCEEDED");
+    await expect(
+      db.mailboxQuota.findUnique({ where: { mailboxId: otherMailbox.id } }),
+    ).resolves.toMatchObject({ usedBytes: 0n });
   });
 
   it("keeps audit sequence unique per tenant", async () => {

@@ -230,4 +230,5 @@ jobs:
         run: pnpm --filter=web test:api
 
       - name: Run integration tests
+        timeout-minutes: 15
         run: pnpm --filter=web test:integration

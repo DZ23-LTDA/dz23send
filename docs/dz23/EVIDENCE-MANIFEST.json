@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "9c7ea55fd2885aac8d834c83d00ec6b519898717",
+      "commit": "c2bbd9e0ff1cdadafee5f3b8957ae2e04d4a518f",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-21T18:53:10.018Z",
-    "finished_at": "2026-12-21T18:53:10.018Z",
+    "started_at": "2026-12-21T18:54:36.312Z",
+    "finished_at": "2026-12-21T18:54:36.312Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -328,7 +328,7 @@
         "id": "EVID-TST006-89260c08570f",
         "type": "sanitized-artifact",
         "path": "scripts/verify-launch-docs.mjs",
-        "sha256": "7a36f1b218f8c2b3fd2bd9d0980f559b4e4695ead3b7926980d3e8ab7816570a",
+        "sha256": "adbbdd7b276a29b69dd1916048877d12a19d21a41e20fad4dc67f56c352b1fec",
         "sanitized": true
       },
       {

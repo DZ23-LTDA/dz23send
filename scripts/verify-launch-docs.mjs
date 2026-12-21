@@ -36,7 +36,13 @@ const required = [
   [
     "status",
     "apps/web/src/app/status/page.tsx",
-    ["Status operacional", "Inbox", "security.txt"],
+    [
+      "Status operacional",
+      "Inbox",
+      "security.txt",
+      "export default function StatusPage",
+      'href="/.well-known/security.txt"',
+    ],
   ],
   [
     "disclosure",

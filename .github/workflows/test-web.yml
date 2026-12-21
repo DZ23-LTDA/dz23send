@@ -133,6 +133,9 @@ jobs:
       - name: Verify launch scope
         run: pnpm launch-scope:verify
 
+      - name: Verify launch documentation
+        run: pnpm launch-docs:verify
+
       - name: Verify mail resource budget
         run: pwsh -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-resource-budget.ps1 -Samples 2 -SampleSeconds 1 -SmtpPort 11049 -SubmissionPort 11611 -BudgetGiB 12
 

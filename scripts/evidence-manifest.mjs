@@ -51,6 +51,7 @@ const trackedFiles = [
   "docker/mail-own/probe-resource-budget.ps1",
   "scripts/verify-egress-dependencies.mjs",
   "scripts/verify-launch-scope.mjs",
+  "scripts/verify-launch-docs.mjs",
   "scripts/verify-mcp-boundary.mjs",
   "scripts/verify-mail-topology-contract.mjs",
   "scripts/verify-supply-chain-policy.mjs",

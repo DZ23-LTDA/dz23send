@@ -4250,7 +4250,10 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   com SMTP/restart/teardown completos e confirmar ausência de duplicidade.
 - O Docker local não respondeu ao probe controlado `docker info` em 8 segundos;
   isso não foi tratado como PASS nem como falha do produto.
-- **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+- COM-004 foi atualizado na matriz de `NOT_TESTED` para `PARTIAL`, pois os
+  artefatos locais agora têm referência de evidência; o teste de onboarding
+  com cliente novo e a revisão independente ainda não foram executados.
+- **Status oficial:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
 ## 2026-12-21 — COM-004 pacote de documentação operacional
 
@@ -4263,7 +4266,9 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   typecheck, lint, manifesto, políticas, smoke ARM64, testes e cleanup.
 - COM-004 ainda não foi promovido: falta revisão independente e homologação do
   fluxo real. A página de status não inventa métricas, SLA, HA ou Inbox.
-- **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+- COM-004 foi registrado na matriz como `PARTIAL`, com referência para
+  `COM-004-EVIDENCE.md`; o teste com cliente novo ainda não foi executado.
+- **Status oficial:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
 ## 2026-12-21 — FWD-004: reexecução pós-hardening bloqueada no ambiente local
 

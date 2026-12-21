@@ -3967,3 +3967,13 @@ PARTIAL / 22 NOT_TESTED`).
   testes positivos por tenant serem executados.
 - **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED).
 
+### Correção do gate remoto
+
+- O Web Tests `50736481158` executou os 30 testes e o build, mas falhou no
+  `tsc --noEmit` por uma tipagem estreita na inspeção do `CallToolResult` do
+  teste novo (`TS7053`). O acesso foi tipado explicitamente como conteúdo MCP
+  textual; o comportamento testado não foi alterado.
+- Reteste local após a correção: suíte MCP `4 arquivos / 30 testes` PASS,
+  `pnpm --filter @dz23/mcp-server exec tsc --noEmit` PASS e `git diff --check`
+  PASS. O novo SHA ainda requer Web Tests remoto verde.
+

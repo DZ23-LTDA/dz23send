@@ -1562,10 +1562,12 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
           },
         });
         expect(result, name).toMatchObject({ isError: true });
-        const content = result.content?.[0];
+        const content = (
+          result as { content?: Array<{ type?: string; text?: string }> }
+        ).content?.[0];
         expect(content?.type, name).toBe("text");
         const confirmation = JSON.parse(
-          content?.type === "text" ? content.text : "{}",
+          content?.type === "text" && content.text ? content.text : "{}",
         ) as { confirmationRequired?: boolean; action?: string };
         expect(confirmation, name).toEqual({
           confirmationRequired: true,

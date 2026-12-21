@@ -3824,3 +3824,23 @@ PARTIAL / 22 NOT_TESTED`).
 - BOX-010 continua `PARTIAL`: falta E2E visual desktop/mobile com dois tenants,
   Stalwart real, anexos e revisão independente. Percentual oficial permanece
   `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+# Bloco 2026-12-21 — E2E UI e identidade visual do mailbox admin
+
+- A fixture oficial `start-mailbox-e2e.ps1` foi executada com Postgres/Valkey
+  descartáveis e build de produção recompilado no SHA atual. Playwright abriu
+  `/mailbox` com sessão autenticada e exercitou quota, criação, suspensão e
+  restauração pela UI.
+- A criação atualiza `mailbox.list` e `mailbox.adminList` sem reload; a quota
+  persistiu e a suspensão exibiu `Suspensa` com `Restaurar`; a restauração
+  exibiu `Ativa` e o aviso de sucesso. Console Playwright terminou com 0 erros
+  e 0 warnings; no viewport mobile o scrollWidth foi 375 para clientWidth 375.
+- Corrigida a invalidação de `adminList` nas mutations `create` e `disable`.
+  O sidebar passou a usar o asset oficial `logo-horizontal-claro.svg`, sem o
+  retângulo azul-marinho embutido que destoava do layout claro. Build web de
+  produção terminou exit code 0 e capturas desktop/mobile foram coletadas fora
+  do repositório durante a inspeção.
+- BOX-010 continua `PARTIAL`: esta prova usa store Postgres e um tenant; ainda
+  faltam Stalwart real, isolamento comprovado com dois tenants, anexos,
+  auditoria visual WCAG e revisão independente. Percentual oficial permanece
+  `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

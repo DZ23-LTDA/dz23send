@@ -152,11 +152,11 @@ export function AppSidebar() {
         <SidebarGroupLabel>
           <div className="flex items-center gap-2">
             <Image
-              src="/dz23send-logo.svg"
+              src="/dz23send-logo-light.svg"
               alt="DZ23SEND"
               width={132}
               height={32}
-              className="h-7 w-auto max-w-[8.25rem] object-contain object-left"
+              className="h-7 w-auto max-w-[8.25rem] rounded-sm object-contain object-left"
             />
             <Badge variant="outline">Beta</Badge>
           </div>

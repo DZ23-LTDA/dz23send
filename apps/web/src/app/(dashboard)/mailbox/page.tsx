@@ -156,11 +156,20 @@ export default function MailboxPage() {
     { enabled: Boolean(mailboxId) },
   );
   const createMailbox = api.mailbox.create.useMutation({
-    onSuccess: () => utils.mailbox.list.invalidate(),
+    onSuccess: async () => {
+      await Promise.all([
+        utils.mailbox.list.invalidate(),
+        utils.mailbox.adminList.invalidate(),
+      ]);
+      setNotice("Caixa criada.");
+    },
   });
   const disableMailbox = api.mailbox.disable.useMutation({
     onSuccess: async () => {
-      await utils.mailbox.list.invalidate();
+      await Promise.all([
+        utils.mailbox.list.invalidate(),
+        utils.mailbox.adminList.invalidate(),
+      ]);
       setSelectedMailbox(undefined);
       setNotice("Caixa desativada e credencial revogada.");
     },

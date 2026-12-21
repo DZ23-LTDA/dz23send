@@ -37,6 +37,12 @@
   mailboxes legadas sem linha `MailboxQuota` em fixtures/caminhos de expansão;
   a reserva agora faz backfill lazy transacional a partir de `Mailbox.quotaBytes`
   com `ON CONFLICT DO NOTHING`, mantendo o limite fail-closed após a criação.
+- O CI remoto `50701120621` (`0a460962`) terminou verde em todos os gates,
+  incluindo integração. A retenção de mensagens agora libera, na mesma
+  transação da exclusão, o tamanho da mensagem e dos anexos no `MailboxQuota`;
+  o release também faz backfill lazy para mailboxes legadas. Evidência local:
+  `mailbox-retention.unit.test.ts` (7 testes), typecheck, diff-check e manifesto
+  de evidências aprovados.
 
 ## Bloco 2026-12-20 — mapa de equivalência e lacunas ARC-009
 

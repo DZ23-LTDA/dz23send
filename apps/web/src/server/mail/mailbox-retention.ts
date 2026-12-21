@@ -1,4 +1,5 @@
 import { MailboxFolder, PrismaClient } from "@prisma/client";
+import { releaseMailboxQuota } from "~/server/service/mailbox-quota-service";
 
 export const MAILBOX_TRASH_SPAM_RETENTION_DAYS = 30;
 
@@ -137,7 +138,9 @@ export async function purgeMailboxRetention(
     },
     select: {
       id: true,
-      attachments: { select: { storageKey: true } },
+      mailboxId: true,
+      sizeBytes: true,
+      attachments: { select: { storageKey: true, sizeBytes: true } },
     },
     orderBy: { deletedAt: "asc" },
     take: batchSize,
@@ -150,13 +153,33 @@ export async function purgeMailboxRetention(
         store.deleteObject(attachment.storageKey),
       ),
     );
-    const result = await db.mailboxMessage.deleteMany({
-      where: {
-        id: row.id,
-        folder: { in: [MailboxFolder.TRASH, MailboxFolder.SPAM] },
-        deletedAt: { lte: cutoff },
-        legalHold: false,
-      },
+    const result = await db.$transaction(async (tx) => {
+      const deleted = await tx.mailboxMessage.deleteMany({
+        where: {
+          id: row.id,
+          folder: { in: [MailboxFolder.TRASH, MailboxFolder.SPAM] },
+          deletedAt: { lte: cutoff },
+          legalHold: false,
+        },
+      });
+      if (deleted.count > 0) {
+        await releaseMailboxQuota(tx, {
+          teamId: (
+            await tx.mailbox.findUniqueOrThrow({
+              where: { id: row.mailboxId },
+              select: { teamId: true },
+            })
+          ).teamId,
+          mailboxId: row.mailboxId,
+          bytes:
+            row.sizeBytes +
+            row.attachments.reduce(
+              (total, attachment) => total + attachment.sizeBytes,
+              0,
+            ),
+        });
+      }
+      return deleted;
     });
     purged += result.count;
   }

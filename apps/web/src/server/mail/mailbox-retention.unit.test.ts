@@ -84,14 +84,28 @@ describe("mailbox retention and export", () => {
     const findMany = vi.fn().mockResolvedValue([
       {
         id: "message-expired",
+        mailboxId: "mailbox-1",
+        sizeBytes: 100,
         attachments: [
-          { storageKey: "mailbox-attachments/team/message/file.txt" },
+          {
+            storageKey: "mailbox-attachments/team/message/file.txt",
+            sizeBytes: 25,
+          },
         ],
       },
     ]);
+    const transaction = vi.fn(async (callback) =>
+      callback({
+        mailbox: {
+          findUniqueOrThrow: vi.fn().mockResolvedValue({ teamId: 7 }),
+        },
+        mailboxMessage: { deleteMany },
+        $executeRaw: vi.fn().mockResolvedValue(1),
+      }),
+    );
 
     const result = await purgeMailboxRetention(
-      { mailboxMessage: { findMany, deleteMany } } as never,
+      { mailboxMessage: { findMany }, $transaction: transaction } as never,
       { deleteObject },
       new Date("2026-02-01T00:00:00.000Z"),
       10,

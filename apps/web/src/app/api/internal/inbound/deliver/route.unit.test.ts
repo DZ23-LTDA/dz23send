@@ -59,6 +59,9 @@ describe("private inbound delivery endpoint", () => {
         messageId: "route-message-1",
         hop: 0,
         history: ["alias@example.test"],
+        audience: ["alias@example.test"],
+        issuedAt: Math.floor(Date.now() / 1000),
+        expiresAt: Math.floor(Date.now() / 1000) + 900,
       },
       state.DZ23_FORWARDING_ROUTE_SECRET,
     );

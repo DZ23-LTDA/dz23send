@@ -4173,3 +4173,20 @@ NOT_TESTED`).
   `e3180872` terminou `completed/success`.
 - A revisão independente de FWD-004 ainda está pendente. Até ela, a matriz
   permanece sem promoção: **14,17%** (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+## 2026-12-21 — FWD-004: hardening de audiência e freshness
+
+- A revisão adversarial identificou que o token anterior não vinculava o
+  próximo alias nem possuía validade temporal. `forwarding-router.ts` agora
+  exige `audience`, `issuedAt` e `expiresAt`, rejeita alias fora da audiência,
+  tokens expirados e tokens emitidos no futuro além da tolerância definida.
+- Testes direcionados pós-hardening: web `22/22 PASS`, inbound/SRS `50/50
+  PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
+  verificado, `git diff --check PASS`.
+- O probe Docker com rebuild foi iniciado, mas o `docker compose up --build
+  --wait` ficou sem progresso por mais de 10 minutos e foi interrompido. A
+  limpeza posterior confirmou zero containers, redes e volumes do projeto
+  descartável. Isso é `NOT_VERIFIED` por bloqueio técnico local, não falha do
+  produto.
+- FWD-004 permanece `PARTIAL`; a matriz não foi promovida. **Status oficial:**
+  **14,17%** (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

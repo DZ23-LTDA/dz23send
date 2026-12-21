@@ -17,6 +17,8 @@ import {
 
 const secret = "test-forwarding-secret";
 const verifiedAt = new Date("2026-12-13T00:00:00.000Z");
+const issuedAt = Math.floor(Date.now() / 1000);
+const expiresAt = issuedAt + 900;
 
 async function withLocalSpool<T>(
   run: (spool: DurableSpool, spoolPath: string) => Promise<T>,
@@ -136,11 +138,16 @@ describe("forwarding route safety", () => {
   });
 
   it("rejects tampering, repeated aliases, and excessive hops", () => {
-    const first = resolveForwardingRecipients(route(), {
-      tenantId: 7,
-      messageId: "message-1",
-      secret,
-    });
+    const first = resolveForwardingRecipients(
+      route({
+        destinations: [{ email: "next@example.test", verifiedAt }],
+      }),
+      {
+        tenantId: 7,
+        messageId: "message-1",
+        secret,
+      },
+    );
     const [version, payload, signature] = first.routeToken.split(".");
     expect(() =>
       verifyForwardingRouteToken(`${version}.${payload}x.${signature}`, secret),
@@ -162,6 +169,9 @@ describe("forwarding route safety", () => {
         messageId: "message-1",
         hop: 0,
         history: ["next@example.test"],
+        audience: ["next@example.test"],
+        issuedAt,
+        expiresAt,
       },
       secret,
     );
@@ -180,6 +190,9 @@ describe("forwarding route safety", () => {
         messageId: "message-1",
         hop: MAX_FORWARDING_HOPS - 1,
         history: [],
+        audience: ["alias@example.test"],
+        issuedAt,
+        expiresAt,
       },
       secret,
     );
@@ -215,6 +228,36 @@ describe("forwarding route safety", () => {
     ).toThrow("NO_VERIFIED_FORWARDING_DESTINATIONS");
   });
 
+  it("binds a signed hop to its next alias and expires stale proofs", () => {
+    const first = resolveForwardingRecipients(route(), {
+      tenantId: 7,
+      messageId: "message-audience",
+      secret,
+      now: issuedAt,
+    });
+    expect(
+      verifyForwardingRouteToken(first.routeToken, secret, issuedAt),
+    ).toMatchObject({
+      audience: ["one@destination.test"],
+      issuedAt,
+      expiresAt: issuedAt + 900,
+    });
+
+    expect(() =>
+      resolveForwardingRecipients(route({ address: "other@example.test" }), {
+        tenantId: 7,
+        messageId: "message-audience",
+        secret,
+        routeToken: first.routeToken,
+        now: issuedAt,
+      }),
+    ).toThrow("FORWARDING_ROUTE_AUDIENCE_MISMATCH");
+
+    expect(() =>
+      verifyForwardingRouteToken(first.routeToken, secret, issuedAt + 901),
+    ).toThrow();
+  });
+
   it("rejects malformed signed history before it can reach routing", () => {
     expect(() =>
       createForwardingRouteToken(
@@ -223,6 +266,9 @@ describe("forwarding route safety", () => {
           messageId: "message-1",
           hop: 0,
           history: ["Alias@Example.Test", "alias@example.test"],
+          audience: ["alias@example.test"],
+          issuedAt,
+          expiresAt,
         },
         secret,
       ),
@@ -235,6 +281,9 @@ describe("forwarding route safety", () => {
           messageId: "m".repeat(129),
           hop: 0,
           history: ["alias@example.test"],
+          audience: ["alias@example.test"],
+          issuedAt,
+          expiresAt,
         },
         secret,
       ),

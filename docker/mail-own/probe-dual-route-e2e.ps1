@@ -37,7 +37,8 @@ function Remove-Resources {
     if ($volumeNames.Count -gt 0) { & docker volume rm -f $volumeNames 2>$null | Out-Null }
     $remainingContainers = @(docker ps -aq --filter "label=com.docker.compose.project=$ProjectName")
     $remainingVolumes = @(docker volume ls -q --filter "label=com.docker.compose.project=$ProjectName")
-    if ($remainingContainers.Count -gt 0 -or $remainingVolumes.Count -gt 0) {
+    $remainingNetworks = @(docker network ls -q --filter "label=com.docker.compose.project=$ProjectName")
+    if ($remainingContainers.Count -gt 0 -or $remainingVolumes.Count -gt 0 -or $remainingNetworks.Count -gt 0) {
       throw "fixture cleanup left resources for project $ProjectName"
     }
     & docker rm -f dz23-stalwart-probe-bootstrap dz23-stalwart-probe-runtime dz23-stalwart-probe-restore 2>$null | Out-Null

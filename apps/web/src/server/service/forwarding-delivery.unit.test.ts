@@ -53,6 +53,9 @@ describe("forwarding delivery effect", () => {
         messageId: "stable-route-message",
         hop: 0,
         history: ["alias@example.test"],
+        audience: ["next@example.test"],
+        issuedAt: Math.floor(Date.now() / 1000),
+        expiresAt: Math.floor(Date.now() / 1000) + 900,
       },
       routeSecret,
     );
@@ -144,7 +147,15 @@ describe("forwarding delivery effect", () => {
     const messageId = "message-route-proof";
     const routingHistory = ["alias@example.test"];
     const routeToken = createForwardingRouteToken(
-      { tenantId: 7, messageId, hop: 0, history: routingHistory },
+      {
+        tenantId: 7,
+        messageId,
+        hop: 0,
+        history: routingHistory,
+        audience: ["next@example.test"],
+        issuedAt: Math.floor(Date.now() / 1000),
+        expiresAt: Math.floor(Date.now() / 1000) + 900,
+      },
       routeSecret,
     );
     const sendRaw = vi.fn(async () => "<transport-proof>");

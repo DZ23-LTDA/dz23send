@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "660b2000cf2cacf67a0dca4dcbd518a0e43ece7d",
+      "commit": "a1dc4ee82fc50bafdb2631da4f3a9bc36b1aff61",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-21T14:28:57.299Z",
-    "finished_at": "2026-12-21T14:28:57.299Z",
+    "started_at": "2026-12-21T15:07:19.354Z",
+    "finished_at": "2026-12-21T15:07:19.354Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -118,7 +118,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "a3751b9ce7525a2a0aa14bf683957b8bd378fe78c443546bdb938b549b2e864f",
+        "sha256": "2342bdef301d41426c73bb8eeaa6516b0799ed4973f02190f946da071f15b5af",
         "sanitized": true
       },
       {
@@ -136,6 +136,13 @@
         "sanitized": true
       },
       {
+        "id": "EVID-TST006-dec74ebf6124",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/FWD-004-EVIDENCE-2026-12-21.md",
+        "sha256": "7bf45c7a8a7e04054625d4428e756ff51b010d56aed51b4562ad2e97ecafd6b2",
+        "sanitized": true
+      },
+      {
         "id": "EVID-TST006-c88eab9d4f94",
         "type": "sanitized-artifact",
         "path": "docs/dz23/FWD-E2E-2026-12-17.md",
@@ -146,7 +153,7 @@
         "id": "EVID-TST006-feeb1fb7a854",
         "type": "sanitized-artifact",
         "path": "docs/dz23/FWD-ROUTING.md",
-        "sha256": "9e00d5d064608114da18579db350b487d67919cae1e3426226afc0350bc73d00",
+        "sha256": "fd1fd287a81d520141e2f6922db9daaa28ee1b70e3ef63e3de724d1587e85a29",
         "sanitized": true
       },
       {

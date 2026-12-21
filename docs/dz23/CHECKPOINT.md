@@ -4217,3 +4217,13 @@ NOT_TESTED`).
   dinâmicos foram removidos.
 - FWD-004 continua `PARTIAL`/`NOT_VERIFIED`; não houve promoção nem alteração
   do status oficial: **14,17%** (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+## 2026-12-21 — FWD-004: timeout no copy de volumes do harness
+
+- O bloqueio foi reproduzido fora do produto com dois volumes Docker vazios e
+  `alpine:3.20`: `docker run ... cp -a` permaneceu sem concluir. Isso separa o
+  problema de infraestrutura Docker Desktop do fluxo SMTP/forwarding.
+- `probe-stalwart-provision.ps1` agora executa a cópia em job limitado a 120 s,
+  usa containers nomeados e remove o container em `finally`, entregando falha
+  terminal diagnosticável quando o Docker não responde.
+- O E2E ainda não foi promovido: **14,17%** (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

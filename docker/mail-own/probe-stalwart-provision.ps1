@@ -285,8 +285,41 @@ function Invoke-LmtpDeliveryProbe {
 }
 
 function Remove-ProbeResources {
-  docker rm -f $bootstrapContainer $runtimeContainer $restoreContainer 2>$null | Out-Null
+  docker rm -f $bootstrapContainer $runtimeContainer $restoreContainer $copyDataContainer $copyConfigContainer 2>$null | Out-Null
   docker volume rm -f $dataVolume $configVolume $restoreDataVolume $restoreConfigVolume 2>$null | Out-Null
+}
+
+function Copy-DockerVolume {
+  param(
+    [Parameter(Mandatory = $true)][string]$SourceVolume,
+    [Parameter(Mandatory = $true)][string]$DestinationVolume,
+    [Parameter(Mandatory = $true)][string]$CopyContainer,
+    [int]$TimeoutSeconds = 120
+  )
+
+  $job = Start-Job -ScriptBlock {
+    param($SourceVolume, $DestinationVolume, $CopyContainer)
+    & docker run --name $CopyContainer --rm `
+      -v "${SourceVolume}:/src:ro" `
+      -v "${DestinationVolume}:/dst" `
+      alpine:3.20 sh -c "cp -a /src/. /dst/"
+    [int]$LASTEXITCODE
+  } -ArgumentList $SourceVolume, $DestinationVolume, $CopyContainer
+
+  try {
+    if ($null -eq (Wait-Job -Job $job -Timeout $TimeoutSeconds)) {
+      Stop-Job -Job $job -ErrorAction SilentlyContinue
+      throw "Timed out copying Docker volume $SourceVolume to $DestinationVolume after ${TimeoutSeconds}s"
+    }
+    $result = @(Receive-Job -Job $job -ErrorAction SilentlyContinue)
+    $exitCode = if ($result.Count -gt 0) { [int]$result[-1] } else { 1 }
+    if ($exitCode -ne 0) {
+      throw "Docker volume copy failed for $SourceVolume to $DestinationVolume (exit $exitCode)"
+    }
+  } finally {
+    Remove-Job -Job $job -Force -ErrorAction SilentlyContinue
+    docker rm -f $CopyContainer 2>$null | Out-Null
+  }
 }
 
 try {
@@ -669,8 +702,10 @@ try {
   docker stop $runtimeContainer | Out-Null
   docker volume create $restoreDataVolume | Out-Null
   docker volume create $restoreConfigVolume | Out-Null
-  docker run --rm -v "${dataVolume}:/src:ro" -v "${restoreDataVolume}:/dst" alpine:3.20 sh -c "cp -a /src/. /dst/" | Out-Null
-  docker run --rm -v "${configVolume}:/src:ro" -v "${restoreConfigVolume}:/dst" alpine:3.20 sh -c "cp -a /src/. /dst/" | Out-Null
+  $copyDataContainer = "${safeResourcePrefix}-copy-data"
+  $copyConfigContainer = "${safeResourcePrefix}-copy-config"
+  Copy-DockerVolume -SourceVolume $dataVolume -DestinationVolume $restoreDataVolume -CopyContainer $copyDataContainer
+  Copy-DockerVolume -SourceVolume $configVolume -DestinationVolume $restoreConfigVolume -CopyContainer $copyConfigContainer
   $restorePortArgs = @("-p", "${restoreHttpsPort}:443")
   if ($KeepResources) {
     $restorePortArgs += @("-p", "19994:993", "-p", "14191:4190", "-p", "12424:24")

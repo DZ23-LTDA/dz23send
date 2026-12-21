@@ -3697,6 +3697,7 @@ CI remoto verde antes de publicar estas evidências.
   idempotency key, HMAC e auditoria; isso supersede o histórico read-only inicial.
 - Permanecem `PARTIAL` a homologação com consumidor externo específico, revisão
   independente e os stores/DNS reais dos módulos Forward/Mailbox.
+
 # Bloco 2026-12-20 — C04 quota no caminho webmail
 
 - Alteração: `apps/web/src/server/public-api/api/emails/c04-end-to-end.integration.test.ts` agora cobre `mailbox.sendDraft` autenticado com quota diária esgotada, exigindo falha terminal, evento `EMAIL_DAILY_LIMIT_REACHED` e ausência de DATA no MTA.
@@ -3741,3 +3742,45 @@ CI remoto verde antes de publicar estas evidências.
   falta executar a integração com Postgres, ciclo completo de anexos/rascunhos,
   E2E visual desktop/mobile e CI remoto. Percentual oficial permanece
   `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+# Bloco 2026-12-20 — integração real inicial de C12
+
+- A fixture descartável `dz23-c12` foi executada com `RUN_INTEGRATION=true`,
+  Postgres 16 e Valkey 8.1 em portas alternativas. As 95 migrations foram
+  aplicadas e o teardown removeu containers e rede ao final.
+- Evidência: `dsn-service.integration.test.ts` e
+  `postfix-reconciler.integration.test.ts` — 2 arquivos / 9 testes aprovados /
+  0 skipped / Vitest exit code 0. O DSN autenticado foi persistido sem carregar
+  o corpo original; a reconciliação cobriu resultados independentes, cursor,
+  replay, retry queue-id, stale deferred e chunk ambíguo.
+- O CI remoto do commit `17415d13` terminou verde no Web Tests #1145 em 8m40s.
+- C12 permanece `PARTIAL`: esta execução cobre apenas a integração inicial de
+  persistência/reconciliação. Ainda faltam roles, DMARC/TLS-RPT ponta a ponta,
+  bounce/SRS, anti-backscatter, loop no MTA, transcript SMTP e revisão
+  independente. `BOX-010`, `BIL-004`, `ARC-009` e `ARC-010` também permanecem
+  `PARTIAL`.
+- Percentual oficial permanece `14,17%` (`17 PASS / 81 PARTIAL /
+22 NOT_TESTED`).
+
+# Bloco 2026-12-20 — contrato administrativo de quota e auditoria
+
+- `mailbox.create` aceita quota em bytes como string inteira (com default de
+  compatibilidade de 1 GiB), cria a linha canônica e registra
+  `MAILBOX_CREATED` na mesma transação de persistência. O caminho Stalwart
+  também mantém a persistência e a auditoria transacionais depois do
+  provisionamento.
+- A nova mutation administrativa `mailbox.setQuota` exige tenant e papel
+  administrativo, rejeita quota abaixo de `usedBytes`, atualiza
+  `MailboxQuota` atomicamente, espelha o campo legado e registra
+  `MAILBOX_QUOTA_UPDATED` sem conteúdo de mensagem ou credenciais.
+- `mailbox.restore` agora falha fechado quando a quota canônica não existe, em
+  vez de reprovisionar uma caixa com `0n` silencioso.
+- Evidência real: fixture Postgres/Valkey descartável com 95 migrations;
+  `mailbox.trpc.integration.test.ts` — 1 arquivo / 14 testes aprovados / 0
+  skipped / exit code 0. TypeScript, ESLint, Prettier e `git diff --check`
+  também passaram.
+- BOX-010, BIL-004, ARC-009 e ARC-010 permanecem `PARTIAL`: a suspensão ainda
+  usa remoção da conta Stalwart, a UI administrativa de caixas suspensas/quota
+  não existe e falta E2E limpo com dois tenants, store real, anexos e
+  auditoria visual. Percentual oficial permanece `14,17%` (`17 PASS / 81
+PARTIAL / 22 NOT_TESTED`).

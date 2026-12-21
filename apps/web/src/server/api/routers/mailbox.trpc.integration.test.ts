@@ -250,6 +250,69 @@ describeIntegration("mailbox authenticated send retry", () => {
     ]);
   });
 
+  it("creates an audited mailbox with the requested canonical quota", async () => {
+    const created = await caller().create({
+      address: "created@example.test",
+      displayName: "Created mailbox",
+      quotaBytes: "2147483648",
+    });
+
+    await expect(
+      db.mailboxQuota.findUniqueOrThrow({
+        where: { mailboxId: created.id },
+      }),
+    ).resolves.toMatchObject({ quotaBytes: 2147483648n, usedBytes: 0n });
+    await expect(
+      db.auditLog.findFirst({
+        where: { resourceId: created.id, action: "MAILBOX_CREATED" },
+      }),
+    ).resolves.toMatchObject({
+      action: "MAILBOX_CREATED",
+      resourceId: created.id,
+    });
+  });
+
+  it("updates canonical quota atomically and mirrors the legacy field", async () => {
+    await db.mailboxQuota.create({
+      data: { mailboxId, quotaBytes: 1000n, usedBytes: 275n },
+    });
+
+    await expect(
+      caller().setQuota({ mailboxId, quotaBytes: "2000" }),
+    ).resolves.toMatchObject({
+      mailboxId,
+      quotaBytes: 2000n,
+      usedBytes: 275n,
+    });
+    await expect(
+      db.mailbox.findUniqueOrThrow({ where: { id: mailboxId } }),
+    ).resolves.toMatchObject({ quotaBytes: 2000n });
+    await expect(
+      db.mailboxQuota.findUniqueOrThrow({ where: { mailboxId } }),
+    ).resolves.toMatchObject({ quotaBytes: 2000n, usedBytes: 275n });
+    await expect(
+      db.auditLog.findFirst({
+        where: { resourceId: mailboxId, action: "MAILBOX_QUOTA_UPDATED" },
+      }),
+    ).resolves.toMatchObject({
+      action: "MAILBOX_QUOTA_UPDATED",
+      resourceId: mailboxId,
+    });
+  });
+
+  it("rejects a quota below current usage without changing the quota", async () => {
+    await db.mailboxQuota.create({
+      data: { mailboxId, quotaBytes: 1000n, usedBytes: 275n },
+    });
+
+    await expect(
+      caller().setQuota({ mailboxId, quotaBytes: "274" }),
+    ).rejects.toMatchObject({ code: "BAD_REQUEST" });
+    await expect(
+      db.mailboxQuota.findUniqueOrThrow({ where: { mailboxId } }),
+    ).resolves.toMatchObject({ quotaBytes: 1000n, usedBytes: 275n });
+  });
+
   it("revokes the persisted mailbox credential when an admin disables a mailbox", async () => {
     await expect(caller().disable({ mailboxId })).resolves.toEqual({
       disabled: true,
@@ -285,6 +348,9 @@ describeIntegration("mailbox authenticated send retry", () => {
       },
     });
 
+    await db.mailboxQuota.create({
+      data: { mailboxId, quotaBytes: 1000n, usedBytes: 0n },
+    });
     await caller().disable({ mailboxId });
     await expect(
       caller().restore({ mailboxId: foreignMailbox.id }),

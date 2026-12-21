@@ -335,11 +335,18 @@ export const mailboxRouter = createTRPCRouter({
       z.object({
         address: z.string().email(),
         displayName: z.string().trim().max(120).optional(),
+        quotaBytes: z
+          .string()
+          .regex(/^\d+$/, "quotaBytes must be an integer string")
+          .transform((value) => BigInt(value))
+          .refine((value) => value > 0n, "quotaBytes must be positive")
+          .optional()
+          .default("1073741824"),
       }),
     )
     .mutation(async ({ ctx, input }) => {
       const address = input.address.trim().toLowerCase();
-      const quotaBytes = BigInt(1073741824);
+      const quotaBytes = input.quotaBytes;
       const store =
         env.DZ23_MAILBOX_STORE === "stalwart" ? stalwartAdminClient() : null;
       if (env.DZ23_MAILBOX_STORE === "stalwart" && !store) {
@@ -357,25 +364,41 @@ export const mailboxRouter = createTRPCRouter({
             quotaBytes,
             provisioningKey: `team:${ctx.team.id}:address:${address}`,
             persist: (storeAccount) =>
-              ctx.db.mailbox.create({
-                data: {
+              ctx.db.$transaction(async (tx) => {
+                const mailbox = await tx.mailbox.create({
+                  data: {
+                    teamId: ctx.team.id,
+                    address,
+                    displayName: input.displayName,
+                    quotaBytes,
+                    quota: { create: { quotaBytes } },
+                    storeAccountId: storeAccount.accountId,
+                    storeCredentialCiphertext: encryptMailboxCredential(
+                      storeAccount.credential,
+                    ),
+                    storeProvisionedAt: new Date(),
+                  },
+                  select: {
+                    id: true,
+                    address: true,
+                    displayName: true,
+                    quotaBytes: true,
+                  },
+                });
+                await appendAuditLog(tx, {
                   teamId: ctx.team.id,
-                  address,
-                  displayName: input.displayName,
-                  quotaBytes,
-                  quota: { create: { quotaBytes } },
-                  storeAccountId: storeAccount.accountId,
-                  storeCredentialCiphertext: encryptMailboxCredential(
-                    storeAccount.credential,
-                  ),
-                  storeProvisionedAt: new Date(),
-                },
-                select: {
-                  id: true,
-                  address: true,
-                  displayName: true,
-                  quotaBytes: true,
-                },
+                  actorUserId: ctx.session.user.id,
+                  action: "MAILBOX_CREATED",
+                  resourceType: "Mailbox",
+                  resourceId: mailbox.id,
+                  after: {
+                    address: mailbox.address,
+                    displayName: mailbox.displayName,
+                    quotaBytes: quotaBytes.toString(),
+                  },
+                  details: { reason: "admin_request" },
+                });
+                return mailbox;
               }),
             onCompensationFailure: (error, storeAccount) => {
               logger.error(
@@ -393,20 +416,115 @@ export const mailboxRouter = createTRPCRouter({
         }
       }
 
-      return ctx.db.mailbox.create({
-        data: {
+      return ctx.db.$transaction(async (tx) => {
+        const mailbox = await tx.mailbox.create({
+          data: {
+            teamId: ctx.team.id,
+            address,
+            displayName: input.displayName,
+            quotaBytes,
+            quota: { create: { quotaBytes } },
+          },
+          select: {
+            id: true,
+            address: true,
+            displayName: true,
+            quota: { select: { quotaBytes: true } },
+          },
+        });
+        await appendAuditLog(tx, {
           teamId: ctx.team.id,
-          address,
-          displayName: input.displayName,
-          quotaBytes,
-          quota: { create: { quotaBytes } },
-        },
+          actorUserId: ctx.session.user.id,
+          action: "MAILBOX_CREATED",
+          resourceType: "Mailbox",
+          resourceId: mailbox.id,
+          after: {
+            address: mailbox.address,
+            displayName: mailbox.displayName,
+            quotaBytes: quotaBytes.toString(),
+          },
+          details: { reason: "admin_request" },
+        });
+        return mailbox;
+      });
+    }),
+  setQuota: mailboxAdminProcedure
+    .input(
+      z.object({
+        mailboxId: z.string().cuid(),
+        quotaBytes: z
+          .string()
+          .regex(/^\d+$/, "quotaBytes must be an integer string")
+          .transform((value) => BigInt(value))
+          .refine((value) => value > 0n, "quotaBytes must be positive"),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const mailbox = await ctx.db.mailbox.findFirst({
+        where: { id: input.mailboxId, teamId: ctx.team.id },
         select: {
           id: true,
-          address: true,
-          displayName: true,
-          quota: { select: { quotaBytes: true } },
+          enabled: true,
+          quota: { select: { quotaBytes: true, usedBytes: true } },
         },
+      });
+      if (!mailbox) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Mailbox not found",
+        });
+      }
+      if (!mailbox.quota) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Canonical mailbox quota is unavailable",
+        });
+      }
+      if (input.quotaBytes < mailbox.quota.usedBytes) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Quota cannot be lower than current mailbox usage",
+        });
+      }
+      const canonicalQuota = mailbox.quota;
+
+      return ctx.db.$transaction(async (tx) => {
+        const updated = await tx.mailboxQuota.updateMany({
+          where: {
+            mailboxId: mailbox.id,
+            usedBytes: { lte: input.quotaBytes },
+          },
+          data: { quotaBytes: input.quotaBytes },
+        });
+        if (updated.count !== 1) {
+          throw new TRPCError({
+            code: "CONFLICT",
+            message: "Mailbox quota changed or is below current usage",
+          });
+        }
+        await tx.mailbox.update({
+          where: { id: mailbox.id },
+          data: { quotaBytes: input.quotaBytes },
+        });
+        await appendAuditLog(tx, {
+          teamId: ctx.team.id,
+          actorUserId: ctx.session.user.id,
+          action: "MAILBOX_QUOTA_UPDATED",
+          resourceType: "Mailbox",
+          resourceId: mailbox.id,
+          before: { quotaBytes: canonicalQuota.quotaBytes.toString() },
+          after: { quotaBytes: input.quotaBytes.toString() },
+          details: {
+            enabled: mailbox.enabled,
+            usedBytes: canonicalQuota.usedBytes.toString(),
+            reason: "admin_request",
+          },
+        });
+        return {
+          mailboxId: mailbox.id,
+          quotaBytes: input.quotaBytes,
+          usedBytes: canonicalQuota.usedBytes,
+        };
       });
     }),
   disable: mailboxAdminProcedure
@@ -426,7 +544,6 @@ export const mailboxRouter = createTRPCRouter({
           message: "Mailbox not found",
         });
       }
-
       if (env.DZ23_MAILBOX_STORE === "stalwart") {
         const store = stalwartAdminClient();
         if (!store || !mailbox.storeAccountId) {
@@ -495,6 +612,12 @@ export const mailboxRouter = createTRPCRouter({
           message: "Mailbox not found",
         });
       }
+      if (!mailbox.quota) {
+        throw new TRPCError({
+          code: "PRECONDITION_FAILED",
+          message: "Canonical mailbox quota is unavailable",
+        });
+      }
 
       const store =
         env.DZ23_MAILBOX_STORE === "stalwart" ? stalwartAdminClient() : null;
@@ -548,7 +671,7 @@ export const mailboxRouter = createTRPCRouter({
           return await runMailboxProvisioningSaga({
             store,
             address: mailbox.address,
-            quotaBytes: mailbox.quota?.quotaBytes ?? 0n,
+            quotaBytes: mailbox.quota.quotaBytes,
             provisioningKey: `team:${ctx.team.id}:address:${mailbox.address}`,
             persist: restore,
             onCompensationFailure: (error, account) => {

@@ -15,6 +15,10 @@ import {
 } from "~/server/service/storage-service";
 import { mailboxSearchText } from "./mailbox-search";
 import { validateAttachmentPayload } from "./mailbox-attachments";
+import {
+  releaseMailboxQuota,
+  reserveMailboxQuota,
+} from "~/server/service/mailbox-quota-service";
 
 export const MAX_IMAP_IMPORT_MESSAGES = 10_000;
 export const MAX_IMAP_MESSAGE_BYTES = 25 * 1024 * 1024;
@@ -158,6 +162,7 @@ function parsedAddress(
 
 async function persistMessage(
   db: PrismaClient,
+  teamId: number,
   mailboxId: string,
   runId: string,
   fingerprint: string,
@@ -200,33 +205,41 @@ async function persistMessage(
   const localMessageId = stableMessageId(
     `imap-local:${mailboxId}:${storeEmailId}`,
   );
-  const created = await db.mailboxMessage.create({
-    data: {
-      mailboxId,
-      messageId: localMessageId,
-      storeEmailId,
-      storeMessageId: messageId,
-      threadId: stableMessageId(
-        `imap-thread:${mailboxId}:${parsed.inReplyTo ?? messageId}`,
-      ),
-      folder,
-      from,
-      to,
-      cc,
-      bcc,
-      subject: parsed.subject?.trim() || "(sem assunto)",
-      text: parsed.text?.trim() || null,
-      html: typeof parsed.html === "string" ? parsed.html : null,
-      searchText: mailboxSearchText({
+  const attachmentBytes = parsed.attachments.reduce(
+    (total, attachment) => total + attachment.content.byteLength,
+    0,
+  );
+  const reservedBytes = source.byteLength + attachmentBytes;
+  const created = await db.$transaction(async (tx) => {
+    await reserveMailboxQuota(tx, { teamId, mailboxId, bytes: reservedBytes });
+    return tx.mailboxMessage.create({
+      data: {
+        mailboxId,
+        messageId: localMessageId,
+        storeEmailId,
+        storeMessageId: messageId,
+        threadId: stableMessageId(
+          `imap-thread:${mailboxId}:${parsed.inReplyTo ?? messageId}`,
+        ),
+        folder,
         from,
-        subject: parsed.subject ?? "(sem assunto)",
-        text: parsed.text ?? null,
-      }),
-      isRead: false,
-      sizeBytes: source.byteLength,
-      createdAt: internalDate ?? new Date(),
-    },
-    select: { id: true },
+        to,
+        cc,
+        bcc,
+        subject: parsed.subject?.trim() || "(sem assunto)",
+        text: parsed.text?.trim() || null,
+        html: typeof parsed.html === "string" ? parsed.html : null,
+        searchText: mailboxSearchText({
+          from,
+          subject: parsed.subject ?? "(sem assunto)",
+          text: parsed.text ?? null,
+        }),
+        isRead: false,
+        sizeBytes: source.byteLength,
+        createdAt: internalDate ?? new Date(),
+      },
+      select: { id: true },
+    });
   });
 
   const attachmentKeys: string[] = [];
@@ -279,7 +292,14 @@ async function persistMessage(
     await Promise.allSettled(
       attachmentKeys.map((key) => deleteDocumentObject(key)),
     );
-    await db.mailboxMessage.delete({ where: { id: created.id } });
+    await db.$transaction(async (tx) => {
+      await tx.mailboxMessage.delete({ where: { id: created.id } });
+      await releaseMailboxQuota(tx, {
+        teamId,
+        mailboxId,
+        bytes: reservedBytes,
+      });
+    });
     throw error;
   }
   return { kind: "imported" as const, id: created.id, attachmentKeys };
@@ -310,7 +330,7 @@ export async function importAuthorizedImapMailbox(
   const fingerprint = sourceFingerprint({ ...input, host: input.host, folder });
   const mailbox = await db.mailbox.findUnique({
     where: { id: mailboxId },
-    select: { id: true, enabled: true },
+    select: { id: true, enabled: true, teamId: true },
   });
   if (!mailbox?.enabled)
     throw new TRPCError({ code: "NOT_FOUND", message: "Mailbox not found" });
@@ -348,6 +368,7 @@ export async function importAuthorizedImapMailbox(
           });
         const result = await persistMessage(
           db,
+          mailbox.teamId,
           mailboxId,
           run.id,
           fingerprint,
@@ -419,7 +440,11 @@ export async function rollbackImapMailboxImport(
       mailboxId,
       storeEmailId: { startsWith: "imap:" },
     },
-    select: { id: true, attachments: { select: { storageKey: true } } },
+    select: {
+      id: true,
+      sizeBytes: true,
+      attachments: { select: { storageKey: true, sizeBytes: true } },
+    },
   });
   await Promise.all(
     messages.flatMap((message) =>
@@ -428,8 +453,34 @@ export async function rollbackImapMailboxImport(
       ),
     ),
   );
-  const deleted = await db.mailboxMessage.deleteMany({
-    where: { id: { in: messages.map((message) => message.id) }, mailboxId },
+  const deleted = await db.$transaction(async (tx) => {
+    const result = await tx.mailboxMessage.deleteMany({
+      where: { id: { in: messages.map((message) => message.id) }, mailboxId },
+    });
+    if (result.count > 0) {
+      const bytes = messages.reduce(
+        (total, message) =>
+          total +
+          message.sizeBytes +
+          message.attachments.reduce(
+            (attachmentTotal, attachment) =>
+              attachmentTotal + attachment.sizeBytes,
+            0,
+          ),
+        0,
+      );
+      await releaseMailboxQuota(tx, {
+        teamId: (
+          await tx.mailbox.findUniqueOrThrow({
+            where: { id: mailboxId },
+            select: { teamId: true },
+          })
+        ).teamId,
+        mailboxId,
+        bytes,
+      });
+    }
+    return result;
   });
   await db.mailboxImportRun.update({
     where: { id: run.id },

@@ -49,7 +49,8 @@ function database() {
     mailbox: {
       findUnique: vi
         .fn()
-        .mockResolvedValue({ id: message.mailboxId, enabled: true }),
+        .mockResolvedValue({ id: message.mailboxId, enabled: true, teamId: 7 }),
+      findUniqueOrThrow: vi.fn().mockResolvedValue({ teamId: 7 }),
     },
     mailboxImportRun: {
       create: vi.fn().mockResolvedValue({ id: "crun0000000000000000000001" }),
@@ -61,7 +62,9 @@ function database() {
       create: vi.fn().mockResolvedValue(message),
       findMany: vi
         .fn()
-        .mockResolvedValue([{ id: message.id, attachments: [] }]),
+        .mockResolvedValue([
+          { id: message.id, sizeBytes: 100, attachments: [] },
+        ]),
       delete: vi.fn().mockResolvedValue(message),
       deleteMany: vi.fn().mockResolvedValue({ count: 1 }),
     },
@@ -69,6 +72,10 @@ function database() {
       create: vi.fn().mockResolvedValue({}),
     },
   } as any;
+  db.$executeRaw = vi.fn().mockResolvedValue(1);
+  db.$transaction = vi.fn(async (callback: (tx: typeof db) => unknown) =>
+    callback(db),
+  );
   return { message, db };
 }
 

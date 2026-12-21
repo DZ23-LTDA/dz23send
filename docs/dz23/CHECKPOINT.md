@@ -43,6 +43,11 @@
   o release também faz backfill lazy para mailboxes legadas. Evidência local:
   `mailbox-retention.unit.test.ts` (7 testes), typecheck, diff-check e manifesto
   de evidências aprovados.
+- A importação IMAP agora reserva quota canônica para a mensagem e seus anexos
+  antes da persistência, libera a reserva em falha de upload e em rollback, e
+  usa o `teamId` da própria mailbox. Evidência local:
+  `imap-mailbox-import.unit.test.ts` (5 testes), typecheck e diff-check
+  aprovados; integração remota aguarda o próximo CI.
 
 ## Bloco 2026-12-20 — mapa de equivalência e lacunas ARC-009
 

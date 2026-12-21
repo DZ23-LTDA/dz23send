@@ -4301,6 +4301,17 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-21 — regressão tRPC
+
+- `pnpm --filter=web test:trpc` terminou com exit code `0`: 10 arquivos e 57
+  testes aprovados.
+- Os `ECONNREFUSED` para Redis `127.0.0.1:6380` foram produzidos pelo cenário
+  de indisponibilidade da própria suíte; os testes validaram a resposta
+  fail-closed e a execução terminou aprovada.
+- A regressão tRPC está verificada localmente; o percentual oficial permanece
+  inalterado porque ainda faltam gates externos e homologação.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-21 — regressão web unitária e API
 
 - `pnpm --filter=web test:unit` terminou com exit code `0`: 124 arquivos e 843

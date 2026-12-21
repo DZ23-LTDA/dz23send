@@ -3,12 +3,27 @@ import { describe, expect, it, vi } from "vitest";
 const state = vi.hoisted(() => ({
   DZ23_INBOUND_SYNC_TOKEN: "x".repeat(32),
   DZ23_FORWARDING_ROUTE_SECRET: "r".repeat(32),
+  DZ23_FORWARDING_DOMAIN: "forward.example.test",
   result: { status: "DELIVERED", transportId: "<transport-1>" },
 }));
 
 vi.mock("~/env", () => ({ env: state }));
-vi.mock("~/server/db", () => ({ db: {} }));
+vi.mock("~/server/db", () => ({
+  db: {
+    forwardingDestination: {
+      findFirst: vi.fn(async () => ({ email: "next@forward.example.test" })),
+    },
+  },
+}));
 vi.mock("~/server/mail/owned-smtp", () => ({ sendOwnedSmtpRawEmail: vi.fn() }));
+vi.mock("~/server/service/alias-service", () => ({
+  resolveAliasForwarding: vi.fn(async () => ({
+    recipients: ["next@forward.example.test"],
+    hop: 1,
+    routeToken: "v1.next.signed",
+    routingHistory: ["alias@example.test", "next@example.test"],
+  })),
+}));
 vi.mock("~/server/service/forwarding-delivery", () => ({
   deliverForwardingMessage: vi.fn(async () => state.result),
 }));
@@ -44,6 +59,7 @@ describe("private inbound delivery endpoint", () => {
           messageId: "message-1",
           teamId: 7,
           destinationId: "destination-1",
+          recipient: "next@example.test",
           raw: "Subject: test\r\n\r\nbody",
           routeToken: "v1.proof.signature",
           routingHistory: ["alias@example.test"],
@@ -59,9 +75,10 @@ describe("private inbound delivery endpoint", () => {
     expect(deliverForwardingMessage).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
-        routeToken: "v1.proof.signature",
-        routingHistory: ["alias@example.test"],
+        routeToken: "v1.next.signed",
+        routingHistory: ["alias@example.test", "next@example.test"],
         routeSecret: state.DZ23_FORWARDING_ROUTE_SECRET,
+        raw: expect.stringContaining("X-DZ23-Forwarding-Route: v1.next.signed"),
       }),
       expect.anything(),
     );
@@ -80,6 +97,7 @@ describe("private inbound delivery endpoint", () => {
           messageId: "message-busy",
           teamId: 7,
           destinationId: "destination-1",
+          recipient: "next@example.test",
           raw: "Subject: test\r\n\r\nbody",
         }),
       }),

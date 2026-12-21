@@ -22,6 +22,15 @@ export const DEFAULT_CATCH_ALL_POLICY = {
   tarpitMs: 250,
 } as const;
 
+/**
+ * Public SMTP transport metadata for forwarding route continuity.
+ *
+ * The value is an opaque, signed token. This inbound boundary only extracts
+ * and transports it; the authenticated web delivery endpoint must revalidate
+ * the HMAC, tenant, message, and hop context before treating it as authority.
+ */
+export const FORWARDING_ROUTE_HEADER = "X-DZ23-Forwarding-Route" as const;
+
 export type InboundMessage = {
   id: string;
   tenantId: number;
@@ -31,6 +40,79 @@ export type InboundMessage = {
   routeToken?: string;
   routingHistory?: string[];
 };
+
+export type ForwardingRouteHeaderParse = {
+  /** Raw message with only the transport header removed. */
+  raw: string;
+  /** Opaque token for downstream HMAC revalidation, when supplied. */
+  routeToken?: string;
+};
+
+type HeaderRange = { name: string; value: string; start: number; end: number };
+
+/**
+ * Extracts the forwarding route token from the SMTP header block.
+ *
+ * This deliberately does not verify the token and never parses route history
+ * from a second public header. Removing only this transport header keeps the
+ * message body and every other header unchanged for DKIM/MIME semantics.
+ */
+export function extractForwardingRouteHeader(
+  raw: string,
+): ForwardingRouteHeaderParse {
+  const separator = /\r\n\r\n|\n\n|\r\r/.exec(raw);
+  const headerEnd = separator?.index ?? raw.length;
+  const lines = /[^\r\n]*(?:\r\n|\n|\r|$)/g;
+  const headers: HeaderRange[] = [];
+  let current: HeaderRange | undefined;
+  let cursor = 0;
+
+  while (cursor < headerEnd) {
+    lines.lastIndex = cursor;
+    const match = lines.exec(raw);
+    if (!match || match[0].length === 0) break;
+    const line = match[0];
+    const lineEnd = Math.min(match.index + line.length, headerEnd);
+    const content = line.replace(/(?:\r\n|\r|\n)$/, "");
+
+    if (/^[ \t]/.test(content)) {
+      if (current) {
+        current.value = `${current.value} ${content.trim()}`.trim();
+        current.end = lineEnd;
+      }
+      cursor = lineEnd;
+      continue;
+    }
+
+    if (current) headers.push(current);
+    current = undefined;
+    const parsed = /^([^:\s][^:]*):[ \t]*(.*)$/.exec(content);
+    if (parsed) {
+      current = {
+        name: parsed[1]!.trim().toLowerCase(),
+        value: parsed[2]!.trim(),
+        start: match.index,
+        end: lineEnd,
+      };
+    }
+    cursor = lineEnd;
+  }
+  if (current) headers.push(current);
+
+  const routeHeaders = headers.filter(
+    ({ name }) => name === FORWARDING_ROUTE_HEADER.toLowerCase(),
+  );
+  if (routeHeaders.length === 0) return { raw };
+  if (routeHeaders.length !== 1 || !routeHeaders[0]!.value) {
+    throw new Error("INVALID_FORWARDING_ROUTE_HEADER");
+  }
+
+  const routeHeader = routeHeaders[0]!;
+  const sanitizedRaw = `${raw.slice(0, routeHeader.start)}${raw.slice(
+    routeHeader.end,
+  )}`;
+  return { raw: sanitizedRaw, routeToken: routeHeader.value };
+}
 
 export type Destination = {
   id: string;
@@ -754,7 +836,10 @@ export function createInboundSmtpServer(
     async onData(stream, session, callback) {
       try {
         const table = options.getTable?.() ?? options.table;
-        const raw = await readData(stream, maxMessageBytes);
+        const parsedForwardingRoute = extractForwardingRouteHeader(
+          await readData(stream, maxMessageBytes),
+        );
+        const raw = parsedForwardingRoute.raw;
         const mailFrom = normalizeEnvelopeMailFrom(session.envelope.mailFrom);
         if (!isStructurallyValidDsn(mailFrom, raw)) {
           throw smtpError(550, "invalid DSN envelope");
@@ -802,6 +887,7 @@ export function createInboundSmtpServer(
             recipient,
             raw,
             mailFrom,
+            routeToken: parsedForwardingRoute.routeToken,
           });
         }
         callback();

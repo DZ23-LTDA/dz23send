@@ -9,6 +9,8 @@ import {
   InboundWorker,
   createInboundSmtpServer,
   enabledRouteTargets,
+  extractForwardingRouteHeader,
+  FORWARDING_ROUTE_HEADER,
   hasForwardingLoopHeaders,
   isStructurallyValidDsn,
   normalizeEnvelopeMailFrom,
@@ -43,6 +45,50 @@ describe("SMTP envelope normalization", () => {
     );
     expect(normalizeEnvelopeMailFrom({ address: "" })).toBeUndefined();
     expect(normalizeEnvelopeMailFrom(undefined)).toBeUndefined();
+  });
+});
+
+describe("forwarding route transport header", () => {
+  it("extracts only the opaque route token and preserves signed content", () => {
+    const token = "v1.fixture-token-that-still-needs-hmac-revalidation";
+    const raw = [
+      `${FORWARDING_ROUTE_HEADER}: ${token}`,
+      "From: author@example.test",
+      "DKIM-Signature: v=1; d=example.test; s=mail; bh=fixture",
+      "Subject: preserve signed content",
+      "",
+      "body must remain unchanged",
+    ].join("\r\n");
+
+    expect(extractForwardingRouteHeader(raw)).toEqual({
+      routeToken: token,
+      raw: [
+        "From: author@example.test",
+        "DKIM-Signature: v=1; d=example.test; s=mail; bh=fixture",
+        "Subject: preserve signed content",
+        "",
+        "body must remain unchanged",
+      ].join("\r\n"),
+    });
+  });
+
+  it("does not treat a public header as proof or parse forwarding history", () => {
+    const raw = [
+      `${FORWARDING_ROUTE_HEADER}: not-an-hmac-proof`,
+      "X-DZ23-Forwarding-History: alias@example.test",
+      "Subject: ordinary message",
+      "",
+      "body",
+    ].join("\n");
+
+    const parsed = extractForwardingRouteHeader(raw);
+
+    // The inbound edge only transports this opaque value. The web delivery
+    // endpoint must revalidate its HMAC before honoring it as route authority.
+    expect(parsed.routeToken).toBe("not-an-hmac-proof");
+    expect(parsed.raw).toContain(
+      "X-DZ23-Forwarding-History: alias@example.test",
+    );
   });
 });
 
@@ -661,6 +707,46 @@ describe("inbound routing and durable spool", () => {
       });
       expect(delivered).toHaveLength(1);
       await expect(spool.records()).resolves.toEqual([]);
+    } finally {
+      await closeServer(server);
+    }
+  });
+
+  it("extracts the route header at DATA without rewriting the message body", async () => {
+    const { spool } = await fixture();
+    const smtpTable: AliasTable = {
+      tenants: { "7": { aliases: { "inbox@example.test": ["dest-a"] } } },
+    };
+    const server = createInboundSmtpServer({
+      table: smtpTable,
+      spool,
+      resolveTenant: (recipient) =>
+        recipient === "inbox@example.test" ? 7 : undefined,
+    });
+    const routeToken = "v1.fixture-token-that-still-needs-hmac-revalidation";
+    const raw = [
+      `${FORWARDING_ROUTE_HEADER}: ${routeToken}`,
+      "From: author@example.test",
+      "DKIM-Signature: v=1; d=example.test; s=mail; bh=fixture",
+      "Subject: preserve signed content",
+      "",
+      "body must remain unchanged",
+    ].join("\n");
+    try {
+      const port = await listen(server);
+      const replies = await sendSmtpMessage(port, "inbox@example.test", raw);
+      expect(replies[5]).toMatch(/^250/);
+      const [record] = await spool.records();
+      expect(record?.routeToken).toBe(routeToken);
+      expect(record?.raw.replace(/\r\n$/, "")).toBe(
+        [
+          "From: author@example.test",
+          "DKIM-Signature: v=1; d=example.test; s=mail; bh=fixture",
+          "Subject: preserve signed content",
+          "",
+          "body must remain unchanged",
+        ].join("\r\n"),
+      );
     } finally {
       await closeServer(server);
     }

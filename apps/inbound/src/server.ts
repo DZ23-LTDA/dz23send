@@ -93,6 +93,7 @@ async function deliverDestination(
       messageId: message.id,
       teamId: message.tenantId,
       destinationId,
+      recipient: message.recipient,
       raw: message.raw,
       mailFrom: message.mailFrom,
       routeToken: message.routeToken,

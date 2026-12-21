@@ -4095,3 +4095,23 @@ NOT_TESTED`).
 - O commit `891bbec9` é a evidência remota verde do bloco; FWD-004 permanece
   `PARTIAL` por ainda faltar o ensaio integrado de dois aliases com restart,
   headers públicos completos e SMTP real.
+
+## 2026-12-21 — ponte produtiva de prova de rota FWD-004
+
+- A ponte `InboundWorker → internal/inbound/deliver → alias-service → SMTP`
+  agora transporta o `recipient`, resolve o alias no control-plane e gera a
+  prova HMAC do próximo hop sem enviar segredo ao daemon.
+- O inbound extrai `X-DZ23-Forwarding-Route` como valor opaco, remove somente
+  esse header do MIME persistido e repassa `routeToken` no spool. Header público
+  isolado não é autoridade; a validação tenant/message/hop permanece no web.
+- O endpoint confirma que o `destinationId` pertence à rota resolvida e, para
+  endereços do domínio forwarding próprio, reinsere somente o token assinado
+  como portador do próximo hop. Corpo e headers existentes permanecem intactos.
+- Evidência local: inbound `61/61 PASS`; route endpoint `3/3 PASS`;
+  forwarding router `8/8 PASS`; typecheck web PASS; build inbound PASS;
+  Prettier e `git diff --check` PASS.
+- **Status oficial:** permanece `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+  FWD-004 segue `PARTIAL`: o Docker E2E de dois aliases com restart e SMTP
+  real ainda não foi executado. A fixture existente requer credenciais
+  efêmeras `DZ23_STALWART_BOOTSTRAP_PASSWORD` e `DZ23_STALWART_USER_PASSWORD`
+  e atualmente não semeia a cadeia de dois aliases.

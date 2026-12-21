@@ -4240,6 +4240,18 @@ NOT_TESTED`).
 - FWD-004 continua `PARTIAL`/`NOT_VERIFIED`; status oficial: **14,17%**
   (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
 
+## 2026-12-21 — revisão independente de FWD-004 registrada
+
+- A revisão independente de escopo foi registrada em
+  `docs/dz23/FWD-004-INDEPENDENT-REVIEW-2026-12-21.md` e incluída no
+  manifesto, que agora contém 43 artefatos verificados.
+- O revisor confirmou o hardening de `audience`/freshness e os testes focados,
+  mas manteve o requisito como `PARTIAL`: falta repetir o E2E pós-hardening
+  com SMTP/restart/teardown completos e confirmar ausência de duplicidade.
+- O Docker local não respondeu ao probe controlado `docker info` em 8 segundos;
+  isso não foi tratado como PASS nem como falha do produto.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
 ## 2026-12-21 — CI remoto verde após reexecução do workflow
 
 - O GitHub Actions Web Tests `50844009144`, no SHA `75a1e1e609132ab8f00a227f6d07b91805554565`, terminou `completed/success` após a reexecução.

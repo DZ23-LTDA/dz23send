@@ -42,6 +42,9 @@ on:
 jobs:
   web-tests:
     runs-on: ubuntu-latest
+    # Bound the whole job as a second guard against a runner or service
+    # remaining alive after a step-level timeout.
+    timeout-minutes: 45
     env:
       NODE_ENV: test
       NEXTAUTH_URL: http://localhost:3000

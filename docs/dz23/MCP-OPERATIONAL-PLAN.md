@@ -242,6 +242,22 @@ governança, segurança/supply-chain, build de produção, testes MCP, unitário
 tRPC, API e integração. Isso fecha o gate de integração contínua do MCP; não
 é homologação de DNS/MX público, S3/R2, Stalwart ou Oracle.
 
+### Revalidação local do boundary MCP — 2026-12-21
+
+Na revalidação deste bloco, a suíte `@dz23/mcp-server` executou **4 arquivos / 31
+testes**, todos `PASS`. O build `tsup` terminou com `exit 0` e o typecheck do
+pacote terminou com `exit 0`. O verificador `verify-mcp-boundary.mjs` encontrou
+`0` violações para Prisma, Redis/Valkey, filesystem, execução de processos,
+clientes SMTP/IMAP e infraestrutura de e-mail. A política de supply chain
+também terminou `PASS`, com imagens runtime pinadas.
+
+Esta revalidação confirma o contrato tenant-scoped, permissões MCP_READ /
+MCP_WRITE, confirmação, idempotência, sanitização de segredos e isolamento
+coberto pela suíte local. Continua sem substituir consumidor externo,
+revisão independente, métricas operacionais ou homologação de produção; o
+MCP permanece `IMPLEMENTED/PARTIAL` e não altera o percentual oficial da
+matriz principal.
+
 ### Segurança de escopo de webhooks — 2026-12-19
 
 O serviço de webhooks agora recebe o `domainId` efetivo da chave de API e

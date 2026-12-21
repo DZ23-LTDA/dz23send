@@ -4066,3 +4066,13 @@ NOT_TESTED`).
   públicos completos antes de promover o requisito.
 - **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED). Próximo
   passo: manifesto, commit, push e Web Tests verde.
+
+### Evidência remota do bloco FWD-004
+
+- Commit publicado: `2556b7ecb2e7ccb16f2fd6f3880498e201e13b20`.
+- Web Tests `50753636479`: `completed/success`; typecheck, lint, manifesto,
+  segurança, MCP, build, unitários, tRPC, API e integração concluídos sem
+  falha.
+- O CI verde valida o contrato publicado, mas não altera sozinho o status da
+  matriz: FWD-004 continua `PARTIAL` até o ensaio de dois aliases com restart,
+  headers e SMTP reais.

@@ -4471,3 +4471,25 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   mas não promove automaticamente requisitos que ainda exigem E2E externo,
   revisão independente ou homologação operacional.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+## 2026-12-21 — MCP integration focused retest
+
+- A execução ampla da integração foi interrompida após um worker Vitest ficar
+  responsivo, mas sem produzir saída por longo período. Os containers de teste
+  foram removidos e o evento não foi classificado como PASS.
+- Em infraestrutura limpa (`POSTGRES_HOST_PORT=55429`,
+  `REDIS_HOST_PORT=56380`), `prisma migrate deploy` aplicou as 95 migrações com
+  exit code `0`.
+- O teste de isolamento de dois tenants e rejeição de chave revogada passou
+  isoladamente; o teste de quota concorrente passou isoladamente; e os dois
+  testes do cliente MCP oficial passaram isoladamente. O reteste do arquivo
+  MCP registrou `1 passed / 2 tests passed` nos recortes executados, sem
+  promover requisito de matriz: a suíte ampla ainda não foi concluída em um
+  único processo.
+- O caso do cliente oficial em escrita ainda emitiu um erro Prisma
+  `emailQuotaReservation.findUnique(): Response from the Engine was empty` no
+  log, embora a asserção tenha passado. Esse ruído permanece para investigação
+  antes de qualquer declaração de integração totalmente verde.
+- O teardown explícito confirmou remoção de `unsend-test-postgres-1`,
+  `unsend-test-redis-1` e da rede `unsend-test_default`.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).

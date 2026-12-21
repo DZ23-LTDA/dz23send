@@ -4301,6 +4301,22 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-21 — probe de orçamento completo após correção do harness
+
+- O probe executado com `-Samples 2 -SampleSeconds 1 -SmtpPort 11049
+  -SubmissionPort 11611 -BudgetGiB 12` terminou com exit code `0`.
+- Resultado: `max_total_rss=0.317GiB`, `within_budget=True`,
+  `configured_limit=4.75GiB`, `within_configured_budget=True`.
+- RSS máximo por serviço: inbound `0.020GiB`, mail-cache `0.003GiB`, Postfix
+  `0.007GiB`, Rspamd `0.276GiB` e Stalwart `0.011GiB`. Os limites de cgroup
+  foram lidos e coincidiram com os limites configurados.
+- Os dois jobs ARC terminaram com exit `0`; sete volumes foram medidos e o
+  teardown foi concluído. A evidência é local, em repouso e amd64: não prova
+  carga piloto, Oracle, swap/OOM, alertas 70/85/95% ou custo de produção.
+- `OPS-002` permanece `PARTIAL`, agora com medição repetível; o percentual
+  oficial não muda.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-21 — harness de orçamento tornou-se terminável e diagnosticável
 
 - `docker/mail-own/probe-resource-budget.ps1` recebeu `ComposeTimeoutSeconds`

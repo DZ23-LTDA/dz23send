@@ -4115,3 +4115,14 @@ NOT_TESTED`).
   real ainda não foi executado. A fixture existente requer credenciais
   efêmeras `DZ23_STALWART_BOOTSTRAP_PASSWORD` e `DZ23_STALWART_USER_PASSWORD`
   e atualmente não semeia a cadeia de dois aliases.
+
+### Evidência remota do bloco FWD-004
+
+- Commit de código: `fb6e2af76bfeb3573120c121c94f5363228fad45`.
+- Commit de reconciliação do manifesto: `83ef3d33edfca3786a8c1678ea85a15932628fee`.
+- Web Tests `50761258264`: `completed/success` em 9m14s; typecheck, lint,
+  manifesto, políticas, secrets scan, SBOM, Trivy, smoke ARM64, build inbound,
+  MCP, produção, unit, tRPC, API e integração aprovados.
+- O workflow `50761174989` falhou antes, no commit `fb6e2af7`, somente porque o
+  manifesto ainda apontava para o checkpoint anterior; essa falha foi corrigida
+  pelo commit `83ef3d33` e não representa falha de teste do produto.

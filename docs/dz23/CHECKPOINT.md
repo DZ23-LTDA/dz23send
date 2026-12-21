@@ -4239,3 +4239,15 @@ NOT_TESTED`).
   dos recursos da execução.
 - FWD-004 continua `PARTIAL`/`NOT_VERIFIED`; status oficial: **14,17%**
   (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
+## 2026-12-21 — CI remoto verde após reexecução do workflow
+
+- O GitHub Actions Web Tests `50844009144`, no SHA `75a1e1e609132ab8f00a227f6d07b91805554565`, terminou `completed/success` após a reexecução.
+- O job concluiu com sucesso typecheck, lint, manifestos e políticas, supply chain,
+  smoke ARM64, MCP, imagem MCP, build de produção, banco de teste, unitários,
+  tRPC, API, integração e limpeza dos containers.
+- Evidência local correspondente: `pnpm --filter web test:unit` aprovou
+  `124` arquivos e `843` testes, exit code `0`. O CI verde valida o SHA,
+  mas não promove automaticamente requisitos que ainda exigem E2E externo,
+  revisão independente ou homologação operacional.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).

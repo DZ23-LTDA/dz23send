@@ -33,6 +33,12 @@ export const env = createEnv({
       .string()
       .default("true")
       .transform((str) => str === "true"),
+    // Marketing/campaign routes are outside the DZ23SEND launch scope.
+    // They require an explicit opt-in and are disabled by default.
+    DZ23_ENABLE_MARKETING: z
+      .string()
+      .default("false")
+      .transform((str) => str === "true"),
     NEXTAUTH_SECRET:
       process.env.NODE_ENV === "production"
         ? z.string()
@@ -231,6 +237,7 @@ export const env = createEnv({
     DZ23_MODULE_SEND_ENABLED: process.env.DZ23_MODULE_SEND_ENABLED,
     DZ23_MODULE_FORWARD_ENABLED: process.env.DZ23_MODULE_FORWARD_ENABLED,
     DZ23_MODULE_MAILBOX_ENABLED: process.env.DZ23_MODULE_MAILBOX_ENABLED,
+    DZ23_ENABLE_MARKETING: process.env.DZ23_ENABLE_MARKETING,
     GITHUB_ID: process.env.GITHUB_ID,
     GITHUB_SECRET: process.env.GITHUB_SECRET,
     AWS_ACCESS_KEY_ID:

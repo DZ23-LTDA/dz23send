@@ -4157,7 +4157,7 @@ NOT_TESTED`).
 - O ensaio descartável `probe-dual-route-e2e.ps1 -TwoAliasLoop -NoBuild`
   executou Postfix, inbound, control-plane, Postgres, Redis e Stalwart real
   provisionado, usando a cadeia `inbox@example.test -> next@example.test ->
-  inbox@example.test`.
+inbox@example.test`.
 - Resultado observado: SMTP aceitou a mensagem, exatamente um segundo salto
   durável com `routeToken` foi criado, o processo inbound foi reiniciado e o
   spool terminou vazio (`finalSpool.remaining=0`). O probe também rejeita
@@ -4181,10 +4181,10 @@ NOT_TESTED`).
   exige `audience`, `issuedAt` e `expiresAt`, rejeita alias fora da audiência,
   tokens expirados e tokens emitidos no futuro além da tolerância definida.
 - Testes direcionados pós-hardening: web `22/22 PASS`, inbound/SRS `50/50
-  PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
+PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   verificado, `git diff --check PASS`.
 - O probe Docker com rebuild foi iniciado, mas o `docker compose up --build
-  --wait` ficou sem progresso por mais de 10 minutos e foi interrompido. A
+--wait` ficou sem progresso por mais de 10 minutos e foi interrompido. A
   limpeza posterior confirmou zero containers, redes e volumes do projeto
   descartável. Isso é `NOT_VERIFIED` por bloqueio técnico local, não falha do
   produto.
@@ -4234,7 +4234,7 @@ NOT_TESTED`).
   com dois volumes vazios terminou `exit 0`. No E2E, bootstrap, runtime,
   backup/restore e restore `healthy` passaram usando portas dinâmicas.
 - A execução seguinte ficou sem progresso em `docker compose up -d --build
-  --wait` durante a reconstrução do `mail-web`, antes de iniciar os serviços
+--wait` durante a reconstrução do `mail-web`, antes de iniciar os serviços
   do projeto. O processo foi encerrado e o teardown exato confirmou remoção
   dos recursos da execução.
 - FWD-004 continua `PARTIAL`/`NOT_VERIFIED`; status oficial: **14,17%**
@@ -4261,6 +4261,9 @@ NOT_TESTED`).
 - A verificação local do guard retornou exit code `0`. Isso cobre somente a
   exposição padrão do painel; não promove `GOV-005` sem a evidência de build,
   homologação e revisão independente exigida pelo aceite completo.
+- As rotas `/contacts` e `/campaigns` também passaram a exigir o opt-in
+  explícito `DZ23_ENABLE_MARKETING=true`; o default é `false` e o acesso padrão
+  retorna `404` via `notFound()`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
 
 ## 2026-12-21 — CI remoto verde após reexecução do workflow

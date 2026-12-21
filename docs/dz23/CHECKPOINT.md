@@ -4286,6 +4286,21 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   com cliente novo e a revisão independente ainda não foram executados.
 - **Status oficial:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-21 — MCP operacional: gates locais verificados
+
+- `pnpm mcp:boundary:verify` terminou com exit code `0`: `0` violações nas
+  fronteiras proibidas (Prisma, Redis/Valkey, filesystem, execução de processo,
+  clientes SMTP/IMAP e infraestrutura de e-mail).
+- `pnpm --filter=@dz23/mcp-server test` terminou com exit code `0`: `4` arquivos
+  e `31` testes aprovados.
+- `pnpm --filter=@dz23/mcp-server build` terminou com exit code `0`; o bundle
+  operacional foi gerado em `apps/mcp-server/dist/server.js`.
+- `pnpm --filter=@dz23/mcp-server exec tsc --noEmit` terminou com exit code `0`.
+- Esses gates comprovam a fronteira e a compilação local do MCP; não comprovam
+  ainda a homologação completa tenant-scoped, confirmação de ações, auditoria,
+  idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-21 — COM-004 pacote de documentação operacional
 
 - Foram adicionados `ONBOARDING-DZ23SEND.md`, `RUNBOOK-OPERACAO-DZ23SEND.md`,

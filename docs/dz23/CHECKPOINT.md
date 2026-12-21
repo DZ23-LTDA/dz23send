@@ -4252,6 +4252,18 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   isso não foi tratado como PASS nem como falha do produto.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
 
+## 2026-12-21 — FWD-004: reexecução pós-hardening bloqueada no ambiente local
+
+- O Docker respondeu ao probe (`29.10.2|x86_64`) e o ensaio foi iniciado com
+  rebuild completo, projeto isolado e credenciais efêmeras. O provisionador
+  registrou respostas vazias/handshake TLS e o `compose up --build --wait`
+  ficou sem progresso antes de iniciar o fluxo SMTP.
+- A cadeia exata foi encerrada após timeout; a verificação confirmou zero
+  containers, volumes e redes restantes do projeto temporário.
+- Nenhum resultado de loop/entrega foi observado. O evento é `NOT_VERIFIED` por
+  infraestrutura local, não uma falha do produto e não autoriza promoção.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
 ## 2026-12-21 — menu padrão alinhado ao escopo de lançamento
 
 - A sidebar deixou de exibir `Contacts`, `Campaigns` e o grupo `Marketing` por

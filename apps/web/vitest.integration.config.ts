@@ -13,9 +13,11 @@ export default mergeConfig(
       // running files concurrently and truncating a different suite's data.
       fileParallelism: false,
       // Integration fixtures exercise real Postgres/Valkey and SMTP sockets.
-      // Keep the default unit-test timeout from racing their teardown.
-      testTimeout: 30_000,
-      hookTimeout: 30_000,
+      // Integration fixtures share a real Postgres/Valkey pair. Under the
+      // complete 41-file suite, legitimate database resets and worker
+      // teardown can exceed the unit-test timeout without being a hang.
+      testTimeout: 60_000,
+      hookTimeout: 60_000,
     },
   }),
 );

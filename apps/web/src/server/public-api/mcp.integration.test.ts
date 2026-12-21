@@ -42,9 +42,24 @@ async function listen(server: Server): Promise<string> {
 
 async function close(server: Server | undefined) {
   if (server?.listening) {
-    await new Promise<void>((resolve, reject) =>
-      server.close((error) => (error ? reject(error) : resolve())),
-    );
+    // Streamable HTTP transports can keep an HTTP connection open after the
+    // final tool result. Force those fixture connections closed before waiting
+    // for Node's server.close callback, otherwise the MCP suite can hang in
+    // afterAll even though the client test itself passed.
+    server.closeAllConnections?.();
+    server.closeIdleConnections?.();
+    await Promise.race([
+      new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      ),
+      new Promise<void>((resolve) =>
+        setTimeout(() => {
+          server.closeAllConnections?.();
+          server.closeIdleConnections?.();
+          resolve();
+        }, 5_000),
+      ),
+    ]);
   }
 }
 

@@ -15,6 +15,13 @@ type ClosableWorker = {
   disconnect?: () => Promise<void>;
 };
 
+function bounded<T>(operation: Promise<T>, timeoutMs = 5_000) {
+  return Promise.race([
+    operation,
+    new Promise<T>((resolve) => setTimeout(resolve, timeoutMs)),
+  ]);
+}
+
 function isClosableWorker(value: unknown): value is ClosableWorker {
   return (
     typeof value === "object" &&
@@ -31,7 +38,12 @@ async function closeWorker(worker: unknown) {
     worker.close().catch(() => undefined),
     new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
   ]);
-  await worker.disconnect?.().catch(() => undefined);
+  if (worker.disconnect) {
+    await Promise.race([
+      worker.disconnect().catch(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
+    ]);
+  }
 }
 
 /**
@@ -88,7 +100,12 @@ export async function resetSharedQueueWorkers() {
         (queue): queue is { close: () => Promise<void> } =>
           typeof queue?.close === "function",
       )
-      .map((queue) => queue.close().catch(() => undefined)),
+      .map((queue) =>
+        Promise.race([
+          queue.close().catch(() => undefined),
+          new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
+        ]),
+      ),
   );
 
   email.transactionalWorker?.clear();
@@ -172,11 +189,12 @@ export async function closeIntegrationConnections() {
   // Workers may still be processing a queued job while a suite tears down.
   // Close them before Prisma/Redis so a late quota lookup cannot hit a closed
   // Prisma engine and surface an opaque "Response from the Engine was empty".
-  await resetSharedQueueWorkers();
-  await db.$disconnect();
+  await bounded(resetSharedQueueWorkers());
+  await bounded(db.$disconnect());
 
   const redis = getRedis();
   if (redis.status !== "end") {
-    await redis.quit();
+    await bounded(redis.quit());
+    if (redis.status !== "end") redis.disconnect();
   }
 }

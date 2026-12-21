@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "e5555e45945b84f160489e9083062975781a0da4",
+      "commit": "b765858b4bf7272608db4798ca910cfdbbdb4bd1",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-21T17:55:02.879Z",
-    "finished_at": "2026-12-21T17:55:02.879Z",
+    "started_at": "2026-12-21T18:09:22.511Z",
+    "finished_at": "2026-12-21T18:09:22.511Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -125,7 +125,7 @@
         "id": "EVID-TST006-14ee6c9b031b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHANGELOG-DZ23SEND.md",
-        "sha256": "40bdf7185ae1b173b47ce0302127f6dc79e0786a11bc043923a0a7d5645bd623",
+        "sha256": "d901ea9c00ed3ac9c5c4d6ae3c1efcbe91373b4e5c893f9e54664cce6299ec63",
         "sanitized": true
       },
       {
@@ -195,7 +195,7 @@
         "id": "EVID-TST006-bd336ad53438",
         "type": "sanitized-artifact",
         "path": "docs/dz23/ONBOARDING-DZ23SEND.md",
-        "sha256": "81f46c74f6cf1c64804e295619bebb83167db47484f850da9ac7b2878f0706f4",
+        "sha256": "65d5e9a2d40338a173aae96df5e40a40c4e75f9ceb8d9ec539bcd2c97ebecd43",
         "sanitized": true
       },
       {
@@ -328,7 +328,7 @@
         "id": "EVID-TST006-89260c08570f",
         "type": "sanitized-artifact",
         "path": "scripts/verify-launch-docs.mjs",
-        "sha256": "98998020a49d9ff9bc454ee975fbca4870034b1a48969ec5b474c69758ede327",
+        "sha256": "7a36f1b218f8c2b3fd2bd9d0980f559b4e4695ead3b7926980d3e8ab7816570a",
         "sanitized": true
       },
       {

@@ -7,7 +7,20 @@ const required = [
   [
     "onboarding",
     "docs/dz23/ONBOARDING-DZ23SEND.md",
-    ["DNS", "SMTP", "IMAP", "JMAP", "MCP"],
+    [
+      "DNS",
+      "SMTP",
+      "IMAP",
+      "JMAP",
+      "MCP",
+      "Cloudflare",
+      "Route 53",
+      "GoDaddy",
+      "Namecheap",
+      "/jmap/session",
+      "587",
+      "993",
+    ],
   ],
   [
     "runbook",

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import type { Prisma } from "@prisma/client";
 
 export class MailboxQuotaExceededError extends Error {
@@ -27,6 +28,18 @@ export async function reserveMailboxQuota(
     );
   }
   if (input.bytes === 0) return;
+
+  // Expand-phase compatibility: older/directly-created mailboxes may not have
+  // a quota row yet. Backfill from the legacy mirror inside the same transaction.
+  await tx.$executeRaw`
+    INSERT INTO "MailboxQuota" ("id", "mailboxId", "quotaBytes", "usedBytes", "createdAt", "updatedAt")
+    SELECT ${`c${randomUUID().replaceAll("-", "")}`}, mailbox."id", mailbox."quotaBytes", 0::BIGINT,
+           CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
+    FROM "Mailbox" AS mailbox
+    WHERE mailbox."id" = ${input.mailboxId}
+      AND mailbox."teamId" = ${input.teamId}
+    ON CONFLICT ("mailboxId") DO NOTHING
+  `;
 
   const updated = await tx.$executeRaw`
     UPDATE "MailboxQuota" AS quota

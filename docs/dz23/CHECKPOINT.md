@@ -32,6 +32,11 @@
   rejeição de acesso de outro tenant. A execução local foi `NOT_VERIFIED` porque
   o Postgres de integração `127.0.0.1:54329` não estava disponível; o CI remoto
   deve ser a evidência de integração para este bloco.
+- As rotas tRPC `createDraft`, `updateDraft`, `deleteDraft` e `addAttachment`
+  também foram alinhadas ao mesmo serviço. O primeiro CI remoto encontrou
+  mailboxes legadas sem linha `MailboxQuota` em fixtures/caminhos de expansão;
+  a reserva agora faz backfill lazy transacional a partir de `Mailbox.quotaBytes`
+  com `ON CONFLICT DO NOTHING`, mantendo o limite fail-closed após a criação.
 
 ## Bloco 2026-12-20 — mapa de equivalência e lacunas ARC-009
 

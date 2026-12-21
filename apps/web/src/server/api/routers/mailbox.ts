@@ -51,7 +51,10 @@ import {
 import { env } from "~/env";
 import { appendAuditLog } from "~/server/service/audit-log";
 import { logger } from "~/server/logger/log";
-import { reserveMailboxQuota } from "~/server/service/mailbox-quota-service";
+import {
+  releaseMailboxQuota,
+  reserveMailboxQuota,
+} from "~/server/service/mailbox-quota-service";
 
 function mailboxThreadId() {
   return `c${randomUUID().replaceAll("-", "")}`;
@@ -945,7 +948,12 @@ export const mailboxRouter = createTRPCRouter({
           folder: MailboxFolder.DRAFTS,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
-        select: { id: true, from: true, outboundEmailId: true },
+        select: {
+          id: true,
+          from: true,
+          outboundEmailId: true,
+          sizeBytes: true,
+        },
       });
       if (!draft) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
@@ -956,20 +964,37 @@ export const mailboxRouter = createTRPCRouter({
           message: "Draft is already queued and cannot be edited",
         });
       }
-      return ctx.db.mailboxMessage.update({
-        where: { id: draft.id },
-        data: {
-          to: input.to,
-          subject: input.subject,
-          text: input.text,
-          searchText: mailboxSearchText({
-            from: draft.from,
+      return ctx.db.$transaction(async (tx) => {
+        const previousBytes = draft.sizeBytes;
+        const nextBytes = Buffer.byteLength(input.text);
+        if (nextBytes > previousBytes) {
+          await reserveMailboxQuota(tx, {
+            teamId: ctx.team.id,
+            mailboxId: input.mailboxId,
+            bytes: nextBytes - previousBytes,
+          });
+        } else if (previousBytes > nextBytes) {
+          await releaseMailboxQuota(tx, {
+            teamId: ctx.team.id,
+            mailboxId: input.mailboxId,
+            bytes: previousBytes - nextBytes,
+          });
+        }
+        return tx.mailboxMessage.update({
+          where: { id: draft.id },
+          data: {
+            to: input.to,
             subject: input.subject,
             text: input.text,
-          }),
-          sizeBytes: Buffer.byteLength(input.text),
-        },
-        select: { id: true, subject: true, folder: true, updatedAt: true },
+            searchText: mailboxSearchText({
+              from: draft.from,
+              subject: input.subject,
+              text: input.text,
+            }),
+            sizeBytes: nextBytes,
+          },
+          select: { id: true, subject: true, folder: true, updatedAt: true },
+        });
       });
     }),
   deleteDraft: mailboxProcedure
@@ -977,7 +1002,7 @@ export const mailboxRouter = createTRPCRouter({
       z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }),
     )
     .mutation(async ({ ctx, input }) => {
-      const result = await ctx.db.mailboxMessage.deleteMany({
+      const draft = await ctx.db.mailboxMessage.findFirst({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
@@ -985,10 +1010,28 @@ export const mailboxRouter = createTRPCRouter({
           outboundEmailId: null,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
+        select: {
+          id: true,
+          sizeBytes: true,
+          attachments: { select: { sizeBytes: true } },
+        },
       });
-      if (result.count !== 1) {
+      if (!draft) {
         throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
       }
+      await ctx.db.$transaction(async (tx) => {
+        await releaseMailboxQuota(tx, {
+          teamId: ctx.team.id,
+          mailboxId: input.mailboxId,
+          bytes:
+            draft.sizeBytes +
+            draft.attachments.reduce(
+              (total, attachment) => total + attachment.sizeBytes,
+              0,
+            ),
+        });
+        await tx.mailboxMessage.delete({ where: { id: draft.id } });
+      });
       return { deleted: true };
     }),
   createAttachmentUploadUrl: mailboxProcedure
@@ -1085,15 +1128,22 @@ export const mailboxRouter = createTRPCRouter({
           message: "Attachment content is invalid or unsafe",
         });
       }
-      return ctx.db.mailboxMessageAttachment.create({
-        data: {
-          messageId: draft.id,
-          filename: safeAttachmentName(input.filename),
-          mimeType: input.mimeType,
-          sizeBytes: input.sizeBytes,
-          storageKey: input.storageKey,
-        },
-        select: { id: true, filename: true, mimeType: true, sizeBytes: true },
+      return ctx.db.$transaction(async (tx) => {
+        await reserveMailboxQuota(tx, {
+          teamId: ctx.team.id,
+          mailboxId: input.mailboxId,
+          bytes: input.sizeBytes,
+        });
+        return tx.mailboxMessageAttachment.create({
+          data: {
+            messageId: draft.id,
+            filename: safeAttachmentName(input.filename),
+            mimeType: input.mimeType,
+            sizeBytes: input.sizeBytes,
+            storageKey: input.storageKey,
+          },
+          select: { id: true, filename: true, mimeType: true, sizeBytes: true },
+        });
       });
     }),
   attachmentDownloadUrl: mailboxProcedure
@@ -1574,26 +1624,34 @@ export const mailboxRouter = createTRPCRouter({
         select: { id: true, address: true },
       });
       if (!mailbox) throw new Error("Mailbox not found");
-      return ctx.db.mailboxMessage.create({
-        data: {
+      return ctx.db.$transaction(async (tx) => {
+        const sizeBytes = Buffer.byteLength(input.text);
+        await reserveMailboxQuota(tx, {
+          teamId: ctx.team.id,
           mailboxId: mailbox.id,
-          messageId: `draft-${randomUUID()}`,
-          threadId: mailboxThreadId(),
-          folder: MailboxFolder.DRAFTS,
-          from: mailbox.address,
-          to: input.to,
-          cc: [],
-          bcc: [],
-          subject: input.subject,
-          text: input.text,
-          searchText: mailboxSearchText({
+          bytes: sizeBytes,
+        });
+        return tx.mailboxMessage.create({
+          data: {
+            mailboxId: mailbox.id,
+            messageId: `draft-${randomUUID()}`,
+            threadId: mailboxThreadId(),
+            folder: MailboxFolder.DRAFTS,
             from: mailbox.address,
+            to: input.to,
+            cc: [],
+            bcc: [],
             subject: input.subject,
             text: input.text,
-          }),
-          sizeBytes: Buffer.byteLength(input.text),
-        },
-        select: { id: true, subject: true, folder: true },
+            searchText: mailboxSearchText({
+              from: mailbox.address,
+              subject: input.subject,
+              text: input.text,
+            }),
+            sizeBytes,
+          },
+          select: { id: true, subject: true, folder: true },
+        });
       });
     }),
 });

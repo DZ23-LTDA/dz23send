@@ -4301,6 +4301,20 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-21 — gates de segurança, cadeia e lançamento revalidados
+
+- `pnpm egress:verify` passou com `0` pacotes proibidos nos quatro roots de
+  runtime (`web`, `inbound`, `smtp-server`, `mcp-server`).
+- `pnpm supply-chain:verify` passou: 7 imagens runtime SPDX e referências
+  estáticas fixadas; ferramentas gitleaks/Syft/Trivy pinadas.
+- `pnpm change-control:verify` passou: 2 fontes, 11 marcadores e 4 checagens
+  semânticas verificadas.
+- `pnpm launch-docs:verify` passou com 6 artefatos; `pnpm security-txt:verify`
+  também passou.
+- Esses verificadores não substituem scan efetivo de imagem/segredo no runner,
+  homologação ou revisão independente; o status oficial permanece inalterado.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-21 — probe de orçamento completo após correção do harness
 
 - O probe executado com `-Samples 2 -SampleSeconds 1 -SmtpPort 11049

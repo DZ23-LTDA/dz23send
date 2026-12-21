@@ -127,10 +127,19 @@ try {
       if ($loopSpoolAfterFirstHop.Count -ge 1) { break }
       Start-Sleep -Seconds 1
     }
-    if ($loopSpoolAfterFirstHop.Count -lt 1) { throw "two-alias loop did not create a durable second-hop spool record" }
+    $secondHop = @($loopSpoolAfterFirstHop | Where-Object {
+        $_.recipient -eq "next@example.test" -and
+        -not [string]::IsNullOrWhiteSpace([string]$_.routeToken)
+    })
+    if ($secondHop.Count -ne 1) { throw "two-alias loop did not create exactly one durable second-hop record with a route token: $($loopSpoolAfterFirstHop | ConvertTo-Json -Compress)" }
 
+    $inboundStartedBefore = docker inspect --format '{{.State.StartedAt}}' $inboundContainer
     Invoke-Compose @("restart", "inbound") | Out-Null
     Invoke-Compose @("up", "-d", "--wait", "inbound") | Out-Null
+    $inboundStartedAfter = docker inspect --format '{{.State.StartedAt}}' $inboundContainer
+    if ([string]::IsNullOrWhiteSpace($inboundStartedBefore) -or $inboundStartedBefore -eq $inboundStartedAfter) {
+      throw "two-alias loop did not observe a real inbound process restart"
+    }
     $finalLoopSpool = @()
     for ($attempt = 0; $attempt -lt 120; $attempt++) {
       $finalSpoolJson = & docker exec $inboundContainer sh -c "if [ -f /var/lib/dz23/inbound-spool.json ]; then cat /var/lib/dz23/inbound-spool.json; else printf '[]'; fi" | Select-Object -Last 1
@@ -147,6 +156,8 @@ try {
       spoolAfterFirstHop = $loopSpoolAfterFirstHop
       finalSpool = [pscustomobject]@{ remaining = $finalLoopSpool.Count }
       processRestarted = $true
+      processStartedAtBefore = $inboundStartedBefore
+      processStartedAtAfter = $inboundStartedAfter
     } | ConvertTo-Json -Depth 8 -Compress
     return
   }

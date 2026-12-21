@@ -19,7 +19,10 @@ import {
   getDocumentUploadUrl,
 } from "~/server/service/storage-service";
 import { forwardedText, uniqueMailboxRecipients } from "./mailbox-recipients";
-import { encryptMailboxCredential } from "~/server/mail/mailbox-store-crypto";
+import {
+  decryptMailboxCredential,
+  encryptMailboxCredential,
+} from "~/server/mail/mailbox-store-crypto";
 import { stalwartAdminClient } from "~/server/mail/stalwart-jmap";
 import { runMailboxProvisioningSaga } from "~/server/mail/mailbox-provisioning-saga";
 import { syncConfiguredMailbox } from "~/server/mail/stalwart-mailbox-sync";
@@ -553,7 +556,7 @@ export const mailboxRouter = createTRPCRouter({
           });
         }
         try {
-          await store.deleteAccount(mailbox.storeAccountId);
+          await store.suspendAccount(mailbox.storeAccountId);
         } catch (error) {
           throw new TRPCError({
             code: "PRECONDITION_FAILED",
@@ -568,8 +571,6 @@ export const mailboxRouter = createTRPCRouter({
           where: { id: mailbox.id },
           data: {
             enabled: false,
-            storeAccountId: null,
-            storeCredentialCiphertext: null,
           },
         });
         await appendAuditLog(tx, {
@@ -585,10 +586,10 @@ export const mailboxRouter = createTRPCRouter({
           },
           after: {
             enabled: false,
-            storeAccountId: null,
-            hasStoreCredential: false,
+            storeAccountId: mailbox.storeAccountId,
+            hasStoreCredential: Boolean(mailbox.storeCredentialCiphertext),
           },
-          details: { reason: "admin_request" },
+          details: { reason: "admin_request", storeAction: "suspend" },
         });
       });
       return { disabled: true, mailboxId: mailbox.id };
@@ -604,6 +605,7 @@ export const mailboxRouter = createTRPCRouter({
           displayName: true,
           quota: { select: { quotaBytes: true } },
           storeAccountId: true,
+          storeCredentialCiphertext: true,
         },
       });
       if (!mailbox) {
@@ -637,11 +639,15 @@ export const mailboxRouter = createTRPCRouter({
             where: { id: mailbox.id },
             data: {
               enabled: true,
-              storeAccountId: storeAccount?.accountId,
-              storeCredentialCiphertext: storeAccount
-                ? encryptMailboxCredential(storeAccount.credential)
-                : null,
-              storeProvisionedAt: storeAccount ? new Date() : null,
+              ...(storeAccount
+                ? {
+                    storeAccountId: storeAccount.accountId,
+                    storeCredentialCiphertext: encryptMailboxCredential(
+                      storeAccount.credential,
+                    ),
+                    storeProvisionedAt: new Date(),
+                  }
+                : {}),
             },
             select: {
               id: true,
@@ -659,7 +665,7 @@ export const mailboxRouter = createTRPCRouter({
             before: { enabled: false, storeAccountId: mailbox.storeAccountId },
             after: {
               enabled: true,
-              storeAccountId: storeAccount?.accountId ?? null,
+              storeAccountId: storeAccount?.accountId ?? mailbox.storeAccountId,
             },
             details: { reason: "admin_request" },
           });
@@ -667,19 +673,19 @@ export const mailboxRouter = createTRPCRouter({
         });
 
       if (store) {
+        if (!mailbox.storeAccountId || !mailbox.storeCredentialCiphertext) {
+          throw new TRPCError({
+            code: "PRECONDITION_FAILED",
+            message: "Suspended mailbox store identity is unavailable",
+          });
+        }
         try {
-          return await runMailboxProvisioningSaga({
-            store,
-            address: mailbox.address,
-            quotaBytes: mailbox.quota.quotaBytes,
-            provisioningKey: `team:${ctx.team.id}:address:${mailbox.address}`,
-            persist: restore,
-            onCompensationFailure: (error, account) => {
-              logger.error(
-                { err: error, accountId: account.accountId },
-                "Mailbox restore compensation failed",
-              );
-            },
+          await store.restoreAccount(mailbox.storeAccountId);
+          return await restore({
+            accountId: mailbox.storeAccountId,
+            credential: decryptMailboxCredential(
+              mailbox.storeCredentialCiphertext,
+            ),
           });
         } catch (error) {
           throw new TRPCError({

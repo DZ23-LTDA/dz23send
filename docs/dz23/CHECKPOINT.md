@@ -3784,3 +3784,22 @@ CI remoto verde antes de publicar estas evidências.
   não existe e falta E2E limpo com dois tenants, store real, anexos e
   auditoria visual. Percentual oficial permanece `14,17%` (`17 PASS / 81
 PARTIAL / 22 NOT_TESTED`).
+
+# Bloco 2026-12-20 — suspensão Stalwart sem perda de dados
+
+- `mailbox.disable` agora usa `x:Account/set` com permissões desabilitadas
+  (`authenticate`, `emailReceive` e `emailSend`) em vez de remover a conta.
+  `mailbox.restore` reverte as permissões para `Inherit` e preserva o
+  `storeAccountId`, a credencial cifrada e a data de provisionamento.
+- A atualização do banco só ocorre depois da confirmação da operação no
+  store. Em falha do store, a mutation falha fechado e não altera a caixa.
+  A auditoria registra a suspensão sem expor credenciais.
+- Evidência: `stalwart-jmap.unit.test.ts` — 1 arquivo / 10 testes aprovados;
+  `mailbox.trpc.integration.test.ts` — 1 arquivo / 14 testes aprovados / 0
+  skipped, com Postgres/Valkey descartáveis e 95 migrations; typecheck,
+  ESLint, Prettier e `git diff --check` aprovados. Teardown da fixture foi
+  concluído sem recursos residuais.
+- BOX-010 permanece `PARTIAL`: ainda faltam UI administrativa para ciclo de
+  vida/quota, E2E com dois tenants contra Stalwart real, anexos e revisão
+  independente. Percentual oficial permanece `14,17%` (`17 PASS / 81
+  PARTIAL / 22 NOT_TESTED`).

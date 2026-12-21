@@ -310,6 +310,64 @@ describe("StalwartJmapClient", () => {
     });
   });
 
+  it("suspends and restores an account without destroying its data", async () => {
+    const calls: Array<[string, Record<string, any>, string]> = [];
+    const server = http.createServer((request, response) => {
+      const chunks: Buffer[] = [];
+      request.on("data", (chunk: Buffer) => chunks.push(chunk));
+      request.on("end", () => {
+        const body = JSON.parse(Buffer.concat(chunks).toString("utf8")) as {
+          methodCalls: Array<[string, Record<string, any>, string]>;
+        };
+        const call = body.methodCalls[0];
+        if (!call) throw new Error("missing JMAP method call");
+        calls.push(call);
+        response.writeHead(200, { "content-type": "application/json" });
+        response.end(
+          JSON.stringify({
+            methodResponses: [
+              ["x:Account/set", { updated: { "account-1": {} } }, call[2]],
+            ],
+          }),
+        );
+      });
+    });
+    servers.push(server);
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    const address = server.address();
+    if (!address || typeof address === "string")
+      throw new Error("server did not start");
+
+    const client = new StalwartJmapClient(
+      "admin:password",
+      `http://127.0.0.1:${address.port}`,
+    );
+    await client.suspendAccount("account-1");
+    await client.restoreAccount("account-1");
+
+    expect(calls).toHaveLength(2);
+    const [suspendCall, restoreCall] = calls;
+    if (!suspendCall || !restoreCall) throw new Error("missing account calls");
+    expect(suspendCall[1].update).toEqual({
+      "account-1": {
+        permissions: {
+          "@type": "Merge",
+          enabledPermissions: {},
+          disabledPermissions: {
+            authenticate: true,
+            emailReceive: true,
+            emailSend: true,
+          },
+        },
+      },
+    });
+    expect(restoreCall[1].update).toEqual({
+      "account-1": { permissions: { "@type": "Inherit" } },
+    });
+  });
+
   it("projects JMAP mail into the tenant-scoped mailbox projection", async () => {
     const server = http.createServer((request, response) => {
       const finish = (body: unknown) => {

@@ -14,7 +14,10 @@ function provisioningMarker(provisioningKey: string) {
 }
 
 export class StalwartJmapError extends Error {
-  constructor(message: string, readonly response?: unknown) {
+  constructor(
+    message: string,
+    readonly response?: unknown,
+  ) {
     super(message);
     this.name = "StalwartJmapError";
   }
@@ -58,8 +61,16 @@ function requestJson(url: URL, credential: string, body?: string) {
         response.on("data", (chunk: Buffer) => chunks.push(chunk));
         response.on("end", () => {
           const text = Buffer.concat(chunks).toString("utf8");
-          if ((response.statusCode ?? 500) < 200 || (response.statusCode ?? 500) >= 300) {
-            reject(new StalwartJmapError(`Stalwart HTTP ${response.statusCode}`, text));
+          if (
+            (response.statusCode ?? 500) < 200 ||
+            (response.statusCode ?? 500) >= 300
+          ) {
+            reject(
+              new StalwartJmapError(
+                `Stalwart HTTP ${response.statusCode}`,
+                text,
+              ),
+            );
             return;
           }
           resolve(text);
@@ -91,8 +102,13 @@ function requestBytes(url: URL, credential: string) {
         const chunks: Buffer[] = [];
         response.on("data", (chunk: Buffer) => chunks.push(chunk));
         response.on("end", () => {
-          if ((response.statusCode ?? 500) < 200 || (response.statusCode ?? 500) >= 300) {
-            reject(new StalwartJmapError(`Stalwart HTTP ${response.statusCode}`));
+          if (
+            (response.statusCode ?? 500) < 200 ||
+            (response.statusCode ?? 500) >= 300
+          ) {
+            reject(
+              new StalwartJmapError(`Stalwart HTTP ${response.statusCode}`),
+            );
             return;
           }
           resolve(Buffer.concat(chunks));
@@ -104,7 +120,12 @@ function requestBytes(url: URL, credential: string) {
   });
 }
 
-function requestUpload(url: URL, credential: string, bytes: Buffer, contentType: string) {
+function requestUpload(
+  url: URL,
+  credential: string,
+  bytes: Buffer,
+  contentType: string,
+) {
   const transport = url.protocol === "https:" ? https : http;
   return new Promise<string>((resolve, reject) => {
     const request = transport.request(
@@ -126,8 +147,16 @@ function requestUpload(url: URL, credential: string, bytes: Buffer, contentType:
         response.on("data", (chunk: Buffer) => chunks.push(chunk));
         response.on("end", () => {
           const text = Buffer.concat(chunks).toString("utf8");
-          if ((response.statusCode ?? 500) < 200 || (response.statusCode ?? 500) >= 300) {
-            reject(new StalwartJmapError(`Stalwart HTTP ${response.statusCode}`, text));
+          if (
+            (response.statusCode ?? 500) < 200 ||
+            (response.statusCode ?? 500) >= 300
+          ) {
+            reject(
+              new StalwartJmapError(
+                `Stalwart HTTP ${response.statusCode}`,
+                text,
+              ),
+            );
             return;
           }
           resolve(text);
@@ -163,7 +192,10 @@ export class StalwartJmapClient {
 
   async session() {
     return jsonResponse(
-      await requestJson(new URL("/jmap/session", this.endpoint), this.credential),
+      await requestJson(
+        new URL("/jmap/session", this.endpoint),
+        this.credential,
+      ),
     );
   }
 
@@ -176,7 +208,10 @@ export class StalwartJmapClient {
   }
 
   async uploadBlob(accountId: string, bytes: Buffer, contentType: string) {
-    const url = new URL(`/jmap/upload/${encodeURIComponent(accountId)}/`, this.endpoint);
+    const url = new URL(
+      `/jmap/upload/${encodeURIComponent(accountId)}/`,
+      this.endpoint,
+    );
     let response: { blobId?: string };
     try {
       response = JSON.parse(
@@ -186,7 +221,8 @@ export class StalwartJmapClient {
       if (error instanceof StalwartJmapError) throw error;
       throw new StalwartJmapError("Stalwart returned invalid upload JSON");
     }
-    if (!response.blobId) throw new StalwartJmapError("Stalwart upload returned no blob id");
+    if (!response.blobId)
+      throw new StalwartJmapError("Stalwart upload returned no blob id");
     return response.blobId;
   }
 
@@ -194,7 +230,11 @@ export class StalwartJmapClient {
     const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
     return jmapMethodResult(
       await this.call(using, [
-        ["Email/set", { accountId, create: { newEmail: email } }, "email-create"],
+        [
+          "Email/set",
+          { accountId, create: { newEmail: email } },
+          "email-create",
+        ],
       ]),
       "email-create",
     );
@@ -226,7 +266,11 @@ export class StalwartJmapClient {
     );
   }
 
-  async findEmailByMessageId(accountId: string, mailboxId: string, messageId: string) {
+  async findEmailByMessageId(
+    accountId: string,
+    mailboxId: string,
+    messageId: string,
+  ) {
     const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
     const normalized = messageId.replace(/^<|>$/g, "");
     const pageSize = 200;
@@ -235,7 +279,12 @@ export class StalwartJmapClient {
         await this.call(using, [
           [
             "Email/query",
-            { accountId, filter: { inMailbox: mailboxId }, limit: pageSize, position },
+            {
+              accountId,
+              filter: { inMailbox: mailboxId },
+              limit: pageSize,
+              position,
+            },
             "message-id-query",
           ],
         ]),
@@ -245,12 +294,20 @@ export class StalwartJmapClient {
       if (!ids.length) return null;
       const fetched = jmapMethodResult(
         await this.call(using, [
-          ["Email/get", { accountId, ids, properties: ["id", "messageId"] }, "message-id-get"],
+          [
+            "Email/get",
+            { accountId, ids, properties: ["id", "messageId"] },
+            "message-id-get",
+          ],
         ]),
         "message-id-get",
       );
-      const found = (fetched.list as Array<{ id: string; messageId?: string[] }> | undefined)?.find((email) =>
-        email.messageId?.some((value) => value.replace(/^<|>$/g, "") === normalized),
+      const found = (
+        fetched.list as Array<{ id: string; messageId?: string[] }> | undefined
+      )?.find((email) =>
+        email.messageId?.some(
+          (value) => value.replace(/^<|>$/g, "") === normalized,
+        ),
       )?.id;
       if (found) return found;
       if (ids.length < pageSize) return null;
@@ -261,7 +318,11 @@ export class StalwartJmapClient {
     const using = ["urn:ietf:params:jmap:core", "urn:ietf:params:jmap:mail"];
     const result = jmapMethodResult(
       await this.call(using, [
-        ["Email/get", { accountId, ids: [], properties: ["id"] }, "email-state"],
+        [
+          "Email/get",
+          { accountId, ids: [], properties: ["id"] },
+          "email-state",
+        ],
       ]),
       "email-state",
     );
@@ -274,7 +335,8 @@ export class StalwartJmapClient {
     provisioningKey?: string,
   ) {
     const separator = address.lastIndexOf("@");
-    if (separator <= 0) throw new StalwartJmapError("Mailbox address has no domain");
+    if (separator <= 0)
+      throw new StalwartJmapError("Mailbox address has no domain");
     const localPart = address.slice(0, separator);
     const domain = address.slice(separator + 1);
     const password = randomBytes(32).toString("base64url");
@@ -283,9 +345,9 @@ export class StalwartJmapClient {
       await this.call(using, [["x:Domain/get", { ids: null }, "domain-get"]]),
       "domain-get",
     );
-    let domainId = (domains.list as Array<{ id: string; name: string }> | undefined)?.find(
-      (item) => item.name.toLowerCase() === domain.toLowerCase(),
-    )?.id;
+    let domainId = (
+      domains.list as Array<{ id: string; name: string }> | undefined
+    )?.find((item) => item.name.toLowerCase() === domain.toLowerCase())?.id;
     if (!domainId) {
       const createdDomain = jmapMethodResult(
         await this.call(using, [
@@ -307,8 +369,11 @@ export class StalwartJmapClient {
         ]),
         "domain-create",
       );
-      const createdDomainId = (createdDomain.created as Record<string, { id: string }>).newDomain?.id;
-      if (!createdDomainId) throw new StalwartJmapError("Stalwart did not return a domain id");
+      const createdDomainId = (
+        createdDomain.created as Record<string, { id: string }>
+      ).newDomain?.id;
+      if (!createdDomainId)
+        throw new StalwartJmapError("Stalwart did not return a domain id");
       domainId = createdDomainId;
     }
     const existing = jmapMethodResult(
@@ -340,8 +405,7 @@ export class StalwartJmapClient {
         const marker = provisioningMarker(provisioningKey);
         const recovered = (
           (accountDetails.list as
-            | Array<{ id?: string; description?: string }>
-            | undefined) ?? []
+            Array<{ id?: string; description?: string }> | undefined) ?? []
         ).find((item) => item.id && item.description === marker);
         if (recovered?.id) {
           jmapMethodResult(
@@ -361,7 +425,10 @@ export class StalwartJmapClient {
             ]),
             "account-recover",
           );
-          return { accountId: recovered.id, credential: `${address}:${password}` };
+          return {
+            accountId: recovered.id,
+            credential: `${address}:${password}`,
+          };
         }
       }
       throw new StalwartJmapError("Stalwart account already exists", {
@@ -400,11 +467,11 @@ export class StalwartJmapClient {
       "account-create",
     );
     const created = account.created as
-      | Record<string, { id?: string }>
-      | undefined;
+      Record<string, { id?: string }> | undefined;
     const accountId = created?.newAccount?.id;
     if (!accountId) {
-      const notCreated = account.notCreated as Record<string, { type?: string }> | undefined;
+      const notCreated = account.notCreated as
+        Record<string, { type?: string }> | undefined;
       const errors = Object.values(notCreated ?? {})
         .map((item) => item.type)
         .filter(Boolean)
@@ -427,6 +494,55 @@ export class StalwartJmapClient {
   }
 
   /**
+   * Suspends a user without deleting its data. Stalwart models suspension by
+   * disabling the account permissions rather than by an enabled flag.
+   */
+  async suspendAccount(accountId: string) {
+    const using = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"];
+    jmapMethodResult(
+      await this.call(using, [
+        [
+          "x:Account/set",
+          {
+            update: {
+              [accountId]: {
+                permissions: {
+                  "@type": "Merge",
+                  enabledPermissions: {},
+                  disabledPermissions: {
+                    authenticate: true,
+                    emailReceive: true,
+                    emailSend: true,
+                  },
+                },
+              },
+            },
+          },
+          "account-suspend",
+        ],
+      ]),
+      "account-suspend",
+    );
+  }
+
+  /** Restores a previously suspended user while preserving its account id. */
+  async restoreAccount(accountId: string) {
+    const using = ["urn:ietf:params:jmap:core", "urn:stalwart:jmap"];
+    jmapMethodResult(
+      await this.call(using, [
+        [
+          "x:Account/set",
+          {
+            update: { [accountId]: { permissions: { "@type": "Inherit" } } },
+          },
+          "account-restore",
+        ],
+      ]),
+      "account-restore",
+    );
+  }
+
+  /**
    * Lists mailbox accounts using the admin-only JMAP management surface.
    * Credentials are deliberately reduced to address + opaque account id
    * before leaving this boundary; passwords never enter reconciliation logs.
@@ -438,7 +554,10 @@ export class StalwartJmapClient {
       "domain-list",
     );
     const domainNames = new Map(
-      ((domains.list as Array<{ id?: string; name?: string }> | undefined) ?? [])
+      (
+        (domains.list as Array<{ id?: string; name?: string }> | undefined) ??
+        []
+      )
         .filter((domain): domain is { id: string; name: string } =>
           Boolean(domain.id && domain.name),
         )
@@ -455,12 +574,14 @@ export class StalwartJmapClient {
       "account-list",
     );
     return (
-      (accounts.list as Array<{
-        id?: string;
-        name?: string;
-        domainId?: string;
-        roles?: string[];
-      }> | undefined) ?? []
+      (accounts.list as
+        | Array<{
+            id?: string;
+            name?: string;
+            domainId?: string;
+            roles?: string[];
+          }>
+        | undefined) ?? []
     )
       .filter(
         (account): account is { id: string; name: string; domainId: string } =>

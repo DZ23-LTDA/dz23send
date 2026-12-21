@@ -313,7 +313,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     ).resolves.toMatchObject({ quotaBytes: 1000n, usedBytes: 275n });
   });
 
-  it("revokes the persisted mailbox credential when an admin disables a mailbox", async () => {
+  it("suspends without destroying the persisted mailbox identity", async () => {
     await expect(caller().disable({ mailboxId })).resolves.toEqual({
       disabled: true,
       mailboxId,
@@ -323,8 +323,8 @@ describeIntegration("mailbox authenticated send retry", () => {
       db.mailbox.findUniqueOrThrow({ where: { id: mailboxId } }),
     ).resolves.toMatchObject({
       enabled: false,
-      storeAccountId: null,
-      storeCredentialCiphertext: null,
+      storeAccountId: "stalwart-account-1",
+      storeCredentialCiphertext: "encrypted-credential",
     });
 
     await expect(caller().list()).resolves.toEqual([]);
@@ -364,7 +364,11 @@ describeIntegration("mailbox authenticated send retry", () => {
     });
     await expect(
       db.mailbox.findUniqueOrThrow({ where: { id: mailboxId } }),
-    ).resolves.toMatchObject({ enabled: true, storeAccountId: null });
+    ).resolves.toMatchObject({
+      enabled: true,
+      storeAccountId: "stalwart-account-1",
+      storeCredentialCiphertext: "encrypted-credential",
+    });
     await expect(
       db.auditLog.findFirst({
         where: {

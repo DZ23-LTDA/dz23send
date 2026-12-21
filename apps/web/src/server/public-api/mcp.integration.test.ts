@@ -1238,6 +1238,335 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     expect(domainA.teamId).toBe(teamA.id);
   });
 
+  it("persists template, suppression, webhook and API-key MCP operations in the real control plane", async () => {
+    const teamA = await createTeam({
+      name: "MCP persistence tenant A",
+      apiRateLimit: 100,
+      plan: Plan.BASIC,
+    });
+    const teamB = await createTeam({
+      name: "MCP persistence tenant B",
+      apiRateLimit: 100,
+      plan: Plan.BASIC,
+    });
+    const domainA = await db.domain.create({
+      data: {
+        teamId: teamA.id,
+        name: "mcp-persistence-a.example.test",
+        status: DomainStatus.SUCCESS,
+        publicKey: "mcp-persistence-a-key",
+      },
+    });
+    const domainB = await db.domain.create({
+      data: {
+        teamId: teamB.id,
+        name: "mcp-persistence-b.example.test",
+        status: DomainStatus.SUCCESS,
+        publicKey: "mcp-persistence-b-key",
+      },
+    });
+    const writeA = await addApiKey({
+      name: "mcp-persistence-write-a",
+      permission: ApiPermission.MCP_WRITE,
+      teamId: teamA.id,
+      domainId: domainA.id,
+    });
+    const readA = await addApiKey({
+      name: "mcp-persistence-read-a",
+      permission: ApiPermission.MCP_READ,
+      teamId: teamA.id,
+      domainId: domainA.id,
+    });
+    const readB = await addApiKey({
+      name: "mcp-persistence-read-b",
+      permission: ApiPermission.MCP_READ,
+      teamId: teamB.id,
+      domainId: domainB.id,
+    });
+    const revokeKey = await addApiKey({
+      name: "mcp-persistence-revoke-me",
+      permission: ApiPermission.MCP_READ,
+      teamId: teamA.id,
+      domainId: domainA.id,
+    });
+    const revokeKeyId = (
+      await db.apiKey.findUniqueOrThrow({
+        where: { clientId: revokeKey.split("_")[1] },
+        select: { id: true },
+      })
+    ).id;
+
+    apiFixture = createServer(async (request, response) => {
+      const requestUrl = new URL(request.url ?? "/", "http://127.0.0.1");
+      const body =
+        request.method === "GET" || request.method === "HEAD"
+          ? undefined
+          : await new Promise<Buffer>((resolve, reject) => {
+              const chunks: Buffer[] = [];
+              request.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+              request.on("end", () => resolve(Buffer.concat(chunks)));
+              request.on("error", reject);
+            });
+      const upstream = await app.fetch(
+        new Request(
+          `http://127.0.0.1${requestUrl.pathname}${requestUrl.search}`,
+          {
+            method: request.method,
+            headers: new Headers(request.headers as Record<string, string>),
+            body: body?.length ? new Uint8Array(body) : undefined,
+          },
+        ),
+      );
+      response.writeHead(upstream.status, Object.fromEntries(upstream.headers));
+      response.end(Buffer.from(await upstream.arrayBuffer()));
+    });
+    const apiUrl = await listen(apiFixture);
+    mcpFixture = createMcpHttpServer(apiUrl);
+    const mcpUrl = await listen(mcpFixture);
+
+    const templateArgs = {
+      name: "MCP persisted template",
+      subject: "Initial subject",
+      html: "<p>Initial</p>",
+      confirm: true,
+      idempotencyKey: "mcp-persistence-template-create-001",
+    };
+    const createdTemplate = await callTool(
+      mcpUrl,
+      writeA,
+      501,
+      "create_template",
+      templateArgs,
+    );
+    const templatePayload = parseMcpToolPayload(createdTemplate) as {
+      id?: string;
+    };
+    expect(templatePayload.id).toBeTruthy();
+    const templateId = templatePayload.id!;
+    const replayedTemplate = await callTool(
+      mcpUrl,
+      writeA,
+      502,
+      "create_template",
+      templateArgs,
+    );
+    expect(JSON.stringify(replayedTemplate)).toContain(templateId);
+    const updatedTemplate = await callTool(
+      mcpUrl,
+      writeA,
+      503,
+      "update_template",
+      {
+        templateId,
+        subject: "Updated subject",
+        confirm: true,
+        idempotencyKey: "mcp-persistence-template-update-001",
+      },
+    );
+    expect(JSON.stringify(updatedTemplate)).toContain("Updated subject");
+    const listedTemplatesA = await callTool(
+      mcpUrl,
+      readA,
+      504,
+      "list_templates",
+    );
+    const listedTemplatesB = await callTool(
+      mcpUrl,
+      readB,
+      505,
+      "list_templates",
+    );
+    expect(JSON.stringify(listedTemplatesA)).toContain(templateId);
+    expect(JSON.stringify(listedTemplatesB)).not.toContain(templateId);
+    const deletedTemplate = await callTool(
+      mcpUrl,
+      writeA,
+      506,
+      "delete_template",
+      {
+        templateId,
+        confirm: true,
+        idempotencyKey: "mcp-persistence-template-delete-001",
+      },
+    );
+    expect(JSON.stringify(deletedTemplate)).toContain(templateId);
+    await expect(
+      db.template.findUnique({ where: { id: templateId } }),
+    ).resolves.toBeNull();
+
+    const suppressionArgs = {
+      email: "suppressed@mcp-persistence.test",
+      reason: "MANUAL",
+      confirm: true,
+      idempotencyKey: "mcp-persistence-suppression-create-001",
+    };
+    const createdSuppression = await callTool(
+      mcpUrl,
+      writeA,
+      507,
+      "create_suppression",
+      suppressionArgs,
+    );
+    expect(JSON.stringify(createdSuppression)).toContain(
+      "suppressed@mcp-persistence.test",
+    );
+    const suppressionListA = await callTool(
+      mcpUrl,
+      readA,
+      508,
+      "list_suppressions",
+    );
+    const suppressionListB = await callTool(
+      mcpUrl,
+      readB,
+      509,
+      "list_suppressions",
+    );
+    expect(JSON.stringify(suppressionListA)).toContain(
+      "suppressed@mcp-persistence.test",
+    );
+    expect(JSON.stringify(suppressionListB)).not.toContain(
+      "suppressed@mcp-persistence.test",
+    );
+    const deletedSuppression = await callTool(
+      mcpUrl,
+      writeA,
+      510,
+      "delete_suppression",
+      {
+        email: suppressionArgs.email,
+        confirm: true,
+        idempotencyKey: "mcp-persistence-suppression-delete-001",
+      },
+    );
+    expect(parseMcpToolPayload(deletedSuppression)).toMatchObject({
+      email: suppressionArgs.email,
+      removed: true,
+    });
+    await expect(
+      db.suppressionList.findFirst({
+        where: { teamId: teamA.id, email: suppressionArgs.email },
+      }),
+    ).resolves.toBeNull();
+
+    const webhookArgs = {
+      url: "https://hooks.example.test/mcp-persistence",
+      description: "MCP persistence webhook",
+      eventTypes: ["email.queued"],
+      domainIds: [domainA.id],
+      confirm: true,
+      idempotencyKey: "mcp-persistence-webhook-create-001",
+    };
+    const createdWebhook = await callTool(
+      mcpUrl,
+      writeA,
+      511,
+      "create_webhook",
+      webhookArgs,
+    );
+    const webhookPayload = parseMcpToolPayload(createdWebhook) as {
+      id?: string;
+      secret?: string;
+    };
+    expect(webhookPayload.id).toBeTruthy();
+    expect(webhookPayload.secret).toMatch(/^whsec_/);
+    const webhookId = webhookPayload.id!;
+    const listedWebhooksA = await callTool(mcpUrl, readA, 512, "list_webhooks");
+    const listedWebhooksB = await callTool(mcpUrl, readB, 513, "list_webhooks");
+    expect(JSON.stringify(listedWebhooksA)).toContain(webhookId);
+    expect(JSON.stringify(listedWebhooksA)).not.toContain(
+      webhookPayload.secret!,
+    );
+    expect(JSON.stringify(listedWebhooksB)).not.toContain(webhookId);
+    const updatedWebhook = await callTool(
+      mcpUrl,
+      writeA,
+      514,
+      "update_webhook",
+      {
+        webhookId,
+        description: "MCP persistence webhook updated",
+        confirm: true,
+        idempotencyKey: "mcp-persistence-webhook-update-001",
+      },
+    );
+    expect(JSON.stringify(updatedWebhook)).toContain(
+      "MCP persistence webhook updated",
+    );
+    expect(JSON.stringify(updatedWebhook)).not.toContain(
+      webhookPayload.secret!,
+    );
+    const pausedWebhook = await callTool(
+      mcpUrl,
+      writeA,
+      515,
+      "set_webhook_status",
+      {
+        webhookId,
+        status: "PAUSED",
+        confirm: true,
+        idempotencyKey: "mcp-persistence-webhook-status-001",
+      },
+    );
+    expect(JSON.stringify(pausedWebhook)).toContain("PAUSED");
+    const deletedWebhook = await callTool(
+      mcpUrl,
+      writeA,
+      516,
+      "delete_webhook",
+      {
+        webhookId,
+        confirm: true,
+        idempotencyKey: "mcp-persistence-webhook-delete-001",
+      },
+    );
+    expect(parseMcpToolPayload(deletedWebhook)).toMatchObject({
+      id: webhookId,
+      deleted: true,
+    });
+    await expect(
+      db.webhook.findUnique({ where: { id: webhookId } }),
+    ).resolves.toBeNull();
+
+    const revokedKey = await callTool(mcpUrl, writeA, 517, "delete_api_key", {
+      keyId: revokeKeyId,
+      confirm: true,
+      idempotencyKey: "mcp-persistence-api-key-delete-001",
+    });
+    expect(JSON.stringify(revokedKey)).toContain(String(revokeKeyId));
+    await expect(
+      db.apiKey.findUnique({ where: { id: revokeKeyId } }),
+    ).resolves.toBeNull();
+
+    const auditRows = await db.auditLog.findMany({
+      where: {
+        teamId: teamA.id,
+        action: {
+          in: [
+            "TEMPLATE_CREATED",
+            "TEMPLATE_UPDATED",
+            "TEMPLATE_DELETED",
+            "SUPPRESSION_CREATED",
+            "SUPPRESSION_DELETED",
+            "WEBHOOK_CREATED",
+            "WEBHOOK_UPDATED",
+            "WEBHOOK_STATUS_CHANGED",
+            "WEBHOOK_DELETED",
+            "API_KEY_DELETED",
+          ],
+        },
+      },
+    });
+    expect(auditRows.length).toBeGreaterThanOrEqual(10);
+    for (const row of auditRows) {
+      expect(row.details).toMatchObject({ actor: "mcp" });
+      expect(JSON.stringify(row.details)).not.toContain(
+        integrationMcpInternalSecret,
+      );
+      expect(JSON.stringify(row.details)).not.toContain(webhookPayload.secret!);
+    }
+  });
+
   it("applies the public daily send quota to MCP send_email", async () => {
     const team = await createTeam({
       name: "MCP quota team",

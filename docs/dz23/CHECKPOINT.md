@@ -3873,7 +3873,7 @@ PARTIAL / 22 NOT_TESTED`).
   anônimo/signed URL e isolamento entre tenants para anexos, revisão
   independente dos artefatos, cosign/attestation/licenças e CI remoto do novo
   commit. O status oficial permanece `14,17%` (`17 PASS / 81 PARTIAL / 22
-  NOT_TESTED`).
+NOT_TESTED`).
 - O primeiro Web Tests do SHA `5fd8fcea` falhou no Trivy porque o workflow
   ativou `exit-code 1` sem restringir severidade; a causa foi reproduzida pelo
   log remoto e não foi tratada como falha de produto. O workflow foi ajustado
@@ -3902,7 +3902,7 @@ PARTIAL / 22 NOT_TESTED`).
 - C01 permanece `PARTIAL`: esta correção fecha as superfícies de aplicação,
   mas não substitui o teste de egress bloqueado/permitido em ambiente de
   produção. Percentual oficial permanece `14,17%` (`17 PASS / 81 PARTIAL / 22
-  NOT_TESTED`).
+NOT_TESTED`).
 
 # Bloco 2026-12-21 — runtime próprio ignora configuração SES legada
 
@@ -3937,11 +3937,12 @@ PARTIAL / 22 NOT_TESTED`).
   automática de CI.
 - Evidência local: `pnpm mcp:boundary:verify` retornou `violations=0`; MCP
   `4 arquivos / 29 testes` aprovados; build `tsup`, typecheck e `git diff
-  --check` aprovados.
+--check` aprovados.
 - O bloco não promove o requisito MCP: ainda falta executar a matriz integrada
   das 15 tools mutáveis sem cobertura ponta a ponta, incluindo confirmação,
   idempotência, auditoria e isolamento entre tenants. Percentual oficial
   permanece `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
 ## 2026-12-21 — correção de composição da marca no painel
 
 - **Objetivo:** alinhar o cabeçalho da barra lateral ao layout do DZ23SEND sem distorcer o wordmark.
@@ -4022,3 +4023,26 @@ PARTIAL / 22 NOT_TESTED`).
 - Evidência remota: commit `c9c97917d52d4c26de82c66374f771fc92d74f87`; Web Tests `50747068576` terminou `completed/success` com typecheck, lint, manifest, segurança, MCP, build e testes unitários/API/integração aprovados.
 - Esta correção visual não promove requisito funcional da matriz. **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED). Próxima frente: integração produtiva FWD-004 ou persistência real do MCP, após auditoria de escopo.
 
+## 2026-12-21 — persistência real dos recursos MCP de controle
+
+- `apps/web/src/server/public-api/mcp.integration.test.ts` adicionou uma
+  fatia E2E contra a API pública, PostgreSQL e Redis reais para templates,
+  supressões, webhooks e exclusão de API key.
+- A fatia verifica replay idempotente de template, atualização/listagem e
+  exclusão persistida; isolamento de tenant A/B para templates, supressões e
+  webhooks; segredo de webhook retornado somente na criação; atualização,
+  pausa e exclusão de webhook; exclusão persistida de API key; e auditoria com
+  `actor: mcp` sem vazamento de segredo interno ou `whsec_`.
+- Correções no teste: consulta do ID da API key pelo `clientId` real retornado
+  por `addApiKey`, ação de auditoria `API_KEY_DELETED` e parsing do payload
+  textual MCP nas respostas de remoção.
+- Evidência local: Docker de teste em portas alternativas, 95 migrações
+  aplicadas, suíte `mcp.integration.test.ts` **8/8 PASS**, exit code 0; também
+  houve execução dedicada da nova fatia **1/1 PASS**. A primeira tentativa
+  sem `DZ23_DKIM_MASTER_KEY` foi rejeitada pelo requisito de configuração; o
+  reteste usou somente chave de fixture local, sem segredo versionado.
+- A prova reduz a lacuna de persistência dos recursos MCP, mas não promove
+  automaticamente o requisito amplo de MCP: mailbox/Stalwart, DNS/MX, stores
+  externos e revisão independente de produção continuam pendentes.
+- **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED). Próximo
+  passo: typecheck/lint/manifest, commit, push e confirmação do Web Tests verde.

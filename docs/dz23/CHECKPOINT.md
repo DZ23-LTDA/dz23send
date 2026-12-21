@@ -3992,3 +3992,10 @@ PARTIAL / 22 NOT_TESTED`).
   contra persistência real com dois tenants, auditoria e reconciliação.
 - **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED).
 
+## 2026-12-21 — reteste remoto do bloco MCP e reconciliação do manifesto
+
+- O Web Tests `50738563124` foi reexecutado no mesmo SHA `bffa9bdd626809a78cfd0482370e930af26d0db1` após uma falha transitória no cenário C04 de outbox. O rerun terminou `completed/success`; não houve alteração de código entre as duas execuções.
+- A suíte MCP permaneceu coberta pelo commit publicado: 4 arquivos / 31 testes locais, typecheck, build e verificador de fronteira aprovados. O CI verde confirma o SHA, mas não promove MCP porque os testes positivos ainda usam fixture/API e não persistência real com store de mailbox.
+- O `EVIDENCE-MANIFEST.json` foi regenerado e verificado no SHA que originou o rerun (`bffa9bdd...`), com 41 artefatos e hashes íntegros. O manifesto continua `PARTIAL` por não possuir revisor independente.
+- **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED).
+

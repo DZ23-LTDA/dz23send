@@ -4,6 +4,7 @@ import {
   reconcileForwardingBounce,
   reconcileForwardingDeliveries,
 } from "./forwarding-delivery";
+import { createForwardingRouteToken } from "./forwarding-router";
 
 function fakeDb() {
   const row = {
@@ -102,6 +103,54 @@ describe("forwarding delivery effect", () => {
         new Date(firstNow.getTime() + 5_001),
       ),
     ).resolves.toMatchObject({ status: "DELIVERED" });
+  });
+
+  it("validates a route proof before claiming the durable delivery", async () => {
+    const fake = fakeDb();
+    const routeSecret = "route-secret-for-unit-test-32-bytes";
+    const messageId = "message-route-proof";
+    const routingHistory = ["alias@example.test"];
+    const routeToken = createForwardingRouteToken(
+      { tenantId: 7, messageId, hop: 0, history: routingHistory },
+      routeSecret,
+    );
+    const sendRaw = vi.fn(async () => "<transport-proof>");
+
+    await expect(
+      deliverForwardingMessage(
+        fake as unknown as Parameters<typeof deliverForwardingMessage>[0],
+        {
+          messageId,
+          teamId: 7,
+          destinationId: "destination-1",
+          raw: "Subject: proof\r\n\r\nbody",
+          routeToken,
+          routingHistory,
+          routeSecret,
+        },
+        sendRaw,
+      ),
+    ).resolves.toEqual({
+      status: "DELIVERED",
+      transportId: "<transport-proof>",
+    });
+    expect(sendRaw).toHaveBeenCalledTimes(1);
+
+    await expect(
+      deliverForwardingMessage(
+        fake as unknown as Parameters<typeof deliverForwardingMessage>[0],
+        {
+          messageId: "message-route-proof-other",
+          teamId: 7,
+          destinationId: "destination-1",
+          raw: "message",
+          routeToken,
+          routingHistory,
+          routeSecret,
+        },
+        sendRaw,
+      ),
+    ).rejects.toThrow("FORWARDING_ROUTE_CONTEXT_MISMATCH");
   });
 
   it("does not let a stale worker complete a lease claimed by a newer worker", async () => {

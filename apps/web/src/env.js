@@ -102,6 +102,8 @@ export const env = createEnv({
     ADMIN_API_TOKEN: z.string().min(32).optional(),
     /** Bearer/HMAC secret for the private inbound route synchronizer. */
     DZ23_INBOUND_SYNC_TOKEN: z.string().min(32).optional(),
+    /** HMAC secret for validating forwarding route proofs at the internal delivery boundary. */
+    DZ23_FORWARDING_ROUTE_SECRET: z.string().min(32).optional(),
     /** Private bearer shared only by the SMTP edge and this web control plane. */
     DZ23_SMTP_AUTH_TOKEN: z.string().min(32).optional(),
     /** HMAC secret shared only by the MCP process and the web control plane. */
@@ -257,6 +259,8 @@ export const env = createEnv({
     DISCORD_WEBHOOK_URL: process.env.DISCORD_WEBHOOK_URL,
     ADMIN_API_TOKEN: process.env.ADMIN_API_TOKEN || undefined,
     DZ23_INBOUND_SYNC_TOKEN: process.env.DZ23_INBOUND_SYNC_TOKEN || undefined,
+    DZ23_FORWARDING_ROUTE_SECRET:
+      process.env.DZ23_FORWARDING_ROUTE_SECRET || undefined,
     DZ23_SMTP_AUTH_TOKEN: process.env.DZ23_SMTP_AUTH_TOKEN || undefined,
     DZ23_MCP_INTERNAL_SECRET: process.env.DZ23_MCP_INTERNAL_SECRET || undefined,
     DZ23_FORWARDING_DOMAIN: process.env.DZ23_FORWARDING_DOMAIN || undefined,

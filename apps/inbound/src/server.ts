@@ -95,6 +95,8 @@ async function deliverDestination(
       destinationId,
       raw: message.raw,
       mailFrom: message.mailFrom,
+      routeToken: message.routeToken,
+      routingHistory: message.routingHistory,
     }),
     signal: AbortSignal.timeout(
       Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000),

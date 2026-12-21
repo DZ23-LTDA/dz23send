@@ -4046,3 +4046,23 @@ NOT_TESTED`).
   externos e revisão independente de produção continuam pendentes.
 - **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED). Próximo
   passo: typecheck/lint/manifest, commit, push e confirmação do Web Tests verde.
+
+## 2026-12-21 — FWD-004: contrato produtivo de prova de rota
+
+- `apps/inbound/src/server.ts` passou a transportar `routeToken` e
+  `routingHistory` no POST produtivo para `/api/internal/inbound/deliver`.
+- O endpoint interno agora valida os campos, injeta o segredo de rota somente
+  do ambiente (`DZ23_FORWARDING_ROUTE_SECRET`) e rejeita contexto, loop, hop
+  limit e token inválidos com resposta não-retryable.
+- `forwarding-delivery.ts` valida a assinatura HMAC, tenant, `messageId` e
+  histórico antes de criar/claimar a linha durável de entrega. Histórico sem
+  token também falha fechado; nenhum segredo é persistido.
+- Testes adicionados: contrato do endpoint preserva os campos e o serviço
+  aceita uma prova válida e rejeita mismatch de mensagem. Evidência local:
+  endpoint + serviço `11/11 PASS`; inbound `40/40 PASS`; typecheck web PASS;
+  build `@dz23/inbound` PASS; `git diff --check` PASS.
+- A lacuna FWD-004 foi reduzida, mas permanece `PARTIAL`: ainda falta o ensaio
+  integrado produtivo de dois aliases, restart do processo/spool e headers
+  públicos completos antes de promover o requisito.
+- **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED). Próximo
+  passo: manifesto, commit, push e Web Tests verde.

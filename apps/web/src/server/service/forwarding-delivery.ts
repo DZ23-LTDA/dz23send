@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
+import { verifyForwardingRouteToken } from "./forwarding-router";
 
 export type ForwardingDeliveryInput = {
   messageId: string;
@@ -7,6 +8,10 @@ export type ForwardingDeliveryInput = {
   destinationId: string;
   raw: string;
   mailFrom?: string;
+  routeToken?: string;
+  routingHistory?: string[];
+  /** Internal-only secret supplied by the authenticated delivery boundary. */
+  routeSecret?: string;
 };
 
 export type ForwardingDeliveryResult =
@@ -116,6 +121,31 @@ function validateInput(input: ForwardingDeliveryInput) {
     throw new Error("INVALID_FORWARDING_DESTINATION");
   if (!input.raw || Buffer.byteLength(input.raw, "utf8") > 25 * 1024 * 1024) {
     throw new Error("INVALID_FORWARDING_MESSAGE");
+  }
+  if (input.routingHistory && input.routingHistory.length > 5) {
+    throw new Error("INVALID_FORWARDING_ROUTE_TOKEN");
+  }
+  if (input.routeToken) {
+    if (!input.routeSecret) throw new Error("INVALID_FORWARDING_ROUTE_TOKEN");
+    let proof;
+    try {
+      proof = verifyForwardingRouteToken(input.routeToken, input.routeSecret);
+    } catch (error) {
+      if (error instanceof Error && error.message.startsWith("FORWARDING_")) {
+        throw error;
+      }
+      throw new Error("INVALID_FORWARDING_ROUTE_TOKEN");
+    }
+    if (
+      proof.tenantId !== input.teamId ||
+      proof.messageId !== input.messageId ||
+      (input.routingHistory &&
+        JSON.stringify(proof.history) !== JSON.stringify(input.routingHistory))
+    ) {
+      throw new Error("FORWARDING_ROUTE_CONTEXT_MISMATCH");
+    }
+  } else if (input.routingHistory?.length) {
+    throw new Error("INVALID_FORWARDING_ROUTE_TOKEN");
   }
 }
 

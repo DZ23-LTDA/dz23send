@@ -1580,4 +1580,200 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
       await client.transport.close();
     }
   });
+
+  it("executes the remaining mailbox and control-plane mutations through the public API", async () => {
+    const requests: Array<{
+      method: string;
+      path: string;
+      idempotency?: string;
+    }> = [];
+    apiFixture = createServer(async (request, response) => {
+      const path = new URL(request.url ?? "/", "http://fixture").pathname;
+      if (path === "/api/v1/mcp/capabilities") {
+        response.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify({
+            protocol: "dz23-mcp",
+            version: "0.1.0",
+            scope: "authenticated-tenant",
+            permission: "MCP_WRITE",
+            modules: { send: true, forward: true, mailbox: true },
+          }),
+        );
+        return;
+      }
+      const chunks: Buffer[] = [];
+      for await (const chunk of request) chunks.push(Buffer.from(chunk));
+      requests.push({
+        method: request.method ?? "GET",
+        path,
+        idempotency: Array.isArray(request.headers["idempotency-key"])
+          ? request.headers["idempotency-key"][0]
+          : request.headers["idempotency-key"],
+      });
+
+      let payload: unknown;
+      if (path.endsWith("/filters") && request.method === "GET") {
+        payload = [{ id: "filter-303", name: "Finance", isActive: true }];
+      } else if (path.endsWith("/filters")) {
+        payload = { id: "filter-303", name: "Finance", isActive: true };
+      } else if (path.endsWith("/attachments/upload-url")) {
+        payload = {
+          uploadUrl: "https://upload.example.test/one-time",
+          storageKey: "tenant-a/mailbox-303/draft-303/a.txt",
+          expiresIn: 60,
+        };
+      } else if (path.endsWith("/attachments")) {
+        payload = {
+          id: "attachment-303",
+          filename: "a.txt",
+          mimeType: "text/plain",
+          sizeBytes: 1,
+        };
+      } else if (path.includes("/reply") || path.endsWith("/forward")) {
+        payload = {
+          emailId: "email-303",
+          message: {
+            id: "message-303",
+            messageId: "rfc822-303",
+            threadId: "thread-303",
+            folder: "SENT",
+          },
+        };
+      } else if (path === "/api/v1/mailboxes" && request.method === "POST") {
+        payload = {
+          id: "mailbox-303",
+          address: "box@example.test",
+          displayName: null,
+          quotaBytes: "2147483648",
+          storeProvisionedAt: null,
+        };
+      } else if (path.includes("/webhooks")) {
+        payload =
+          request.method === "DELETE"
+            ? { id: "wh-303", deleted: true }
+            : {
+                id: "wh-303",
+                url: "https://hooks.example.test/a",
+                eventTypes: ["email.delivered"],
+                status: "ACTIVE",
+              };
+      } else if (path.includes("/templates")) {
+        payload = {
+          id: "tpl-303",
+          name: "T",
+          subject: "Subject",
+          html: "<p>body</p>",
+          content: null,
+        };
+      } else if (path.includes("/api-keys")) {
+        payload = { id: 303, deleted: true };
+      } else if (path.includes("/suppressions")) {
+        payload = { email: "blocked@example.test", removed: true };
+      } else {
+        payload = { id: "mutation-303", success: true };
+      }
+      response
+        .writeHead(200, { "content-type": "application/json" })
+        .end(JSON.stringify(payload));
+    });
+    const apiUrl = await listen(apiFixture);
+    mcpFixture = createMcpHttpServer(apiUrl);
+    const mcpUrl = await listen(mcpFixture);
+    const client = await connectClient(mcpUrl, keys.writeA);
+    const key = (name: string) => `mcp-positive-${name}-001`;
+
+    const calls: Array<[string, Record<string, unknown>]> = [
+      ["create_mailbox", { address: "box@example.test" }],
+      ["list_mailbox_filters", { mailboxId: "mailbox-303" }],
+      [
+        "save_mailbox_filter",
+        {
+          mailboxId: "mailbox-303",
+          name: "Finance",
+          field: "subject",
+          operator: "contains",
+          value: "invoice",
+          action: "archive",
+        },
+      ],
+      [
+        "create_mailbox_attachment_upload",
+        {
+          mailboxId: "mailbox-303",
+          messageId: "draft-303",
+          filename: "a.txt",
+          mimeType: "text/plain",
+          sizeBytes: 1,
+        },
+      ],
+      [
+        "add_mailbox_attachment",
+        {
+          mailboxId: "mailbox-303",
+          messageId: "draft-303",
+          filename: "a.txt",
+          mimeType: "text/plain",
+          sizeBytes: 1,
+          storageKey: "tenant-a/mailbox-303/draft-303/a.txt",
+        },
+      ],
+      [
+        "reply_mailbox_message",
+        { mailboxId: "mailbox-303", messageId: "message-303", text: "reply" },
+      ],
+      [
+        "reply_all_mailbox_message",
+        {
+          mailboxId: "mailbox-303",
+          messageId: "message-303",
+          text: "reply all",
+        },
+      ],
+      [
+        "forward_mailbox_message",
+        {
+          mailboxId: "mailbox-303",
+          messageId: "message-303",
+          to: ["b@example.test"],
+        },
+      ],
+      [
+        "update_webhook",
+        { webhookId: "wh-303", url: "https://hooks.example.test/a" },
+      ],
+      ["set_webhook_status", { webhookId: "wh-303", status: "PAUSED" }],
+      ["delete_webhook", { webhookId: "wh-303" }],
+      ["update_template", { templateId: "tpl-303", subject: "Updated" }],
+      ["delete_template", { templateId: "tpl-303" }],
+      ["delete_api_key", { keyId: 303 }],
+      ["delete_suppression", { email: "blocked@example.test" }],
+    ];
+
+    try {
+      for (const [name, arguments_] of calls) {
+        const result = await client.client.callTool({
+          name,
+          arguments: {
+            ...arguments_,
+            confirm: true,
+            idempotencyKey: key(name),
+          },
+        });
+        expect(result, name).not.toMatchObject({ isError: true });
+      }
+      expect(calls).toHaveLength(15);
+      expect(requests).toHaveLength(15);
+      expect(
+        requests
+          .filter(
+            (request) =>
+              !(request.method === "GET" && request.path.endsWith("/filters")),
+          )
+          .every((request) => request.idempotency),
+      ).toBe(true);
+      expect(JSON.stringify(requests)).not.toContain("b@example.test");
+    } finally {
+      await client.transport.close();
+    }
+  });
 });

@@ -3977,3 +3977,18 @@ PARTIAL / 22 NOT_TESTED`).
   `pnpm --filter @dz23/mcp-server exec tsc --noEmit` PASS e `git diff --check`
   PASS. O novo SHA ainda requer Web Tests remoto verde.
 
+## 2026-12-21 — integração positiva das mutações MCP restantes
+
+- O teste de integração agora executa 15 caminhos que não tinham prova
+  positiva dedicada: criação de caixa, leitura/salvamento de filtro, upload e
+  anexação, reply/reply-all/forward, atualização/status/exclusão de webhook,
+  atualização/exclusão de template, exclusão de API key e remoção de supressão.
+- A fixture representa a API pública e registra método, rota e
+  `idempotency-key`; cada chamada usa confirmação explícita e precisa retornar
+  um schema MCP válido. O teste não acessa banco, Redis ou store diretamente.
+- Evidência local: suíte MCP `4 arquivos / 31 testes` PASS; typecheck MCP PASS;
+  build `tsup` PASS; boundary verifier `violations=0`; `git diff --check` PASS.
+- Esta prova ainda é de contrato/API fixture. A promoção final depende do E2E
+  contra persistência real com dois tenants, auditoria e reconciliação.
+- **Status oficial:** 14,17% (17 PASS / 81 PARTIAL / 22 NOT_TESTED).
+

@@ -34,10 +34,25 @@ function isClosableWorker(value: unknown): value is ClosableWorker {
 async function closeWorker(worker: unknown) {
   if (!isClosableWorker(worker)) return;
 
+  let gracefullyClosed = false;
   await Promise.race([
-    worker.close().catch(() => undefined),
-    new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
+    worker
+      .close()
+      .then(() => {
+        gracefullyClosed = true;
+      })
+      .catch(() => undefined),
+    new Promise<void>((resolve) => setTimeout(resolve, 15_000)),
   ]);
+  if (!gracefullyClosed) {
+    // Integration teardown owns these workers. Force-close only after the
+    // grace window so an in-flight fixture job can finish without racing the
+    // Prisma/Redis shutdown below.
+    await Promise.race([
+      worker.close(true).catch(() => undefined),
+      new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
+    ]);
+  }
   if (worker.disconnect) {
     await Promise.race([
       worker.disconnect().catch(() => undefined),

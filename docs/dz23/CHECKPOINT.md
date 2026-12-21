@@ -4252,6 +4252,19 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   isso não foi tratado como PASS nem como falha do produto.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
 
+## 2026-12-21 — COM-004 pacote de documentação operacional
+
+- Foram adicionados `ONBOARDING-DZ23SEND.md`, `RUNBOOK-OPERACAO-DZ23SEND.md`,
+  `CHANGELOG-DZ23SEND.md`, `COM-004-EVIDENCE.md` e a rota estática `/status`.
+- Evidências locais: `security-txt:verify`, `ops:runbooks:verify`, typecheck do
+  pacote web, `git diff --check` e manifesto com 49 artefatos terminaram com
+  exit code `0`.
+- O CI `50860380964` no SHA `f9cb74fa` terminou `completed/success`, incluindo
+  typecheck, lint, manifesto, políticas, smoke ARM64, testes e cleanup.
+- COM-004 ainda não foi promovido: falta revisão independente e homologação do
+  fluxo real. A página de status não inventa métricas, SLA, HA ou Inbox.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 81 PARTIAL / 22 NOT_TESTED`).
+
 ## 2026-12-21 — FWD-004: reexecução pós-hardening bloqueada no ambiente local
 
 - O Docker respondeu ao probe (`29.10.2|x86_64`) e o ensaio foi iniciado com

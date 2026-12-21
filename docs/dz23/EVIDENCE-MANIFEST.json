@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "1b31e7a5b13eedbfc1e3d3f26f50834a56d493b8",
+      "commit": "f9cb74fa4b2c8b99188fdebfae1af8f4abf3881e",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-21T17:39:40.789Z",
-    "finished_at": "2026-12-21T17:39:40.789Z",
+    "started_at": "2026-12-21T17:51:25.216Z",
+    "finished_at": "2026-12-21T17:51:25.216Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -28,6 +28,13 @@
         "type": "sanitized-artifact",
         "path": "apps/web/public/.well-known/security.txt",
         "sha256": "f33a01660de1e6924d8714c27ca0578eba4de59a81324387bd783fff18a09689",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-b40e1ac569c1",
+        "type": "sanitized-artifact",
+        "path": "apps/web/src/app/status/page.tsx",
+        "sha256": "88bcbcecfcd89101610d8411ef489b78de1be1547a122af2febca060fe46f55a",
         "sanitized": true
       },
       {
@@ -115,10 +122,17 @@
         "sanitized": true
       },
       {
+        "id": "EVID-TST006-14ee6c9b031b",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/CHANGELOG-DZ23SEND.md",
+        "sha256": "40bdf7185ae1b173b47ce0302127f6dc79e0786a11bc043923a0a7d5645bd623",
+        "sanitized": true
+      },
+      {
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "1cbfcafbbf7d2526fb395437cf17b026c71088bad5768328a9d89b9f5cd1f773",
+        "sha256": "454d0976f826331ccb8623b9ef54b155f74121514a16fae14eaeec17342ecce6",
         "sanitized": true
       },
       {
@@ -126,6 +140,13 @@
         "type": "sanitized-artifact",
         "path": "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
         "sha256": "fa58af1b1a580a9e2b670303c85cc55b20edfc0029050c11a1f53d2873885370",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-f419776ce259",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/COM-004-EVIDENCE.md",
+        "sha256": "17ea6846a396eacf30763fb49e6561a120763ec5479c2245beaf891d46c9f1bd",
         "sanitized": true
       },
       {
@@ -171,6 +192,13 @@
         "sanitized": true
       },
       {
+        "id": "EVID-TST006-bd336ad53438",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/ONBOARDING-DZ23SEND.md",
+        "sha256": "81f46c74f6cf1c64804e295619bebb83167db47484f850da9ac7b2878f0706f4",
+        "sanitized": true
+      },
+      {
         "id": "EVID-TST006-356efb1e1a62",
         "type": "sanitized-artifact",
         "path": "docs/dz23/PROD-MAIL-INTEGRATION.md",
@@ -182,6 +210,13 @@
         "type": "sanitized-artifact",
         "path": "docs/dz23/RESPONSIBLE-DISCLOSURE.md",
         "sha256": "ab851240204ce343c80e5f2d380a4a5eaf3c6c8ceeca50d964e0c8f0269f826f",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-ab068bb1b188",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/RUNBOOK-OPERACAO-DZ23SEND.md",
+        "sha256": "7f75950839b6398ec946162972cce4753790afb514f37d6027010d1017b67c34",
         "sanitized": true
       },
       {

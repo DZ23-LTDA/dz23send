@@ -36,6 +36,10 @@ const trackedFiles = [
   "docs/dz23/SEO-UX-CRO-AUDIT-2026-12-18.md",
   "docs/dz23/WEBMAIL-PERFORMANCE-BUDGET.md",
   "docs/dz23/ADR-007-mcp-operational-control-plane.md",
+  "docs/dz23/ONBOARDING-DZ23SEND.md",
+  "docs/dz23/RUNBOOK-OPERACAO-DZ23SEND.md",
+  "docs/dz23/CHANGELOG-DZ23SEND.md",
+  "docs/dz23/COM-004-EVIDENCE.md",
   "docs/dz23/SRS.md",
   "docs/dz23/FWD-ROUTING.md",
   "docker/mail-own/compose.yml",
@@ -54,6 +58,7 @@ const trackedFiles = [
   ".github/workflows/test-web.yml",
   "docs/quality-loop/state.md",
   "apps/web/public/.well-known/security.txt",
+  "apps/web/src/app/status/page.tsx",
 ].sort();
 
 const allowedRecordKeys = new Set([

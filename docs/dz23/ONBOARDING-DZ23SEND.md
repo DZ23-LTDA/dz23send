@@ -1,0 +1,51 @@
+# Onboarding DZ23SEND
+
+Este guia descreve a configuração do piloto sem prometer entrega em Inbox,
+alta disponibilidade ou recursos externos ainda não homologados.
+
+## 1. Convite e tenant
+
+1. Acesse o convite recebido e confirme o tenant correto.
+2. Crie uma chave de API com o menor escopo necessário.
+3. Para agentes, comece com uma chave `MCP_READ`. Use `MCP_WRITE` somente para
+   operações aprovadas, com confirmação e `idempotencyKey`.
+
+## 2. Domínio e DNS
+
+1. Abra **Domains → Add domain** e informe o domínio que você controla.
+2. Publique exatamente os registros DNS exibidos pelo painel.
+3. Mantenha SPF, DKIM e DMARC no mesmo domínio de envio; não substitua um
+   registro SPF existente por dois registros SPF.
+4. Aguarde a verificação e confirme o status no painel antes de enviar.
+
+O aceite HTTP da API não garante aceite pelo MX remoto nem colocação em Inbox.
+Consulte os eventos e os logs para acompanhar cada destinatário.
+
+## 3. API, SMTP e webhooks
+
+- Contrato OpenAPI: `/api/v1/doc`.
+- Swagger UI: `/api/v1/ui`.
+- Endpoint MCP: `/mcp` (Streamable HTTP, tenant derivado da chave).
+- Use `Idempotency-Key` para cada envio lógico.
+- Valide a assinatura dos webhooks antes de processar o evento e registre o
+  identificador de deduplicação.
+
+Exemplos de payload e limites estão em [`PUBLIC-API.md`](PUBLIC-API.md). Chaves
+e valores de DNS nunca devem ser commitados no repositório ou enviados ao
+frontend.
+
+## 4. Caixas e recebimento
+
+Quando habilitado no tenant, configure a caixa pelo painel e use os dados
+mediados pelo DZ23 para IMAP/JMAP. Não exponha credenciais administrativas do
+Stalwart no navegador. Encaminhamento, aliases e caixas são superfícies
+distintas; confirme o destino antes de ativar uma regra.
+
+## 5. Validação inicial
+
+- Envie uma mensagem para um endereço controlado.
+- Confirme o evento de aceite, o evento de entrega e os headers recebidos.
+- Teste uma falha deliberada com uma chave revogada e confirme que ela é
+  negada.
+- Registre tenant, horário, `messageId` e resultado; nunca registre o corpo da
+  mensagem ou segredos.

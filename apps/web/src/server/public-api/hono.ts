@@ -19,6 +19,7 @@ import {
 import { verifyMcpRequestSignature } from "./mcp-signature";
 import { getRedis } from "~/server/redis";
 import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
+import { createHash } from "node:crypto";
 
 // Define AppEnv for Hono context
 export type AppEnv = {
@@ -175,6 +176,8 @@ export function getApp() {
       });
     }
     if (mcpCapability.operation) {
+        const authorization = c.req.header("authorization") ?? "";
+        const bearer = authorization.replace(/^Bearer\s+/i, "");
       const signature = await verifyMcpRequestSignature({
         method: c.req.method,
         path: c.req.path,
@@ -183,6 +186,9 @@ export function getApp() {
         confirmed: c.req.header("x-dz23-mcp-confirmed") === "true",
         correlationId: c.req.header("x-dz23-correlation-id"),
         idempotencyKey: c.req.header("idempotency-key"),
+          credentialBinding: createHash("sha256")
+            .update(bearer, "utf8")
+            .digest("hex"),
         timestamp: c.req.header("x-dz23-mcp-timestamp"),
         nonce: c.req.header("x-dz23-mcp-nonce"),
         signature: c.req.header("x-dz23-mcp-signature"),

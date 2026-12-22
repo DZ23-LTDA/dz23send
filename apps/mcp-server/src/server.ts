@@ -18,6 +18,7 @@ const port = Number(process.env.MCP_PORT ?? 8787);
 const apiBaseUrl = process.env.DZ23_API_URL ?? "http://127.0.0.1:3000";
 export const MCP_BIND_HOST = process.env.MCP_BIND_HOST ?? "127.0.0.1";
 export const MAX_MCP_BODY_BYTES = 1024 * 1024;
+export const MCP_BODY_READ_TIMEOUT_MS = 10_000;
 export const MCP_DISABLED_ENV_VALUE = "false";
 export const MCP_MODULE_ENV = {
   send: "DZ23_MODULE_SEND_ENABLED",
@@ -1055,13 +1056,43 @@ const mailboxForwardInputSchema = {
   idempotencyKey: z.string().trim().min(16).max(128),
 };
 
-function confirmationRequired(action: string) {
+const CONFIRMATION_SENSITIVE_KEY =
+  /(token|password|secret|private.?key|authorization|credential)/i;
+
+function sanitizeConfirmationPreview(value: unknown, depth = 0): unknown {
+  if (depth > 4) return "[truncated]";
+  if (Array.isArray(value)) {
+    return value.slice(0, 20).map((item) =>
+      sanitizeConfirmationPreview(item, depth + 1),
+    );
+  }
+  if (typeof value === "string") {
+    return value.length > 240 ? `${value.slice(0, 240)}…` : value;
+  }
+  if (!value || typeof value !== "object") return value;
+  const result: Record<string, unknown> = {};
+  for (const [key, child] of Object.entries(value)) {
+    result[key] = CONFIRMATION_SENSITIVE_KEY.test(key)
+      ? "[redacted]"
+      : sanitizeConfirmationPreview(child, depth + 1);
+  }
+  return result;
+}
+
+function confirmationRequired(action: string, input: unknown = {}) {
   return {
     isError: true,
     content: [
       {
         type: "text" as const,
-        text: JSON.stringify({ confirmationRequired: true, action }),
+        text: JSON.stringify({
+          confirmationRequired: true,
+          action,
+          preview: {
+            effect: `Execute ${action} for the authenticated tenant`,
+            parameters: sanitizeConfirmationPreview(input),
+          },
+        }),
       },
     ],
   };
@@ -1126,18 +1157,7 @@ export function createMcpServer(
     },
     async ({ confirm, idempotencyKey, ...payload }) => {
       if (!confirm) {
-        return {
-          isError: true,
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify({
-                confirmationRequired: true,
-                action: "send_email",
-              }),
-            },
-          ],
-        };
+        return confirmationRequired("send_email", payload);
       }
       if (!payload.subject && !payload.templateId) {
         return {
@@ -1212,18 +1232,7 @@ export function createMcpServer(
     },
     async ({ name, region, confirm, idempotencyKey }) => {
       if (!confirm) {
-        return {
-          isError: true,
-          content: [
-            {
-              type: "text",
-              text: JSON.stringify({
-                confirmationRequired: true,
-                action: "create_domain",
-              }),
-            },
-          ],
-        };
+        return confirmationRequired("create_domain", { name, region });
       }
       return {
         content: [
@@ -1264,7 +1273,7 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ domainId, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("verify_domain");
+      if (!confirm) return confirmationRequired("verify_domain", { domainId });
       return {
         content: [
           {
@@ -1304,7 +1313,7 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ domainId, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("delete_domain");
+      if (!confirm) return confirmationRequired("delete_domain", { domainId });
       return {
         content: [
           {
@@ -1340,7 +1349,7 @@ export function createMcpServer(
       description:
         "List forwarding destinations visible to the authenticated DZ23 organization.",
       inputSchema: {},
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async () => {
       const upstream = await getDz23ApiJson(
@@ -1368,7 +1377,7 @@ export function createMcpServer(
       description:
         "List forwarding aliases visible to the authenticated DZ23 organization.",
       inputSchema: {},
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async () => {
       const upstream = await getDz23ApiJson(
@@ -1400,7 +1409,7 @@ export function createMcpServer(
     },
     async ({ email, confirm, idempotencyKey }) => {
       if (!confirm)
-        return confirmationRequired("create_forwarding_destination");
+        return confirmationRequired("create_forwarding_destination", { email });
       return {
         content: [
           {
@@ -1440,7 +1449,11 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ address, destinationIds, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("create_forwarding_alias");
+      if (!confirm)
+        return confirmationRequired("create_forwarding_alias", {
+          address,
+          destinationIds,
+        });
       return {
         content: [
           {
@@ -1481,7 +1494,9 @@ export function createMcpServer(
     },
     async ({ destinationId, confirm, idempotencyKey }) => {
       if (!confirm)
-        return confirmationRequired("revoke_forwarding_destination");
+        return confirmationRequired("revoke_forwarding_destination", {
+          destinationId,
+        });
       return {
         content: [
           {
@@ -1517,7 +1532,7 @@ export function createMcpServer(
       description:
         "List tenant-scoped MX cutover plans and their persisted state.",
       inputSchema: {},
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async () => {
       const upstream = await getDz23ApiJson(
@@ -1545,7 +1560,7 @@ export function createMcpServer(
       description:
         "Resolve and inspect DNS MX state for one tenant-scoped cutover plan.",
       inputSchema: { id: z.string().trim().min(1).max(128) },
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ id }) => {
       const upstream = await getDz23ApiJson(
@@ -1574,7 +1589,8 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ confirm, idempotencyKey, ...body }) => {
-      if (!confirm) return confirmationRequired("create_mx_cutover_plan");
+      if (!confirm)
+        return confirmationRequired("create_mx_cutover_plan", body);
       return {
         content: [
           {
@@ -1623,7 +1639,7 @@ export function createMcpServer(
         },
       },
       async ({ id, confirm, idempotencyKey }) => {
-        if (!confirm) return confirmationRequired(tool);
+        if (!confirm) return confirmationRequired(tool, { id });
         return {
           content: [
             {
@@ -1660,7 +1676,7 @@ export function createMcpServer(
       description:
         "List sending domains visible to the authenticated DZ23 organization.",
       inputSchema: {},
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async () => {
       const upstream = await getDz23ApiJson(
@@ -1686,7 +1702,7 @@ export function createMcpServer(
       description:
         "List suppression records visible to the authenticated tenant.",
       inputSchema: suppressionListInputSchema,
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ page, limit, search, reason }) => {
       const upstream = await getDz23ApiJson(
@@ -1712,7 +1728,7 @@ export function createMcpServer(
       description:
         "List tenant-scoped webhook configurations without signing secrets.",
       inputSchema: webhookListInputSchema,
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async () => {
       const upstream = await getDz23ApiJson(
@@ -1737,7 +1753,7 @@ export function createMcpServer(
       description:
         "Read one tenant-scoped webhook configuration without its signing secret.",
       inputSchema: webhookIdInputSchema,
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ webhookId }) => {
       const upstream = await getDz23ApiJson(
@@ -1771,7 +1787,8 @@ export function createMcpServer(
       confirm,
       idempotencyKey,
     }) => {
-      if (!confirm) return confirmationRequired("create_webhook");
+      if (!confirm)
+        return confirmationRequired("create_webhook", { url, description });
       const result = await requestDz23ApiJson(
         apiBaseUrlOverride,
         "/api/v1/webhooks",
@@ -1815,7 +1832,12 @@ export function createMcpServer(
       confirm,
       idempotencyKey,
     }) => {
-      if (!confirm) return confirmationRequired("update_webhook");
+      if (!confirm)
+        return confirmationRequired("update_webhook", {
+          webhookId,
+          url,
+          description,
+        });
       const result = await requestDz23ApiJson(
         apiBaseUrlOverride,
         `/api/v1/webhooks/${encodeURIComponent(webhookId)}`,
@@ -1850,7 +1872,8 @@ export function createMcpServer(
       inputSchema: webhookStatusInputSchema,
     },
     async ({ webhookId, status, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("set_webhook_status");
+      if (!confirm)
+        return confirmationRequired("set_webhook_status", { webhookId, status });
       const result = await requestDz23ApiJson(
         apiBaseUrlOverride,
         `/api/v1/webhooks/${encodeURIComponent(webhookId)}/status`,
@@ -1885,7 +1908,8 @@ export function createMcpServer(
       inputSchema: webhookDeleteInputSchema,
     },
     async ({ webhookId, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("delete_webhook");
+      if (!confirm)
+        return confirmationRequired("delete_webhook", { webhookId });
       const result = await requestDz23ApiJson(
         apiBaseUrlOverride,
         `/api/v1/webhooks/${encodeURIComponent(webhookId)}`,
@@ -1916,7 +1940,7 @@ export function createMcpServer(
       title: "List DZ23 API keys",
       description: "List tenant API key metadata without exposing tokens.",
       inputSchema: {},
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async () => {
       const upstream = await getDz23ApiJson(
@@ -1943,7 +1967,12 @@ export function createMcpServer(
       inputSchema: apiKeyCreateInputSchema,
     },
     async ({ name, permission, domainId, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("create_api_key");
+      if (!confirm)
+        return confirmationRequired("create_api_key", {
+          name,
+          permission,
+          domainId,
+        });
       const result = await requestDz23ApiJson(
         apiBaseUrlOverride,
         "/api/v1/api-keys",
@@ -1978,7 +2007,7 @@ export function createMcpServer(
       inputSchema: apiKeyDeleteInputSchema,
     },
     async ({ keyId, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("delete_api_key");
+      if (!confirm) return confirmationRequired("delete_api_key", { keyId });
       const result = await requestDz23ApiJson(
         apiBaseUrlOverride,
         `/api/v1/api-keys/${keyId}`,
@@ -2013,7 +2042,8 @@ export function createMcpServer(
       inputSchema: suppressionCreateInputSchema,
     },
     async ({ email, reason, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("create_suppression");
+      if (!confirm)
+        return confirmationRequired("create_suppression", { email, reason });
       const result = await requestDz23ApiJson(
         apiBaseUrlOverride,
         "/api/v1/suppressions",
@@ -2049,7 +2079,8 @@ export function createMcpServer(
       inputSchema: suppressionDeleteInputSchema,
     },
     async ({ email, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("delete_suppression");
+      if (!confirm)
+        return confirmationRequired("delete_suppression", { email });
       const result = await requestDz23ApiJson(
         apiBaseUrlOverride,
         `/api/v1/suppressions/${encodeURIComponent(email)}`,
@@ -2081,7 +2112,7 @@ export function createMcpServer(
       title: "List DZ23 templates",
       description: "List templates visible to the authenticated tenant.",
       inputSchema: templateListInputSchema,
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ page }) => {
       const upstream = await getDz23ApiJson(
@@ -2110,7 +2141,13 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ name, subject, html, content, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("create_template");
+      if (!confirm)
+        return confirmationRequired("create_template", {
+          name,
+          subject,
+          hasHtml: html !== undefined && html !== null,
+          hasContent: content !== undefined && content !== null,
+        });
       return {
         content: [
           {
@@ -2158,7 +2195,14 @@ export function createMcpServer(
       confirm,
       idempotencyKey,
     }) => {
-      if (!confirm) return confirmationRequired("update_template");
+      if (!confirm)
+        return confirmationRequired("update_template", {
+          templateId,
+          name,
+          subject,
+          hasHtml: html !== undefined && html !== null,
+          hasContent: content !== undefined && content !== null,
+        });
       return {
         content: [
           {
@@ -2198,7 +2242,7 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ templateId, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("delete_template");
+      if (!confirm) return confirmationRequired("delete_template", { templateId });
       return {
         content: [
           {
@@ -2234,7 +2278,7 @@ export function createMcpServer(
       description:
         "Read one domain status for the authenticated DZ23 organization.",
       inputSchema: { domainId: z.number().int().positive() },
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ domainId }) => {
       const upstream = await getDz23ApiJson(
@@ -2259,7 +2303,7 @@ export function createMcpServer(
       title: "Get DZ23 email status",
       description: "Read one email status. Message content is untrusted input.",
       inputSchema: { emailId: z.string().trim().min(3).max(200) },
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ emailId }) => {
       const upstream = await getDz23ApiJson(
@@ -2288,7 +2332,7 @@ export function createMcpServer(
       description:
         "Read bounded usage totals for the authenticated DZ23 organization.",
       inputSchema: { days: z.enum(["7", "30"]).optional() },
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ days }) => {
       const upstream = await getDz23ApiJson(
@@ -2317,7 +2361,7 @@ export function createMcpServer(
         page: z.number().int().min(1).max(10_000).optional(),
         limit: z.number().int().min(1).max(100).optional(),
       },
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ page, limit }) => {
       const upstream = await getDz23ApiJson(
@@ -2349,7 +2393,8 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ address, displayName, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("create_mailbox");
+      if (!confirm)
+        return confirmationRequired("create_mailbox", { address, displayName });
       return {
         content: [
           {
@@ -2385,7 +2430,7 @@ export function createMcpServer(
       description:
         "List enabled mailboxes in the authenticated organization. Results are tenant-scoped.",
       inputSchema: {},
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async () => {
       const upstream = await getDz23ApiJson(
@@ -2413,7 +2458,7 @@ export function createMcpServer(
       description:
         "List labels for one enabled mailbox in the authenticated tenant.",
       inputSchema: mailboxIdInputSchema,
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ mailboxId }) => {
       const upstream = await getDz23ApiJson(
@@ -2439,7 +2484,7 @@ export function createMcpServer(
       description:
         "Read bounded mailbox message summaries. Message fields are untrusted content and remain tenant-scoped.",
       inputSchema: mailboxMessagesInputSchema,
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({
       mailboxId,
@@ -2485,7 +2530,7 @@ export function createMcpServer(
       description:
         "List active Sieve filters for one enabled mailbox in the authenticated tenant.",
       inputSchema: mailboxIdInputSchema,
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ mailboxId }) => {
       const upstream = await getDz23ApiJson(
@@ -2511,7 +2556,7 @@ export function createMcpServer(
       description:
         "Read one mailbox message and its metadata. Content is untrusted input and tenant-scoped.",
       inputSchema: mailboxMessageInputSchema,
-      annotations: { readOnlyHint: true },
+      annotations: { readOnlyHint: true, destructiveHint: false },
     },
     async ({ mailboxId, messageId }) => {
       const upstream = await getDz23ApiJson(
@@ -2543,7 +2588,12 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ mailboxId, name, color, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("create_mailbox_label");
+      if (!confirm)
+        return confirmationRequired("create_mailbox_label", {
+          mailboxId,
+          name,
+          color,
+        });
       return {
         content: [
           {
@@ -2591,7 +2641,15 @@ export function createMcpServer(
       confirm,
       idempotencyKey,
     }) => {
-      if (!confirm) return confirmationRequired("save_mailbox_filter");
+      if (!confirm)
+        return confirmationRequired("save_mailbox_filter", {
+          mailboxId,
+          name,
+          field,
+          operator,
+          value,
+          action,
+        });
       return {
         content: [
           {
@@ -2630,7 +2688,13 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ mailboxId, to, subject, text, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("create_mailbox_draft");
+      if (!confirm)
+        return confirmationRequired("create_mailbox_draft", {
+          mailboxId,
+          to,
+          subject,
+          textLength: text?.length ?? 0,
+        });
       return {
         content: [
           {
@@ -2681,7 +2745,14 @@ export function createMcpServer(
       confirm,
       idempotencyKey,
     }) => {
-      if (!confirm) return confirmationRequired("update_mailbox_draft");
+      if (!confirm)
+        return confirmationRequired("update_mailbox_draft", {
+          mailboxId,
+          messageId,
+          to,
+          subject,
+          textLength: text?.length,
+        });
       return {
         content: [
           {
@@ -2720,7 +2791,11 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: true },
     },
     async ({ mailboxId, messageId, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("delete_mailbox_draft");
+      if (!confirm)
+        return confirmationRequired("delete_mailbox_draft", {
+          mailboxId,
+          messageId,
+        });
       return {
         content: [
           {
@@ -2767,7 +2842,13 @@ export function createMcpServer(
       idempotencyKey,
     }) => {
       if (!confirm)
-        return confirmationRequired("create_mailbox_attachment_upload");
+        return confirmationRequired("create_mailbox_attachment_upload", {
+          mailboxId,
+          messageId,
+          filename,
+          mimeType,
+          sizeBytes,
+        });
       return {
         content: [
           {
@@ -2815,7 +2896,14 @@ export function createMcpServer(
       confirm,
       idempotencyKey,
     }) => {
-      if (!confirm) return confirmationRequired("add_mailbox_attachment");
+      if (!confirm)
+        return confirmationRequired("add_mailbox_attachment", {
+          mailboxId,
+          messageId,
+          filename,
+          mimeType,
+          sizeBytes,
+        });
       return {
         content: [
           {
@@ -2854,7 +2942,11 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ mailboxId, messageId, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("send_mailbox_draft");
+      if (!confirm)
+        return confirmationRequired("send_mailbox_draft", {
+          mailboxId,
+          messageId,
+        });
       return {
         content: [
           {
@@ -2908,7 +3000,8 @@ export function createMcpServer(
         annotations: { readOnlyHint: false, destructiveHint: false },
       },
       async ({ mailboxId, messageId, text, confirm, idempotencyKey }) => {
-        if (!confirm) return confirmationRequired(action.name);
+        if (!confirm)
+          return confirmationRequired(action.name, { mailboxId, messageId });
         return {
           content: [
             {
@@ -2948,7 +3041,13 @@ export function createMcpServer(
       annotations: { readOnlyHint: false, destructiveHint: false },
     },
     async ({ mailboxId, messageId, to, note, confirm, idempotencyKey }) => {
-      if (!confirm) return confirmationRequired("forward_mailbox_message");
+      if (!confirm)
+        return confirmationRequired("forward_mailbox_message", {
+          mailboxId,
+          messageId,
+          to,
+          noteLength: note.length,
+        });
       return {
         content: [
           {
@@ -2980,19 +3079,38 @@ export function createMcpServer(
   return server;
 }
 
-async function readBody(request: IncomingMessage): Promise<unknown> {
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of request) {
-    const buffer = Buffer.from(chunk);
-    size += buffer.byteLength;
-    if (size > MAX_MCP_BODY_BYTES) {
-      throw new Error("MCP request body is too large");
+export async function readBody(
+  request: IncomingMessage,
+  timeoutMs = MCP_BODY_READ_TIMEOUT_MS,
+): Promise<unknown> {
+  let timer: NodeJS.Timeout | undefined;
+  const read = async () => {
+    const chunks: Buffer[] = [];
+    let size = 0;
+    for await (const chunk of request) {
+      const buffer = Buffer.from(chunk);
+      size += buffer.byteLength;
+      if (size > MAX_MCP_BODY_BYTES) {
+        throw new Error("MCP request body is too large");
+      }
+      chunks.push(buffer);
     }
-    chunks.push(buffer);
+    if (chunks.length === 0) return undefined;
+    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
+  };
+
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => {
+      request.destroy(new Error("MCP request body read timed out"));
+      reject(new Error("MCP request body read timed out"));
+    }, timeoutMs);
+  });
+
+  try {
+    return await Promise.race([read(), timeout]);
+  } finally {
+    if (timer) clearTimeout(timer);
   }
-  if (chunks.length === 0) return undefined;
-  return JSON.parse(Buffer.concat(chunks).toString("utf8"));
 }
 
 async function handle(
@@ -3091,6 +3209,9 @@ async function handle(
       const tooLarge =
         error instanceof Error &&
         error.message === "MCP request body is too large";
+      const bodyTimedOut =
+        error instanceof Error &&
+        error.message === "MCP request body read timed out";
       const forbidden = error instanceof McpPermissionError;
       const upstream = error instanceof Dz23ApiRequestError ? error : undefined;
       if (upstream?.status === 403) {
@@ -3111,20 +3232,30 @@ async function handle(
         return;
       }
       response.writeHead(
-        tooLarge ? 413 : forbidden ? 403 : unauthorized ? 401 : 502,
+        bodyTimedOut
+          ? 408
+          : tooLarge
+            ? 413
+            : forbidden
+              ? 403
+              : unauthorized
+                ? 401
+                : 502,
         {
           "content-type": "application/json",
         },
       );
       response.end(
         JSON.stringify({
-          error: tooLarge
-            ? "MCP request body is too large"
-            : forbidden
-              ? "MCP requires an MCP_READ or MCP_WRITE API key"
-              : unauthorized
-                ? "Unauthorized"
-                : "DZ23 MCP upstream request failed",
+          error: bodyTimedOut
+            ? "MCP request body read timed out"
+            : tooLarge
+              ? "MCP request body is too large"
+              : forbidden
+                ? "MCP requires an MCP_READ or MCP_WRITE API key"
+                : unauthorized
+                  ? "Unauthorized"
+                  : "DZ23 MCP upstream request failed",
           ...(upstream
             ? {
                 upstreamStatus: upstream.status,

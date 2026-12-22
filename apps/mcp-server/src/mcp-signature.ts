@@ -15,6 +15,7 @@ export function createMcpRequestSignature({
   confirmed,
   correlationId,
   idempotencyKey,
+  credentialBinding,
   now = Date.now(),
   nonce = randomUUID(),
 }: {
@@ -26,6 +27,7 @@ export function createMcpRequestSignature({
   confirmed: boolean;
   correlationId: string;
   idempotencyKey?: string;
+  credentialBinding: string;
   now?: number;
   nonce?: string;
 }) {
@@ -37,6 +39,7 @@ export function createMcpRequestSignature({
     confirmed ? "true" : "false",
     correlationId,
     idempotencyKey ?? "",
+    credentialBinding,
     timestamp,
     nonce,
     sha256(body),

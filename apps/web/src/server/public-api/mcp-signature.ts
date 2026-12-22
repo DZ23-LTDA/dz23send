@@ -14,6 +14,7 @@ export async function verifyMcpRequestSignature({
   confirmed,
   correlationId,
   idempotencyKey,
+  credentialBinding,
   timestamp,
   nonce,
   signature,
@@ -27,6 +28,7 @@ export async function verifyMcpRequestSignature({
   confirmed: boolean;
   correlationId?: string;
   idempotencyKey?: string;
+  credentialBinding?: string;
   timestamp?: string;
   nonce?: string;
   signature?: string;
@@ -38,7 +40,15 @@ export async function verifyMcpRequestSignature({
   if (!secret || secret.length < 32) {
     return { valid: false, reason: "MCP internal signing is not configured" };
   }
-  if (!tool || !correlationId || !timestamp || !nonce || !signature) {
+  if (
+    !tool ||
+    !correlationId ||
+    !timestamp ||
+    !nonce ||
+    !signature ||
+    !credentialBinding ||
+    !/^[a-f0-9]{64}$/.test(credentialBinding)
+  ) {
     return { valid: false, reason: "MCP request signature is missing" };
   }
   if (!/^\d{10}$/.test(timestamp) || !/^[A-Za-z0-9_-]{16,128}$/.test(nonce)) {
@@ -59,6 +69,7 @@ export async function verifyMcpRequestSignature({
     confirmed ? "true" : "false",
     correlationId,
     idempotencyKey ?? "",
+    credentialBinding,
     timestamp,
     nonce,
     sha256(body),

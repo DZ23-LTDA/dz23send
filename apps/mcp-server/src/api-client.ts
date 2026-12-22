@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { createMcpRequestSignature } from "./mcp-signature.js";
 
 type JsonRecord = Record<string, unknown>;
@@ -39,8 +40,22 @@ const SENSITIVE_RESPONSE_KEYS = new Set([
   "token",
 ]);
 
+function normalizeResponseKey(key: string) {
+  return key
+    .replace(/([a-z0-9])([A-Z])/g, "$1_$2")
+    .replace(/[-\s]+/g, "_")
+    .toLowerCase();
+}
+
 function isSensitiveResponseKey(key: string) {
-  return SENSITIVE_RESPONSE_KEYS.has(key.toLowerCase().replace(/-/g, "_"));
+  const normalized = normalizeResponseKey(key);
+  return (
+    SENSITIVE_RESPONSE_KEYS.has(normalized) ||
+    normalized.endsWith("_token") ||
+    normalized.endsWith("_password") ||
+    normalized.endsWith("_secret") ||
+    normalized.endsWith("_private_key")
+  );
 }
 
 function sanitizeResponseValue(
@@ -58,7 +73,7 @@ function sanitizeResponseValue(
 
   const result: JsonRecord = {};
   for (const [key, child] of Object.entries(value)) {
-    const normalizedKey = key.toLowerCase().replace(/-/g, "_");
+    const normalizedKey = normalizeResponseKey(key);
     const allowed =
       (normalizedKey === "token" && options.allowToken) ||
       (normalizedKey === "secret" && options.allowSecret) ||
@@ -139,6 +154,9 @@ export async function requestDz23ApiJson(
         confirmed: requestHeaders["x-dz23-mcp-confirmed"] === "true",
         correlationId: mcpCorrelationId,
         idempotencyKey: options.idempotencyKey,
+        credentialBinding: createHash("sha256")
+          .update(apiKey, "utf8")
+          .digest("hex"),
       });
       requestHeaders["x-dz23-mcp-timestamp"] = signature.timestamp;
       requestHeaders["x-dz23-mcp-nonce"] = signature.nonce;

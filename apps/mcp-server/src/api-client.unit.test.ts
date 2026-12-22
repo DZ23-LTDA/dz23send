@@ -154,4 +154,33 @@ describe("DZ23 MCP API client", () => {
       ],
     });
   });
+
+  it("redacts camelCase and suffixed secret fields recursively", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          refreshToken: "refresh-secret",
+          accessToken: "access-secret",
+          smtpPassword: "smtp-secret",
+          clientSecret: "client-secret",
+          privateKey: "private-key",
+          nested: { webhookSigningSecret: "nested-secret" },
+          safe: "kept",
+        }),
+        { status: 200, headers: { "content-type": "application/json" } },
+      ),
+    );
+
+    const result = await getDz23ApiJson(
+      "https://dz23.test",
+      "/api/v1/domains",
+      "us_client_token",
+      fetcher,
+    );
+
+    expect(result).toEqual({ safe: "kept", nested: {} });
+    expect(JSON.stringify(result)).not.toMatch(
+      /refresh-secret|access-secret|smtp-secret|client-secret|private-key|nested-secret/,
+    );
+  });
 });

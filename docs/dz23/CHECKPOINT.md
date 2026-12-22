@@ -386,6 +386,31 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-22 — correções de segurança MCP após revisão adversarial
+
+- **Revisor independente:** a revisão somente leitura identificou cinco
+  achados reproduzíveis no SHA `7a12ed77`: redaction incompleta para chaves
+  `camelCase`, leitura de corpo sem deadline, assinatura não vinculada à
+  credencial Bearer, hints MCP incompletos e confirmação sem prévia de
+  parâmetros.
+- **Correções implementadas:** normalização/redaction recursiva de tokens,
+  senhas, segredos e chaves privadas; `credentialBinding` (SHA-256 da
+  credencial, nunca o segredo bruto) incluído no HMAC e verificado pela API;
+  timeout de leitura do corpo MCP com resposta `408`; `destructiveHint: false`
+  explícito nas ferramentas somente leitura; prévia sanitizada e limitada nas
+  respostas `confirmationRequired`.
+- **Regressões adicionadas:** vazamento em `refreshToken`, `accessToken`,
+  `smtpPassword`, `clientSecret`, `privateKey` e chave aninhada; assinatura
+  criada para credencial A rejeitada com credencial B; confirmação exige
+  `preview.effect` e `preview.parameters`.
+- **Verificação local:** MCP `32` testes PASS; build `tsup` PASS; typecheck MCP
+  PASS; typecheck web PASS; assinatura pública `3` testes PASS;
+  `pnpm mcp:boundary:verify` retornou `violations: 0`; `git diff --check` PASS.
+- **CI-base:** Web Tests `51183270946` (`db3eaaba`) estava verde antes deste
+  patch. O CI `51187296270` (`7a12ed77`) também terminou `completed/success`.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`);
+  os achados corrigidos ainda aguardam CI do novo SHA e revisão pós-integração.
+
 ## 2026-12-22 — CI verde do checkpoint 1243
 
 - O GitHub Actions Web Tests `51120887279` (`#1243`), no SHA

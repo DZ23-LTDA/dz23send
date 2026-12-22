@@ -165,6 +165,19 @@ jobs:
 
       - name: Scan filesystem with Trivy
         run: |
+          # Docker Hub occasionally resets the registry connection. Retry the
+          # immutable, version-pinned scanner pull without weakening the scan:
+          # the third failed pull still fails this job.
+          for attempt in 1 2 3; do
+            if docker pull aquasec/trivy:0.58.1; then
+              break
+            fi
+            if [ "$attempt" -eq 3 ]; then
+              echo "Unable to pull the pinned Trivy image after 3 attempts" >&2
+              exit 1
+            fi
+            sleep $((attempt * 10))
+          done
           docker run --rm \
             -v "$PWD:/repo" \
             aquasec/trivy:0.58.1 fs /repo \

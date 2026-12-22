@@ -1,5 +1,38 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — contrato público do forwarding
+
+- A suíte direcionada local validou os contratos de forwarding com
+  `pnpm --filter web exec vitest run -c vitest.unit.config.ts
+  src/server/public-api/api/forwarding/forwarding.api.test.ts
+  src/server/service/alias-service.unit.test.ts
+  src/server/service/alias-service.delivery.unit.test.ts
+  src/server/service/forwarding-router.unit.test.ts
+  src/server/service/forwarding-delivery.unit.test.ts --reporter=dot`.
+- Resultado: `4` arquivos e `21` testes aprovados, exit code `0`.
+- A cobertura inclui schemas/API pública, aliases, destinos, entrega,
+  roteamento e comportamento de revogação/limites nos serviços testados.
+- Isto não prova MX público, DNS, SRS/ARC, entrega externa ou homologação de
+  produção; esses requisitos continuam com o status da matriz.
+
+
+## Bloco 2026-12-22 — reconciliação outbound e DSN autenticado
+
+- A fixture descartável `dz23-mailbox-outbound-audit-20261222` iniciou Postgres
+  e Redis em portas isoladas, aplicou `95` migrações e foi desmontada com
+  `down -v`, sem deixar containers ou rede do projeto.
+- `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
+  vitest.integration.config.ts src/server/mail/mailbox-send-reconciler.integration.test.ts
+  src/server/mail/dsn-service.integration.test.ts --reporter=dot` aprovou
+  `2` arquivos e `2` testes em `56,75s`, exit code `0`.
+- A evidência cobre claim único quando dois workers reconciliam a mesma
+  mensagem e emissão idempotente de DSN autenticado sem carregar o corpo
+  original.
+- Isto não prova Stalwart/IMAP/JMAP real, SMTP externo, entrega em provedor,
+  PTR, reputação ou homologação de produção; esses requisitos continuam com o
+  status da matriz.
+
+
 ## Bloco 2026-12-22 — encaminhamento, aliases e snapshot inbound
 
 - A fixture descartável `dz23-forwarding-audit-20261222` iniciou Postgres e

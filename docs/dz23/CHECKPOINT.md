@@ -4301,6 +4301,15 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI verde do checkpoint de integração
+
+- O workflow GitHub Actions `Web Tests` **#1220** (`run 51069782901`) terminou
+  `completed/success` no SHA `64de6050dbbbb3d3915856a23bead058cbedf8a9`.
+- O run concluiu typecheck, lint, manifesto, políticas, supply chain/Trivy,
+  smoke ARM64, MCP, imagem MCP, build de produção, migrations, unitários,
+  tRPC, API, integração e cleanup sem falhas.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — CI verde do checkpoint de release
 
 - O workflow GitHub Actions `Web Tests` **#1219** (`run 51067568172`) terminou

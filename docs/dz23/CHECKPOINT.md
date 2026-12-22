@@ -386,6 +386,26 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-22 — CI verde após correção de claim do outbox
+
+- **Branch/SHA:** `dz23/main` / `29e27b6dd8b3d73d48e14655dbf19840a8934590`.
+- **Correções integradas:** preservação do claim de worker iniciado em `PENDING`,
+  metadados seguros de chave MCP e fixture de egress documentada.
+- **CI remoto:** Web Tests `51200955441` terminou `completed/success`; o job
+  `web-tests` concluiu todos os gates do workflow sem falha.
+- **Verificações locais adicionais:** `authority:verify` (15/15 funções,
+  0 duplicidades), `launch-scope:verify`, `launch-docs:verify`,
+  `mcp:boundary:verify` (0 violações), `egress:verify` (0 dependências
+  proibidas), `supply-chain:verify`, `ops:runbooks:verify`, `topology:verify`,
+  `change-control:verify`, `security-txt:verify` e `evidence:manifest verify`
+  terminaram com exit code `0`. `pnpm test:web:api` aprovou 15 arquivos e
+  126 testes, também com exit code `0`.
+- **Limite da evidência:** CI verde e verificadores locais não comprovam Oracle,
+  DNS/PTR/TCP25, reputação de IP, MX remoto, Stalwart real, Stripe de teste,
+  backup/restore ou homologação E2E independente. Os requisitos correspondentes
+  permanecem sem promoção.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — CI verde e reexecução da fixture de egress
 
 - **CI remoto:** Web Tests `51198852993`, SHA `09a35ee1706f06af3cff4866ee87dd75d7f6e4de`, terminou `completed/success` após typecheck, lint, governança, supply-chain, builds ARM64/MCP/produção, banco, testes unitários, tRPC, API, integração e cleanup.

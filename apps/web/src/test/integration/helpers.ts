@@ -15,11 +15,11 @@ type ClosableWorker = {
   disconnect?: () => Promise<void>;
 };
 
-function bounded<T>(operation: Promise<T>, timeoutMs = 5_000) {
-  return Promise.race([
-    operation,
-    new Promise<T>((resolve) => setTimeout(resolve, timeoutMs)),
-  ]);
+function timeoutPromise(timeoutMs: number) {
+  return new Promise<void>((resolve) => {
+    const timer = setTimeout(resolve, timeoutMs);
+    timer.unref();
+  });
 }
 
 function isClosableWorker(value: unknown): value is ClosableWorker {
@@ -34,30 +34,16 @@ function isClosableWorker(value: unknown): value is ClosableWorker {
 async function closeWorker(worker: unknown) {
   if (!isClosableWorker(worker)) return;
 
-  let gracefullyClosed = false;
+  // These workers are owned by the integration fixture and their jobs have
+  // already been awaited by the test. Do not start a graceful close here:
+  // BullMQ's close promise is not cancellable and can keep Vitest alive after
+  // the bounded teardown has returned. Force-close the worker directly.
   await Promise.race([
-    worker
-      .close()
-      .then(() => {
-        gracefullyClosed = true;
-      })
-      .catch(() => undefined),
-    new Promise<void>((resolve) => setTimeout(resolve, 30_000)),
+    worker.close(true).catch(() => undefined),
+    timeoutPromise(5_000),
   ]);
-  if (!gracefullyClosed) {
-    // Integration teardown owns these workers. Force-close only after the
-    // grace window so an in-flight fixture job can finish without racing the
-    // Prisma/Redis shutdown below.
-    await Promise.race([
-      worker.close(true).catch(() => undefined),
-      new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
-    ]);
-  }
   if (worker.disconnect) {
-    await Promise.race([
-      worker.disconnect().catch(() => undefined),
-      new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
-    ]);
+    await worker.disconnect().catch(() => undefined);
   }
 }
 
@@ -115,12 +101,7 @@ export async function resetSharedQueueWorkers() {
         (queue): queue is { close: () => Promise<void> } =>
           typeof queue?.close === "function",
       )
-      .map((queue) =>
-        Promise.race([
-          queue.close().catch(() => undefined),
-          new Promise<void>((resolve) => setTimeout(resolve, 5_000)),
-        ]),
-      ),
+      .map((queue) => queue.close().catch(() => undefined)),
   );
 
   email.transactionalWorker?.clear();
@@ -204,5 +185,5 @@ export async function closeIntegrationConnections() {
   // The Prisma/Redis singletons are shared by every integration file in the
   // Vitest process. Close only owned workers here; disconnecting the shared
   // clients creates a cross-file race with the next file's beforeEach reset.
-  await bounded(resetSharedQueueWorkers());
+  await resetSharedQueueWorkers();
 }

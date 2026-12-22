@@ -18,6 +18,7 @@ export default mergeConfig(
       // teardown can exceed the unit-test timeout without being a hang.
       testTimeout: 60_000,
       hookTimeout: 60_000,
+      globalSetup: "./src/test/integration/global-setup.ts",
     },
   }),
 );

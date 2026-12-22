@@ -1,5 +1,21 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — rastreabilidade GOV/UX após CI #1245
+
+- O CI `51124541702` (`#1245`) terminou `completed/success` no SHA
+  `2f21553a907edc4dbf44353abee36ec432af0e5d`; todos os gates do workflow
+  passaram em `9m17s`.
+- A auditoria estrutural da matriz V7 confirmou `120` linhas, `0` IDs
+  duplicados, `0` estados inválidos e `0` colunas obrigatórias ausentes.
+- Foram adicionadas referências reproduzíveis para `GOV-002`, `BOX-004` e
+  `UX-001`, reduzindo linhas sem `evidencia_ref` de `26` para `21`.
+- Nenhum requisito foi promovido: os três continuam `PARTIAL` porque os
+  relatórios registram lacunas de revisão, trace/performance e acessibilidade.
+- `pnpm change-control:verify`, `pnpm evidence:manifest verify` e
+  `git diff --check` passaram. O progresso funcional permanece
+  `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
+
 ## Bloco 2026-12-22 — CI remoto verde #1244
 
 - O GitHub Actions Web Tests `51122764880` (`#1244`) terminou

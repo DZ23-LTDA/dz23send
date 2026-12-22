@@ -175,6 +175,8 @@ jobs:
             --ignorefile /repo/.trivyignore \
             --skip-files apps/smtp-server/src/__fixtures__/tls/key-a.pem \
             --skip-files apps/smtp-server/src/__fixtures__/tls/key-b.pem \
+            --skip-files /repo/apps/smtp-server/src/__fixtures__/tls/key-a.pem \
+            --skip-files /repo/apps/smtp-server/src/__fixtures__/tls/key-b.pem \
             --format sarif \
             --output /repo/ci-artifacts/trivy.sarif \
             --exit-code 1

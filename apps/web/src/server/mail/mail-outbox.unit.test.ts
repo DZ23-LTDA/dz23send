@@ -332,7 +332,7 @@ describe("mail outbox", () => {
       expect.objectContaining({
         where: {
           emailId: "email-1",
-          status: { in: ["DISPATCHING", "ENQUEUED"] },
+          status: { in: ["PENDING", "DISPATCHING", "ENQUEUED"] },
         },
       }),
     );

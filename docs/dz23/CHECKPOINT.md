@@ -386,6 +386,20 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-22 — ajuste do contrato unitário após CI
+
+- **CI remoto:** Web Tests `51196653551` no SHA `3ef2b326` falhou somente no
+  teste `mail-outbox.unit.test.ts#331`: a expectativa ainda excluía `PENDING`
+  do conjunto de estados aceitos pelo claim atômico.
+- **Correção:** a asserção foi alinhada ao contrato implementado
+  (`PENDING | DISPATCHING | ENQUEUED`), sem relaxar autorização, segurança ou
+  critérios de produto.
+- **Reteste local:** testes afetados web `50/50 PASS`, testes MCP `32/32 PASS`,
+  build MCP PASS, typecheck web PASS e `git diff --check` PASS.
+- **Próximo passo:** publicar o ajuste em commit separado e aguardar novo CI;
+  nenhum PASS remoto é declarado neste ponto.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — correção de regressão do CI no hardening MCP
 
 - **Branch/SHA:** `dz23/main` / `eb557336` durante a reprodução; a correção

@@ -14,6 +14,18 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-22 — CI #1223 verde após estabilização MCP
+
+- O GitHub Actions Web Tests `51077577684` (`#1223`) terminou
+  `completed/success` no SHA `cd61c74343e98aebf3285620075297a52c56ec88`.
+- O workflow concluiu os gates de typecheck, lint, manifestos, políticas,
+  supply chain, build MCP, build de produção, banco, unitários, tRPC, API,
+  integração, smoke ARM64 e limpeza.
+- A alteração do timeout do teste MCP foi validada no CI remoto verde. Isso
+  confirma a estabilidade do gate no SHA publicado, mas não promove requisitos
+  de produto que ainda exigem homologação externa ou revisão independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-21 — build de produção e rota `/status`
 
 - `SKIP_ENV_VALIDATION=true NEXT_PUBLIC_IS_CLOUD=true pnpm build:web` terminou

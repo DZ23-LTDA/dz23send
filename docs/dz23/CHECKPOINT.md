@@ -14,6 +14,22 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI remoto verde após retry do Trivy
+
+- O GitHub Actions `Web Tests` run `#1232` (`51097522923`) terminou
+  `completed/success` para o SHA `be41c5bb7b4fbe5b8197a0f6a6cc00f511a249ef`.
+- O job concluiu typecheck, lint, manifestos e políticas, orçamento de recursos,
+  disclosure, scan de secrets, supply chain, SBOM, Trivy com retry e upload do
+  artefato, QEMU/ARM64, hardening inbound, MCP, imagem MCP, build de produção,
+  schema, unitários, tRPC, API, integração e limpeza dos containers.
+- O retry do Trivy foi exercitado com sucesso após o run anterior ter falhado por
+  reset transitório ao baixar a imagem do Docker Hub; o gate de scan permaneceu
+  obrigatório e a imagem continuou fixada em `aquasec/trivy:0.58.1`.
+- O CI verde valida o SHA, mas não promove automaticamente requisitos que ainda
+  exigem E2E externo, revisão independente, homologação operacional ou decisões
+  do proprietário.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — CI remoto verde após checkpoint 1228
 
 - O GitHub Actions `Web Tests` run `#1229` (`51093580488`) terminou

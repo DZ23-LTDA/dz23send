@@ -14,6 +14,20 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI verde do guard de entitlement MCP
+
+- O GitHub Actions Web Tests `51106917141` (`#1236`), no SHA
+  `a6d097bf289725df9e29ae970f0d9451878bc877`, terminou `completed/success`.
+- O job validou no ambiente limpo typecheck, lint, manifesto, controles,
+  políticas, supply chain, SBOM, Trivy, ARM64, MCP, build de produção,
+  schema, unitários, tRPC, API, integração e limpeza.
+- A correção de entitlement MCP está agora verificada no CI remoto para Send,
+  Forward e Mailbox. Ela reduz a lacuna de autorização, mas não promove
+  `ARC-010`, `SEC-006` ou `GOV-005`: esses requisitos ainda exigem cobertura
+  mais ampla de isolamento, corpus defensivo e homologação/documentação do
+  escopo operacional completo.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — MCP entitlement guard implemented locally
 
 - Auditoria adversarial identificou que a descoberta de capacidades respeitava

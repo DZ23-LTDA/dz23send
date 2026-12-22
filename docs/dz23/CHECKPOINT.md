@@ -14,6 +14,21 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI remoto verde e probe de egress não verificado
+
+- O GitHub Actions Web Tests `51101816930` (`#1234`), no SHA
+  `3d2160d0f49bb257a33f8407fcf07005a4ab3be1`, terminou `completed/success`.
+- O job remoto concluiu novamente typecheck, lint, manifesto, políticas,
+  supply chain, SBOM, Trivy, smoke ARM64, MCP, build de produção, schema,
+  unitários, tRPC, API, integração e limpeza sem falhas.
+- A execução local de `powershell -NoProfile -ExecutionPolicy Bypass -File
+  docker/mail-own/probe-egress-policy.ps1` não produziu saída nem conclusão na
+  janela observada. A inspeção subsequente do Docker também não retornou dados;
+  os recursos temporários nomeados `dz23-egress-probe-*` foram removidos.
+- O probe local permanece **NOT_VERIFIED**. Isso não promove F0-S6: ainda faltam
+  enforcement operacional, logs/pcap sanitizados e prova na infraestrutura alvo.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — CI remoto verde após registro de evidência
 
 - O GitHub Actions Web Tests `51099856450` (`#1233`), no SHA

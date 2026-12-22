@@ -1,5 +1,21 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — convergência API/mailbox na outbox durável
+
+- A fixture descartável `dz23-send-convergence-audit-20261222` iniciou
+  Postgres e Redis, aplicou `95` migrações e foi desmontada com `down -v`, sem
+  deixar containers ou rede do projeto.
+- `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
+  vitest.integration.config.ts
+  src/server/public-api/api/emails/send-email.convergence.integration.test.ts
+  --reporter=dot` aprovou `1` arquivo e `1` teste em `73,40s`, exit code `0`.
+- A evidência confirma que envio por API e envio de mailbox passam pela mesma
+  política e pela mesma fronteira durável de outbox, com tenant/domínio e
+  idempotência no fluxo testado.
+- Isto não prova entrega SMTP/MX externa, retry de MTA, reputação, Oracle ou
+  homologação de produção; esses requisitos continuam com o status da matriz.
+
+
 ## Bloco 2026-12-22 — contrato de envio por API
 
 - A suíte `vitest.api.config.ts` aprovou

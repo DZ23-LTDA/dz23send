@@ -626,7 +626,20 @@ async function executeEmail(job: QueueEmailJob) {
     return;
   }
 
-  await markMailOutboxProcessing(db, email.id);
+  // A queue retry or a recovery race can deliver the same payload to more
+  // than one worker. Only the worker that atomically claims the durable row
+  // may reset the submission marker and perform SMTP I/O. A stale worker must
+  // leave the winner's PROCESSING/COMPLETED/FAILED state untouched; otherwise
+  // it can reset an in-flight marker and turn a successful delivery into a
+  // false terminal failure.
+  const processingClaim = await markMailOutboxProcessing(db, email.id);
+  if (processingClaim.count !== 1) {
+    logger.warn(
+      { emailId: email.id, teamId: job.data.teamId },
+      "[EmailQueueService]: Skipping stale email job without outbox claim",
+    );
+    return;
+  }
 
   const attachments: Array<EmailAttachment> = email.attachments
     ? JSON.parse(email.attachments)

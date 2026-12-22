@@ -1,5 +1,25 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — correção de corrida no worker de outbox após CI #1265
+
+- O CI #1265 falhou em `c04-end-to-end.integration.test.ts` porque o outbox
+  terminou `FAILED` com `Mail outbox submission marker was not acquired`, apesar
+  de o transcript SMTP registrar `DATA` aceito.
+- A causa raiz foi confirmada no fluxo: `executeEmail` ignorava o `count` de
+  `markMailOutboxProcessing`. Um worker duplicado podia resetar
+  `submissionStartedAt`; depois do envio pelo worker vencedor, o duplicado
+  transformava a mesma entrega em falha terminal.
+- `executeEmail` agora exige aquisição atômica (`count === 1`) antes de resetar
+  o marcador ou executar SMTP. Worker obsoleto registra aviso e sai sem enviar,
+  sem alterar evento, e-mail ou outbox do vencedor.
+- Regressão local: `email-queue-service.unit.test.ts` aprovou 25 testes e
+  `mail-outbox.unit.test.ts` aprovou 10 testes, ambos com exit code `0`; o
+  typecheck do pacote web também terminou com exit code `0`.
+- A repetição local de integração não foi executável neste host: a porta
+  padrão `54329` do Postgres foi recusada pelo sistema operacional antes de o
+  ambiente fornecer as variáveis de teste. Isso não substitui a repetição no
+  GitHub; o próximo CI é o gate obrigatório.
+
 ## Bloco 2026-12-22 — reconciliação do manifesto após CI #1264
 
 - A auditoria do estado atual encontrou o manifesto apontando para o SHA

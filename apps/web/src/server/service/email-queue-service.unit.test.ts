@@ -488,6 +488,22 @@ describe("EmailQueueService send retries", () => {
     }
   });
 
+  it("skips a duplicate worker that cannot atomically claim the outbox", async () => {
+    mockDb.mailOutbox.updateMany.mockResolvedValueOnce({ count: 0 });
+
+    await expect(
+      process({ attemptsMade: 0, attempts: 3 }),
+    ).resolves.toBeUndefined();
+
+    expect(mockSendRawEmail).not.toHaveBeenCalled();
+    expect(mockDb.emailEvent.create).not.toHaveBeenCalled();
+    expect(mockDb.email.update).not.toHaveBeenCalled();
+    expect(mockLogger.warn).toHaveBeenCalledWith(
+      { emailId: email.id, teamId: email.teamId },
+      expect.stringContaining("Skipping stale email job"),
+    );
+  });
+
   it("doesn't retry a server error or dropped connection: SES may have accepted it", async () => {
     // A retry could send the customer's email twice (SES has no idempotency
     // key), so these are recorded as failed, as before.

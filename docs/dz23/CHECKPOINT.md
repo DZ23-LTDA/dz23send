@@ -1,5 +1,19 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — execução limitada de símbolos Rspamd
+
+- A fixture descartável `dz23-rspamd-symbols-20261222` iniciou os cinco
+  serviços `mail-own` com Rspamd real e foi desmontada com `down -v
+  --remove-orphans`.
+- `rspamc` retornou JSON real com `action=reject`, `score=17,5`,
+  `R_SPF_DNSFAIL`, `DMARC_NA`, `R_DKIM_NA` e `AUTH_NA_OR_FAIL`, mostrando que o
+  motor executou a cadeia de símbolos e score.
+- A prova é deliberadamente limitada: a entrada sintética via stdin também foi
+  interpretada com headers ausentes e a fixture não possui DNS autoritativo
+  para validar SPF/DMARC. Não promove SPF/DMARC/spam para `PASS`; ainda faltam
+  mensagem SMTP completa, DNS fixture controlado, headers observados no MTA e
+  homologação externa/produção.
+
 ## Bloco 2026-12-22 — hardening runtime compatível da mail-own
 
 - `docker/mail-own/compose.yml` passou a declarar `cap_drop: ALL` também para

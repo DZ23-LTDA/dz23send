@@ -14,6 +14,17 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI verde do checkpoint de evidência 1241
+
+- O GitHub Actions Web Tests `51116899240` (`#1241`), no SHA
+  `d4bf96b5ea785d31b2e519d859191a1d509ad70b`, terminou `completed/success`.
+- O job concluiu typecheck, lint, manifesto, launch scope, autoridade,
+  orçamento, políticas, supply chain, SBOM, Trivy, ARM64, MCP, build de
+  produção, schema, unitários, tRPC, API, integração e limpeza.
+- O registro de evidência do ciclo anterior foi validado sem regressão no
+  pipeline remoto completo.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — CI verde do checkpoint de evidências
 
 - O GitHub Actions Web Tests `51114980017` (`#1240`), no SHA

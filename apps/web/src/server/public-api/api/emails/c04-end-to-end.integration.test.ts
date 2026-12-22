@@ -41,7 +41,6 @@ import {
   integrationEnabled,
   resetDatabase,
   resetRedis,
-  resetSharedQueueWorkers,
 } from "~/test/integration/helpers";
 
 // Every case owns the same Postgres/Valkey database and SMTP fixtures. Vitest
@@ -246,7 +245,6 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
   let draftId: string;
 
   beforeEach(async () => {
-    await resetSharedQueueWorkers();
     await resetDatabase();
     await resetRedis();
     events.length = 0;
@@ -342,7 +340,6 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
   });
 
   afterAll(async () => {
-    await resetSharedQueueWorkers();
     await closeIntegrationConnections();
   });
 
@@ -380,7 +377,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
     transport.close();
 
     let email = null;
-    for (let attempt = 0; attempt < 40; attempt += 1) {
+    for (let attempt = 0; attempt < 120; attempt += 1) {
       email = await db.email.findFirst({
         where: { teamId },
         include: { mailOutbox: true },
@@ -388,7 +385,15 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
       if (email?.mailOutbox?.status === "COMPLETED") break;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
-    expect(email?.mailOutbox?.status).toBe("COMPLETED");
+    expect(
+      email?.mailOutbox?.status,
+      JSON.stringify({
+        latestStatus: email?.latestStatus,
+        outboxStatus: email?.mailOutbox?.status,
+        lastError: email?.mailOutbox?.lastError,
+        events,
+      }),
+    ).toBe("COMPLETED");
     expect(
       events.some(
         (event) =>

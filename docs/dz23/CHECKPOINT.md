@@ -14,6 +14,21 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI remoto verde após evidência MCP
+
+- O GitHub Actions `Web Tests` run `#1228` (`51091592289`) terminou
+  `completed/success` para o SHA `a58341874e3ad5353ae14e3de0b2d7cd3e32d40d`.
+- O job concluiu com sucesso typecheck, lint, manifestos e políticas, supply
+  chain, smoke ARM64, testes/build/typecheck do MCP, imagem MCP, build de
+  produção, schema, unitários, tRPC, API, integração e limpeza dos containers.
+- Verificação local adicional no mesmo estado: `pnpm --filter
+  @dz23/mcp-server exec vitest run` aprovou `4` arquivos e `31` testes, exit
+  code `0`.
+- O CI verde valida o SHA, mas não promove automaticamente requisitos que ainda
+  exigem E2E externo, revisão independente, homologação operacional ou decisões
+  do proprietário.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — CI #1227 verde
 
 - O GitHub Actions Web Tests `51088855011` (`#1227`) terminou

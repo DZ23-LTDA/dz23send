@@ -133,7 +133,10 @@ export async function markMailOutboxProcessing(
   const result = await db.mailOutbox.updateMany({
     where: {
       emailId,
-      status: { in: ["DISPATCHING", "ENQUEUED"] },
+      // A BullMQ worker can start between queue.add() and the follow-up
+      // ENQUEUED marker. PENDING is valid here only for that real job path;
+      // the atomic claim prevents recovery or another worker from winning it.
+      status: { in: ["PENDING", "DISPATCHING", "ENQUEUED"] },
       ...(leaseToken ? { leaseToken } : {}),
     },
     data: {

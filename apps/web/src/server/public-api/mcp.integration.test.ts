@@ -85,7 +85,7 @@ async function mcpRequest(
     }),
   });
   const text = await response.text();
-  expect(response.status, text).toBeLessThan(300);
+  expect(response.status).toBeLessThan(300);
   if (!text.trim()) return {};
   if (response.headers.get("content-type")?.includes("application/json")) {
     return JSON.parse(text) as { result?: unknown; error?: unknown };
@@ -339,10 +339,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       token?: string;
       partialToken?: string;
     };
-    expect(
-      createdApiKeyPayload.permission,
-      JSON.stringify(createdApiKeyPayload),
-    ).toBe("MCP_READ");
+    expect(createdApiKeyPayload).toMatchObject({ permission: "MCP_READ" });
     expect(createdApiKeyPayload.token).toMatch(/^us_/);
     expect(createdApiKeyPayload.partialToken).toContain("...");
     const replayedApiKey = await callTool(
@@ -668,7 +665,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const destinationId = createdDestinationText
       ? (JSON.parse(createdDestinationText) as { id?: string }).id
       : undefined;
-    expect(destinationId, JSON.stringify(createdDestination)).toBeTruthy();
+    expect(destinationId).toBeTruthy();
     const replayedDestination = await callTool(
       mcpUrl,
       mcpWriteKey,

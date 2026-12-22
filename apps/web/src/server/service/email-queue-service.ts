@@ -424,6 +424,7 @@ export class EmailQueueService {
               markMailOutboxEnqueued(db, job.emailId),
             ),
           );
+          return;
         }),
       );
     }

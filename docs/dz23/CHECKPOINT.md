@@ -386,6 +386,25 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-22 — correção de regressão do CI no hardening MCP
+
+- **Branch/SHA:** `dz23/main` / `eb557336` durante a reprodução; a correção
+  seguinte ainda não foi publicada neste checkpoint.
+- **Falha remota reproduzida:** o CI `51190410502` falhou em
+  `mcp.integration.test.ts` porque a sanitização normalizou `partialToken` para
+  `partial_token` e o removeu como se fosse segredo. O contrato exige preservar
+  o valor parcial mascarado (`...`).
+- **Falha adjacente reproduzida:** três cenários de quota deixavam emails em
+  `QUEUED` quando o worker iniciava entre `queue.add()` e o marcador
+  `ENQUEUED`; o worker descartava o job legítimo como stale.
+- **Correção local:** `partial_token` foi incluído na allowlist de token parcial;
+  o claim atômico do outbox agora aceita `PENDING` para a corrida legítima do
+  primeiro worker, preservando `PENDING` quando a entrega ao Redis falha.
+- **Verificação local:** MCP integration completo `8/8 PASS`; unitários afetados
+  `39/39 PASS`; typecheck web sem erros; build MCP e 32 testes MCP PASS;
+  `git diff --check` PASS. O CI remoto da correção ainda precisa ser executado.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — correções de segurança MCP após revisão adversarial
 
 - **Revisor independente:** a revisão somente leitura identificou cinco

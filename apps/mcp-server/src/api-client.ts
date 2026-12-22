@@ -75,7 +75,8 @@ function sanitizeResponseValue(
   for (const [key, child] of Object.entries(value)) {
     const normalizedKey = normalizeResponseKey(key);
     const allowed =
-      (normalizedKey === "token" && options.allowToken) ||
+      ((normalizedKey === "token" || normalizedKey === "partial_token") &&
+        options.allowToken) ||
       (normalizedKey === "secret" && options.allowSecret) ||
       (normalizedKey === "upload_url" && options.allowUploadUrl);
     if (isSensitiveResponseKey(key) && !allowed) continue;

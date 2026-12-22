@@ -96,6 +96,13 @@ passou com exit code `0`; a imagem resultante foi inspecionada como
 `linux/amd64`. Isso elimina a instalação não pinada do pacote no harness, mas
 não substitui a prova ARM64, Oracle, restore, produção ou MX.
 
+Revalidação após o pinamento do Postgres: `pnpm bootstrap:test` aplicou 95
+migrações e criou dois tenants sintéticos, uma caixa por tenant e 20.000
+mensagens totais. O teste `mailbox.trpc.integration.test.ts -t "10k
+messages"` passou com `1` teste, `14` não selecionados, duração `48.90s` e
+exit code `0`. `pnpm bootstrap:test:down` removeu containers, rede e volumes,
+também com exit code `0`.
+
 Esta execução confirma o orçamento local de busca sobre 10k mensagens, mas não
 promove TST-001: ARM64 real, Oracle, restore, carga de produção e entrega MX
 continuam fora desta prova.

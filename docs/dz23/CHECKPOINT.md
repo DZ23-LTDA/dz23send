@@ -4343,6 +4343,11 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   remove outra fonte de não reprodutibilidade do TST-001, sem promover o
   requisito: ARM64 real, Oracle, restore, carga de produção e entrega MX ainda
   não estão provados.
+- Revalidação runtime com o digest pinado: `pnpm bootstrap:test` aplicou 95
+  migrações e criou 2 tenants, 2 caixas e `totalMessages=20000`; o teste
+  direcionado de busca passou com `1` teste, `14` não selecionados, duração
+  `48.90s`, exit code `0`. O teardown removeu containers, rede e volumes,
+  também com exit code `0`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
 ## 2026-12-22 — cron-parser advisory remediation and CI verification

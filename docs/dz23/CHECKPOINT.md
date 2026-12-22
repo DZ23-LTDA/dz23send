@@ -4301,6 +4301,24 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — Trivy dependency remediation and CI verification
+
+- O artefato SARIF do GitHub Actions Web Tests `#1204` identificou um único
+  achado HIGH: `CVE-2026-133245` em `parse5@7.3.0`, resolvido em `8.1.1`.
+- O commit `bf1f31a6b8273a4d01c57861e6e914824acafaf5` atualizou
+  `hast-util-from-html` para `2.1.0` por override explícito no workspace,
+  fazendo a cadeia resolver somente `parse5@8.1.1`.
+- O GitHub Actions Web Tests `#1205` (`51025815278`) terminou
+  `completed/success`, incluindo Trivy, SBOM, builds ARM64/MCP/produção,
+  typecheck, lint, unitários, tRPC, API e integração.
+- A evidência local adicional passou: supply-chain policy, manifesto com 50
+  artefatos, build/lint do email-editor, typecheck web e `124` arquivos com
+  `843` testes unitários; os comandos relevantes terminaram exit code `0`.
+- A correção elimina a falha de CI, mas não promove `SEC-010` a PASS: cosign,
+  attestation e ensaios operacionais de supply chain continuam fora da
+  evidência verificada deste bloco.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-21 — correção de lifecycle dos workers de integração
 
 - A causa provável do `Prisma Engine response was empty` foi corrigida em

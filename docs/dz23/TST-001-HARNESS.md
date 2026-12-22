@@ -37,7 +37,9 @@ O teardown remove somente a rede e os volumes do projeto Compose de teste.
 ## Versões e limites
 
 - Node e pnpm: versões declaradas em `.nvmrc` e `packageManager`.
-- Postgres: imagem `postgres:16` no Compose de teste.
+- Postgres: imagem `postgres:16` pinada pelo digest
+  `sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a`
+  no Compose de teste.
 - Valkey: imagem `valkey/valkey:8.1-alpine` pinada por digest.
 - Stalwart, Postfix e Rspamd não fazem parte do bootstrap unitário; as probes
   `docker/mail-own/` sobem esses serviços em fixtures próprias.

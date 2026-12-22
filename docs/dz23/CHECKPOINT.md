@@ -4334,6 +4334,17 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   API, integração e cleanup.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — TST-001 Postgres image pinning
+
+- `docker/testing/compose.yml` deixou de usar somente a tag mutável
+  `postgres:16` e passou a fixar o digest real da imagem:
+  `postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a`.
+- A documentação do harness foi atualizada para refletir o pinamento. Isso
+  remove outra fonte de não reprodutibilidade do TST-001, sem promover o
+  requisito: ARM64 real, Oracle, restore, carga de produção e entrega MX ainda
+  não estão provados.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — cron-parser advisory remediation and CI verification
 
 - `pnpm audit --prod --json` identificou inicialmente um advisory MODERATE em

@@ -14,6 +14,17 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI verde após melhoria do upload de evidências
+
+- O GitHub Actions Web Tests `51110928752` (`#1238`), no SHA
+  `8a5c4ca84d0353a9e7597b70dec6a6aaad0a1c00`, terminou `completed/success`.
+- O job confirmou typecheck, lint, manifesto, autoridade, orçamento, políticas,
+  supply chain, SBOM, Trivy, ARM64, MCP, build de produção, schema, unitários,
+  tRPC, API, integração e limpeza.
+- A mudança do workflow para preparar `ci-artifacts/` e tratar diretório vazio
+  como aviso no upload foi validada sem regressão no gate completo.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — CI verde e diagnóstico de artefatos fortalecido
 
 - O GitHub Actions Web Tests `51108909834` (`#1237`), no SHA

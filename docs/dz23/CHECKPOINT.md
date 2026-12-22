@@ -5310,4 +5310,5 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
 - **Correção local em andamento:** adicionada coluna `MailOutbox.leaseToken`, migração `20261222150000_mail_outbox_lease_fencing`, token novo em cada claim, propagação no job e predicates token-scoped em `PROCESSING`, `submissionStartedAt`, `COMPLETED` e `FAILED`.
 - **Correção adjacente:** configuração SES sem configuration set agora encerra o outbox como `FAILED`, em vez de retornar silenciosamente com `PROCESSING`.
 - **Verificação local:** `vitest` dos módulos afetados: 35 testes PASS; `git diff --check`: PASS. `prisma validate`: não executável neste host sem `DATABASE_URL` (dependência de ambiente, não falha de schema comprovada). Typecheck foi executado no mesmo bloco sem erro reportado.
-- **Pendências:** concluir testes de integração com banco real/CI; revisar os callers legados dos helpers de outbox; atualizar manifesto e checkpoint somente após CI verde.
+- **CI remoto:** #1269 (`51181433300`) no commit `681af9331f8a03373ef2c70dc4983258202017db`: `success`, incluindo typecheck, manifesto, build, unitários, API e integração.
+- **Pendências:** revisar os callers legados dos helpers de outbox e manter o TST-006 como `PARTIAL` até existir revisor independente formalmente registrado no manifesto.

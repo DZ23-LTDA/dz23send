@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — repetição da rota Postfix/Rspamd/LMTP/Stalwart
+
+- A fixture descartável `dz23-c02-lmtp-audit-20261222` foi executada com
+  `probe-postfix-lmtp-stalwart-e2e.ps1`, credenciais efêmeras somente no
+  ambiente do processo e `-NoBuild`; a composição foi desmontada pelo próprio
+  probe.
+- Resultado sanitizado: `SMTP accepted by Postfix`, milter Rspamd configurado,
+  rota exata `alice@probe.example.test lmtp:[192.168.176.4]:24`, queue-ID real
+  `8EDB7D4049`, JMAP encontrou exatamente uma mensagem e o comando terminou com
+  `exit code=0`.
+- `cleanup_containers=0` confirmou que containers, volumes e redes da fixture
+  foram removidos.
+- A prova reforça a topologia T-A local em `linux/amd64` e a entrega para
+  mailbox via LMTP/JMAP. Ela não prova SPF/DMARC/spam/AV completos, ARM64,
+  licença, DNS/MX público, Oracle, TCP25, carga ou produção; C02/C03 continuam
+  `PARTIAL`.
+
 ## Bloco 2026-12-22 — CI verde após auditoria de forwarding
 
 - O push do commit `976b4efa` (`docs(forwarding): record destination

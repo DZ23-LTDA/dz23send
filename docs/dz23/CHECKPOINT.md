@@ -14,6 +14,16 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-22 — CI #1227 verde
+
+- O GitHub Actions Web Tests `51088855011` (`#1227`) terminou
+  `completed/success` no SHA `e4c9b55035ffa62a20399aaa155f8586a32c86b1`.
+- O workflow concluiu os gates de typecheck, lint, manifesto, políticas,
+  supply chain, build, MCP, testes e limpeza.
+- Esta evidência confirma o SHA publicado; não promove requisitos que ainda
+  dependem de homologação externa, produção ou revisão independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — CI #1226 verde
 
 - O GitHub Actions Web Tests `51086520635` (`#1226`) terminou

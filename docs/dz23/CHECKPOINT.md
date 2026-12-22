@@ -4327,6 +4327,11 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
 - A mudança remove uma fonte de não reprodutibilidade do harness, mas não
   promove TST-001: ARM64 real, Oracle, restore, carga de produção e entrega
   MX continuam sem evidência homologatória.
+- Evidência remota: GitHub Actions Web Tests `#1210` (`51045806130`) no commit
+  `03495b9350f9505f44ce07842ed94d66fdc2230d` terminou
+  `completed/success` em 6m43s; os 70 passos passaram, incluindo manifesto,
+  supply-chain/Trivy, smoke ARM64, MCP, build de produção, unitários, tRPC,
+  API, integração e cleanup.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
 ## 2026-12-22 — cron-parser advisory remediation and CI verification

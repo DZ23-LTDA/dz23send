@@ -1,5 +1,21 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — auditoria MCP tenant-scoped e CI #1246
+
+- O GitHub Actions Web Tests `51127067607` (`#1246`) terminou
+  `completed/success` no SHA `9b881dba740a81e8a64f180da549022fd5cda013`.
+- A suíte direcionada `pnpm --filter @dz23/mcp-server exec vitest run
+  src/server.unit.test.ts src/mcp.integration.test.ts --reporter=dot` aprovou
+  `2` arquivos e `21` testes, exit code `0`.
+- A revisão cobriu descoberta de capabilities tenant-scoped, `MCP_READ` sem
+  ferramentas de escrita, kill switches, isolamento entre tenants e boundary
+  HTTP. A autorização upstream continua sendo revalidada por chamada; o cache
+  local não foi tratado como prova de autorização.
+- Nenhum requisito foi promovido: a evidência é local/integração e não fecha
+  homologação externa, produção ou revisão de release. A matriz permanece
+  `17 PASS / 82 PARTIAL / 21 NOT_TESTED`, progresso funcional `14,17%`.
+
+
 ## Bloco 2026-12-22 — rastreabilidade GOV/UX após CI #1245
 
 - O CI `51124541702` (`#1245`) terminou `completed/success` no SHA

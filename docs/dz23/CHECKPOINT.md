@@ -14,6 +14,20 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI remoto verde após registro de evidência
+
+- O GitHub Actions Web Tests `51099856450` (`#1233`), no SHA
+  `c2026f92ade4508f8a407e515563721e39a593e5`, terminou `completed/success`.
+- O job concluiu com sucesso todas as etapas, incluindo typecheck, lint,
+  manifesto de evidências, controles de mudança, políticas operacionais,
+  supply chain, SBOM, Trivy, smoke ARM64, hardening inbound, testes/build/type
+  check do MCP, imagem MCP, build de produção, schema, unitários, tRPC, API,
+  integração e limpeza dos containers.
+- Esta evidência comprova o gate remoto do SHA registrado; não promove por si só
+  requisitos que ainda dependem de E2E externo, homologação operacional,
+  revisão independente ou demais critérios da matriz V7.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — CI remoto verde após retry do Trivy
 
 - O GitHub Actions `Web Tests` run `#1232` (`51097522923`) terminou

@@ -14,6 +14,16 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI verde do checkpoint 1243
+
+- O GitHub Actions Web Tests `51120887279` (`#1243`), no SHA
+  `86bdb138f91cb5d162a5e2cf473a1f65b248f630`, terminou `completed/success`.
+- O job concluiu typecheck, lint, manifesto, autoridade, orçamento, políticas,
+  supply chain, SBOM, Trivy, ARM64, MCP, build de produção, schema, unitários,
+  tRPC, API, integração e limpeza.
+- A integração final foi executada até o encerramento e terminou sem falhas.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — CI verde do checkpoint 1242
 
 - O GitHub Actions Web Tests `51118765432` (`#1242`), no SHA

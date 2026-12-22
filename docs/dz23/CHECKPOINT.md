@@ -1,5 +1,17 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — contrato de envio por API
+
+- A suíte `vitest.api.config.ts` aprovou
+  `src/server/public-api/api/emails/send-email.api.test.ts` com `3` testes.
+- A suíte `vitest.unit.config.ts` aprovou
+  `src/server/public-api/api/emails/get-email.unit.test.ts` com `3` testes.
+- Resultado combinado: `2` arquivos e `6` testes, exit code `0`, cobrindo o
+  contrato `POST /v1/emails` e a serialização dos eventos públicos.
+- Isto não prova entrega SMTP/MX externa, reputação, throughput de produção ou
+  homologação Oracle; esses requisitos continuam com o status da matriz.
+
+
 ## Bloco 2026-12-22 — caminho de envio próprio em produção
 
 - A inspeção do fluxo ativo confirmou que `EmailQueueService` usa

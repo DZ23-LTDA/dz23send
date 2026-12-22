@@ -1,5 +1,19 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — contratos de mailbox, JMAP, Sieve e IMAP
+
+- A suíte local aprovou `stalwart-jmap.unit.test.ts`,
+  `stalwart-sieve.unit.test.ts`, `imap-mailbox-import.unit.test.ts`,
+  `mailbox-attachments.unit.test.ts`, `mailbox-attachments.archive.unit.test.ts`
+  e `mailbox-search-index-state.unit.test.ts`: `6` arquivos e `28` testes,
+  exit code `0`.
+- A cobertura valida contratos de JMAP mediado, filtros Sieve, importação de
+  mailbox IMAP, anexos, arquivamento e transições do índice de busca.
+- Isto não equivale a um servidor Stalwart real, sessão IMAP/JMAP externa,
+  restore de caixa ou homologação de produção; esses requisitos permanecem no
+  status da matriz.
+
+
 ## Bloco 2026-12-22 — autorização pública, kill switch e mail-auth
 
 - A suíte API `vitest.api.config.ts` aprovou `auth.api.test.ts` e

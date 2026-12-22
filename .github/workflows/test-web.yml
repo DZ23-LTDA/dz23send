@@ -91,6 +91,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
+      # Keep the always-run evidence upload diagnostic even when an early gate
+      # fails before SBOM/Trivy has produced an artifact.
+      - name: Prepare CI artifact directory
+        run: mkdir -p ci-artifacts
+
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
         with:
@@ -201,7 +206,7 @@ jobs:
         with:
           name: dz23send-supply-chain-${{ github.sha }}
           path: ci-artifacts/
-          if-no-files-found: error
+          if-no-files-found: warn
 
       - name: Set up QEMU for ARM64 smoke
         uses: docker/setup-qemu-action@v4

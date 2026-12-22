@@ -14,6 +14,19 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI verde e diagnóstico de artefatos fortalecido
+
+- O GitHub Actions Web Tests `51108909834` (`#1237`), no SHA
+  `1854f9e546c17a92350aec700915f642e5f3afc2`, terminou `completed/success`.
+- O job concluiu typecheck, lint, manifesto, políticas, supply chain, SBOM,
+  Trivy, ARM64, MCP, build de produção, schema, unitários, tRPC, API,
+  integração e limpeza.
+- O workflow agora cria `ci-artifacts/` antes dos gates e usa
+  `if-no-files-found: warn` somente no upload de evidências. Isso elimina o
+  erro secundário enganoso quando um gate anterior falha; o gate que falhou
+  continua encerrando o job com erro.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — CI verde do guard de entitlement MCP
 
 - O GitHub Actions Web Tests `51106917141` (`#1236`), no SHA

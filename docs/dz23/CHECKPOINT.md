@@ -1,5 +1,18 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — CI remoto verde #1244
+
+- O GitHub Actions Web Tests `51122764880` (`#1244`) terminou
+  `completed/success` no SHA `38e7eb3926e42f1933306bf848d9f15728ad2dd8`.
+- Foram aprovados: typecheck, lint, manifesto de evidências, políticas,
+  Trivy/SBOM, smoke ARM64 inbound, MCP tests/build/typecheck, imagens MCP e
+  build de produção, testes unitários, tRPC, API e integração.
+- Duração observada: `7m03s`; nenhum gate vermelho neste run.
+- O progresso funcional oficial permanece `14,17%` (`17 PASS / 82 PARTIAL /
+  21 NOT_TESTED` na matriz V7). CI verde é evidência de qualidade do SHA, não
+  conclusão dos requisitos ainda parciais ou não testados.
+
+
 ## Bloco 2026-12-22 — CI remoto verde e estabilização do teste MCP
 
 - O GitHub Actions Web Tests `51073876630` (`#1222`) terminou

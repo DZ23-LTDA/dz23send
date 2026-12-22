@@ -4301,6 +4301,22 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI verde após pinagem do compose de desenvolvimento
+
+- O workflow GitHub Actions `Web Tests` **#1214** (`run 51054397055`) terminou
+  `completed/success` no SHA `fc6461702099cf366fca616805ade69b920ed54b`.
+- O run aprovou os gates de typecheck, lint, manifestos e políticas, supply
+  chain/Trivy, smoke ARM64, MCP, imagem MCP, build de produção, banco,
+  unitários, tRPC, API, integração e limpeza.
+- A mudança entregue nesse SHA fixa, por digest, as imagens usadas em
+  `docker/dev/compose.yml`; as verificações locais de compose, supply chain e
+  `git diff --check` também terminaram com exit code `0`.
+- A tentativa local de reproduzir a suíte completa foi encerrada após capturar
+  falhas de fixture/infraestrutura fora do CI (reinício deliberado do Valkey e
+  seed TST-001 com FK); esses eventos permanecem como `NOT_VERIFIED` e não
+  promovem requisitos nem justificam relaxar testes ou autorização.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — TST-001 search fixture revalidation
 
 - A fixture descartável foi recriada em `55429/56380`: 95 migrações aplicadas,

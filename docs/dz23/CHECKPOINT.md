@@ -14,6 +14,17 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-22 — CI #1224 verde após registro de evidência
+
+- O GitHub Actions Web Tests `51080267991` (`#1224`) terminou
+  `completed/success` no SHA `ea6839ba2f0606f3138839c85c9c82b308625c78`.
+- O workflow concluiu typecheck, lint, manifestos, change control, runbooks,
+  egress, autoridade, topologia, escopo, supply chain, SBOM/Trivy, smoke ARM64,
+  MCP, build de produção, banco, unitários, tRPC, API, integração e limpeza.
+- Esta evidência valida o checkpoint documental no SHA publicado; não promove
+  requisitos que ainda dependem de homologação externa ou revisão independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — CI #1223 verde após estabilização MCP
 
 - O GitHub Actions Web Tests `51077577684` (`#1223`) terminou

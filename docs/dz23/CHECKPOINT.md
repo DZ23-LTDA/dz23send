@@ -1,5 +1,18 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — CI verde após auditoria de forwarding
+
+- O push do commit `976b4efa` (`docs(forwarding): record destination
+  verification audit`) executou o GitHub Actions `Web Tests` **#1260** no SHA
+  `976b4efabd22eef43ae861be187979e1a7dda1b2`.
+- O run terminou com `status=completed`, `conclusion=success`. Tipagem, lint,
+  manifesto, change control, políticas operacionais, SBOM, Trivy, smoke ARM64,
+  hardening, MCP, build de produção, testes unitários, tRPC, API e integração
+  foram executados pelo workflow sem falha.
+- Isto valida os gates automatizados daquele SHA; não substitui homologação
+  Oracle, MX/DNS/TCP25 público, entregabilidade, DR/restore medido ou revisão
+  independente.
+
 ## Bloco 2026-12-22 — verificação SMTP de destino de forwarding
 
 - A fixture descartável `dz23-forwarding-verification-20261222` iniciou

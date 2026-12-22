@@ -750,7 +750,11 @@ describe("EmailQueueService send retries", () => {
       expect(mockSendRawEmail).not.toHaveBeenCalled();
       expect(mockDb.mailOutbox.updateMany).toHaveBeenCalledWith(
         expect.objectContaining({
-          where: { emailId: email.id, status: { not: "COMPLETED" } },
+          where: expect.objectContaining({
+            emailId: email.id,
+            status: { not: "COMPLETED" },
+            leaseToken: expect.any(String),
+          }),
           data: expect.objectContaining({
             status: "FAILED",
             lastError: "Production requires the DZ23 SMTP transport",

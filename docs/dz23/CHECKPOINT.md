@@ -5302,3 +5302,12 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
 - O teardown explícito confirmou remoção de `unsend-test-postgres-1`,
   `unsend-test-redis-1` e da rede `unsend-test_default`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+## Bloco 2026-12-22 — fencing de lease no outbox após revisão independente
+
+- **Branch/SHA antes do bloco:** `dz23/main` / `54ec7f1903f2468fc3bb4598b159b69f3bc39b88`.
+- **Revisão independente:** os agentes `Sartre` e `Averroes` revisaram separadamente o patch `f1699b5f` e a evidência TST-006. O CI #1267 permanece verde, mas TST-006 permanece `PARTIAL` porque o manifesto ainda declara `is_author: true`.
+- **Achado alto reproduzível:** o outbox próprio não tinha fencing por tentativa; um worker antigo poderia concluir/falhar uma linha após a recuperação de lease.
+- **Correção local em andamento:** adicionada coluna `MailOutbox.leaseToken`, migração `20261222150000_mail_outbox_lease_fencing`, token novo em cada claim, propagação no job e predicates token-scoped em `PROCESSING`, `submissionStartedAt`, `COMPLETED` e `FAILED`.
+- **Correção adjacente:** configuração SES sem configuration set agora encerra o outbox como `FAILED`, em vez de retornar silenciosamente com `PROCESSING`.
+- **Verificação local:** `vitest` dos módulos afetados: 35 testes PASS; `git diff --check`: PASS. `prisma validate`: não executável neste host sem `DATABASE_URL` (dependência de ambiente, não falha de schema comprovada). Typecheck foi executado no mesmo bloco sem erro reportado.
+- **Pendências:** concluir testes de integração com banco real/CI; revisar os callers legados dos helpers de outbox; atualizar manifesto e checkpoint somente após CI verde.

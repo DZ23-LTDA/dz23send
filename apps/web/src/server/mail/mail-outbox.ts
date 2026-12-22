@@ -1,4 +1,5 @@
 import type { Prisma, PrismaClient } from "@prisma/client";
+import { randomUUID } from "node:crypto";
 import { emitOwnedSmtpSentWebhook } from "../service/owned-smtp-webhook";
 
 export type MailOutboxPayload = {
@@ -110,7 +111,7 @@ export async function markMailOutboxEnqueued(
   db: MailOutboxDb,
   emailId: string,
 ) {
-  return db.mailOutbox.updateMany({
+  const result = await db.mailOutbox.updateMany({
     where: {
       emailId,
       // A worker may start as soon as BullMQ accepts the job. Never let the
@@ -120,39 +121,51 @@ export async function markMailOutboxEnqueued(
     },
     data: { status: "ENQUEUED", lockedAt: null, lastError: null },
   });
+  return result;
 }
 
 export async function markMailOutboxProcessing(
   db: MailOutboxDb,
   emailId: string,
+  leaseToken?: string,
 ) {
-  return db.mailOutbox.updateMany({
+  const token = leaseToken ?? randomUUID();
+  const result = await db.mailOutbox.updateMany({
     where: {
       emailId,
       status: { in: ["DISPATCHING", "ENQUEUED"] },
+      ...(leaseToken ? { leaseToken } : {}),
     },
     data: {
       status: "PROCESSING",
       lockedAt: new Date(),
+      leaseToken: token,
       submissionStartedAt: null,
       attempts: { increment: 1 },
       lastError: null,
     },
   });
+  return { ...result, leaseToken: token };
 }
 
 export async function markMailOutboxCompleted(
   db: MailOutboxDb,
   emailId: string,
+  leaseToken?: string,
 ) {
   return db.mailOutbox.updateMany({
     // A stale worker must not finalize a row that recovery has already
     // returned to dispatch or that a later attempt has not started.
-    where: { emailId, status: "PROCESSING" },
+    where: {
+      emailId,
+      status: "PROCESSING",
+      ...(leaseToken ? { leaseToken } : {}),
+    },
     data: {
       status: "COMPLETED",
       processedAt: new Date(),
       lockedAt: null,
+      leaseToken: null,
     },
   });
 }
@@ -166,9 +179,15 @@ export async function markMailOutboxSubmissionStarted(
   db: MailOutboxDb,
   emailId: string,
   startedAt = new Date(),
+  leaseToken?: string,
 ) {
   const result = await db.mailOutbox.updateMany({
-    where: { emailId, status: "PROCESSING", submissionStartedAt: null },
+    where: {
+      emailId,
+      status: "PROCESSING",
+      ...(leaseToken ? { leaseToken } : {}),
+      submissionStartedAt: null,
+    },
     data: { submissionStartedAt: startedAt },
   });
   return result;
@@ -327,12 +346,18 @@ export async function markMailOutboxFailed(
   db: MailOutboxDb,
   emailId: string,
   error: unknown,
+  leaseToken?: string,
 ) {
   return db.mailOutbox.updateMany({
-    where: { emailId, status: { not: "COMPLETED" } },
+    where: {
+      emailId,
+      status: { not: "COMPLETED" },
+      ...(leaseToken ? { leaseToken } : {}),
+    },
     data: {
       status: "FAILED",
       lockedAt: null,
+      leaseToken: null,
       lastError: error instanceof Error ? error.message : String(error),
     },
   });
@@ -353,6 +378,7 @@ export async function markMailOutboxPending(
     data: {
       status: "PENDING",
       lockedAt: null,
+      leaseToken: null,
       submissionStartedAt: null,
       lastError: error ?? null,
     },
@@ -394,6 +420,7 @@ export async function claimRecoverableMailOutbox(
 
   const claimed = [] as typeof rows;
   for (const row of rows) {
+    const leaseToken = randomUUID();
     const result = await db.mailOutbox.updateMany({
       where: {
         id: row.id,
@@ -401,9 +428,11 @@ export async function claimRecoverableMailOutbox(
           ? { status: "PROCESSING", lockedAt: { lt: leaseCutoff } }
           : { status: row.status }),
       },
-      data: { status: "DISPATCHING", lockedAt: now },
+      data: { status: "DISPATCHING", lockedAt: now, leaseToken },
     });
-    if (result.count === 1) claimed.push(row);
+    if (result.count === 1) {
+      claimed.push({ ...row, leaseToken });
+    }
   }
   return claimed;
 }

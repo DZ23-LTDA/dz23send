@@ -43,6 +43,7 @@ type QueueEmailJob = TeamJob<{
   /** The body, when it isn't stored on the email (system emails). */
   content?: { text?: string; html?: string };
   inReplyToMessageId?: string;
+  leaseToken?: string;
 }>;
 
 // A queued email is retried only when SES explicitly refused it for sending
@@ -561,6 +562,7 @@ export class EmailQueueService {
             teamId: payload.teamId,
             content: payload.content,
             inReplyToMessageId: payload.inReplyToMessageId,
+            leaseToken: row.leaseToken ?? undefined,
           },
           {
             jobId: payload.emailId,
@@ -632,7 +634,11 @@ async function executeEmail(job: QueueEmailJob) {
   // leave the winner's PROCESSING/COMPLETED/FAILED state untouched; otherwise
   // it can reset an in-flight marker and turn a successful delivery into a
   // false terminal failure.
-  const processingClaim = await markMailOutboxProcessing(db, email.id);
+  const processingClaim = await markMailOutboxProcessing(
+    db,
+    email.id,
+    job.data.leaseToken,
+  );
   if (processingClaim.count !== 1) {
     logger.warn(
       { emailId: email.id, teamId: job.data.teamId },
@@ -656,7 +662,7 @@ async function executeEmail(job: QueueEmailJob) {
   // instead of leaving it stuck in PROCESSING when misconfigured.
   if (env.NODE_ENV === "production" && !usesOwnSmtp) {
     const error = new Error("Production requires the DZ23 SMTP transport");
-    await markMailOutboxFailed(db, email.id, error);
+    await markMailOutboxFailed(db, email.id, error, processingClaim.leaseToken);
     logger.error(
       { emailId: email.id },
       "[EmailQueueService]: Refused third-party mail transport in production",
@@ -673,6 +679,14 @@ async function executeEmail(job: QueueEmailJob) {
       )) ?? undefined);
 
   if (!usesOwnSmtp && !configurationSetName) {
+    const error = new Error(
+      "Legacy SES transport requires a configured configuration set",
+    );
+    await markMailOutboxFailed(db, email.id, error, processingClaim.leaseToken);
+    logger.error(
+      { emailId: email.id },
+      "[EmailQueueService]: Refused SES delivery without configuration set",
+    );
     return;
   }
 
@@ -769,6 +783,7 @@ async function executeEmail(job: QueueEmailJob) {
         db,
         email.id,
         limitCheck.reason ?? "send limit reached",
+        processingClaim.leaseToken,
       );
       return;
     }
@@ -793,6 +808,8 @@ async function executeEmail(job: QueueEmailJob) {
     const submissionMarker = await markMailOutboxSubmissionStarted(
       db,
       email.id,
+      undefined,
+      processingClaim.leaseToken,
     );
     if (submissionMarker.count !== 1) {
       throw new Error("Mail outbox submission marker was not acquired");
@@ -826,7 +843,7 @@ async function executeEmail(job: QueueEmailJob) {
       attempt,
       transportMessageId: messageId,
     });
-    await markMailOutboxCompleted(db, email.id);
+    await markMailOutboxCompleted(db, email.id, processingClaim.leaseToken);
 
     logger.info(
       { emailId: email.id, sesEmailId: messageId },
@@ -905,6 +922,6 @@ async function executeEmail(job: QueueEmailJob) {
       where: { id: email.id },
       data: { latestStatus: "FAILED" },
     });
-    await markMailOutboxFailed(db, email.id, error);
+    await markMailOutboxFailed(db, email.id, error, processingClaim.leaseToken);
   }
 }

@@ -408,4 +408,28 @@ describe("mail outbox", () => {
       }),
     );
   });
+
+  it("fences terminal transitions to the active worker lease", async () => {
+    const db = makeDb();
+    const leaseToken = "active-attempt-token";
+
+    await markMailOutboxProcessing(db, "email-1", leaseToken);
+    await markMailOutboxSubmissionStarted(
+      db,
+      "email-1",
+      new Date("2026-12-22T19:00:00.000Z"),
+      leaseToken,
+    );
+    await markMailOutboxCompleted(db, "email-1", leaseToken);
+    await markMailOutboxFailed(db, "email-1", new Error("late worker"), leaseToken);
+
+    expect(db.mailOutbox.updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({
+          emailId: "email-1",
+          leaseToken,
+        }),
+      }),
+    );
+  });
 });

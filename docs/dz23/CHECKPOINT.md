@@ -1,5 +1,19 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — CI remoto verde e estabilização do teste MCP
+
+- O GitHub Actions Web Tests `51073876630` (`#1222`) terminou
+  `completed/success` no SHA `75028a9336fe2baa16f60fb8c3f0c356e09580f4`.
+- A suíte MCP local reproduziu um timeout no cenário de isolamento quando o
+  limite padrão de 5s era excedido pelo ambiente; o cenário foi retestado com
+  limite explícito de 15s, sem alterar as asserções ou o comportamento do
+  servidor.
+- Após o ajuste, `pnpm --filter @dz23/mcp-server exec vitest run` aprovou
+  `4` arquivos e `31` testes, exit code `0`. `git diff --check` também passou.
+- O ajuste aguarda publicação no próximo SHA; nenhum requisito da matriz é
+  promovido por esta estabilização isolada.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-21 — build de produção e rota `/status`
 
 - `SKIP_ENV_VALIDATION=true NEXT_PUBLIC_IS_CLOUD=true pnpm build:web` terminou

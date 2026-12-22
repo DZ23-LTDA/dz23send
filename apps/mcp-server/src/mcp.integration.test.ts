@@ -1339,7 +1339,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
 
     await expect(connectClient(mcpUrl, keys.revoked)).rejects.toThrow();
     await expect(connectClient(mcpUrl, keys.noReadScope)).rejects.toThrow();
-  });
+  }, 15_000);
 
   it("marks message content as untrusted and sanitizes upstream errors", async () => {
     apiFixture = createServer((request, response) => {

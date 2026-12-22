@@ -4301,6 +4301,20 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — TST-001 search fixture revalidation
+
+- A fixture descartável foi recriada em `55429/56380`: 95 migrações aplicadas,
+  dois tenants sintéticos, uma caixa por tenant e `20.000` mensagens totais.
+- O teste direcionado `mailbox.trpc.integration.test.ts -t "10k messages"`
+  passou com `1` arquivo e `1` teste, `14` testes não selecionados, duração
+  `67.82s`, exit code `0`.
+- `pnpm bootstrap:test:down` removeu containers, volumes e rede; a verificação
+  posterior não encontrou containers `unsend-test` remanescentes.
+- A execução confirma busca local no orçamento de 10k mensagens. TST-001
+  continua sem promoção por não provar ARM64 real, Oracle, restore, carga de
+  produção ou entrega MX.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — cron-parser advisory remediation and CI verification
 
 - `pnpm audit --prod --json` identificou inicialmente um advisory MODERATE em

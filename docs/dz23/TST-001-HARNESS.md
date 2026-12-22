@@ -75,3 +75,17 @@ pnpm bootstrap:test:down -> containers/network/volumes removed
 As portas padrão `54329/6380` estavam ocupadas por outra fixture; a falha foi
 registrada e a mesma execução foi repetida com portas alternativas, sem
 derrubar a fixture concorrente.
+
+## Revalidação atual — 2026-12-22
+
+Com `POSTGRES_HOST_PORT=55429` e `REDIS_HOST_PORT=56380`, o bootstrap aplicou
+as 95 migrações e criou novamente dois tenants sintéticos, uma caixa por tenant
+e `totalMessages=20000`. O teste direcionado
+`mailbox.trpc.integration.test.ts -t "10k messages"` terminou com `1` arquivo
+e `1` teste PASS, `14` testes não selecionados, duração `67.82s`, exit code `0`.
+O teardown `pnpm bootstrap:test:down` removeu containers, volumes e rede; a
+verificação posterior não encontrou containers `unsend-test` remanescentes.
+
+Esta execução confirma o orçamento local de busca sobre 10k mensagens, mas não
+promove TST-001: ARM64 real, Oracle, restore, carga de produção e entrega MX
+continuam fora desta prova.

@@ -1,5 +1,17 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — reconciliação do manifesto após CI #1264
+
+- A auditoria do estado atual encontrou o manifesto apontando para o SHA
+  anterior `3c9410c2`, enquanto o repositório já estava em `a29ef57f`.
+- `pnpm evidence:manifest generate` regenerou os 50 artefatos do registro com
+  o SHA atual; `pnpm evidence:manifest verify` confirmou 1 registro e 50
+  artefatos, com exit code `0`. `git diff --check` também passou.
+- A correção melhora a rastreabilidade do `TST-006`, mas não promove o
+  requisito a `PASS`: o manifesto continua declarando `PARTIAL` porque a
+  execução não tem revisor independente (`reviewer.is_author=true`) e não
+  substitui homologação externa.
+
 ## Bloco 2026-12-22 — execução limitada de símbolos Rspamd
 
 - A fixture descartável `dz23-rspamd-symbols-20261222` iniciou os cinco

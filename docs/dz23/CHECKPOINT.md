@@ -5312,3 +5312,22 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
 - **Verificação local:** `vitest` dos módulos afetados: 35 testes PASS; `git diff --check`: PASS. `prisma validate`: não executável neste host sem `DATABASE_URL` (dependência de ambiente, não falha de schema comprovada). Typecheck foi executado no mesmo bloco sem erro reportado.
 - **CI remoto:** #1269 (`51181433300`) no commit `681af9331f8a03373ef2c70dc4983258202017db`: `success`, incluindo typecheck, manifesto, build, unitários, API e integração.
 - **Pendências:** revisar os callers legados dos helpers de outbox e manter o TST-006 como `PARTIAL` até existir revisor independente formalmente registrado no manifesto.
+
+## Bloco 2026-12-22 — reteste local do MCP operacional tenant-scoped
+
+- **Branch/SHA:** `dz23/main` / `db3eaaba8f36a24f502f6ad955fcf1386cb68631`.
+- **Escopo verificado:** servidor MCP, cliente da API pública, separação
+  `MCP_READ`/`MCP_WRITE`, confirmação explícita, idempotência, sanitização de
+  respostas e fronteira sem acesso direto ao banco, Redis, filesystem,
+  processo, SMTP/IMAP ou infraestrutura de correio.
+- **Evidência local:**
+  `pnpm --filter @dz23/mcp-server test` — 4 arquivos, 31 testes PASS;
+  `pnpm --filter @dz23/mcp-server build` — `tsup` PASS;
+  `pnpm mcp:boundary:verify` — `violations: 0`.
+- **CI remoto:** Web Tests `51183270946` no mesmo SHA terminou
+  `completed/success`, incluindo os gates de typecheck, lint, manifesto,
+  segurança, build e testes de integração.
+- **Limite da evidência:** este reteste não comprova Oracle, DNS/PTR/TCP25,
+  reputação de IP, MX remoto, Stalwart real, Stripe de teste ou homologação
+  independente. Os requisitos correspondentes permanecem sem promoção.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).

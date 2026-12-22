@@ -1,5 +1,34 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — autorização pública, kill switch e mail-auth
+
+- A suíte API `vitest.api.config.ts` aprovou `auth.api.test.ts` e
+  `hono.api.test.ts`: `2` arquivos e `20` testes, exit code `0`.
+- A suíte tRPC `vitest.trpc.config.ts` aprovou
+  `mail-auth-reports.trpc.test.ts`: `1` arquivo e `3` testes, exit code `0`.
+- A cobertura valida autenticação/autorização pública, entitlement e kill
+  switch por módulo, tratamento de indisponibilidade do rate limit e rotas de
+  relatórios de autenticação de e-mail.
+- Os logs de `SERVICE_UNAVAILABLE` observados são cenários esperados dos
+  testes negativos e não falhas do run; o resultado final foi PASS.
+- Isto não prova isolamento em produção, Oracle, DNS, entregabilidade ou
+  homologação externa; esses requisitos continuam com o status da matriz.
+
+
+## Bloco 2026-12-22 — fronteira SMTP próprio e headers
+
+- A suíte local cobriu `owned-smtp.data-failure.integration.test.ts`,
+  `email-headers.unit.test.ts` do web e `email-headers.unit.test.ts` do
+  `smtp-server`: `3` arquivos e `13` testes aprovados, exit code `0`.
+- A evidência inclui rejeição de conexão encerrada durante DATA, aceitação de
+  MIME válido, bloqueio de header injection, preservação de headers seguros,
+  filtragem de headers controlados pelo transporte e parsing do conjunto de
+  headers encaminháveis.
+- Os testes usam fixtures SMTP locais e não representam relay SaaS, MX
+  público, reputação, PTR ou entrega em provedores externos; esses requisitos
+  continuam com o status da matriz.
+
+
 ## Bloco 2026-12-22 — contrato público do forwarding
 
 - A suíte direcionada local validou os contratos de forwarding com

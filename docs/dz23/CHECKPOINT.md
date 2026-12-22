@@ -1,5 +1,19 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — caminho de envio próprio em produção
+
+- A inspeção do fluxo ativo confirmou que `EmailQueueService` usa
+  `sendOwnedSmtpEmail` quando `DZ23_MAIL_TRANSPORT=smtp`; em produção, a
+  configuração é validada para aceitar somente `smtp` e o branch legado de SES
+  falha fechado quando essa condição não é satisfeita.
+- A suíte direcionada `email-service.unit.test.ts`,
+  `email-queue-service.unit.test.ts` e `transport-policy.unit.test.ts` aprovou
+  `3` arquivos e `49` testes, exit code `0`.
+- A evidência demonstra seleção do caminho próprio e proteção contra seleção
+  acidental do transporte de terceiros, mas não prova entrega SMTP externa,
+  MX/PTR, reputação ou homologação Oracle.
+
+
 ## Bloco 2026-12-22 — contratos de mailbox, JMAP, Sieve e IMAP
 
 - A suíte local aprovou `stalwart-jmap.unit.test.ts`,

@@ -14,6 +14,21 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI remoto verde após checkpoint 1228
+
+- O GitHub Actions `Web Tests` run `#1229` (`51093580488`) terminou
+  `completed/success` para o SHA `5674573a0f659def3cd1717b6dd5c58f3a1cab7a`.
+- O job concluiu typecheck, lint, manifestos e políticas, supply chain, smoke
+  ARM64, MCP, imagem MCP, build de produção, schema, unitários, tRPC, API,
+  integração e limpeza dos containers.
+- A etapa de orçamento de recursos foi executada pelo CI e terminou com sucesso;
+  a reprodução local posterior com `ComposeTimeoutSeconds=90` excedeu o timeout
+  durante a instalação da fixture e não foi usada como evidência de PASS local.
+- O CI verde valida o SHA, mas não promove automaticamente requisitos que ainda
+  exigem E2E externo, revisão independente, homologação operacional ou decisões
+  do proprietário.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — CI remoto verde após evidência MCP
 
 - O GitHub Actions `Web Tests` run `#1228` (`51091592289`) terminou

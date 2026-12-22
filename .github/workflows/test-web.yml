@@ -169,6 +169,7 @@ jobs:
             -v "$PWD:/repo" \
             aquasec/trivy:0.58.1 fs /repo \
             --scanners vuln,secret,misconfig \
+            --skip-policy-update \
             --ignore-unfixed \
             --severity HIGH,CRITICAL \
             --ignorefile /repo/.trivyignore \

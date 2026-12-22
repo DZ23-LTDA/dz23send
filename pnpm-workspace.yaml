@@ -53,6 +53,7 @@ overrides:
   "vite@>=7.0.0 <7.3.8": "7.3.8"
   "zod@>=4.0.0 <4.6.6": "4.6.6"
   "hast-util-from-html@^2.0.0": "2.1.0"
+  "cron-parser@4.9.0": "5.10.7"
 
 packageExtensions:
   "@hookform/resolvers@5.0.1":

@@ -1,5 +1,23 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — rotas tRPC de webmail e busca em escala de fixture
+
+- A fixture descartável `dz23-webmail-router-audit-20261222` iniciou Postgres
+  e Redis, aplicou `95` migrações e foi desmontada com `down -v`, sem deixar
+  containers ou rede do projeto.
+- `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
+  vitest.integration.config.ts
+  src/server/api/routers/mailbox-send.convergence.integration.test.ts
+  src/server/api/routers/mailbox.trpc.integration.test.ts --reporter=dot`
+  aprovou `2` arquivos e `16` testes em `229,42s`, exit code `0`.
+- A evidência cobre envio autenticado de rascunho, outbox único, retry após
+  falha temporária do store e busca normalizada em 10.000 mensagens; o
+  benchmark reportou `p95_ms=150,94` em 20 amostras locais.
+- Isto não prova Stalwart real, IMAP/JMAP externo, carga de produção, restore,
+  Oracle ou homologação externa; esses requisitos continuam com o status da
+  matriz.
+
+
 ## Bloco 2026-12-22 — destinatários, sincronização e busca de mailbox
 
 - A suíte local aprovou `mailbox-recipients.unit.test.ts`,

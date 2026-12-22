@@ -1,5 +1,21 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — encaminhamento, aliases e snapshot inbound
+
+- A fixture descartável `dz23-forwarding-audit-20261222` iniciou Postgres e
+  Redis em portas isoladas, aplicou `95` migrações e foi desmontada com
+  `down -v`, sem deixar containers ou rede do projeto.
+- `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
+  vitest.integration.config.ts src/server/service/alias-service.integration.test.ts
+  src/server/service/forwarding-delivery.integration.test.ts
+  src/server/service/inbound-route-snapshot.integration.test.ts --reporter=dot`
+  aprovou `3` arquivos e `8` testes em `123,97s`, exit code `0`.
+- A evidência cobre importação/serviço de aliases, persistência de entregas de
+  encaminhamento e reconstrução do snapshot de rota inbound em banco.
+- Isto não prova MX público, SRS/ARC real, PTR, reputação, entrega externa ou
+  homologação de produção; esses requisitos continuam com o status da matriz.
+
+
 ## Bloco 2026-12-22 — catálogo e contingência manual de billing
 
 - A fixture descartável `dz23-billing-catalog-audit-20261222` iniciou Postgres

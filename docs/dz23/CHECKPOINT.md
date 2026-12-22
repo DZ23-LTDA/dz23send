@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — catálogo e contingência manual de billing
+
+- A fixture descartável `dz23-billing-catalog-audit-20261222` iniciou Postgres
+  e Redis em portas isoladas, aplicou `95` migrações e foi desmontada com
+  `down -v`, sem deixar containers ou rede do projeto.
+- `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
+  vitest.integration.config.ts src/server/billing/plan-catalog.integration.test.ts
+  src/server/billing/manual-payment.integration.test.ts --reporter=dot`
+  aprovou `2` arquivos e `5` testes em `174,84s`, exit code `0`.
+- A evidência cobre catálogo versionado, preservação do preço antigo para
+  assinaturas existentes, rejeição de valores inválidos, confirmação manual
+  idempotente, concorrência, ativação seletiva de módulos, período de graça,
+  suspensão, reativação e reembolso.
+- Isto não prova Stripe real, checkout live, emissão fiscal, cobrança real ou
+  homologação de produção; esses requisitos continuam com o status da matriz.
+
+
 ## Bloco 2026-12-22 — billing/entitlements em fixture real
 
 - A fixture descartável `dz23-billing-audit-20261222` iniciou Postgres e Redis,

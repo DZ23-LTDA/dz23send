@@ -205,11 +205,14 @@ export async function closeIntegrationConnections() {
   // Close them before Prisma/Redis so a late quota lookup cannot hit a closed
   // Prisma engine and surface an opaque "Response from the Engine was empty".
   await bounded(resetSharedQueueWorkers());
-  await bounded(db.$disconnect());
+  // Do not race the singleton Prisma client against the next integration file.
+  // A timed Promise.race can return while $disconnect is still tearing down the
+  // engine, causing the next fixture to observe an empty engine response.
+  await db.$disconnect();
 
   const redis = getRedis();
   if (redis.status !== "end") {
-    await bounded(redis.quit());
+    await redis.quit();
     if (redis.status !== "end") redis.disconnect();
   }
 }

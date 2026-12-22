@@ -45,6 +45,21 @@ EVIDENCE: `docker/mail-own/probe-egress-policy.ps1` -> `mta_to_mx_25_allowed=Tru
 
 EVIDENCE: `powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-egress-policy.ps1` -> exit 0; após corrigir a limpeza idempotente, o probe reproduziu os cinco invariantes acima e não deixou as redes/containers da fixture.
 
+## Reexecução atual — 2026-12-22
+
+`powershell -NoProfile -ExecutionPolicy Bypass -File
+docker/mail-own/probe-egress-policy.ps1` terminou com exit code `0` e retornou
+`mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`,
+`web_to_external_blocked=True`, `mta_network_internal=True`,
+`mta_egress_internal=False`, `web_network_internal=True`. As mensagens
+`nc: bad address 'mx'` e `wget: can't connect to remote host (1.1.1.1):
+Network unreachable` foram recusas esperadas dos caminhos bloqueados. O
+`finally` removeu os containers e redes da fixture.
+
+Esta reexecução fortalece a evidência de segmentação Docker local, mas não
+substitui nftables, captura pcap, OCI, TCP25 público, PTR/rDNS ou reputação.
+F0-S6 continua `PARTIAL`.
+
 EVIDENCE: `docker compose -p mail-own -f docker/mail-own/compose.yml up -d --wait; ... ps; ... down -v --remove-orphans` -> os cinco serviços mail-own ficaram saudáveis; `mail` foi criado como rede `internal: true`, `mta-egress` como rede roteada exclusiva do Postfix; teardown removeu containers, redes e volumes da fixture. A separação local não prova nftables/OCI.
 
 EVIDENCE: `powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-egress-policy.ps1` em 2026-12-13 -> `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`, `web_to_external_blocked=True`, `mta_network_internal=True`, `mta_egress_internal=False`, `web_network_internal=True`; as mensagens `nc: bad address 'mx'` e `wget: Network unreachable` foram recusas esperadas dos caminhos bloqueados; exit 0 após teardown.

@@ -386,6 +386,15 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-22 — CI verde e reexecução da fixture de egress
+
+- **CI remoto:** Web Tests `51198852993`, SHA `09a35ee1706f06af3cff4866ee87dd75d7f6e4de`, terminou `completed/success` após typecheck, lint, governança, supply-chain, builds ARM64/MCP/produção, banco, testes unitários, tRPC, API, integração e cleanup.
+- **Fixture local:** `powershell -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-egress-policy.ps1` terminou com exit code `0`.
+- **Resultado:** `mta_to_mx_25_allowed=True`, `web_to_mx_25_blocked=True`, `web_to_external_blocked=True`, `mta_network_internal=True`, `mta_egress_internal=False`, `web_network_internal=True`.
+- **Evidência negativa observada:** `nc: bad address 'mx'` e `wget: can't connect to remote host (1.1.1.1): Network unreachable` correspondem aos caminhos bloqueados da fixture; os recursos foram removidos no `finally`.
+- **Limite:** a execução comprova segmentação Docker local apenas. Não comprova nftables, pcap, OCI, TCP25 público, PTR/rDNS ou reputação; `C01` e `F0-S6` permanecem `PARTIAL`.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — ajuste do contrato unitário após CI
 
 - **CI remoto:** Web Tests `51196653551` no SHA `3ef2b326` falhou somente no

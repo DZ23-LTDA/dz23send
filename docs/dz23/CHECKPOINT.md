@@ -1,5 +1,24 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — verificação SMTP de destino de forwarding
+
+- A fixture descartável `dz23-forwarding-verification-20261222` iniciou
+  Postgres e Redis nas portas `15447`/`16398`, aplicou `95` migrações e foi
+  desmontada com `down -v --remove-orphans`, sem deixar containers, volumes ou
+  rede do projeto.
+- `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
+  vitest.integration.config.ts
+  src/server/service/alias-service.forwarding-verification.integration.test.ts
+  --reporter=verbose` aprovou `1` arquivo e `2` testes em `61,51s`, exit code
+  `0`, com SMTP TCP local descartável.
+- A evidência confirma entrega do token pelo SMTP próprio, consumo único,
+  rotação que invalida o token anterior, expiração, revogação e persistência
+  tenant-scoped no banco real da fixture.
+- Uma primeira execução foi rejeitada pela validação de ambiente por ausência
+  de `NEXTAUTH_URL`; a mesma prova foi repetida com a configuração obrigatória
+  da fixture e passou. Isto não prova MX/DNS/PTR/TCP25 público, SRS/ARC,
+  entregabilidade externa, Oracle ou homologação de produção.
+
 ## Bloco 2026-12-22 — rotas tRPC de webmail e busca em escala de fixture
 
 - A fixture descartável `dz23-webmail-router-audit-20261222` iniciou Postgres

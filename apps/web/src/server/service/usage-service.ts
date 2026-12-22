@@ -1,6 +1,9 @@
 import { EmailUsageType, Subscription } from "@prisma/client";
 import { db } from "../db";
-import { format } from "date-fns";
+
+function utcDateKey(date: Date) {
+  return date.toISOString().slice(0, 10);
+}
 
 /**
  * Gets the monthly and daily usage for a team
@@ -29,9 +32,9 @@ export async function getThisMonthUsage(teamId: number) {
   }
 
   const isoStartDate = subscription?.currentPeriodStart
-    ? format(subscription.currentPeriodStart, "yyyy-MM-dd")
-    : format(new Date(), "yyyy-MM-01"); // First day of current month
-  const today = format(new Date(), "yyyy-MM-dd");
+    ? utcDateKey(subscription.currentPeriodStart)
+    : `${utcDateKey(new Date()).slice(0, 8)}01`; // First day of current month
+  const today = utcDateKey(new Date());
 
   const [monthUsage, dayUsage] = await Promise.all([
     // Get month usage

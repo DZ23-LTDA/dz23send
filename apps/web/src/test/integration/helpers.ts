@@ -74,7 +74,7 @@ export async function resetSharedQueueWorkers() {
   const { ContactQueueService } =
     await import("~/server/service/contact-queue-service");
 
-  const email = EmailQueueService as unknown as {
+  const email = (EmailQueueService ?? {}) as unknown as {
     initialized: boolean;
     transactionalQueue?: Map<string, { close: () => Promise<void> }>;
     transactionalWorker?: Map<string, ClosableWorker>;
@@ -82,11 +82,11 @@ export async function resetSharedQueueWorkers() {
     marketingWorker?: Map<string, ClosableWorker>;
   };
 
-  const webhook = WebhookQueueService as unknown as {
+  const webhook = (WebhookQueueService ?? {}) as unknown as {
     queueInstance?: { close: () => Promise<void> };
     workerInstance?: ClosableWorker;
   };
-  const contact = ContactQueueService as unknown as {
+  const contact = (ContactQueueService ?? {}) as unknown as {
     queueInstance?: { close: () => Promise<void> };
     workerInstance?: ClosableWorker;
   };
@@ -127,7 +127,7 @@ export async function resetSharedQueueWorkers() {
   email.marketingWorker?.clear();
   transactionalQueue?.clear();
   marketingQueue?.clear();
-  email.initialized = false;
+  if (EmailQueueService) email.initialized = false;
 
   webhook.workerInstance = undefined;
   webhook.queueInstance = undefined;
@@ -201,18 +201,8 @@ export async function resetRedis() {
 }
 
 export async function closeIntegrationConnections() {
-  // Workers may still be processing a queued job while a suite tears down.
-  // Close them before Prisma/Redis so a late quota lookup cannot hit a closed
-  // Prisma engine and surface an opaque "Response from the Engine was empty".
+  // The Prisma/Redis singletons are shared by every integration file in the
+  // Vitest process. Close only owned workers here; disconnecting the shared
+  // clients creates a cross-file race with the next file's beforeEach reset.
   await bounded(resetSharedQueueWorkers());
-  // Do not race the singleton Prisma client against the next integration file.
-  // A timed Promise.race can return while $disconnect is still tearing down the
-  // engine, causing the next fixture to observe an empty engine response.
-  await db.$disconnect();
-
-  const redis = getRedis();
-  if (redis.status !== "end") {
-    await redis.quit();
-    if (redis.status !== "end") redis.disconnect();
-  }
 }

@@ -375,11 +375,10 @@ export class LimitService {
     }
 
     // Enforce daily sending limit (team-specific)
-    const usage = await withCache(
-      `usage:this-month:${teamId}`,
-      () => getThisMonthUsage(teamId),
-      { ttlSeconds: 60 },
-    );
+    // Sending is a quota boundary, so it must read the authoritative usage
+    // snapshot. A TTL cache can lag behind a just-recorded DailyEmailUsage row
+    // and allow a send after the tenant's daily limit has been reached.
+    const usage = await getThisMonthUsage(teamId);
 
     const dailyUsage = usage.day.reduce((acc, curr) => acc + curr.sent, 0);
     const activePlan = getActivePlan(team);

@@ -86,6 +86,14 @@ e `1` teste PASS, `14` testes não selecionados, duração `67.82s`, exit code `
 O teardown `pnpm bootstrap:test:down` removeu containers, volumes e rede; a
 verificação posterior não encontrou containers `unsend-test` remanescentes.
 
+Para reduzir variação de dependências na probe de correio, a imagem Postfix
+agora instala versões Debian explícitas: `postfix=3.7.11-0+deb12u1`,
+`ca-certificates=20250419~deb12u2` e `netcat-openbsd=1.219-1`. O build local
+`docker build --platform linux/amd64 -f docker/mail-own/postfix/Dockerfile`
+passou com exit code `0`; a imagem resultante foi inspecionada como
+`linux/amd64`. Isso elimina a instalação não pinada do pacote no harness, mas
+não substitui a prova ARM64, Oracle, restore, produção ou MX.
+
 Esta execução confirma o orçamento local de busca sobre 10k mensagens, mas não
 promove TST-001: ARM64 real, Oracle, restore, carga de produção e entrega MX
 continuam fora desta prova.

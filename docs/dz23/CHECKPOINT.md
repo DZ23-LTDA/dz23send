@@ -4315,6 +4315,20 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   produção ou entrega MX.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — TST-001 Postfix package pinning
+
+- `docker/mail-own/postfix/Dockerfile` deixou de instalar pacotes Debian sem
+  versão e passou a fixar `postfix=3.7.11-0+deb12u1`,
+  `ca-certificates=20250419~deb12u2` e `netcat-openbsd=1.219-1`.
+- Evidência local: `docker build --platform linux/amd64 -f
+  docker/mail-own/postfix/Dockerfile -t dz23send-postfix-pinned-test
+  docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
+  confirmou `amd64/linux`. `pnpm supply-chain:verify` também passou.
+- A mudança remove uma fonte de não reprodutibilidade do harness, mas não
+  promove TST-001: ARM64 real, Oracle, restore, carga de produção e entrega
+  MX continuam sem evidência homologatória.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — cron-parser advisory remediation and CI verification
 
 - `pnpm audit --prod --json` identificou inicialmente um advisory MODERATE em

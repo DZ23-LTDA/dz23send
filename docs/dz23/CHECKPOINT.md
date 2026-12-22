@@ -14,6 +14,17 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-22 — CI #1225 verde e integração concluída
+
+- O GitHub Actions Web Tests `51084234629` (`#1225`) terminou
+  `completed/success` no SHA `7ee5bea85a16c57dfba426f74ab056703416f77a`.
+- O workflow concluiu typecheck, lint, manifestos, políticas, supply chain,
+  SBOM/Trivy, smoke ARM64, MCP, builds, banco, unitários, tRPC, API,
+  integração e limpeza dos containers.
+- O CI verde confirma o SHA publicado, mas não promove requisitos que ainda
+  exigem homologação externa, produção ou revisão independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — CI #1224 verde após registro de evidência
 
 - O GitHub Actions Web Tests `51080267991` (`#1224`) terminou

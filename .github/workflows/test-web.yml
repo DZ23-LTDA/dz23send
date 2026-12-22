@@ -169,12 +169,12 @@ jobs:
             -v "$PWD:/repo" \
             aquasec/trivy:0.58.1 fs /repo \
             --scanners vuln,secret,misconfig \
-            --skip-policy-update \
+            --skip-check-update \
             --ignore-unfixed \
             --severity HIGH,CRITICAL \
             --ignorefile /repo/.trivyignore \
-            --skip-files /repo/apps/smtp-server/src/__fixtures__/tls/key-a.pem \
-            --skip-files /repo/apps/smtp-server/src/__fixtures__/tls/key-b.pem \
+            --skip-files apps/smtp-server/src/__fixtures__/tls/key-a.pem \
+            --skip-files apps/smtp-server/src/__fixtures__/tls/key-b.pem \
             --format sarif \
             --output /repo/ci-artifacts/trivy.sarif \
             --exit-code 1

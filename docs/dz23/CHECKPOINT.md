@@ -14,6 +14,17 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — CI verde do registro de evidência do pipeline
+
+- O GitHub Actions Web Tests `51112877329` (`#1239`), no SHA
+  `71422a4db0b073fd6c0b0ae5aa1bc98095774b8a`, terminou `completed/success`.
+- O job concluiu typecheck, lint, manifesto, autoridade, orçamento, políticas,
+  supply chain, SBOM, Trivy, ARM64, MCP, build de produção, schema, unitários,
+  tRPC, API, integração e limpeza.
+- A cadeia de commits de evidência e o workflow de upload diagnóstico seguem
+  verdes em execução remota consecutiva.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — CI verde após melhoria do upload de evidências
 
 - O GitHub Actions Web Tests `51110928752` (`#1238`), no SHA

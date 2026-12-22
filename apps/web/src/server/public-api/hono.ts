@@ -18,6 +18,7 @@ import {
 } from "./mcp-capabilities";
 import { verifyMcpRequestSignature } from "./mcp-signature";
 import { getRedis } from "~/server/redis";
+import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
 
 // Define AppEnv for Hono context
 export type AppEnv = {
@@ -147,6 +148,17 @@ export function getApp() {
       throw new UnsendApiError({
         code: "SERVICE_UNAVAILABLE",
         message: `DZ23 MCP module ${mcpModule} is disabled`,
+      });
+    }
+    if (
+      (permission === ApiPermission.MCP_READ ||
+        permission === ApiPermission.MCP_WRITE) &&
+      mcpModule &&
+      !(await hasModuleEntitlement(c.var.team.id, mcpModule))
+    ) {
+      throw new UnsendApiError({
+        code: "FORBIDDEN",
+        message: `DZ23 MCP tenant is not entitled to ${mcpModule}`,
       });
     }
     const mcpCapability = assertMcpCapability({

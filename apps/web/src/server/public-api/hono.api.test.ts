@@ -2,8 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UnsendApiError } from "~/server/public-api/api-error";
 import { env } from "~/env";
 
-const { mockGetTeamFromToken, mockRedis } = vi.hoisted(() => ({
+const { mockGetTeamFromToken, mockHasModuleEntitlement, mockRedis } = vi.hoisted(() => ({
   mockGetTeamFromToken: vi.fn(),
+  mockHasModuleEntitlement: vi.fn(),
   mockRedis: {
     incr: vi.fn(),
     expire: vi.fn(),
@@ -25,11 +26,17 @@ vi.mock("~/utils/common", () => ({
   isSelfHosted: () => false,
 }));
 
+vi.mock("~/server/billing/module-entitlements", () => ({
+  hasModuleEntitlement: mockHasModuleEntitlement,
+}));
+
 import { getApp } from "~/server/public-api/hono";
 
 describe("public API Hono middleware", () => {
   beforeEach(() => {
     mockGetTeamFromToken.mockReset();
+    mockHasModuleEntitlement.mockReset();
+    mockHasModuleEntitlement.mockResolvedValue(true);
     mockRedis.incr.mockReset();
     mockRedis.expire.mockReset();
     mockRedis.ttl.mockReset();
@@ -233,6 +240,52 @@ describe("public API Hono middleware", () => {
         (env as unknown as Record<string, boolean>)[envKey] = originals[envKey];
       }
     }
+  });
+
+  it("denies MCP routes when the tenant lacks the product entitlement", async () => {
+    mockHasModuleEntitlement.mockResolvedValue(false);
+    mockGetTeamFromToken.mockResolvedValue({
+      id: 42,
+      apiRateLimit: 100,
+      apiKeyId: 11,
+      apiKey: { domainId: null, permission: "MCP_WRITE" },
+    });
+    mockRedis.incr.mockResolvedValue(1);
+    mockRedis.expire.mockResolvedValue(1);
+    mockRedis.ttl.mockResolvedValue(1);
+
+    const app = getApp();
+    const reached = vi.fn();
+    app.post("/v1/forwarding/destinations", (c) =>
+      (reached(), c.json({ ok: true })),
+    );
+    app.post("/v1/mailboxes", (c) => (reached(), c.json({ ok: true })));
+    app.post("/v1/emails", (c) => (reached(), c.json({ ok: true })));
+
+    for (const path of [
+      "/v1/forwarding/destinations",
+      "/v1/mailboxes",
+      "/v1/emails",
+    ]) {
+      const response = await app.request(`http://localhost/api${path}`, {
+        method: "POST",
+        headers: {
+          Authorization: "Bearer mcp-write-key",
+          "x-dz23-mcp-tool": "unrelated-tool",
+          "x-dz23-mcp-confirmed": "true",
+          "Content-Type": "application/json",
+        },
+        body: "{}",
+      });
+
+      expect(response.status).toBe(403);
+      await expect(response.json()).resolves.toMatchObject({
+        error: { code: "FORBIDDEN" },
+      });
+    }
+
+    expect(mockHasModuleEntitlement).toHaveBeenCalledTimes(3);
+    expect(reached).not.toHaveBeenCalled();
   });
 
   it("fails closed when Redis rate limiting is unavailable", async () => {

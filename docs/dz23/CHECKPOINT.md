@@ -14,6 +14,27 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — MCP entitlement guard implemented locally
+
+- Auditoria adversarial identificou que a descoberta de capacidades respeitava
+  o entitlement do tenant, mas o middleware público só validava kill switch;
+  uma chave `MCP_WRITE` poderia alcançar uma rota de módulo sem entitlement.
+- `apps/web/src/server/public-api/hono.ts` agora revalida
+  `hasModuleEntitlement(team.id, module)` para toda requisição MCP_READ/MCP_WRITE
+  que pertence a Send, Forward ou Mailbox, antes da assinatura e da mutação.
+- `hono.api.test.ts` adicionou cobertura negativa para os três módulos: tenant
+  sem entitlement recebe `403` e nenhuma rota é alcançada.
+- Verificação local: `pnpm --filter web exec vitest run
+  src/server/public-api/hono.api.test.ts
+  src/server/public-api/api/mcp-capabilities.api.test.ts
+  src/server/public-api/mcp-capabilities.unit.test.ts` → `3` arquivos, `27`
+  testes aprovados, exit code `0`.
+- Lint direcionado nos dois arquivos alterados e `git diff --check` passaram.
+- Typecheck local foi interrompido após mais de dois minutos sem saída; estado
+  local: **NOT_VERIFIED**. O CI remoto anterior `#1235` (`51104300973`) passou,
+  mas ainda não cobre este novo SHA da correção.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — CI remoto verde e probe de egress não verificado
 
 - O GitHub Actions Web Tests `51101816930` (`#1234`), no SHA

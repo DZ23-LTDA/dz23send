@@ -1,5 +1,18 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — quota atômica de envio verificada localmente
+
+- A fixture descartável `dz23-quota-audit-20261222b` iniciou Postgres e Redis
+  em portas isoladas, aplicou `95` migrações e foi desmontada com `down -v`.
+- `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
+  vitest.integration.config.ts src/server/service/email-quota-reservation.integration.test.ts
+  --reporter=dot` aprovou `1` arquivo e `3` testes em `34,32s`, exit code `0`.
+- A evidência cobre serialização de reservas concorrentes por tenant/dia,
+  reuso idempotente, transição commit/settlement e release de reserva pré-
+  submissão. O teste local não prova cobrança Stripe, entrega externa ou
+  homologação de produção; esses requisitos permanecem com o status da matriz.
+
+
 ## Bloco 2026-12-22 — auditoria MCP tenant-scoped e CI #1246
 
 - O GitHub Actions Web Tests `51127067607` (`#1246`) terminou

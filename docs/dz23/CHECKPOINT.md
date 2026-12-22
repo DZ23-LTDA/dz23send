@@ -4301,6 +4301,23 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   idempotência e integração de produção. GOV-005 permanece `PARTIAL`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## 2026-12-22 — cron-parser advisory remediation and CI verification
+
+- `pnpm audit --prod --json` identificou inicialmente um advisory MODERATE em
+  `cron-parser@4.9.0`, transitivo de `bullmq@5.79.3`, corrigido em `>=5.10.1`.
+- O commit `d5158ccba3e4095df3e837ba6d37d473dc72d769` adicionou override
+  explícito para `cron-parser@5.10.7`; `pnpm why` confirmou uma única versão.
+- Após a correção, `pnpm audit --prod --json` retornou zero vulnerabilidades
+  moderate, high ou critical. Os testes direcionados de filas passaram com
+  `5` arquivos e `35` testes, exit code `0`; typecheck, lint, supply-chain,
+  manifesto e `git diff --check` também passaram.
+- O GitHub Actions Web Tests `#1207` (`51033551491`) terminou
+  `completed/success`, incluindo Trivy, SBOM, MCP, builds, produção,
+  migrações, unitários, tRPC, API, integração e cleanup.
+- Esta correção reduz risco de dependência, mas não promove requisitos de
+  homologação externa ou operação para PASS.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## 2026-12-22 — Trivy dependency remediation and CI verification
 
 - O artefato SARIF do GitHub Actions Web Tests `#1204` identificou um único

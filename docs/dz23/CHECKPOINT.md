@@ -1,5 +1,21 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — billing/entitlements em fixture real
+
+- A fixture descartável `dz23-billing-audit-20261222` iniciou Postgres e Redis,
+  aplicou `95` migrações e foi desmontada com `down -v`.
+- `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
+  vitest.integration.config.ts src/server/billing/stripe-event-service.integration.test.ts
+  src/server/billing/module-entitlements.integration.test.ts --reporter=dot`
+  aprovou `2` arquivos e `3` testes, exit code `0`.
+- A evidência cobre deduplicação de evento Stripe, retry após falha,
+  finalização idempotente e entitlements independentes por módulo/tenant. A
+  mensagem de unique constraint observada é a tentativa esperada de dedupe e
+  foi tratada pelo teste; não é falha do run.
+- Isto não equivale a Stripe real, checkout, renovação, reembolso ou revisão
+  fiscal; billing externo permanece conforme o status da matriz.
+
+
 ## Bloco 2026-12-22 — quota atômica de envio verificada localmente
 
 - A fixture descartável `dz23-quota-audit-20261222b` iniciou Postgres e Redis

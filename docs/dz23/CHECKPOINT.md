@@ -1,5 +1,27 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — hardening runtime compatível da mail-own
+
+- `docker/mail-own/compose.yml` passou a declarar `cap_drop: ALL` também para
+  o serviço Rspamd. Inbound, Postfix e os jobs de inicialização de ARC mantêm
+  suas capacidades explícitas; Valkey e Stalwart não receberam `cap_drop` porque
+  os ensaios provaram incompatibilidade no runtime: Valkey falhou em
+  `setpriv: setresuid failed` e Stalwart falhou no `exec` com `operation not
+  permitted`.
+- Fixture `dz23-hardening-check-20261222` foi iniciada novamente após a
+  correção, com portas SMTP `11125`/`11589`; inbound, Rspamd, Valkey, Stalwart
+  e Postfix ficaram `Healthy`, exit code `0`, e o teardown `down -v
+  --remove-orphans` removeu todos os recursos.
+- Inspeção runtime: inbound e Rspamd ficaram `readonly=true`,
+  `no-new-privileges:true`, `privileged=false`; Rspamd ficou com usuário
+  `11333:11333` e `capdrop=[ALL]`. Postfix manteve capabilities mínimas
+  explícitas; Valkey/Stalwart ficaram `readonly=true`,
+  `no-new-privileges:true`, `privileged=false`, com os defaults de usuário e
+  capabilities necessários ao boot.
+- A correção melhora `SEC-002` e não o promove a `PASS`: ainda faltam seccomp
+  verificável, hardening equivalente no serviço web/produção completa, ensaio
+  Oracle e revisão independente.
+
 ## Bloco 2026-12-22 — repetição da rota Postfix/Rspamd/LMTP/Stalwart
 
 - A fixture descartável `dz23-c02-lmtp-audit-20261222` foi executada com

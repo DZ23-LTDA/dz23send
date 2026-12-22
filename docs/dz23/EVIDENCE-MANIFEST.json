@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "30732589b50daa49b2b31830e6966856530875ef",
+      "commit": "74d2de5a4829d74299c8b362c08b8d6c37393632",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-22T20:24:21.079Z",
-    "finished_at": "2026-12-22T20:24:21.079Z",
+    "started_at": "2026-12-22T20:43:06.153Z",
+    "finished_at": "2026-12-22T20:43:06.153Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -62,7 +62,7 @@
         "id": "EVID-TST006-e6165eb8a411",
         "type": "sanitized-artifact",
         "path": "docker/mail-own/compose.yml",
-        "sha256": "252ff994b1fe41d19cc8c96d381517bf5a3630b22ceba3f85a65d3651493d8ad",
+        "sha256": "69a6738a710b065913f6122bf93f6fad3ed2f3bcfdd6e076670470d571ef1ef1",
         "sanitized": true
       },
       {
@@ -132,7 +132,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "8524f7336ed7a8cd49bdbdc9a71c1c8ccc6d3fca1ba20d802e184be806d3e0b6",
+        "sha256": "b651cac16cdbaf4408bc33b02744918ef73d1ba86bef53c0e749a50ea396d5af",
         "sanitized": true
       },
       {

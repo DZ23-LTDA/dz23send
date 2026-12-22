@@ -1,5 +1,17 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-22 — destinatários, sincronização e busca de mailbox
+
+- A suíte local aprovou `mailbox-recipients.unit.test.ts`,
+  `stalwart-mailbox-sync.unit.test.ts` e `mailbox-search.unit.test.ts`:
+  `3` arquivos e `8` testes, exit code `0`.
+- A cobertura valida normalização/limites de destinatários, sincronização de
+  estado de mailbox com o store e busca no índice/projeção de mensagens.
+- Isto não prova sessão Stalwart real, IMAP/JMAP externo, isolamento em
+  produção, restore ou homologação Oracle; esses requisitos continuam com o
+  status da matriz.
+
+
 ## Bloco 2026-12-22 — convergência API/mailbox na outbox durável
 
 - A fixture descartável `dz23-send-convergence-audit-20261222` iniciou

@@ -113,3 +113,23 @@ de projeto.
 `CURRENT STATE UPDATE: foi adicionado o scheduler MAIL_OUTBOX_RECONCILIATION_QUEUE, executado a cada 15s quando Redis está configurado. Ele chama a reconciliação durável do outbox, mantém leases/ambiguous SMTP intactos e registra claimed/enqueued/pending/skipped. Evidência local: 5 arquivos/43 testes PASS, typecheck Web, lint Web e diff-check PASS; CI deste SHA pendente.`
 `EVIDENCE/CI: o SHA 4b7a8f3705b9d2fb8a6a6f6342d2097a9342fb09 foi validado pelo GitHub Actions Web Tests run 50415251278, completed/success em 8m02s. Typecheck, lint, manifesto, segurança/supply-chain, ARM64, MCP, build, migrations, unitários, tRPC, API e integração passaram. A anotação restante é somente a depreciação do Node 20 nas actions.`
 `EVIDENCE/RUNTIME: o harness hermético foi repetido com o worker externo carregando o módulo de produção mail-outbox-reconciliation-job antes do marker de pronto. Com TestProject=dz23-c06-scheduler-test6, MailProject=dz23-c06-scheduler-mail6, Postgres=50125, Valkey=50126, SMTP=11125 e Submission=11625, os quatro cenários Postfix/Valkey terminaram PASS e exit 0. O log registrou MailOutboxReconciliationJob periodic recovery enabled everyMs=15000 e processed recoverable outbox rows; EVIDENCE_C05 confirmou mailOutbox COMPLETED, deliveryRecipient ACCEPTED, attempts=1, valkeyFlushed=true, valkeyRestarted=true, externalWorkerTerminated=true e replacementWorkerStarted=true; EVIDENCE_C06 queueId=7B994489B56 submittedRecipients=2 suppressedWithoutQueueId=1 deliveryRows=1 replayResolved=0. O cleanup removeu os projetos nomeados.`
+
+## Reteste hermético no checkout atual — 2026-12-23
+
+No SHA local `7a97e04d33e5b859b47c038914249e337a3484c1`, foram executados os
+testes direcionados com Postgres e Valkey reais em containers descartáveis. A
+fixture aplicou as `97` migrações, executou
+`mail-outbox-chaos.integration.test.ts` com **2/2 testes PASS** e
+`mail-outbox-mta-recovery.integration.test.ts` com **1/1 teste PASS**, todos
+com exit code `0`.
+
+O primeiro arquivo verificou intent durável após parada do Valkey e recuperação
+de lease após término abrupto de worker. O segundo verificou recuperação pelo
+outbox após perda do Valkey, submissão ao MTA SMTP controlado, Message-ID por
+tentativa, reconciliação de `queue-ID` e replay sem duplicação. O log registrou
+`<emailId.1@dz23.local>` e aceitação pelo MTA; o teardown removeu os dois
+containers, a rede e os volumes.
+
+**Limite:** esta evidência é hermética/local e não substitui Oracle, produção,
+MX externo, revisão independente ou homologação. C06 permanece `PARTIAL` na
+matriz oficial.

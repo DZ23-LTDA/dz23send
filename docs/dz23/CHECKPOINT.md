@@ -433,6 +433,22 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — reteste hermético da resiliência do outbox
+
+- **Branch/SHA:** `dz23/main` / `7a97e04d33e5b859b47c038914249e337a3484c1`.
+- A fixture descartável foi executada com Postgres e Valkey reais, aplicando as
+  `97` migrações. O teste `mail-outbox-chaos.integration.test.ts` terminou com
+  `2/2` testes PASS e o `mail-outbox-mta-recovery.integration.test.ts` com
+  `1/1` teste PASS, todos com exit code `0`.
+- A evidência cobre perda do Valkey, término abrupto de worker, recuperação do
+  lease, submissão SMTP controlada, Message-ID por tentativa, reconciliação de
+  `queue-ID` e replay sem duplicação. O log registrou
+  `<emailId.1@dz23.local>` e aceitação pelo MTA controlado.
+- O teardown removeu containers, rede e volumes da fixture. O resultado é
+  `LOCAL_VERIFIED` para esta fatia; C06 permanece `PARTIAL` porque Oracle,
+  produção, MX externo e revisão independente ainda não foram comprovados.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — canário real do container de SMTP submission
 
 - **Branch/SHA antes do bloco:** `dz23/main` / `b81edebbfc9ca15ab8588caa898e0b798e0e5c2f`.

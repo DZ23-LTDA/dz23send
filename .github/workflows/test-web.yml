@@ -223,18 +223,6 @@ jobs:
             stalwartlabs/stalwart@sha256:2185d83096615a431036360675de9a6fe509976d6ca3d685d3842975d39d7a6c \
             --version
 
-      - name: Run Stalwart provisioning probe on ARM64
-        timeout-minutes: 10
-        run: |
-          export DZ23_STALWART_BOOTSTRAP_PASSWORD="$(openssl rand -hex 24)"
-          export DZ23_STALWART_USER_PASSWORD="$(openssl rand -hex 24)"
-          pwsh -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-stalwart-provision.ps1 \
-            -Image stalwartlabs/stalwart@sha256:2185d83096615a431036360675de9a6fe509976d6ca3d685d3842975d39d7a6c \
-            -Platform linux/arm64 \
-            -SearchCount 1 \
-            -DynamicPorts \
-            -ResourcePrefix dz23-stalwart-arm64-ci
-
       - name: Build inbound image for ARM64 smoke
         run: |
           docker buildx build \

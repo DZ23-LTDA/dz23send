@@ -210,10 +210,12 @@ Esse smoke é evidência de execução do binário ARM64, não de JMAP/IMAP/LMTP
 FTS, isolamento, restore ou recursos sob carga nessa arquitetura; C07 segue
 `PARTIAL` até esses checks serem executados em ARM64.
 
-O mesmo workflow agora também chama `probe-stalwart-provision.ps1` com
-`-Platform linux/arm64` e `-SearchCount 1`. O probe usa credenciais efêmeras
-geradas dentro do job e remove containers/volumes no `finally`; a execução
-verifica o conjunto já coberto pelo harness (provisionamento, sessão JMAP,
-quota, isolamento, IMAP TLS, ManageSieve, LMTP e restore) nessa plataforma.
-O resultado do CI será registrado no checkpoint antes de qualquer promoção de
-status.
+O harness `probe-stalwart-provision.ps1` também aceita `-Platform linux/arm64`
+para uma execução futura em runner ARM64 nativo. A tentativa no runner x64 com
+QEMU foi registrada no Web Tests `51334853042`: o binário iniciou, mas o
+`x:Bootstrap/get` apresentou respostas vazias/interrompidas antes de o JMAP
+ficar utilizável e o passo terminou por timeout. A reprodução local teve o
+mesmo comportamento sob QEMU. Por isso o probe completo ARM64 não é gate no
+runner x64; o workflow mantém o smoke `--version` do binário ARM64 e C07 segue
+`PARTIAL` até existir execução nativa dos checks de JMAP/IMAP/LMTP, FTS,
+isolamento e restore.

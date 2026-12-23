@@ -20,6 +20,7 @@ if ($Platform -and $Platform -notin @("linux/amd64", "linux/arm64")) {
   throw "Platform must be linux/amd64 or linux/arm64 when provided."
 }
 $platformArgs = if ($Platform) { @("--platform", $Platform) } else { @() }
+$jmapReadinessAttempts = if ($Platform -eq "linux/arm64") { 60 } else { 30 }
 
 $safeResourcePrefix = ($ResourcePrefix -replace '[^a-zA-Z0-9_.-]', '-')
 if ([string]::IsNullOrWhiteSpace($safeResourcePrefix)) {
@@ -348,7 +349,7 @@ try {
     using = @("urn:ietf:params:jmap:core", "urn:stalwart:jmap")
   } | ConvertTo-Json -Depth 8 -Compress
   $bootstrapReady = $false
-  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+  for ($attempt = 0; $attempt -lt $jmapReadinessAttempts; $attempt++) {
     try {
       $null = Invoke-Jmap "http://127.0.0.1:$bootstrapPort/jmap/" $bootstrapCredential $bootstrapGet
       $bootstrapReady = $true
@@ -391,7 +392,7 @@ try {
   $tls12Ok = Test-TlsProtocol $httpsPort ([System.Security.Authentication.SslProtocols]::Tls12)
   $tls13Ok = Test-TlsProtocol $httpsPort ([System.Security.Authentication.SslProtocols]::Tls13)
   $session = $null
-  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+  for ($attempt = 0; $attempt -lt $jmapReadinessAttempts; $attempt++) {
     try {
       $session = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/session" $adminCredential "" -Tls -Get
       break
@@ -444,7 +445,7 @@ try {
   if (-not $lmtpGreetingOk) { throw "Stalwart LMTP greeting probe failed" }
 
   $session = $null
-  for ($attempt = 0; $attempt -lt 30; $attempt++) {
+  for ($attempt = 0; $attempt -lt $jmapReadinessAttempts; $attempt++) {
     try {
       $session = Invoke-Jmap "https://127.0.0.1:$httpsPort/jmap/session" $adminCredential "" -Tls -Get
       break

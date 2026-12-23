@@ -433,6 +433,26 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — canário real do container de SMTP submission
+
+- **Branch/SHA antes do bloco:** `dz23/main` / `b81edebbfc9ca15ab8588caa898e0b798e0e5c2f`.
+- A imagem `dz23-smtp-submission:canary` foi construída a partir de
+  `apps/smtp-server/Dockerfile` com `pnpm install --frozen-lockfile` e build
+  CJS/DTS concluído sem erro.
+- O container temporário foi executado com TLS obrigatório, certificado de
+  fixture montado somente para leitura e control-plane HTTP local controlado.
+  O log confirmou carregamento do certificado TLS; um cliente Nodemailer real
+  completou STARTTLS, AUTH tenant-scoped e envio SMTP com destinatário aceito.
+- O control-plane local recebeu exatamente duas requisições esperadas (AUTH e
+  envio), respondeu `200`, e o container permaneceu `running|0` antes do
+  teardown. O container foi removido explicitamente e não restou container com
+  esse nome.
+- **Limite da evidência:** trata-se de canário local com certificado fixture e
+  control-plane sintético; não comprova Oracle, DNS/PTR/TCP25, reputação de IP,
+  entrega MX externa ou homologação operacional. Nenhum requisito foi promovido
+  na matriz por este canário isolado.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — submission SMTP próprio integrado ao overlay produtivo
 
 - **Branch/SHA antes do bloco:** `dz23/main` / `7e85f6c05393fa020b6246c1ae6ee654b4bc0cda`.

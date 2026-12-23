@@ -386,6 +386,18 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI verde do checkpoint anterior
+
+- **Branch/SHA:** `dz23/main` / `4edfb14f902788327d4f37315c0c6259ef5478ab`.
+- **Escopo:** checkpoint e manifesto de evidências; nenhum código de produto foi
+  alterado neste bloco.
+- **CI remoto:** Web Tests `51223193204` terminou `completed/success` no mesmo
+  SHA, sem etapas com falha.
+- **Limite da evidência:** o CI automatizado verde não comprova Oracle,
+  DNS/PTR/TCP25, reputação de IP, MX remoto, Stalwart real, Stripe de teste ou
+  homologação independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde do commit de evidências anterior
 
 - **Branch/SHA:** `dz23/main` / `cd3406b0b53344d90235cc564679ed8c246b8bea`.

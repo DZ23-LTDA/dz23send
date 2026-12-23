@@ -433,6 +433,18 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — revalidação do audit de dependências
+
+- **Branch/SHA:** `dz23/main` / `22f3f779ca822aa26f53edf5eeb871e8cacd0000`.
+- `pnpm audit --prod --json` terminou com exit code `0`: `0` vulnerabilidades
+  info/low/moderate/high/critical, `996` dependências e `161` opcionais.
+- O `zod@3.25.76` descrito no histórico não é mais resolvido no checkout atual;
+  web e MCP estão na linha `zod@4.6.6`. A documentação de segurança foi
+  atualizada para não apresentar o advisory antigo como estado atual.
+- `SEC-001` permanece `PARTIAL`: audit de dependências não substitui ASVS,
+  revisão independente nem corpus adversarial.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — reteste hermético da resiliência do outbox
 
 - **Branch/SHA:** `dz23/main` / `7a97e04d33e5b859b47c038914249e337a3484c1`.

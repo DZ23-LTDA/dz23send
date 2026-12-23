@@ -50,3 +50,24 @@ O importer `apps/mcp-server` foi separado da tentativa global e agora fixa `zod@
 Para evitar que a coexistência temporária de Zod 3 e Zod 4 altere silenciosamente os tipos dos resolvers do web/UI, `pnpm-workspace.yaml` registra `packageExtensions` para `@hookform/resolvers` e fixa seu contexto em Zod 3 durante esta tranche. O lockfile comprova os contextos separados: resolvers web/UI com `zod@3.25.76` e MCP/SDK com `zod@4.6.6`.
 
 Esta tranche reduz a exposição do MCP, mas não fecha o advisory global nem promove SEC-001 a PASS.
+
+## Revalidação do checkout publicado — 2026-12-23
+
+No checkout publicado `22f3f779ca822aa26f53edf5eeb871e8cacd0000`,
+`pnpm audit --prod --json` foi executado novamente e retornou:
+
+```text
+info=0 low=0 moderate=0 high=0 critical=0
+dependencies=996 optionalDependencies=161 totalDependencies=1157
+exit code=0
+```
+
+O `apps/web/package.json` atualmente fixa `zod` em `^4.6.6` e o importer do
+MCP fixa `zod` em `4.6.6`; o lockfile resolve a mesma linha patched. Portanto,
+o advisory histórico de `zod@3.25.76` não é mais observado no audit de
+produção deste checkout. A mitigação de limite de corpo continua válida como
+defesa em profundidade.
+
+Isso atualiza a evidência do audit de dependências, mas não promove `SEC-001`:
+o requisito continua `PARTIAL` por exigir checklist ASVS completo, revisão
+independente e corpus adversarial, que têm escopo maior que o audit de pacotes.

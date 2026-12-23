@@ -1002,3 +1002,15 @@ endereço, corpo ou segredo é emitido como evidência.
 Mailbox está verificada no fixture independente. Isso não substitui a
 homologação de uma caixa real, IMAP/JMAP real, Forward externo, carga ou revisão
 independente; M4 continua `PARTIAL`.
+
+### MCP — consumidor externo confirma catálogo read-only — 2026-12-23
+
+`IMPLEMENTATION/EVIDENCE`: além de chamar `list_mailboxes`, o consumidor
+independente inspeciona o catálogo retornado para uma chave `MCP_READ` e conta
+nomes mutantes conhecidos. A asserção exige `writeToolsExposed: 0`; não há
+tentativa de executar mutação nem alteração de allowlist para satisfazer o
+teste.
+
+`STATUS`: separação de catálogo `MCP_READ`/mutações comprovada no consumidor
+externo fixture. Isso não valida uma chave de produção, carga ou revisão
+independente; permanece evidência local/CI do contrato público.

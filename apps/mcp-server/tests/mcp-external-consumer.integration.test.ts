@@ -106,6 +106,7 @@ describe("independent external MCP consumer", () => {
       protocol: "dz23-mcp",
       scope: "authenticated-tenant",
       statusCodes: [200, 200, 200, 200, 200],
+      writeToolsExposed: 0,
     });
     expect(result.toolCount).toBeGreaterThan(0);
     expect(result.latenciesMs).toEqual(

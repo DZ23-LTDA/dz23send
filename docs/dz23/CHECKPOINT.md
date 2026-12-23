@@ -6194,3 +6194,17 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   externo, carga, revisão independente e homologação operacional.
 - **Próximo passo:** regenerar/verificar manifesto, executar lint direcionado,
   publicar e acompanhar o CI do novo SHA.
+
+## Bloco 2026-12-23 — catálogo MCP_READ verificado por consumidor externo
+
+- **Objetivo:** confirmar que a sessão autenticada como `MCP_READ` não expõe
+  ferramentas mutantes no catálogo público.
+- **Implementação:** o consumidor externo calcula `writeToolsExposed` sobre os
+  nomes mutantes conhecidos e o teste exige `0`; nenhuma operação mutante é
+  executada.
+- **Evidência local:** `node --check`, `5` arquivos / `33` testes MCP e build
+  `tsup` passaram; `git diff --check` sem erro.
+- **Limites:** prova fixture/local; não cobre chave de produção, carga,
+  homologação externa ou revisão independente.
+- **Próximo passo:** atualizar o manifesto, rodar lint workspace, publicar e
+  acompanhar o CI.

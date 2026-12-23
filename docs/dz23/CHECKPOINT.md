@@ -6177,3 +6177,20 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   carga, Forward/Mailbox externos e revisão independente continuam abertos.
 - **Próximo passo:** retestar os gates locais, regenerar/verificar manifesto,
   publicar somente após os gates locais passarem e acompanhar o CI.
+
+## Bloco 2026-12-23 — consumidor externo MCP com Mailbox
+
+- **Branch/SHA de trabalho:** `dz23/main`; bloco iniciado após `22374274`.
+- **Objetivo:** comprovar no cliente independente que uma IA pode descobrir e
+  consultar o módulo Mailbox via `tools/call(list_mailboxes)`, além de Send e
+  domínios, usando somente o endpoint MCP público.
+- **Arquivos alterados:** `apps/mcp-server/scripts/mcp-external-consumer.mjs`,
+  `apps/mcp-server/tests/mcp-external-consumer.integration.test.ts` e
+  `docs/dz23/MCP-OPERATIONAL-PLAN.md`.
+- **Evidência local:** consumidor nativo alterado; `node --check`, 5 arquivos/
+  33 testes MCP e build `tsup` passaram. A saída continua sanitizada e reporta
+  somente contagem, latência, bytes e status.
+- **Não verificado:** caixa Stalwart real, IMAP/JMAP de produção, Forward
+  externo, carga, revisão independente e homologação operacional.
+- **Próximo passo:** regenerar/verificar manifesto, executar lint direcionado,
+  publicar e acompanhar o CI do novo SHA.

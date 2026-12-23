@@ -86,6 +86,12 @@ describe("independent external MCP consumer", () => {
         );
         return;
       }
+      if (pathname === "/api/v1/mailboxes") {
+        response.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify([{ id: "mailbox-a", address: "inbox@a.example.test", enabled: true }]),
+        );
+        return;
+      }
       response.writeHead(404).end(JSON.stringify({ error: "not found" }));
     });
     const apiUrl = await listen(apiFixture);
@@ -95,10 +101,11 @@ describe("independent external MCP consumer", () => {
     expect(result).toMatchObject({
       client: "native-fetch-jsonrpc",
       domainCount: 1,
+      mailboxCount: 1,
       permission: "MCP_READ",
       protocol: "dz23-mcp",
       scope: "authenticated-tenant",
-      statusCodes: [200, 200, 200, 200],
+      statusCodes: [200, 200, 200, 200, 200],
     });
     expect(result.toolCount).toBeGreaterThan(0);
     expect(result.latenciesMs).toEqual(
@@ -106,6 +113,7 @@ describe("independent external MCP consumer", () => {
         capabilities: expect.any(Number),
         domains: expect.any(Number),
         initialize: expect.any(Number),
+        mailboxes: expect.any(Number),
         toolsList: expect.any(Number),
       }),
     );
@@ -114,6 +122,7 @@ describe("independent external MCP consumer", () => {
         capabilities: expect.any(Number),
         domains: expect.any(Number),
         initialize: expect.any(Number),
+        mailboxes: expect.any(Number),
         toolsList: expect.any(Number),
       }),
     );

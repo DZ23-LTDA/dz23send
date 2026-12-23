@@ -74,6 +74,10 @@ const domains = await call("tools/call", {
   arguments: {},
   name: "list_domains",
 });
+const mailboxes = await call("tools/call", {
+  arguments: {},
+  name: "list_mailboxes",
+});
 
 const capabilityText =
   capabilities.body?.result?.content?.find((item) => item.type === "text")
@@ -84,22 +88,30 @@ const domainContentText =
 const domainResult =
   domains.body?.result?.structuredContent ??
   (domainContentText ? JSON.parse(domainContentText) : undefined);
+const mailboxContentText =
+  mailboxes.body?.result?.content?.find((item) => item.type === "text")?.text ?? "";
+const mailboxResult =
+  mailboxes.body?.result?.structuredContent ??
+  (mailboxContentText ? JSON.parse(mailboxContentText) : undefined);
 const toolList = tools.body?.result?.tools ?? [];
 
 process.stdout.write(
   `${JSON.stringify({
     client: "native-fetch-jsonrpc",
     domainCount: Array.isArray(domainResult) ? domainResult.length : 0,
+    mailboxCount: Array.isArray(mailboxResult) ? mailboxResult.length : 0,
     latenciesMs: {
       capabilities: capabilities.latencyMs,
       domains: domains.latencyMs,
       initialize: initialize.latencyMs,
+      mailboxes: mailboxes.latencyMs,
       toolsList: tools.latencyMs,
     },
     payloadBytes: {
       capabilities: capabilities.payloadBytes,
       domains: domains.payloadBytes,
       initialize: initialize.payloadBytes,
+      mailboxes: mailboxes.payloadBytes,
       toolsList: tools.payloadBytes,
     },
     permission: capabilityState.permission ?? null,
@@ -110,6 +122,7 @@ process.stdout.write(
       tools.status,
       capabilities.status,
       domains.status,
+      mailboxes.status,
     ],
     toolCount: toolList.length,
   })}\n`,

@@ -989,3 +989,16 @@ homologação externa como concluída.
 O consumidor externo nativo continua verificado localmente; produção,
 Oracle/MX, carga, Forward/Mailbox externo e revisão independente permanecem
 pendentes. O percentual oficial da matriz não muda por documentação.
+
+### MCP — consumidor externo cobrindo Mailbox — 2026-12-23
+
+`IMPLEMENTATION/EVIDENCE`: o consumidor nativo agora executa também
+`tools/call(list_mailboxes)` após inicialização, `tools/list`, capacidades e
+`list_domains`. O fixture valida a rota pública tenant-scoped e a saída do
+processo registra apenas `mailboxCount`, latência, bytes e status HTTP; nenhum
+endereço, corpo ou segredo é emitido como evidência.
+
+`STATUS`: a compatibilidade protocolar de leitura para os módulos de domínio e
+Mailbox está verificada no fixture independente. Isso não substitui a
+homologação de uma caixa real, IMAP/JMAP real, Forward externo, carga ou revisão
+independente; M4 continua `PARTIAL`.

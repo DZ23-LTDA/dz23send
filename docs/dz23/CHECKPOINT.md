@@ -12,6 +12,9 @@
   `resource:budget:verify`.
 - **Verificação local:** o verificador retornou `6 services have finite
   configurable mem_limit values`; Prettier e `git diff --check` passaram.
+- **CI remoto:** Web Tests `51327211218` terminou `completed/success` no SHA
+  `022e26025a6f000121cafe0a9cda8b39b9f99af8`, incluindo o novo gate de
+  orçamento, supply-chain, build de produção e testes unitários/API/integração.
 - **Limites:** os serviços Postfix/Rspamd/Stalwart não pertencem ao Compose
   de produção base e não foram falsamente incluídos na prova; RSS/pico,
   workers, observabilidade, swap/OOM, disco, carga piloto e inventário Oracle

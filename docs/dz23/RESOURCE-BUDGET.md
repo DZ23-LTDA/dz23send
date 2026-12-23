@@ -47,3 +47,34 @@ Esta execução usou `--build` para evitar reutilização de imagem local obsole
 `EVIDENCE: GitHub Actions run 50221283049, Verify mail resource budget -> samples=2 max_total_rss=0.331GiB budget=12GiB within_budget=True; per_service=inbound=0.021GiB,mail-cache=0.008GiB,postfix=0.004GiB,rspamd=0.286GiB,stalwart=0.011GiB; one_shot=rspamd-arc-init_exit=0,rspamd-arc-key_exit=0; sete volumes medidos; exit 0.`
 
 Esta é a primeira execução automatizada do probe no runner CI. Ela confirma a fixture reproduzível no ambiente do workflow, mas não substitui a medição de shape, carga e alertas da VM Oracle.
+
+## Atualização 2026-12-23 — limites cgroup no Compose de produção
+
+O Compose de produção agora declara `mem_limit` para os serviços que ele
+controla, com valores padrão e overrides explícitos por ambiente:
+
+| Serviço     | Limite padrão |
+| ----------- | ------------: |
+| Postgres    |         2 GiB |
+| Valkey      |       512 MiB |
+| RustFS      |         1 GiB |
+| RustFS init |       256 MiB |
+| UseSend web |         2 GiB |
+| MCP         |         1 GiB |
+
+Os valores podem ser ajustados por `POSTGRES_MEMORY_LIMIT`,
+`REDIS_MEMORY_LIMIT`, `RUSTFS_MEMORY_LIMIT`, `RUSTFS_INIT_MEMORY_LIMIT`,
+`USESEND_MEMORY_LIMIT` e `MCP_MEMORY_LIMIT`. O contrato não presume que a
+soma desses limites seja a capacidade da VM: ainda é necessário medir RSS/pico
+e disco no ambiente alvo.
+
+`EVIDENCE: docker/prod/compose.yml -> seis serviços do control plane possuem
+mem_limit finito e configurável; docker compose config --quiet deve ser
+executado com as variáveis obrigatórias do ambiente para validar a expansão.`
+
+Limite: o Compose de produção não contém Postfix, Rspamd ou Stalwart; esses
+serviços seguem sendo a fronteira de mail própria separada. Portanto esta
+alteração fortalece o controle cgroup do control plane, mas C08/OPS-002
+continua `PARTIAL` até o orçamento integrado incluir os serviços de mail,
+workers, observabilidade, swap/OOM, alertas de disco, carga e inventário da
+VM Oracle.

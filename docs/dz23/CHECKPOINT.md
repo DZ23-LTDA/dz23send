@@ -1,5 +1,23 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — contrato de memória no Compose de produção
+
+- **TASK-ID:** `C08-CGROUP`; o Compose de produção passou a declarar
+  `mem_limit` finito e configurável para Postgres, Valkey, RustFS, RustFS
+  init, UseSend e MCP.
+- **Implementação:** adicionados os overrides
+  `POSTGRES_MEMORY_LIMIT`, `REDIS_MEMORY_LIMIT`, `RUSTFS_MEMORY_LIMIT`,
+  `RUSTFS_INIT_MEMORY_LIMIT`, `USESEND_MEMORY_LIMIT` e `MCP_MEMORY_LIMIT`;
+  criado `scripts/verify-prod-resource-budget.mjs` e gate CI
+  `resource:budget:verify`.
+- **Verificação local:** o verificador retornou `6 services have finite
+  configurable mem_limit values`; Prettier e `git diff --check` passaram.
+- **Limites:** os serviços Postfix/Rspamd/Stalwart não pertencem ao Compose
+  de produção base e não foram falsamente incluídos na prova; RSS/pico,
+  workers, observabilidade, swap/OOM, disco, carga piloto e inventário Oracle
+  continuam pendentes. C08/OPS-002 permanece `PARTIAL`.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — confirmação documental C07 sem promoção indevida
 
 - **TASK-ID:** `C07-LICENSE`; a fonte oficial do Stalwart confirma Community

@@ -5,6 +5,7 @@ services:
     image: postgres:16@sha256:ce81150802644ddfac1db4da9e63be6f2a3818aa6ee98a7a28838aeea65dc37a
     container_name: usesend-db-prod
     restart: always
+    mem_limit: ${POSTGRES_MEMORY_LIMIT:-2g}
     security_opt:
       - no-new-privileges:true
     environment:
@@ -25,6 +26,7 @@ services:
     image: valkey/valkey:8.1-alpine@sha256:bed06242130285d540e3ab29a3a4128b72a05aeef0753d89320d5c1bd9a3998f
     container_name: usesend-redis-prod
     restart: always
+    mem_limit: ${REDIS_MEMORY_LIMIT:-512m}
     security_opt:
       - no-new-privileges:true
     # ports:
@@ -47,6 +49,7 @@ services:
     image: rustfs/rustfs:1.0.4@sha256:ed9210d6411d77ffceb70d94b964a3cb7d225983368bc25bebe01e995293dcc2
     container_name: usesend-rustfs-prod
     restart: always
+    mem_limit: ${RUSTFS_MEMORY_LIMIT:-1g}
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -78,6 +81,7 @@ services:
   rustfs-init:
     image: amazon/aws-cli:2.34.30@sha256:526dd53df0618cd1c6fe56eb491164f542138597822e2361f5eb64c0dda41e63
     restart: "no"
+    mem_limit: ${RUSTFS_INIT_MEMORY_LIMIT:-256m}
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -108,6 +112,7 @@ services:
     image: usesend/usesend:latest@sha256:0828b2c36133cc89480f8272cfacdce436e4583b42936193ddaeef3938baf22a
     container_name: usesend
     restart: always
+    mem_limit: ${USESEND_MEMORY_LIMIT:-2g}
     security_opt:
       - no-new-privileges:true
     cap_drop:
@@ -176,6 +181,7 @@ services:
       dockerfile: docker/Dockerfile.mcp
     container_name: dz23-mcp-prod
     restart: always
+    mem_limit: ${MCP_MEMORY_LIMIT:-1g}
     security_opt:
       - no-new-privileges:true
     cap_drop:

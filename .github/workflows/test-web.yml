@@ -149,6 +149,8 @@ jobs:
 
       - name: Verify mail resource budget
         run: pwsh -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-resource-budget.ps1 -Samples 2 -SampleSeconds 1 -SmtpPort 11049 -SubmissionPort 11611 -BudgetGiB 12
+      - name: Verify production resource budget contract
+        run: pnpm resource:budget:verify
 
       - name: Verify responsible disclosure policy
         run: pnpm security-txt:verify

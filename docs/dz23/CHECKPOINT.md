@@ -6199,9 +6199,8 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
 
 - **Objetivo:** confirmar que a sessão autenticada como `MCP_READ` não expõe
   ferramentas mutantes no catálogo público.
-- **Implementação:** o consumidor externo calcula `writeToolsExposed` sobre os
-  nomes mutantes conhecidos e o teste exige `0`; nenhuma operação mutante é
-  executada.
+- **Implementação:** o consumidor externo calcula `writeToolsExposed` usando a
+  anotação MCP `readOnlyHint`; o teste exige `0` sem executar mutações.
 - **Evidência local:** `node --check`, `5` arquivos / `33` testes MCP e build
   `tsup` passaram; `git diff --check` sem erro.
 - **Limites:** prova fixture/local; não cobre chave de produção, carga,

@@ -94,19 +94,8 @@ const mailboxResult =
   mailboxes.body?.result?.structuredContent ??
   (mailboxContentText ? JSON.parse(mailboxContentText) : undefined);
 const toolList = tools.body?.result?.tools ?? [];
-const mutatingToolNames = new Set([
-  "send_email",
-  "create_domain",
-  "verify_domain",
-  "delete_domain",
-  "create_mailbox",
-  "create_mailbox_draft",
-  "send_mailbox_draft",
-  "create_forwarding_alias",
-  "create_forwarding_destination",
-]);
 const writeToolsExposed = toolList.filter((tool) =>
-  mutatingToolNames.has(tool?.name),
+  tool?.annotations?.readOnlyHint !== true,
 ).length;
 
 process.stdout.write(

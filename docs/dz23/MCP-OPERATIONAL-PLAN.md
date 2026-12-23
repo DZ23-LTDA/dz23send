@@ -1006,10 +1006,10 @@ independente; M4 continua `PARTIAL`.
 ### MCP — consumidor externo confirma catálogo read-only — 2026-12-23
 
 `IMPLEMENTATION/EVIDENCE`: além de chamar `list_mailboxes`, o consumidor
-independente inspeciona o catálogo retornado para uma chave `MCP_READ` e conta
-nomes mutantes conhecidos. A asserção exige `writeToolsExposed: 0`; não há
-tentativa de executar mutação nem alteração de allowlist para satisfazer o
-teste.
+independente inspeciona o catálogo retornado para uma chave `MCP_READ` usando a
+anotação MCP `readOnlyHint`, em vez de uma lista manual de nomes. A asserção
+exige `writeToolsExposed: 0`; uma nova ferramenta sem anotação read-only não
+passa silenciosamente, e nenhuma mutação é executada.
 
 `STATUS`: separação de catálogo `MCP_READ`/mutações comprovada no consumidor
 externo fixture. Isso não valida uma chave de produção, carga ou revisão

@@ -572,7 +572,7 @@ isolamento da contagem e métricas numéricas. A mesma suíte mantém os testes 
 kill switch global, kill switch por módulo, limite de 1 MiB, timeout de leitura,
 rate-limit e isolamento A/B.
 
-EVIDENCE: `pnpm --filter @dz23/mcp-server test` -> 4 arquivos/33 testes
+EVIDENCE: `pnpm --filter @dz23/mcp-server test` -> 5 arquivos/33 testes
 aprovados; `pnpm --filter @dz23/mcp-server build` -> `tsup` concluído; `node
 --check apps/mcp-server/scripts/mcp-external-consumer.mjs` -> exit 0. Esta
 prova fecha o consumidor externo de protocolo em fixture, mas não homologa

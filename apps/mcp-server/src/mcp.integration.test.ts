@@ -1,6 +1,4 @@
-import { spawn } from "node:child_process";
 import { createServer, type Server } from "node:http";
-import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
@@ -214,10 +212,6 @@ const tenantData = {
 let apiFixture: Server | undefined;
 let mcpFixture: Server | undefined;
 
-const externalConsumerPath = fileURLToPath(
-  new URL("../scripts/mcp-external-consumer.mjs", import.meta.url),
-);
-
 beforeAll(() => {
   process.env.DZ23_MCP_INTERNAL_SECRET =
     "integration-only-mcp-internal-secret-32-bytes-minimum";
@@ -277,35 +271,6 @@ async function fetchJsonRpc(
       ? (JSON.parse(jsonText) as Record<string, unknown>)
       : undefined,
   };
-}
-
-async function runExternalConsumer(url: string, apiKey: string) {
-  return await new Promise<Record<string, unknown>>((resolve, reject) => {
-    const child = spawn(process.execPath, [externalConsumerPath], {
-      env: {
-        ...process.env,
-        DZ23_MCP_API_KEY: apiKey,
-        DZ23_MCP_URL: url,
-      },
-      stdio: ["ignore", "pipe", "pipe"],
-    });
-    const stdout: Buffer[] = [];
-    const stderr: Buffer[] = [];
-    child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk));
-    child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
-    child.once("error", reject);
-    child.once("exit", (code) => {
-      if (code !== 0) {
-        reject(new Error(`external consumer exited ${code}: ${Buffer.concat(stderr).toString("utf8")}`));
-        return;
-      }
-      try {
-        resolve(JSON.parse(Buffer.concat(stdout).toString("utf8")) as Record<string, unknown>);
-      } catch (error) {
-        reject(error);
-      }
-    });
-  });
 }
 
 afterEach(async () => {
@@ -404,70 +369,6 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
     expect(called.status).toBe(200);
     expect(JSON.stringify(called.body)).toContain("a.example.test");
     expect(JSON.stringify(called.body)).not.toContain("b.example.test");
-  });
-
-  it("works from an independent native-fetch consumer and reports sanitized metrics", async () => {
-    apiFixture = createServer((request, response) => {
-      const key = request.headers.authorization?.replace(/^Bearer\s+/i, "");
-      if (key !== keys.tenantA) {
-        response.writeHead(403).end(JSON.stringify({ error: "forbidden" }));
-        return;
-      }
-      const pathname = new URL(
-        request.url ?? "/",
-        "http://dz23-mcp-external-fixture.local",
-      ).pathname;
-      if (pathname === "/api/v1/mcp/capabilities") {
-        response.writeHead(200, { "content-type": "application/json" }).end(
-          JSON.stringify({
-            protocol: "dz23-mcp",
-            version: "0.1.0",
-            scope: "authenticated-tenant",
-            permission: "MCP_READ",
-            modules: { send: true, forward: true, mailbox: true },
-          }),
-        );
-        return;
-      }
-      if (pathname === "/api/v1/domains") {
-        response.writeHead(200, { "content-type": "application/json" }).end(
-          JSON.stringify(tenantData.tenantA.domains),
-        );
-        return;
-      }
-      response.writeHead(404).end(JSON.stringify({ error: "not found" }));
-    });
-    const apiUrl = await listen(apiFixture);
-    mcpFixture = createMcpHttpServer(apiUrl);
-    const mcpUrl = await listen(mcpFixture);
-
-    const result = await runExternalConsumer(mcpUrl, keys.tenantA);
-
-    expect(result).toMatchObject({
-      client: "native-fetch-jsonrpc",
-      domainCount: 1,
-      permission: "MCP_READ",
-      protocol: "dz23-mcp",
-      scope: "authenticated-tenant",
-      statusCodes: [200, 200, 200, 200],
-    });
-    expect(result.toolCount).toBeGreaterThan(0);
-    expect(result.latenciesMs).toEqual(
-      expect.objectContaining({
-        capabilities: expect.any(Number),
-        domains: expect.any(Number),
-        initialize: expect.any(Number),
-        toolsList: expect.any(Number),
-      }),
-    );
-    expect(result.payloadBytes).toEqual(
-      expect.objectContaining({
-        capabilities: expect.any(Number),
-        domains: expect.any(Number),
-        initialize: expect.any(Number),
-        toolsList: expect.any(Number),
-      }),
-    );
   });
 
   // The public route implementation is intentionally outside this MCP slice.

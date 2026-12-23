@@ -9,12 +9,17 @@
   `get_capabilities` e `list_domains`; saída sanitizada com contagens, escopo,
   permissão, status HTTP, latência e bytes por operação.
 - **Verificação local:** `pnpm --filter @dz23/mcp-server test` terminou com
-  `4 arquivos / 33 testes` aprovados, incluindo o consumidor externo separado;
+  `5 arquivos / 33 testes` aprovados, incluindo o consumidor externo separado;
   build `tsup`, `node --check` do script e `git diff --check` também passaram.
 - **Segurança:** o teste usa chave/tenant efêmero de fixture; não persiste
   token, conteúdo de e-mail ou domínio na saída. Kill switch global e por
   módulo, rate-limit, limite de corpo, timeout e isolamento A/B permanecem
   cobertos pela suíte.
+- **Correção de integração:** o primeiro CI do bloco (`51345739615`) foi
+  reprovado pelo verificador de boundary porque `node:child_process` estava
+  dentro de `src`; o teste foi movido para `apps/mcp-server/tests`, mantendo
+  execução de processo fora do runtime. A verificação local posterior retornou
+  `violations: 0`.
 - **Limites:** `M4` continua `LOCAL_VERIFIED/PARTIAL` até execução contra uma
   instância DZ23 implantada em ambiente externo autorizado e revisão
   independente; não há promoção da matriz nesta fatia.

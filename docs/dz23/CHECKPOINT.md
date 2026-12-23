@@ -386,6 +386,18 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI verde do commit de evidências
+
+- **Branch/SHA:** `dz23/main` / `20b1052df761bee2cdccc1a65b8f61fad4a76431`.
+- **CI remoto:** Web Tests `51202704314` terminou `completed/success`; o job
+  `web-tests` concluiu sem falha.
+- **Escopo do commit:** somente checkpoint e manifesto de evidências; nenhum
+  código de runtime foi alterado neste commit.
+- **Limite da evidência:** este CI verde não promove automaticamente requisitos
+  que ainda exigem Oracle, DNS/PTR/TCP25, reputação de IP, MX remoto, Stalwart
+  real, Stripe de teste, backup/restore ou homologação E2E independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — CI verde após correção de claim do outbox
 
 - **Branch/SHA:** `dz23/main` / `29e27b6dd8b3d73d48e14655dbf19840a8934590`.

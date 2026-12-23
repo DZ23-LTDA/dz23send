@@ -386,6 +386,24 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — auditoria independente do C04 e CI verde
+
+- **Branch/SHA de entrada:** `dz23/main` / `7515c29f064b6b44071f71f857cf4e017495f216`.
+- **Auditoria independente:** revisão isolada confirmou a convergência local
+  API/SMTP/webmail para `sendEmail`, reserva/outbox/worker e política SMTP; não
+  encontrou lacuna funcional local reproduzível segura para corrigir.
+- **Evidência local reportada:** `smtp-server` — 7 arquivos/31 testes PASS;
+  testes unitários web direcionados — 3 arquivos/39 testes PASS; integração C04
+  com Postgres/Valkey descartáveis — 4 arquivos/8 testes PASS. O C04 permanece
+  `PARTIAL` por TLS público, MX/MTA externo, rate limit operacional, Oracle,
+  Stalwart real e revisão independente de homologação.
+- **Correção documental:** `docs/dz23/C04-POLICY-CONVERGENCE.md` foi alinhado
+  para registrar que `mailbox.sendDraft` e a evidência de UI já existem, sem
+  promover o requisito.
+- **CI remoto:** Web Tests `51225807793` terminou `completed/success` no SHA de
+  entrada, sem etapas com falha.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde do registro documental anterior
 
 - **Branch/SHA:** `dz23/main` / `b7d92ad26ede1a357ac6d0b11717cc8d6e4d6aab`.

@@ -154,6 +154,20 @@ describeIntegration("webmail send policy convergence", () => {
     await expect(
       caller().sendDraft({ mailboxId, messageId: draftId }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      caller().reply({ mailboxId, messageId: draftId, text: "reply" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      caller().replyAll({ mailboxId, messageId: draftId, text: "reply all" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(
+      caller().forward({
+        mailboxId,
+        messageId: draftId,
+        to: ["forward@example.test"],
+        note: "forward",
+      }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
 
     await expect(
       db.email.count({ where: { teamId, mailboxSendKey: `draft:${draftId}` } }),

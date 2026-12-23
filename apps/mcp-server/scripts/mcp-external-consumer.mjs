@@ -2,6 +2,7 @@ import { performance } from "node:perf_hooks";
 
 const baseUrl = process.env.DZ23_MCP_URL;
 const apiKey = process.env.DZ23_MCP_API_KEY;
+const probeWriteConfirmation = process.env.DZ23_MCP_PROBE_WRITE_CONFIRMATION === "true";
 
 if (!baseUrl || !apiKey) {
   throw new Error("DZ23_MCP_URL and DZ23_MCP_API_KEY are required");
@@ -78,6 +79,17 @@ const mailboxes = await call("tools/call", {
   arguments: {},
   name: "list_mailboxes",
 });
+const writeConfirmation = probeWriteConfirmation
+  ? await call("tools/call", {
+      arguments: {
+        name: "probe.example.test",
+        region: "test",
+        confirm: false,
+        idempotencyKey: "external-confirmation-probe-001",
+      },
+      name: "create_domain",
+    })
+  : undefined;
 
 const capabilityText =
   capabilities.body?.result?.content?.find((item) => item.type === "text")
@@ -103,11 +115,18 @@ process.stdout.write(
     client: "native-fetch-jsonrpc",
     domainCount: Array.isArray(domainResult) ? domainResult.length : 0,
     mailboxCount: Array.isArray(mailboxResult) ? mailboxResult.length : 0,
+    confirmationRequired: writeConfirmation
+      ? JSON.parse(
+          writeConfirmation.body?.result?.content?.find((item) => item.type === "text")
+            ?.text ?? "{}",
+        ).confirmationRequired === true
+      : null,
     latenciesMs: {
       capabilities: capabilities.latencyMs,
       domains: domains.latencyMs,
       initialize: initialize.latencyMs,
       mailboxes: mailboxes.latencyMs,
+      writeConfirmation: writeConfirmation?.latencyMs ?? null,
       toolsList: tools.latencyMs,
     },
     payloadBytes: {
@@ -115,6 +134,7 @@ process.stdout.write(
       domains: domains.payloadBytes,
       initialize: initialize.payloadBytes,
       mailboxes: mailboxes.payloadBytes,
+      writeConfirmation: writeConfirmation?.payloadBytes ?? null,
       toolsList: tools.payloadBytes,
     },
     permission: capabilityState.permission ?? null,
@@ -126,6 +146,7 @@ process.stdout.write(
       capabilities.status,
       domains.status,
       mailboxes.status,
+      ...(writeConfirmation ? [writeConfirmation.status] : []),
     ],
     toolCount: toolList.length,
     writeToolsExposed,

@@ -1014,3 +1014,16 @@ passa silenciosamente, e nenhuma mutação é executada.
 `STATUS`: separação de catálogo `MCP_READ`/mutações comprovada no consumidor
 externo fixture. Isso não valida uma chave de produção, carga ou revisão
 independente; permanece evidência local/CI do contrato público.
+
+### MCP — consumidor externo prova confirmação de escrita — 2026-12-23
+
+`IMPLEMENTATION/EVIDENCE`: o probe opcional `DZ23_MCP_PROBE_WRITE_CONFIRMATION`
+usa uma chave `MCP_WRITE` e chama `create_domain` com `confirm: false`. O
+consumidor exige `confirmationRequired: true`, verifica que a ferramenta é
+publicada para `MCP_WRITE` e o fixture falha se o `POST` mutante chegar ao
+upstream. Nenhuma alteração de domínio é realizada.
+
+`STATUS`: o contrato de confirmação explícita para escrita está verificado
+localmente no consumidor externo (`34` testes MCP). Isso não substitui
+homologação em produção, idempotência sob carga, Oracle/MX ou revisão
+independente; M4 continua `PARTIAL`.

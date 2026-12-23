@@ -6207,3 +6207,17 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   homologação externa ou revisão independente.
 - **Próximo passo:** atualizar o manifesto, rodar lint workspace, publicar e
   acompanhar o CI.
+
+## Bloco 2026-12-23 — confirmação de escrita MCP no consumidor externo
+
+- **Objetivo:** provar o caminho `MCP_WRITE` sem executar uma mutação: uma
+  chamada sem `confirm: true` deve retornar confirmação pendente e não chegar
+  ao upstream.
+- **Implementação:** o consumidor aceita o probe opcional
+  `DZ23_MCP_PROBE_WRITE_CONFIRMATION`; o teste usa `create_domain` com
+  `confirm: false` e fixture que falha se receber `POST`.
+- **Evidência local:** `node --check` passou; `5` arquivos / `34` testes MCP
+  passaram. A prova anterior de `MCP_READ` permanece coberta.
+- **Não verificado:** mutação real homologada, produção, carga, Oracle/MX e
+  revisão independente.
+- **Próximo passo:** build, manifesto, lint, push e CI do novo SHA.

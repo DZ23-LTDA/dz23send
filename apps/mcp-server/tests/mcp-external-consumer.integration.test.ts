@@ -27,10 +27,20 @@ async function close(server: Server | undefined) {
   }
 }
 
-async function runExternalConsumer(url: string) {
+async function runExternalConsumer(
+  url: string,
+  options: { apiKey?: string; probeWriteConfirmation?: boolean } = {},
+) {
   return await new Promise<Record<string, unknown>>((resolve, reject) => {
     const child = spawn(process.execPath, [externalConsumerPath], {
-      env: { ...process.env, DZ23_MCP_API_KEY: apiKey, DZ23_MCP_URL: url },
+      env: {
+        ...process.env,
+        DZ23_MCP_API_KEY: options.apiKey ?? apiKey,
+        DZ23_MCP_URL: url,
+        ...(options.probeWriteConfirmation
+          ? { DZ23_MCP_PROBE_WRITE_CONFIRMATION: "true" }
+          : {}),
+      },
       stdio: ["ignore", "pipe", "pipe"],
     });
     const stdout: Buffer[] = [];
@@ -127,5 +137,58 @@ describe("independent external MCP consumer", () => {
         toolsList: expect.any(Number),
       }),
     );
+  });
+
+  it("requires explicit confirmation before an external MCP write", async () => {
+    const writeKey = "us_external_consumer_write_tenant_a";
+    apiFixture = createServer((request, response) => {
+      const key = request.headers.authorization?.replace(/^Bearer\s+/i, "");
+      if (key !== writeKey) {
+        response.writeHead(403).end(JSON.stringify({ error: "forbidden" }));
+        return;
+      }
+      const pathname = new URL(request.url ?? "/", "http://fixture").pathname;
+      if (pathname === "/api/v1/mcp/capabilities") {
+        response.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify({
+            protocol: "dz23-mcp",
+            version: "0.1.0",
+            scope: "authenticated-tenant",
+            permission: "MCP_WRITE",
+            modules: { send: true, forward: true, mailbox: true },
+          }),
+        );
+        return;
+      }
+      if (pathname === "/api/v1/domains" && request.method === "GET") {
+        response.writeHead(200, { "content-type": "application/json" }).end("[]");
+        return;
+      }
+      if (pathname === "/api/v1/mailboxes") {
+        response.writeHead(200, { "content-type": "application/json" }).end("[]");
+        return;
+      }
+      if (pathname === "/api/v1/domains" && request.method === "POST") {
+        response.writeHead(500).end(
+          JSON.stringify({ error: "mutation must not reach upstream" }),
+        );
+        return;
+      }
+      response.writeHead(404).end(JSON.stringify({ error: "not found" }));
+    });
+    const apiUrl = await listen(apiFixture);
+    mcpFixture = createMcpHttpServer(apiUrl);
+    const result = await runExternalConsumer(await listen(mcpFixture), {
+      apiKey: writeKey,
+      probeWriteConfirmation: true,
+    });
+
+    expect(result).toMatchObject({
+      confirmationRequired: true,
+      permission: "MCP_WRITE",
+      scope: "authenticated-tenant",
+      statusCodes: [200, 200, 200, 200, 200, 200],
+    });
+    expect(result.writeToolsExposed).toBeGreaterThan(0);
   });
 });

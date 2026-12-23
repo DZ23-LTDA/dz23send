@@ -2,7 +2,8 @@ import { performance } from "node:perf_hooks";
 
 const baseUrl = process.env.DZ23_MCP_URL;
 const apiKey = process.env.DZ23_MCP_API_KEY;
-const probeWriteConfirmation = process.env.DZ23_MCP_PROBE_WRITE_CONFIRMATION === "true";
+const probeWriteConfirmation =
+  process.env.DZ23_MCP_PROBE_WRITE_CONFIRMATION === "true";
 
 if (!baseUrl || !apiKey) {
   throw new Error("DZ23_MCP_URL and DZ23_MCP_API_KEY are required");
@@ -56,7 +57,9 @@ async function notify(method, params) {
     body: JSON.stringify({ jsonrpc: "2.0", method, params }),
   });
   if (!response.ok) {
-    throw new Error(`MCP ${method} notification failed with HTTP ${response.status}`);
+    throw new Error(
+      `MCP ${method} notification failed with HTTP ${response.status}`,
+    );
   }
 }
 
@@ -96,19 +99,30 @@ const capabilityText =
     ?.text ?? "";
 const capabilityState = capabilityText ? JSON.parse(capabilityText) : {};
 const domainContentText =
-  domains.body?.result?.content?.find((item) => item.type === "text")?.text ?? "";
+  domains.body?.result?.content?.find((item) => item.type === "text")?.text ??
+  "";
 const domainResult =
   domains.body?.result?.structuredContent ??
   (domainContentText ? JSON.parse(domainContentText) : undefined);
 const mailboxContentText =
-  mailboxes.body?.result?.content?.find((item) => item.type === "text")?.text ?? "";
+  mailboxes.body?.result?.content?.find((item) => item.type === "text")?.text ??
+  "";
 const mailboxResult =
   mailboxes.body?.result?.structuredContent ??
   (mailboxContentText ? JSON.parse(mailboxContentText) : undefined);
 const toolList = tools.body?.result?.tools ?? [];
-const writeToolsExposed = toolList.filter((tool) =>
-  tool?.annotations?.readOnlyHint !== true,
+const writeToolsExposed = toolList.filter(
+  (tool) => tool?.annotations?.readOnlyHint !== true,
 ).length;
+const advertisedToolNames = [
+  ...(capabilityState.modules?.send?.read ?? []),
+  ...(capabilityState.modules?.send?.write ?? []),
+  ...(capabilityState.modules?.forward?.read ?? []),
+  ...(capabilityState.modules?.forward?.write ?? []),
+  ...(capabilityState.modules?.mailbox?.read ?? []),
+  ...(capabilityState.modules?.mailbox?.write ?? []),
+  "get_capabilities",
+];
 
 process.stdout.write(
   `${JSON.stringify({
@@ -117,8 +131,9 @@ process.stdout.write(
     mailboxCount: Array.isArray(mailboxResult) ? mailboxResult.length : 0,
     confirmationRequired: writeConfirmation
       ? JSON.parse(
-          writeConfirmation.body?.result?.content?.find((item) => item.type === "text")
-            ?.text ?? "{}",
+          writeConfirmation.body?.result?.content?.find(
+            (item) => item.type === "text",
+          )?.text ?? "{}",
         ).confirmationRequired === true
       : null,
     latenciesMs: {
@@ -148,6 +163,8 @@ process.stdout.write(
       mailboxes.status,
       ...(writeConfirmation ? [writeConfirmation.status] : []),
     ],
+    advertisedToolNames,
+    toolNames: toolList.map((tool) => tool?.name).filter(Boolean),
     toolCount: toolList.length,
     writeToolsExposed,
   })}\n`,

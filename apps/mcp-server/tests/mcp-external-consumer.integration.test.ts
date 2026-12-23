@@ -15,7 +15,8 @@ let mcpFixture: Server | undefined;
 async function listen(server: Server): Promise<string> {
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   const address = server.address();
-  if (!address || typeof address === "string") throw new Error("fixture did not bind");
+  if (!address || typeof address === "string")
+    throw new Error("fixture did not bind");
   return `http://127.0.0.1:${address.port}`;
 }
 
@@ -50,11 +51,20 @@ async function runExternalConsumer(
     child.once("error", reject);
     child.once("exit", (code) => {
       if (code !== 0) {
-        reject(new Error(`external consumer exited ${code}: ${Buffer.concat(stderr).toString("utf8")}`));
+        reject(
+          new Error(
+            `external consumer exited ${code}: ${Buffer.concat(stderr).toString("utf8")}`,
+          ),
+        );
         return;
       }
       try {
-        resolve(JSON.parse(Buffer.concat(stdout).toString("utf8")) as Record<string, unknown>);
+        resolve(
+          JSON.parse(Buffer.concat(stdout).toString("utf8")) as Record<
+            string,
+            unknown
+          >,
+        );
       } catch (error) {
         reject(error);
       }
@@ -91,15 +101,27 @@ describe("independent external MCP consumer", () => {
         return;
       }
       if (pathname === "/api/v1/domains") {
-        response.writeHead(200, { "content-type": "application/json" }).end(
-          JSON.stringify([{ id: 101, name: "a.example.test", status: "VERIFIED" }]),
-        );
+        response
+          .writeHead(200, { "content-type": "application/json" })
+          .end(
+            JSON.stringify([
+              { id: 101, name: "a.example.test", status: "VERIFIED" },
+            ]),
+          );
         return;
       }
       if (pathname === "/api/v1/mailboxes") {
-        response.writeHead(200, { "content-type": "application/json" }).end(
-          JSON.stringify([{ id: "mailbox-a", address: "inbox@a.example.test", enabled: true }]),
-        );
+        response
+          .writeHead(200, { "content-type": "application/json" })
+          .end(
+            JSON.stringify([
+              {
+                id: "mailbox-a",
+                address: "inbox@a.example.test",
+                enabled: true,
+              },
+            ]),
+          );
         return;
       }
       response.writeHead(404).end(JSON.stringify({ error: "not found" }));
@@ -119,6 +141,9 @@ describe("independent external MCP consumer", () => {
       writeToolsExposed: 0,
     });
     expect(result.toolCount).toBeGreaterThan(0);
+    expect(result.toolNames).toEqual(
+      expect.arrayContaining(result.advertisedToolNames as string[]),
+    );
     expect(result.latenciesMs).toEqual(
       expect.objectContaining({
         capabilities: expect.any(Number),
@@ -161,17 +186,21 @@ describe("independent external MCP consumer", () => {
         return;
       }
       if (pathname === "/api/v1/domains" && request.method === "GET") {
-        response.writeHead(200, { "content-type": "application/json" }).end("[]");
+        response
+          .writeHead(200, { "content-type": "application/json" })
+          .end("[]");
         return;
       }
       if (pathname === "/api/v1/mailboxes") {
-        response.writeHead(200, { "content-type": "application/json" }).end("[]");
+        response
+          .writeHead(200, { "content-type": "application/json" })
+          .end("[]");
         return;
       }
       if (pathname === "/api/v1/domains" && request.method === "POST") {
-        response.writeHead(500).end(
-          JSON.stringify({ error: "mutation must not reach upstream" }),
-        );
+        response
+          .writeHead(500)
+          .end(JSON.stringify({ error: "mutation must not reach upstream" }));
         return;
       }
       response.writeHead(404).end(JSON.stringify({ error: "not found" }));
@@ -190,5 +219,8 @@ describe("independent external MCP consumer", () => {
       statusCodes: [200, 200, 200, 200, 200, 200],
     });
     expect(result.writeToolsExposed).toBeGreaterThan(0);
+    expect(result.toolNames).toEqual(
+      expect.arrayContaining(result.advertisedToolNames as string[]),
+    );
   });
 });

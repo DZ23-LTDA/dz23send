@@ -8,8 +8,9 @@
   regressão com `DZ23_MCP_ENABLED=false`, chave normal `FULL` e três rotas
   normais; cada handler foi alcançado e respondeu `200`.
 - **Verificação local:** `hono.api.test.ts` passou `15/15`; MCP passou `4
-  arquivos / 32 testes`; lint Web, typecheck Web e `git diff --check` terminaram
-  sem erro observável.
+  arquivos / 32 testes`; lint Web e `git diff --check` terminaram sem erro.
+  O typecheck local ficou `NOT_VERIFIED` por não encerrar nesta sessão; o CI
+  remoto é o gate decisivo para o SHA publicado.
 - **Limites:** o teste não é homologação Oracle nem consumidor MCP externo; o
   servidor MCP global continua com seu `503` próprio já coberto pela suíte MCP.
   Não promove sozinho o gate a PASS.

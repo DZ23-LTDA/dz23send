@@ -505,7 +505,7 @@ describe("public API Hono middleware", () => {
   });
 
   it("keeps normal Send, Forward, and Mailbox routes available when MCP is disabled", async () => {
-    const envState = env as unknown as Record<string, boolean>;
+    const envState = env as unknown as Record<string, boolean | undefined>;
     const original = envState.DZ23_MCP_ENABLED;
     envState.DZ23_MCP_ENABLED = false;
     try {

@@ -34,3 +34,34 @@ services:
         condition: service_healthy
       rspamd:
         condition: service_healthy
+
+  # Public authenticated SMTP submission. Postfix remains the MX/MTA and is
+  # intentionally not used as the tenant credential boundary.
+  smtp-submission:
+    image: ${DZ23_SMTP_IMAGE:?set DZ23_SMTP_IMAGE to a DZ23-owned SMTP image digest}
+    pull_policy: never
+    container_name: dz23-smtp-submission
+    restart: always
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - NET_BIND_SERVICE
+    environment:
+      SMTP_AUTH_USERNAME: ${SMTP_AUTH_USERNAME:-dz23}
+      DZ23_BASE_URL: http://usesend:${PORT:-3000}
+      DZ23_SMTP_AUTH_TOKEN: ${DZ23_SMTP_AUTH_TOKEN:?set DZ23_SMTP_AUTH_TOKEN}
+      DZ23_SMTP_REQUIRE_TLS: "true"
+      DZ23_SMTP_TLS_KEY_PATH: /certs/server.key
+      DZ23_SMTP_TLS_CERT_PATH: /certs/server.crt
+    volumes:
+      - ${DZ23_SMTP_TLS_KEY_FILE:?set DZ23_SMTP_TLS_KEY_FILE}:/certs/server.key:ro
+      - ${DZ23_SMTP_TLS_CERT_FILE:?set DZ23_SMTP_TLS_CERT_FILE}:/certs/server.crt:ro
+    ports:
+      - "${SMTP_SUBMISSION_PORT:-587}:587"
+      - "${SMTP_TLS_PORT:-465}:465"
+    networks: [mail]
+    depends_on:
+      usesend:
+        condition: service_started

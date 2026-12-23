@@ -11,3 +11,9 @@ services:
       args:
         APP_VERSION: ${DZ23_APP_VERSION:-owned-mail-fixture}
         GIT_SHA: ${DZ23_GIT_SHA:-local}
+  smtp-submission:
+    image: ${DZ23_SMTP_IMAGE:-dz23send/smtp-server-owned:fixture}
+    pull_policy: build
+    build:
+      context: ../..
+      dockerfile: apps/smtp-server/Dockerfile

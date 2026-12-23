@@ -433,6 +433,33 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — submission SMTP próprio integrado ao overlay produtivo
+
+- **Branch/SHA antes do bloco:** `dz23/main` / `7e85f6c05393fa020b6246c1ae6ee654b4bc0cda`.
+- **Correção:** o overlay `docker/prod/compose.mail-own.yml` agora declara o
+  serviço `smtp-submission`, com imagem própria digest-pinned, rede `mail`,
+  portas públicas 587/465, token privado compartilhado com o web app e
+  certificados montados somente em leitura. O Postfix continua como MX/MTA e
+  não é usado como boundary de credenciais tenant-scoped.
+- **Fail-closed TLS:** `apps/smtp-server/src/server.ts` aceita caminhos de
+  certificado dedicados e rejeita startup quando
+  `DZ23_SMTP_REQUIRE_TLS=true` sem par de certificados. A regressão dedicada
+  cobre configuração incompleta, completa e fixtures locais sem TLS.
+- **Build controlado:** `docker/prod/compose.mail-own-build.yml` constrói o
+  `smtp-submission` somente no overlay de fixture; o overlay produtivo exige
+  imagem pré-publicada e `pull_policy: never`.
+- **Evidência local:** `pnpm --filter=smtp-server test` — 8 arquivos / 34
+  testes PASS; `pnpm --filter=smtp-server build` — CJS/DTS PASS;
+  `pnpm topology:verify` — `violations: 0`; `bash -n` do entrypoint Postfix e
+  `git diff --check` — PASS. Compose renderizado confirmou
+  `smtp-submission` em `mail`, sem `mta-egress`, com 587/465 e
+  `DZ23_SMTP_REQUIRE_TLS=true`.
+- **Limite:** isso fecha a topologia declarada e o contrato local, mas não
+  comprova ainda certificado real, firewall/NSG, DNS/PTR/TCP25, imagem GHCR
+  publicada ou execução na Oracle; os requisitos externos permanecem
+  `PARTIAL`/`NOT_TESTED`.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — hardening SMTP AUTH e evidência LMTP real
 
 - **Branch/SHA antes do bloco:** `dz23/main` / `317f9200456fa74c54d7175b5cef8ac2dd4d1625`.

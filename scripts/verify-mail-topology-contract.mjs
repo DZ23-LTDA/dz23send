@@ -35,6 +35,11 @@ const environment = {
   DZ23_MCP_INTERNAL_SECRET: "ci-mcp-internal-secret-012345678901234567890",
   DZ23_MCP_IMAGE:
     "ghcr.io/dz23/dz23-mcp@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  DZ23_SMTP_IMAGE:
+    "ghcr.io/dz23/dz23-smtp@sha256:0000000000000000000000000000000000000000000000000000000000000000",
+  DZ23_SMTP_AUTH_TOKEN: "ci-smtp-control-plane-secret-012345678901234567890",
+  DZ23_SMTP_TLS_KEY_FILE: "/tmp/dz23-smtp-server.key",
+  DZ23_SMTP_TLS_CERT_FILE: "/tmp/dz23-smtp-server.crt",
 };
 
 const result = spawnSync(
@@ -93,6 +98,14 @@ if (services.usesend?.pull_policy !== "never")
   violations.push("usesend must use pull_policy=never");
 if (!String(services.usesend?.image ?? "").includes("@sha256:"))
   violations.push("usesend image must be digest-pinned");
+if (!networkNames("smtp-submission").includes("mail"))
+  violations.push("smtp-submission must use the internal mail network");
+if (networkNames("smtp-submission").includes("mta-egress"))
+  violations.push("smtp-submission must not use mta-egress");
+if (!String(services["smtp-submission"]?.image ?? "").includes("@sha256:"))
+  violations.push("smtp-submission image must be digest-pinned");
+if (services["smtp-submission"]?.environment?.DZ23_SMTP_REQUIRE_TLS !== "true")
+  violations.push("smtp-submission must require TLS");
 
 if (violations.length > 0) {
   console.error(JSON.stringify({ violations }, null, 2));

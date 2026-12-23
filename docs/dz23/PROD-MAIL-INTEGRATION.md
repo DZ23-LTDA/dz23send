@@ -1,7 +1,10 @@
 # Produção: integração do web app com o mail stack próprio
 
-Este overlay conecta o serviço `usesend` ao Postfix e ao Rspamd operados pela
-DZ23. Ele não publica o controller do Rspamd e não introduz relay externo.
+Este overlay conecta o serviço `usesend`, o submission SMTP próprio, o Postfix
+e o Rspamd operados pela DZ23. O submission SMTP é o boundary público de
+AUTH tenant-scoped em 587/465; o Postfix permanece o MTA/MX e não substitui a
+autenticação de tenants. O overlay não publica o controller do Rspamd e não
+introduz relay externo.
 O overlay produtivo exige uma imagem publicada pela DZ23 e nunca compila a
 aplicação no host Oracle. O build local fica somente no overlay controlado de
 build.
@@ -23,9 +26,15 @@ ser único para que `usesend`, `postfix` e `rspamd` compartilhem a rede interna
 Defina `DZ23_USESEND_IMAGE` com uma referência imutável, preferencialmente um
 digest de imagem GHCR publicado pelo workflow da DZ23. Defina também
 `SMTP_HOST=postfix` antes de executar o comando. O compose base exige esse
-valor e o overlay não remove essa proteção. O runtime não deve receber acesso
-de saída ao registry de pacotes; com `pull_policy: never`, a imagem deve ser
-pré-carregada no host antes de restringir o egress.
+valor e o overlay não remove essa proteção. Defina `DZ23_SMTP_IMAGE` com a
+imagem imutável do submission SMTP, `DZ23_SMTP_AUTH_TOKEN` com o mesmo segredo
+privado usado pelo web app e `DZ23_SMTP_TLS_KEY_FILE`/
+`DZ23_SMTP_TLS_CERT_FILE` com caminhos locais para o certificado do listener.
+O serviço falha fechado sem os dois certificados. Clientes usam `587` com
+STARTTLS ou `465` com TLS implícito; `25` continua sendo o listener MX do
+Postfix. O runtime não deve receber acesso de saída ao registry de pacotes;
+com `pull_policy: never`, as imagens devem ser pré-carregadas no host antes de
+restringir o egress.
 
 Para construir uma fixture local ou uma imagem controlada antes da publicação,
 adicione o overlay separado:
@@ -43,6 +52,8 @@ docker compose `
 ## Fronteiras
 
 - `usesend` submete ao serviço `postfix:25` na rede interna; não há smarthost.
+- `smtp-submission` publica somente 587/465 e relaya autenticado para a API
+  interna `usesend`; ele não recebe a rede `mta-egress`.
 - `usesend` alcança `rspamd:11334` somente pela rede `mail`.
 - O controller Rspamd não possui `ports` publicado no host.
 - O volume `rspamd-data` contém os mapas e chaves DKIM materializados pelo

@@ -2,6 +2,7 @@ import { SMTPServer } from "smtp-server";
 import dotenv from "dotenv";
 import { readFileSync } from "fs";
 import { createSmtpServerOptions } from "./smtp-options";
+import { assertTlsConfiguration } from "./tls-config";
 import { TlsReloader, parseReloadInterval } from "./tls-reloader";
 
 dotenv.config();
@@ -13,11 +14,14 @@ const BASE_URL =
   process.env.UNSEND_BASE_URL ??
   "http://localhost:3000";
 const SMTP_AUTH_TOKEN = process.env.DZ23_SMTP_AUTH_TOKEN;
+const REQUIRE_TLS = process.env.DZ23_SMTP_REQUIRE_TLS === "true";
 const SSL_KEY_PATH =
+  process.env.DZ23_SMTP_TLS_KEY_PATH ??
   process.env.DZ23_API_KEY_PATH ??
   process.env.USESEND_API_KEY_PATH ??
   process.env.UNSEND_API_KEY_PATH;
 const SSL_CERT_PATH =
+  process.env.DZ23_SMTP_TLS_CERT_PATH ??
   process.env.DZ23_API_CERT_PATH ??
   process.env.USESEND_API_CERT_PATH ??
   process.env.UNSEND_API_CERT_PATH;
@@ -30,6 +34,8 @@ function loadCertificates(): { key?: Buffer; cert?: Buffer } {
 }
 
 const initialCerts = loadCertificates();
+
+assertTlsConfiguration(REQUIRE_TLS, initialCerts.key, initialCerts.cert);
 
 async function verifyCredentials(
   username: string,

@@ -1,5 +1,18 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — smoke executável do Stalwart Community em ARM64
+
+- **TASK-ID:** `C07-ARM64-SMOKE`; o workflow passou a executar o binário
+  `stalwartlabs/stalwart` na variante `linux/arm64` por QEMU, fixada no digest
+  `sha256:2185d830...d7a6c`, usando `--version`.
+- **Escopo da evidência:** execução real do binário ARM64 no CI; não é prova
+  do spike completo, nem de JMAP/IMAP/LMTP, FTS, isolamento, restore ou carga.
+- **Status:** aguardar o CI deste commit para confirmar o smoke; C07/F0-S4
+  continua `PARTIAL` e não houve promoção automática.
+- **Arquivos:** `.github/workflows/test-web.yml` e
+  `docs/dz23/STALWART-SPIKE.md`.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — contrato de memória no Compose de produção
 
 - **TASK-ID:** `C08-CGROUP`; o Compose de produção passou a declarar
@@ -11,7 +24,7 @@
   criado `scripts/verify-prod-resource-budget.mjs` e gate CI
   `resource:budget:verify`.
 - **Verificação local:** o verificador retornou `6 services have finite
-  configurable mem_limit values`; Prettier e `git diff --check` passaram.
+configurable mem_limit values`; Prettier e `git diff --check` passaram.
 - **CI remoto:** Web Tests `51327211218` terminou `completed/success` no SHA
   `022e26025a6f000121cafe0a9cda8b39b9f99af8`, incluindo o novo gate de
   orçamento, supply-chain, build de produção e testes unitários/API/integração.
@@ -45,7 +58,7 @@
   regressão com `DZ23_MCP_ENABLED=false`, chave normal `FULL` e três rotas
   normais; cada handler foi alcançado e respondeu `200`.
 - **Verificação local:** `hono.api.test.ts` passou `15/15`; MCP passou `4
-  arquivos / 32 testes`; lint Web e `git diff --check` terminaram sem erro.
+arquivos / 32 testes`; lint Web e `git diff --check` terminaram sem erro.
   O typecheck local ficou `NOT_VERIFIED` por não encerrar nesta sessão; o CI
   remoto é o gate decisivo para o SHA publicado.
 - **Limites:** o teste não é homologação Oracle nem consumidor MCP externo; o
@@ -198,7 +211,7 @@
 
 - A fixture descartável `dz23-rspamd-symbols-20261222` iniciou os cinco
   serviços `mail-own` com Rspamd real e foi desmontada com `down -v
-  --remove-orphans`.
+--remove-orphans`.
 - `rspamc` retornou JSON real com `action=reject`, `score=17,5`,
   `R_SPF_DNSFAIL`, `DMARC_NA`, `R_DKIM_NA` e `AUTH_NA_OR_FAIL`, mostrando que o
   motor executou a cadeia de símbolos e score.
@@ -215,11 +228,11 @@
   suas capacidades explícitas; Valkey e Stalwart não receberam `cap_drop` porque
   os ensaios provaram incompatibilidade no runtime: Valkey falhou em
   `setpriv: setresuid failed` e Stalwart falhou no `exec` com `operation not
-  permitted`.
+permitted`.
 - Fixture `dz23-hardening-check-20261222` foi iniciada novamente após a
   correção, com portas SMTP `11125`/`11589`; inbound, Rspamd, Valkey, Stalwart
   e Postfix ficaram `Healthy`, exit code `0`, e o teardown `down -v
-  --remove-orphans` removeu todos os recursos.
+--remove-orphans` removeu todos os recursos.
 - Inspeção runtime: inbound e Rspamd ficaram `readonly=true`,
   `no-new-privileges:true`, `privileged=false`; Rspamd ficou com usuário
   `11333:11333` e `capdrop=[ALL]`. Postfix manteve capabilities mínimas
@@ -250,7 +263,7 @@
 ## Bloco 2026-12-22 — CI verde após auditoria de forwarding
 
 - O push do commit `976b4efa` (`docs(forwarding): record destination
-  verification audit`) executou o GitHub Actions `Web Tests` **#1260** no SHA
+verification audit`) executou o GitHub Actions `Web Tests` **#1260** no SHA
   `976b4efabd22eef43ae861be187979e1a7dda1b2`.
 - O run terminou com `status=completed`, `conclusion=success`. Tipagem, lint,
   manifesto, change control, políticas operacionais, SBOM, Trivy, smoke ARM64,
@@ -267,9 +280,9 @@
   desmontada com `down -v --remove-orphans`, sem deixar containers, volumes ou
   rede do projeto.
 - `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
-  vitest.integration.config.ts
-  src/server/service/alias-service.forwarding-verification.integration.test.ts
-  --reporter=verbose` aprovou `1` arquivo e `2` testes em `61,51s`, exit code
+vitest.integration.config.ts
+src/server/service/alias-service.forwarding-verification.integration.test.ts
+--reporter=verbose` aprovou `1` arquivo e `2` testes em `61,51s`, exit code
   `0`, com SMTP TCP local descartável.
 - A evidência confirma entrega do token pelo SMTP próprio, consumo único,
   rotação que invalida o token anterior, expiração, revogação e persistência
@@ -285,9 +298,9 @@
   e Redis, aplicou `95` migrações e foi desmontada com `down -v`, sem deixar
   containers ou rede do projeto.
 - `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
-  vitest.integration.config.ts
-  src/server/api/routers/mailbox-send.convergence.integration.test.ts
-  src/server/api/routers/mailbox.trpc.integration.test.ts --reporter=dot`
+vitest.integration.config.ts
+src/server/api/routers/mailbox-send.convergence.integration.test.ts
+src/server/api/routers/mailbox.trpc.integration.test.ts --reporter=dot`
   aprovou `2` arquivos e `16` testes em `229,42s`, exit code `0`.
 - A evidência cobre envio autenticado de rascunho, outbox único, retry após
   falha temporária do store e busca normalizada em 10.000 mensagens; o
@@ -295,7 +308,6 @@
 - Isto não prova Stalwart real, IMAP/JMAP externo, carga de produção, restore,
   Oracle ou homologação externa; esses requisitos continuam com o status da
   matriz.
-
 
 ## Bloco 2026-12-22 — destinatários, sincronização e busca de mailbox
 
@@ -308,22 +320,20 @@
   produção, restore ou homologação Oracle; esses requisitos continuam com o
   status da matriz.
 
-
 ## Bloco 2026-12-22 — convergência API/mailbox na outbox durável
 
 - A fixture descartável `dz23-send-convergence-audit-20261222` iniciou
   Postgres e Redis, aplicou `95` migrações e foi desmontada com `down -v`, sem
   deixar containers ou rede do projeto.
 - `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
-  vitest.integration.config.ts
-  src/server/public-api/api/emails/send-email.convergence.integration.test.ts
-  --reporter=dot` aprovou `1` arquivo e `1` teste em `73,40s`, exit code `0`.
+vitest.integration.config.ts
+src/server/public-api/api/emails/send-email.convergence.integration.test.ts
+--reporter=dot` aprovou `1` arquivo e `1` teste em `73,40s`, exit code `0`.
 - A evidência confirma que envio por API e envio de mailbox passam pela mesma
   política e pela mesma fronteira durável de outbox, com tenant/domínio e
   idempotência no fluxo testado.
 - Isto não prova entrega SMTP/MX externa, retry de MTA, reputação, Oracle ou
   homologação de produção; esses requisitos continuam com o status da matriz.
-
 
 ## Bloco 2026-12-22 — contrato de envio por API
 
@@ -335,7 +345,6 @@
   contrato `POST /v1/emails` e a serialização dos eventos públicos.
 - Isto não prova entrega SMTP/MX externa, reputação, throughput de produção ou
   homologação Oracle; esses requisitos continuam com o status da matriz.
-
 
 ## Bloco 2026-12-22 — caminho de envio próprio em produção
 
@@ -350,7 +359,6 @@
   acidental do transporte de terceiros, mas não prova entrega SMTP externa,
   MX/PTR, reputação ou homologação Oracle.
 
-
 ## Bloco 2026-12-22 — contratos de mailbox, JMAP, Sieve e IMAP
 
 - A suíte local aprovou `stalwart-jmap.unit.test.ts`,
@@ -363,7 +371,6 @@
 - Isto não equivale a um servidor Stalwart real, sessão IMAP/JMAP externa,
   restore de caixa ou homologação de produção; esses requisitos permanecem no
   status da matriz.
-
 
 ## Bloco 2026-12-22 — autorização pública, kill switch e mail-auth
 
@@ -379,7 +386,6 @@
 - Isto não prova isolamento em produção, Oracle, DNS, entregabilidade ou
   homologação externa; esses requisitos continuam com o status da matriz.
 
-
 ## Bloco 2026-12-22 — fronteira SMTP próprio e headers
 
 - A suíte local cobriu `owned-smtp.data-failure.integration.test.ts`,
@@ -393,22 +399,20 @@
   público, reputação, PTR ou entrega em provedores externos; esses requisitos
   continuam com o status da matriz.
 
-
 ## Bloco 2026-12-22 — contrato público do forwarding
 
 - A suíte direcionada local validou os contratos de forwarding com
   `pnpm --filter web exec vitest run -c vitest.unit.config.ts
-  src/server/public-api/api/forwarding/forwarding.api.test.ts
-  src/server/service/alias-service.unit.test.ts
-  src/server/service/alias-service.delivery.unit.test.ts
-  src/server/service/forwarding-router.unit.test.ts
-  src/server/service/forwarding-delivery.unit.test.ts --reporter=dot`.
+src/server/public-api/api/forwarding/forwarding.api.test.ts
+src/server/service/alias-service.unit.test.ts
+src/server/service/alias-service.delivery.unit.test.ts
+src/server/service/forwarding-router.unit.test.ts
+src/server/service/forwarding-delivery.unit.test.ts --reporter=dot`.
 - Resultado: `4` arquivos e `21` testes aprovados, exit code `0`.
 - A cobertura inclui schemas/API pública, aliases, destinos, entrega,
   roteamento e comportamento de revogação/limites nos serviços testados.
 - Isto não prova MX público, DNS, SRS/ARC, entrega externa ou homologação de
   produção; esses requisitos continuam com o status da matriz.
-
 
 ## Bloco 2026-12-22 — reconciliação outbound e DSN autenticado
 
@@ -416,8 +420,8 @@
   e Redis em portas isoladas, aplicou `95` migrações e foi desmontada com
   `down -v`, sem deixar containers ou rede do projeto.
 - `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
-  vitest.integration.config.ts src/server/mail/mailbox-send-reconciler.integration.test.ts
-  src/server/mail/dsn-service.integration.test.ts --reporter=dot` aprovou
+vitest.integration.config.ts src/server/mail/mailbox-send-reconciler.integration.test.ts
+src/server/mail/dsn-service.integration.test.ts --reporter=dot` aprovou
   `2` arquivos e `2` testes em `56,75s`, exit code `0`.
 - A evidência cobre claim único quando dois workers reconciliam a mesma
   mensagem e emissão idempotente de DSN autenticado sem carregar o corpo
@@ -426,22 +430,20 @@
   PTR, reputação ou homologação de produção; esses requisitos continuam com o
   status da matriz.
 
-
 ## Bloco 2026-12-22 — encaminhamento, aliases e snapshot inbound
 
 - A fixture descartável `dz23-forwarding-audit-20261222` iniciou Postgres e
   Redis em portas isoladas, aplicou `95` migrações e foi desmontada com
   `down -v`, sem deixar containers ou rede do projeto.
 - `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
-  vitest.integration.config.ts src/server/service/alias-service.integration.test.ts
-  src/server/service/forwarding-delivery.integration.test.ts
-  src/server/service/inbound-route-snapshot.integration.test.ts --reporter=dot`
+vitest.integration.config.ts src/server/service/alias-service.integration.test.ts
+src/server/service/forwarding-delivery.integration.test.ts
+src/server/service/inbound-route-snapshot.integration.test.ts --reporter=dot`
   aprovou `3` arquivos e `8` testes em `123,97s`, exit code `0`.
 - A evidência cobre importação/serviço de aliases, persistência de entregas de
   encaminhamento e reconstrução do snapshot de rota inbound em banco.
 - Isto não prova MX público, SRS/ARC real, PTR, reputação, entrega externa ou
   homologação de produção; esses requisitos continuam com o status da matriz.
-
 
 ## Bloco 2026-12-22 — catálogo e contingência manual de billing
 
@@ -449,8 +451,8 @@
   e Redis em portas isoladas, aplicou `95` migrações e foi desmontada com
   `down -v`, sem deixar containers ou rede do projeto.
 - `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
-  vitest.integration.config.ts src/server/billing/plan-catalog.integration.test.ts
-  src/server/billing/manual-payment.integration.test.ts --reporter=dot`
+vitest.integration.config.ts src/server/billing/plan-catalog.integration.test.ts
+src/server/billing/manual-payment.integration.test.ts --reporter=dot`
   aprovou `2` arquivos e `5` testes em `174,84s`, exit code `0`.
 - A evidência cobre catálogo versionado, preservação do preço antigo para
   assinaturas existentes, rejeição de valores inválidos, confirmação manual
@@ -459,14 +461,13 @@
 - Isto não prova Stripe real, checkout live, emissão fiscal, cobrança real ou
   homologação de produção; esses requisitos continuam com o status da matriz.
 
-
 ## Bloco 2026-12-22 — billing/entitlements em fixture real
 
 - A fixture descartável `dz23-billing-audit-20261222` iniciou Postgres e Redis,
   aplicou `95` migrações e foi desmontada com `down -v`.
 - `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
-  vitest.integration.config.ts src/server/billing/stripe-event-service.integration.test.ts
-  src/server/billing/module-entitlements.integration.test.ts --reporter=dot`
+vitest.integration.config.ts src/server/billing/stripe-event-service.integration.test.ts
+src/server/billing/module-entitlements.integration.test.ts --reporter=dot`
   aprovou `2` arquivos e `3` testes, exit code `0`.
 - A evidência cobre deduplicação de evento Stripe, retry após falha,
   finalização idempotente e entitlements independentes por módulo/tenant. A
@@ -475,26 +476,24 @@
 - Isto não equivale a Stripe real, checkout, renovação, reembolso ou revisão
   fiscal; billing externo permanece conforme o status da matriz.
 
-
 ## Bloco 2026-12-22 — quota atômica de envio verificada localmente
 
 - A fixture descartável `dz23-quota-audit-20261222b` iniciou Postgres e Redis
   em portas isoladas, aplicou `95` migrações e foi desmontada com `down -v`.
 - `RUN_INTEGRATION=true pnpm --filter web exec vitest run -c
-  vitest.integration.config.ts src/server/service/email-quota-reservation.integration.test.ts
-  --reporter=dot` aprovou `1` arquivo e `3` testes em `34,32s`, exit code `0`.
+vitest.integration.config.ts src/server/service/email-quota-reservation.integration.test.ts
+--reporter=dot` aprovou `1` arquivo e `3` testes em `34,32s`, exit code `0`.
 - A evidência cobre serialização de reservas concorrentes por tenant/dia,
   reuso idempotente, transição commit/settlement e release de reserva pré-
   submissão. O teste local não prova cobrança Stripe, entrega externa ou
   homologação de produção; esses requisitos permanecem com o status da matriz.
-
 
 ## Bloco 2026-12-22 — auditoria MCP tenant-scoped e CI #1246
 
 - O GitHub Actions Web Tests `51127067607` (`#1246`) terminou
   `completed/success` no SHA `9b881dba740a81e8a64f180da549022fd5cda013`.
 - A suíte direcionada `pnpm --filter @dz23/mcp-server exec vitest run
-  src/server.unit.test.ts src/mcp.integration.test.ts --reporter=dot` aprovou
+src/server.unit.test.ts src/mcp.integration.test.ts --reporter=dot` aprovou
   `2` arquivos e `21` testes, exit code `0`.
 - A revisão cobriu descoberta de capabilities tenant-scoped, `MCP_READ` sem
   ferramentas de escrita, kill switches, isolamento entre tenants e boundary
@@ -503,7 +502,6 @@
 - Nenhum requisito foi promovido: a evidência é local/integração e não fecha
   homologação externa, produção ou revisão de release. A matriz permanece
   `17 PASS / 82 PARTIAL / 21 NOT_TESTED`, progresso funcional `14,17%`.
-
 
 ## Bloco 2026-12-22 — rastreabilidade GOV/UX após CI #1245
 
@@ -520,7 +518,6 @@
   `git diff --check` passaram. O progresso funcional permanece
   `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
-
 ## Bloco 2026-12-22 — CI remoto verde #1244
 
 - O GitHub Actions Web Tests `51122764880` (`#1244`) terminou
@@ -530,9 +527,8 @@
   build de produção, testes unitários, tRPC, API e integração.
 - Duração observada: `7m03s`; nenhum gate vermelho neste run.
 - O progresso funcional oficial permanece `14,17%` (`17 PASS / 82 PARTIAL /
-  21 NOT_TESTED` na matriz V7). CI verde é evidência de qualidade do SHA, não
+21 NOT_TESTED` na matriz V7). CI verde é evidência de qualidade do SHA, não
   conclusão dos requisitos ainda parciais ou não testados.
-
 
 ## Bloco 2026-12-22 — CI remoto verde e estabilização do teste MCP
 
@@ -772,7 +768,7 @@
   segredos, enquanto duas operações de escrita retornam segredo somente uma
   vez.
 - **Evidência local:** 4 arquivos/20 testes direcionados PASS; `pnpm --filter
-  web typecheck` PASS; `pnpm --filter web lint` PASS;
+web typecheck` PASS; `pnpm --filter web lint` PASS;
   `git diff --check` PASS.
 - **Integração:** `manual-payment.integration.test.ts` não foi coletado nesta
   máquina porque a fixture Docker não conseguiu bindar a porta `54329`; a
@@ -842,7 +838,7 @@
   `domutils@4.1.0` por override transitivo; nenhum scanner foi desabilitado.
 - **Verificação local:** `pnpm --filter smtp-server test` — 7 arquivos / 31
   testes PASS; `pnpm --filter smtp-server build` — PASS; `pnpm --filter web
-  test:unit` — 124 arquivos / 846 testes PASS; Trivy com os mesmos scanners,
+test:unit` — 124 arquivos / 846 testes PASS; Trivy com os mesmos scanners,
   severidades e ignorefile do CI — exit code `0`; `pnpm supply-chain:verify` —
   PASS; manifesto — 50 artefatos verificados.
 - **Ensaio C02:** `probe-postfix-lmtp-stalwart-e2e.ps1` em fixture descartável
@@ -1257,9 +1253,9 @@
 - `hono.api.test.ts` adicionou cobertura negativa para os três módulos: tenant
   sem entitlement recebe `403` e nenhuma rota é alcançada.
 - Verificação local: `pnpm --filter web exec vitest run
-  src/server/public-api/hono.api.test.ts
-  src/server/public-api/api/mcp-capabilities.api.test.ts
-  src/server/public-api/mcp-capabilities.unit.test.ts` → `3` arquivos, `27`
+src/server/public-api/hono.api.test.ts
+src/server/public-api/api/mcp-capabilities.api.test.ts
+src/server/public-api/mcp-capabilities.unit.test.ts` → `3` arquivos, `27`
   testes aprovados, exit code `0`.
 - Lint direcionado nos dois arquivos alterados e `git diff --check` passaram.
 - Typecheck local foi interrompido após mais de dois minutos sem saída; estado
@@ -1275,7 +1271,7 @@
   supply chain, SBOM, Trivy, smoke ARM64, MCP, build de produção, schema,
   unitários, tRPC, API, integração e limpeza sem falhas.
 - A execução local de `powershell -NoProfile -ExecutionPolicy Bypass -File
-  docker/mail-own/probe-egress-policy.ps1` não produziu saída nem conclusão na
+docker/mail-own/probe-egress-policy.ps1` não produziu saída nem conclusão na
   janela observada. A inspeção subsequente do Docker também não retornou dados;
   os recursos temporários nomeados `dz23-egress-probe-*` foram removidos.
 - O probe local permanece **NOT_VERIFIED**. Isso não promove F0-S6: ainda faltam
@@ -1335,7 +1331,7 @@
   chain, smoke ARM64, testes/build/typecheck do MCP, imagem MCP, build de
   produção, schema, unitários, tRPC, API, integração e limpeza dos containers.
 - Verificação local adicional no mesmo estado: `pnpm --filter
-  @dz23/mcp-server exec vitest run` aprovou `4` arquivos e `31` testes, exit
+@dz23/mcp-server exec vitest run` aprovou `4` arquivos e `31` testes, exit
   code `0`.
 - O CI verde valida o SHA, mas não promove automaticamente requisitos que ainda
   exigem E2E externo, revisão independente, homologação operacional ou decisões
@@ -5798,8 +5794,8 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
   versão e passou a fixar `postfix=3.7.11-0+deb12u1`,
   `ca-certificates=20250419~deb12u2` e `netcat-openbsd=1.219-1`.
 - Evidência local: `docker build --platform linux/amd64 -f
-  docker/mail-own/postfix/Dockerfile -t dz23send-postfix-pinned-test
-  docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
+docker/mail-own/postfix/Dockerfile -t dz23send-postfix-pinned-test
+docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   confirmou `amd64/linux`. `pnpm supply-chain:verify` também passou.
 - A mudança remove uma fonte de não reprodutibilidade do harness, mas não
   promove TST-001: ARM64 real, Oracle, restore, carga de produção e entrega
@@ -5920,7 +5916,7 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
 ## 2026-12-21 — probe de orçamento completo após correção do harness
 
 - O probe executado com `-Samples 2 -SampleSeconds 1 -SmtpPort 11049
-  -SubmissionPort 11611 -BudgetGiB 12` terminou com exit code `0`.
+-SubmissionPort 11611 -BudgetGiB 12` terminou com exit code `0`.
 - Resultado: `max_total_rss=0.317GiB`, `within_budget=True`,
   `configured_limit=4.75GiB`, `within_configured_budget=True`.
 - RSS máximo por serviço: inbound `0.020GiB`, mail-cache `0.003GiB`, Postfix
@@ -5937,7 +5933,7 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
 
 - `docker/mail-own/probe-resource-budget.ps1` recebeu `ComposeTimeoutSeconds`
   (padrão 300 s), execução supervisionada do `docker compose up --build
-  --wait`, captura separada de stdout/stderr e encerramento do processo em
+--wait`, captura separada de stdout/stderr e encerramento do processo em
   timeout.
 - Ensaio controlado com `-ComposeTimeoutSeconds 30` terminou em exit code `1`
   com a mensagem e saída do BuildKit/Compose anexadas ao erro, em vez de ficar
@@ -5953,7 +5949,7 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
 ## 2026-12-21 — probe local de orçamento sem conclusão
 
 - O comando `probe-resource-budget.ps1 -Samples 2 -SampleSeconds 1
-  -SmtpPort 11049 -SubmissionPort 11611 -BudgetGiB 12` iniciou os builds de
+-SmtpPort 11049 -SubmissionPort 11611 -BudgetGiB 12` iniciou os builds de
   `mail-own-inbound` e `mail-own-postfix`, mas ficou sem saída ou avanço por
   vários ciclos de observação.
 - O processo e seus filhos foram encerrados de forma controlada após a
@@ -6071,6 +6067,7 @@ PASS`, build TypeScript do inbound `PASS`, manifesto `42` artefatos gerado e
 - O teardown explícito confirmou remoção de `unsend-test-postgres-1`,
   `unsend-test-redis-1` e da rede `unsend-test_default`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — fencing de lease no outbox após revisão independente
 
 - **Branch/SHA antes do bloco:** `dz23/main` / `54ec7f1903f2468fc3bb4598b159b69f3bc39b88`.

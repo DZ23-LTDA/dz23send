@@ -194,3 +194,18 @@ execução do binário local.
 O estado de C07/F0-S4 permanece `PARTIAL`: a prova de plataforma ainda é
 manifesto ARM64, não execução completa do spike em ARM64; também faltam
 revisão independente, decisão C10 e homologação operacional.
+
+O workflow agora executa adicionalmente o binário Community no runner Linux
+com `--platform linux/arm64`, usando o digest específico da variante ARM64:
+
+```text
+EVIDENCE: GitHub Actions step "Execute Stalwart Community binary on ARM64
+smoke" -> docker run --rm --platform linux/arm64
+stalwartlabs/stalwart@sha256:2185d83096615a431036360675de9a6fe509976d6ca3d685d3842975d39d7a6c
+--version; execução QEMU do binário ARM64, sem configurar ou declarar o spike
+completo.
+```
+
+Esse smoke é evidência de execução do binário ARM64, não de JMAP/IMAP/LMTP,
+FTS, isolamento, restore ou recursos sob carga nessa arquitetura; C07 segue
+`PARTIAL` até esses checks serem executados em ARM64.

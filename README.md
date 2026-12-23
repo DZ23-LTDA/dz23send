@@ -1,5 +1,5 @@
 <p align="center">
-  <img style="width: 200px;height: 200px; margin: auto;" src="https://usesend.com/logo-squircle.png" alt="useSend Logo">
+  <img style="width: 200px;height: 200px; margin: auto;" src="apps/marketing/public/dz23send-favicon.svg" alt="DZ23SEND Logo">
 </p>
 
 <p align="center" style="margin-top: 20px">

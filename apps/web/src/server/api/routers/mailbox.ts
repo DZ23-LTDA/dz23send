@@ -58,6 +58,7 @@ import {
   releaseMailboxQuota,
   reserveMailboxQuota,
 } from "~/server/service/mailbox-quota-service";
+import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
 
 function mailboxThreadId() {
   return `c${randomUUID().replaceAll("-", "")}`;
@@ -66,6 +67,17 @@ function mailboxThreadId() {
 const folder = z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX);
 const mailboxProcedure = teamModuleProcedure(ProductModule.MAILBOX);
 const mailboxAdminProcedure = teamModuleAdminProcedure(ProductModule.MAILBOX);
+// Sending from a mailbox is both a MAILBOX and SEND operation. Enforce the
+// second entitlement before attachments, Email, or MailOutbox are touched.
+const mailboxSendProcedure = mailboxProcedure.use(async ({ ctx, next }) => {
+  if (!(await hasModuleEntitlement(ctx.team.id, ProductModule.SEND))) {
+    throw new TRPCError({
+      code: "FORBIDDEN",
+      message: "The send module is not enabled for this team",
+    });
+  }
+  return next();
+});
 
 async function ensurePendingMailboxMessage(
   db: PrismaClient,
@@ -1336,7 +1348,7 @@ export const mailboxRouter = createTRPCRouter({
         ),
       };
     }),
-  sendDraft: mailboxProcedure
+  sendDraft: mailboxSendProcedure
     .input(
       z.object({ mailboxId: z.string().cuid(), messageId: z.string().cuid() }),
     )

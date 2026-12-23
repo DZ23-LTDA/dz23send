@@ -21,9 +21,14 @@ export function TopNav() {
     <header className="py-4 border-b border-border sticky top-0 z-20 backdrop-blur supports-[backdrop-filter]:bg-sidebar-background/80">
       <div className="mx-auto max-w-6xl px-6 flex items-center justify-between gap-4 text-sm">
         <Link href="/" className="flex items-center gap-2 group">
-          <Image src="/logo-squircle.png" alt="DZ23" width={24} height={24} />
+          <Image
+            src="/dz23send-favicon.svg"
+            alt="DZ23SEND"
+            width={24}
+            height={24}
+          />
           <span className="text-primary font-mono text-[16px] group-hover:opacity-90">
-            DZ23
+            DZ23SEND
           </span>
         </Link>
 

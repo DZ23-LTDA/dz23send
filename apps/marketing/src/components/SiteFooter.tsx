@@ -14,8 +14,8 @@ export function SiteFooter() {
         <div className="flex flex-col sm:flex-row sm:items-start gap-4">
           <div className="flex items-center gap-2 sm:w-56">
             <Image
-              src="/logo-squircle.png"
-              alt="DZ23"
+              src="/dz23send-favicon.svg"
+              alt="DZ23SEND"
               width={24}
               height={24}
             />
@@ -161,8 +161,8 @@ export function SiteFooter() {
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/logo-squircle.png"
-                alt="DZ23"
+                src="/dz23send-favicon.svg"
+                alt="DZ23SEND"
                 className="h-5 w-5"
               />
             </a>

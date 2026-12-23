@@ -144,4 +144,24 @@ describeIntegration("webmail send policy convergence", () => {
       storeEmailId: "store-webmail-email-1",
     });
   });
+
+  it("rejects mailbox sending when SEND is disabled before creating an email or outbox", async () => {
+    await db.teamModuleEntitlement.update({
+      where: { teamId_module: { teamId, module: "SEND" } },
+      data: { enabled: false },
+    });
+
+    await expect(
+      caller().sendDraft({ mailboxId, messageId: draftId }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+
+    await expect(
+      db.email.count({ where: { teamId, mailboxSendKey: `draft:${draftId}` } }),
+    ).resolves.toBe(0);
+    await expect(db.mailOutbox.count({ where: { teamId } })).resolves.toBe(0);
+    await expect(
+      db.mailboxMessage.findUniqueOrThrow({ where: { id: draftId } }),
+    ).resolves.toMatchObject({ folder: "DRAFTS", outboundEmailId: null });
+    expect(mockAppendStalwartSentMessage).not.toHaveBeenCalled();
+  });
 });

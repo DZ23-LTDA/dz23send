@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "tsup",
+    "probe:external": "node scripts/mcp-external-consumer.mjs",
     "start": "node dist/server.js",
     "test": "vitest run"
   },

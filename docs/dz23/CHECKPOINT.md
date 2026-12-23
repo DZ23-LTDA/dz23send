@@ -1,5 +1,25 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — consumidor MCP externo independente
+
+- **TASK-ID:** `M4-MCP-EXTERNAL-CONSUMER`; criado
+  `apps/mcp-server/scripts/mcp-external-consumer.mjs`, cliente separado de
+  processo que usa `fetch` nativo/JSON-RPC, sem importar o servidor ou o SDK.
+- **Cobertura:** `initialize`, notificação sem `id`, `tools/list`,
+  `get_capabilities` e `list_domains`; saída sanitizada com contagens, escopo,
+  permissão, status HTTP, latência e bytes por operação.
+- **Verificação local:** `pnpm --filter @dz23/mcp-server test` terminou com
+  `4 arquivos / 33 testes` aprovados, incluindo o consumidor externo separado;
+  build `tsup`, `node --check` do script e `git diff --check` também passaram.
+- **Segurança:** o teste usa chave/tenant efêmero de fixture; não persiste
+  token, conteúdo de e-mail ou domínio na saída. Kill switch global e por
+  módulo, rate-limit, limite de corpo, timeout e isolamento A/B permanecem
+  cobertos pela suíte.
+- **Limites:** `M4` continua `LOCAL_VERIFIED/PARTIAL` até execução contra uma
+  instância DZ23 implantada em ambiente externo autorizado e revisão
+  independente; não há promoção da matriz nesta fatia.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde após delimitação do smoke ARM64
 
 - **TASK-ID:** `C07-ARM64-PROBE`; o gate experimental de provisionamento ARM64

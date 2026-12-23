@@ -1,0 +1,116 @@
+import { performance } from "node:perf_hooks";
+
+const baseUrl = process.env.DZ23_MCP_URL;
+const apiKey = process.env.DZ23_MCP_API_KEY;
+
+if (!baseUrl || !apiKey) {
+  throw new Error("DZ23_MCP_URL and DZ23_MCP_API_KEY are required");
+}
+
+const endpoint = new URL("/mcp", baseUrl).toString();
+let nextId = 1;
+
+function parseResponse(text) {
+  if (!text.startsWith("event:")) return text;
+  const dataLine = text
+    .split(/\r?\n/)
+    .find((line) => line.startsWith("data: "));
+  return dataLine?.slice("data: ".length) ?? "";
+}
+
+async function call(method, params) {
+  const id = nextId++;
+  const startedAt = performance.now();
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      accept: "application/json, text/event-stream",
+      authorization: `Bearer ${apiKey}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+  });
+  const text = await response.text();
+  const parsed = parseResponse(text);
+  const body = parsed ? JSON.parse(parsed) : undefined;
+  if (!response.ok || body?.error) {
+    throw new Error(`MCP ${method} failed with HTTP ${response.status}`);
+  }
+  return {
+    body,
+    latencyMs: Number((performance.now() - startedAt).toFixed(2)),
+    payloadBytes: Buffer.byteLength(text, "utf8"),
+    status: response.status,
+  };
+}
+
+async function notify(method, params) {
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      accept: "application/json, text/event-stream",
+      authorization: `Bearer ${apiKey}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ jsonrpc: "2.0", method, params }),
+  });
+  if (!response.ok) {
+    throw new Error(`MCP ${method} notification failed with HTTP ${response.status}`);
+  }
+}
+
+const initialize = await call("initialize", {
+  capabilities: {},
+  clientInfo: { name: "dz23-external-consumer", version: "1.0.0" },
+  protocolVersion: "2025-06-18",
+});
+await notify("notifications/initialized", undefined);
+const tools = await call("tools/list", {});
+const capabilities = await call("tools/call", {
+  arguments: {},
+  name: "get_capabilities",
+});
+const domains = await call("tools/call", {
+  arguments: {},
+  name: "list_domains",
+});
+
+const capabilityText =
+  capabilities.body?.result?.content?.find((item) => item.type === "text")
+    ?.text ?? "";
+const capabilityState = capabilityText ? JSON.parse(capabilityText) : {};
+const domainContentText =
+  domains.body?.result?.content?.find((item) => item.type === "text")?.text ?? "";
+const domainResult =
+  domains.body?.result?.structuredContent ??
+  (domainContentText ? JSON.parse(domainContentText) : undefined);
+const toolList = tools.body?.result?.tools ?? [];
+
+process.stdout.write(
+  `${JSON.stringify({
+    client: "native-fetch-jsonrpc",
+    domainCount: Array.isArray(domainResult) ? domainResult.length : 0,
+    latenciesMs: {
+      capabilities: capabilities.latencyMs,
+      domains: domains.latencyMs,
+      initialize: initialize.latencyMs,
+      toolsList: tools.latencyMs,
+    },
+    payloadBytes: {
+      capabilities: capabilities.payloadBytes,
+      domains: domains.payloadBytes,
+      initialize: initialize.payloadBytes,
+      toolsList: tools.payloadBytes,
+    },
+    permission: capabilityState.permission ?? null,
+    protocol: capabilityState.protocol ?? null,
+    scope: capabilityState.scope ?? null,
+    statusCodes: [
+      initialize.status,
+      tools.status,
+      capabilities.status,
+      domains.status,
+    ],
+    toolCount: toolList.length,
+  })}\n`,
+);

@@ -551,6 +551,37 @@ deny-by-default da capability matrix.
   webhooks e supressões já estão expostos por ferramentas nomeadas, mas cada
   superfície conserva seus próprios limites de evidência.
 
+### M4 — consumidor externo independente — 2026-12-23
+
+O pacote agora inclui `scripts/mcp-external-consumer.mjs`, um consumidor
+independente em processo separado que usa somente `fetch` nativo e JSON-RPC
+Streamable HTTP; ele não importa o servidor DZ23 nem o SDK MCP. O comando é:
+
+```text
+DZ23_MCP_URL=http://127.0.0.1:8787 DZ23_MCP_API_KEY=<chave-efêmera> \
+  pnpm --filter @dz23/mcp-server probe:external
+```
+
+O consumidor executa `initialize`, `notifications/initialized`, `tools/list`,
+`get_capabilities` e `list_domains`. A saída é sanitizada e contém somente
+status HTTP, contagem de ferramentas/domínios, escopo/permissão e latências e
+bytes por operação; não imprime token, domínio, corpo de e-mail ou segredo.
+O teste de integração inicia esse processo separado contra uma fixture MCP
+real e verifica `authenticated-tenant`, `MCP_READ`, quatro respostas HTTP 200,
+isolamento da contagem e métricas numéricas. A mesma suíte mantém os testes de
+kill switch global, kill switch por módulo, limite de 1 MiB, timeout de leitura,
+rate-limit e isolamento A/B.
+
+EVIDENCE: `pnpm --filter @dz23/mcp-server test` -> 4 arquivos/33 testes
+aprovados; `pnpm --filter @dz23/mcp-server build` -> `tsup` concluído; `node
+--check apps/mcp-server/scripts/mcp-external-consumer.mjs` -> exit 0. Esta
+prova fecha o consumidor externo de protocolo em fixture, mas não homologa
+DNS/MX, Stalwart/storage real, Oracle ou produção.
+
+M4 fica `LOCAL_VERIFIED/PARTIAL`: falta executar o consumidor contra uma
+instância DZ23 implantada em ambiente externo autorizado e anexar revisão
+independente antes de qualquer promoção de matriz.
+
 ## Próximas fatias, em ordem de execução
 
 1. **M4 — hardening mensurável:** executar um consumidor MCP externo além do

@@ -386,6 +386,20 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI verde após correção de integração
+
+- **Branch/SHA:** `dz23/main` / `5c73723690d9e908f0dec9ff49adf65213583672`.
+- **CI remoto:** Web Tests `51245466911` terminou `completed/success`.
+- **Gates observados:** 42 etapas concluídas, incluindo typecheck, lint,
+  manifesto, Trivy, build MCP, build de produção, testes unitários, tRPC,
+  API e integração; nenhuma etapa falhou.
+- **Correção validada:** o cenário de billing manual com refund passou no
+  workflow depois que a asserção foi movida para após o refund correto.
+- **Limite:** o CI verde comprova o SHA e a suíte automatizada; não promove
+  automaticamente C12/C14 para `PASS` sem a homologação externa e a
+  reconciliação Stripe Test Mode previstas na matriz.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — correção do teste de refund após CI vermelho
 
 - **CI observado:** Web Tests `51243642300` no SHA `b85b28f6` terminou

@@ -6436,3 +6436,21 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   cliente IMAP externo, restore Stalwart real e orçamento de navegador.
 - **Status oficial:** permanece **15,83%** (`19 PASS / 80 PARTIAL /
   21 NOT_TESTED`); ETA **5–11 dias úteis adicionais**.
+
+## Bloco 2026-12-23 — TTL de anexos do Mailbox endurecido e CI verde
+
+- **Correção:** `storage-service.ts` passou a aceitar TTL explícito para URLs
+  assinadas; o fluxo de anexos do Mailbox/API pública usa agora
+  `MAILBOX_ATTACHMENT_UPLOAD_URL_TTL_SECONDS = 60`, mantendo o default geral
+  de uploads em 3.600 segundos.
+- **Regressão:** o teste do serviço valida o TTL retornado, o argumento usado
+  para assinar a URL e a ausência da URL assinada no log de auditoria.
+- **EVIDENCE:** commit `655d867c8d07035bd064e5edb485a5472533d0b4`; GitHub Actions
+  `Web Tests` run `51465838651` terminou `success`, incluindo typecheck, lint,
+  manifesto, verificadores de segurança, unit (`851` testes), tRPC, API e
+  integração. URL: https://github.com/DZ23-LTDA/dz23send/actions/runs/51465838651
+- **Limite:** esta correção reduz a janela de exposição, mas não completa o
+  corpus de XSS/MIME/ZIP bomb/AV/CSP/signed URL exigido por BOX-005; portanto
+  BOX-005 permanece `PARTIAL`.
+- **Status oficial:** permanece **15,83%** (`19 PASS / 80 PARTIAL /
+  21 NOT_TESTED`); ETA **5–11 dias úteis adicionais**.

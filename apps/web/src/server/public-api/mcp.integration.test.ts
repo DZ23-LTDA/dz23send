@@ -1490,10 +1490,33 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       webhookPayload.secret!,
     );
     expect(JSON.stringify(listedWebhooksB)).not.toContain(webhookId);
+    const inspectedWebhookA = await callTool(
+      mcpUrl,
+      readA,
+      513,
+      "get_webhook",
+      {
+        webhookId,
+      },
+    );
+    const inspectedWebhookB = await callTool(
+      mcpUrl,
+      readB,
+      514,
+      "get_webhook",
+      {
+        webhookId,
+      },
+    );
+    expect(JSON.stringify(inspectedWebhookA)).toContain(webhookId);
+    expect(JSON.stringify(inspectedWebhookA)).not.toContain(
+      webhookPayload.secret!,
+    );
+    expect(JSON.stringify(inspectedWebhookB)).not.toContain(webhookId);
     const updatedWebhook = await callTool(
       mcpUrl,
       writeA,
-      514,
+      515,
       "update_webhook",
       {
         webhookId,
@@ -1511,7 +1534,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const pausedWebhook = await callTool(
       mcpUrl,
       writeA,
-      515,
+      516,
       "set_webhook_status",
       {
         webhookId,

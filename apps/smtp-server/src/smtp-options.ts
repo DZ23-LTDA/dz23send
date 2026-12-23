@@ -25,6 +25,11 @@ export interface SmtpServerConfig {
 export function createSmtpServerOptions(
   config: SmtpServerConfig,
 ): SMTPServerOptions {
+  if (config.allowAuth && !config.verifyCredentials) {
+    throw new Error(
+      "SMTP AUTH requires a tenant-scoped credential verifier; static authentication is disabled",
+    );
+  }
   const authFailureLimiter =
     config.authFailureLimiter ?? new SmtpAuthFailureLimiter();
   const authOptions: Pick<SMTPServerOptions, "onAuth"> = config.allowAuth
@@ -58,28 +63,19 @@ export function createSmtpServerOptions(
               callback(new Error("Invalid username or password"));
             };
 
-            if (config.verifyCredentials) {
-              config
-                .verifyCredentials(auth.username, auth.password, source)
-                .then((token) => {
-                  if (token) {
-                    authFailureLimiter.recordSuccess(key);
-                    callback(undefined, { user: token });
-                  } else {
-                    rejectInvalid();
-                  }
-                })
-                .catch(() =>
-                  callback(new Error("SMTP authentication unavailable")),
-                );
-              return;
-            }
-            if (auth.username === config.authUsername) {
-              authFailureLimiter.recordSuccess(key);
-              callback(undefined, { user: auth.password });
-              return;
-            }
-            rejectInvalid();
+            config
+              .verifyCredentials(auth.username, auth.password, source)
+              .then((token) => {
+                if (token) {
+                  authFailureLimiter.recordSuccess(key);
+                  callback(undefined, { user: token });
+                } else {
+                  rejectInvalid();
+                }
+              })
+              .catch(() =>
+                callback(new Error("SMTP authentication unavailable")),
+              );
           });
           return;
         },

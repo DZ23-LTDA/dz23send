@@ -96,6 +96,7 @@ describe("SMTP submission boundary", () => {
       authUsername: "dz23",
       baseUrl: "https://app.example.test",
       allowAuth: true,
+      verifyCredentials: async () => "test-session-token",
       ...tlsPair,
     });
     const server = new SMTPServer(options);
@@ -130,6 +131,7 @@ describe("SMTP submission boundary", () => {
         authUsername: "dz23",
         baseUrl: "https://app.example.test",
         allowAuth: true,
+        verifyCredentials: async () => "test-session-token",
         ...tlsPair,
       }),
       secure: true,

@@ -9,6 +9,7 @@ describe("SMTP AUTH protection", () => {
       authUsername: "expected",
       baseUrl: "http://localhost:3000",
       allowAuth: true,
+      verifyCredentials: async () => null,
       authFailureLimiter: limiter,
     });
     const onAuth = options.onAuth as NonNullable<typeof options.onAuth>;
@@ -32,5 +33,17 @@ describe("SMTP AUTH protection", () => {
     await expect(authenticate()).resolves.toMatchObject({
       message: "Too many authentication attempts",
     });
+  });
+
+  it("rejects authenticated listener configuration without a tenant verifier", () => {
+    expect(() =>
+      createSmtpServerOptions({
+        authUsername: "expected",
+        baseUrl: "http://localhost:3000",
+        allowAuth: true,
+      }),
+    ).toThrow(
+      "SMTP AUTH requires a tenant-scoped credential verifier; static authentication is disabled",
+    );
   });
 });

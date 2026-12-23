@@ -433,6 +433,28 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — hardening SMTP AUTH e evidência LMTP real
+
+- **Branch/SHA antes do bloco:** `dz23/main` / `317f9200456fa74c54d7175b5cef8ac2dd4d1625`.
+- **Correção:** `createSmtpServerOptions` agora falha explicitamente quando um
+  listener de submissão permite AUTH sem um verificador de credenciais
+  tenant-scoped. O caminho legado de autenticação estática foi removido; a
+  autenticação continua delegada ao plano de controle e o token retornado
+  continua sendo usado no relay.
+- **Regressão MCP:** o teste de integração passou a consultar o webhook por
+  `get_webhook` em dois tenants e verifica que o tenant autorizado vê o recurso
+  sem segredo, enquanto o tenant diferente não o vê.
+- **Evidência local SMTP:** `pnpm --filter=smtp-server test -- --run`
+  aprovou `7` arquivos e `32` testes; `pnpm --filter=smtp-server build`
+  concluiu o build CJS e DTS com exit code `0`; `git diff --check` passou.
+- **Evidência local LMTP/Stalwart:**
+  `docker/mail-own/probe-postfix-lmtp-stalwart-e2e.ps1` concluiu com exit code
+  `0` no projeto isolado `dz23-lmtp-resume-20261223`, registrando rota exata
+  Postfix→LMTP, `250 2.0.0 Ok`, uma mensagem encontrada via JMAP e
+  `cleanup_containers=0`. Isso comprova somente o ensaio local executado, não
+  toda a homologação de F0-S4 nem a topologia produtiva.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde após pinagem das Actions
 
 - **Branch/SHA:** `dz23/main` / `136e096c9596d6c603397a2bc8413b3eefae0ad6`.

@@ -8,9 +8,13 @@ e-mail, segredo, token, credencial, IP de produção ou captura bruta.
 
 O contrato estrutural está em `EVIDENCE-MANIFEST.schema.json`. O verificador
 aplica o contrato fechado (inclusive `additionalProperties: false`), exige o
-conjunto completo de artefatos selecionados, rejeita duplicatas e recalcula
-cada SHA-256. Um registro `PASS` exige `reviewer.is_author=false`; a geração
-local usa `PARTIAL` quando não existe revisão independente comprovada.
+conjunto completo de artefatos selecionados, rejeita registros e IDs de
+evidência duplicados e recalcula cada SHA-256. Uma revisão independente exige
+`reviewer.is_author=false`, `reviewer.review_artifact_id` e uma evidência do
+mesmo registro com `type="independent-review"`; `PASS` exige essa mesma
+condição. Isso comprova a vinculação estrutural do artefato, mas não autentica
+a identidade humana do revisor. A geração local usa `PARTIAL` e
+`review_artifact_id=null` quando não existe revisão independente comprovada.
 
 Gerar após atualizar os artefatos:
 

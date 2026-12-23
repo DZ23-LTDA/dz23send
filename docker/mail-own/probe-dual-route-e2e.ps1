@@ -6,7 +6,9 @@ param(
   [switch]$NoBuild,
   [switch]$ChaosMailboxFailure,
   [switch]$TwoAliasLoop,
-  [switch]$KeepResources
+  [switch]$KeepResources,
+  [ValidateRange(30, 3600)]
+  [int]$ComposeTimeoutSeconds = 900
 )
 
 $ErrorActionPreference = "Stop"
@@ -31,8 +33,70 @@ if ([string]::IsNullOrWhiteSpace($BootstrapPassword) -or [string]::IsNullOrWhite
 
 function Invoke-Compose {
   param([string[]]$Arguments)
-  & docker compose @composeArgs @Arguments
-  if ($LASTEXITCODE -ne 0) { throw "docker compose failed: $($Arguments -join ' ')" }
+
+  $startInfo = [System.Diagnostics.ProcessStartInfo]::new()
+  $startInfo.FileName = "docker"
+  $startInfo.UseShellExecute = $false
+  $startInfo.CreateNoWindow = $true
+  $startInfo.RedirectStandardOutput = $true
+  $startInfo.RedirectStandardError = $true
+  foreach ($argument in @("compose") + $composeArgs + $Arguments) {
+    [void]$startInfo.ArgumentList.Add([string]$argument)
+  }
+
+  $process = [System.Diagnostics.Process]::new()
+  $process.StartInfo = $startInfo
+  try {
+    if (-not $process.Start()) {
+      throw "could not start docker compose"
+    }
+
+    $stdoutTask = $process.StandardOutput.ReadToEndAsync()
+    $stderrTask = $process.StandardError.ReadToEndAsync()
+    $timeoutMilliseconds = $ComposeTimeoutSeconds * 1000
+    if (-not $process.WaitForExit($timeoutMilliseconds)) {
+      try { $process.Kill($true) } catch { }
+      $process.WaitForExit()
+      throw "docker compose timed out after ${ComposeTimeoutSeconds}s: $($Arguments -join ' ')"
+    }
+
+    $stdout = $stdoutTask.GetAwaiter().GetResult()
+    $stderr = $stderrTask.GetAwaiter().GetResult()
+    if ($process.ExitCode -ne 0) {
+      $diagnostic = (($stderr -split "`r?`n" | Where-Object { $_ } | Select-Object -Last 20) -join "`n")
+      if ([string]::IsNullOrWhiteSpace($diagnostic)) {
+        $diagnostic = (($stdout -split "`r?`n" | Where-Object { $_ } | Select-Object -Last 20) -join "`n")
+      }
+      throw "docker compose failed (exit $($process.ExitCode)): $($Arguments -join ' ')`n$diagnostic"
+    }
+
+    if (-not [string]::IsNullOrWhiteSpace($stdout)) {
+      $stdout -split "`r?`n" | Where-Object { $_ }
+    }
+  } finally {
+    $process.Dispose()
+  }
+}
+
+function Assert-NoBuildImages {
+  $configOutput = & docker compose @composeArgs config --images 2>&1
+  if ($LASTEXITCODE -ne 0) {
+    throw "could not resolve Compose images for -NoBuild: $($configOutput -join "`n")"
+  }
+
+  $images = @(
+    $configOutput |
+      ForEach-Object { ([string]$_).Trim() } |
+      Where-Object { -not [string]::IsNullOrWhiteSpace($_) }
+  )
+  $missing = @()
+  foreach ($image in $images) {
+    & docker image inspect $image *> $null
+    if ($LASTEXITCODE -ne 0) { $missing += $image }
+  }
+  if ($missing.Count -gt 0) {
+    throw "-NoBuild preflight failed before creating Compose resources; missing image(s): $($missing -join ', ')"
+  }
 }
 
 function Remove-Resources {
@@ -86,6 +150,7 @@ try {
     # Compose still builds an image declared with `build:` when it is absent
     # unless --no-build is explicit. Keep the probe's NoBuild contract real so
     # missing local artifacts fail fast instead of hanging in a Docker build.
+    Assert-NoBuildImages
     $upArguments = @("up", "-d", "--no-build", "--wait")
   } else {
     $upArguments = @("up", "-d", "--build", "--wait")

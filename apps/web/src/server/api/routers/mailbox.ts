@@ -1158,6 +1158,7 @@ export const mailboxRouter = createTRPCRouter({
             text: input.text,
             searchText: mailboxSearchText({
               from: draft.from,
+              to: input.to,
               subject: input.subject,
               text: input.text,
             }),
@@ -1815,6 +1816,7 @@ export const mailboxRouter = createTRPCRouter({
             text: input.text,
             searchText: mailboxSearchText({
               from: mailbox.address,
+              to: input.to,
               subject: input.subject,
               text: input.text,
             }),

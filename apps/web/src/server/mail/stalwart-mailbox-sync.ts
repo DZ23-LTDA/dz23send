@@ -325,6 +325,9 @@ export async function syncStalwartMailbox(
           text: bodyText(email),
           searchText: mailboxSearchText({
             from: addressList(email.from)[0] ?? "unknown@invalid",
+            to: addressList(email.to),
+            cc: addressList(email.cc),
+            bcc: addressList(email.bcc),
             subject: email.subject ?? "(sem assunto)",
             text: bodyText(email),
           }),
@@ -346,6 +349,9 @@ export async function syncStalwartMailbox(
           text: bodyText(email),
           searchText: mailboxSearchText({
             from: addressList(email.from)[0] ?? "unknown@invalid",
+            to: addressList(email.to),
+            cc: addressList(email.cc),
+            bcc: addressList(email.bcc),
             subject: email.subject ?? "(sem assunto)",
             text: bodyText(email),
           }),

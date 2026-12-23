@@ -21,10 +21,15 @@ describe("mailbox search normalization", () => {
     expect(
       mailboxSearchText({
         from: "avisos@example.test",
+        to: ["financeiro@example.test"],
+        cc: ["juridico@example.test"],
+        bcc: ["arquivo@example.test"],
         subject: "Ação confirmada",
         text: "Mensagem recebida",
       }),
-    ).toBe("aviso example test acao confirmada mensagem recebida");
+    ).toBe(
+      "aviso example test financeiro juridico arquivo acao confirmada mensagem recebida",
+    );
   });
 
   it("splits a query into normalized terms for order-independent search", () => {

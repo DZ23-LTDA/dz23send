@@ -507,10 +507,16 @@ describeIntegration("mailbox authenticated send retry", () => {
       where: { id: draftId },
       data: {
         folder: "INBOX",
+        to: ["financeiro@example.test"],
+        cc: ["juridico@example.test"],
+        bcc: ["arquivo@example.test"],
         subject: "Ação confirmada: ações concluídas",
         text: "Mensagem recebida",
         searchText: mailboxSearchText({
           from: "owner@example.test",
+          to: ["financeiro@example.test"],
+          cc: ["juridico@example.test"],
+          bcc: ["arquivo@example.test"],
           subject: "Ação confirmada: ações concluídas",
           text: "Mensagem recebida",
         }),
@@ -545,6 +551,15 @@ describeIntegration("mailbox authenticated send retry", () => {
       limit: 25,
     });
     expect(pluralQuery.data.map((message) => message.id)).toContain(draftId);
+
+    const recipientQuery = await caller().messages({
+      mailboxId,
+      folder: "INBOX",
+      search: "financeiro",
+      page: 1,
+      limit: 25,
+    });
+    expect(recipientQuery.data.map((message) => message.id)).toContain(draftId);
 
     const orderIndependentQuery = await caller().messages({
       mailboxId,

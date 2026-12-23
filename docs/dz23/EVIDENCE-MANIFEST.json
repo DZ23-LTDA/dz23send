@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "22f3f779ca822aa26f53edf5eeb871e8cacd0000",
+      "commit": "4c71e07abb7c9d19958a96a627967111eae64bd5",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-23T08:54:24.857Z",
-    "finished_at": "2026-12-23T08:54:24.857Z",
+    "started_at": "2026-12-23T09:23:56.755Z",
+    "finished_at": "2026-12-23T09:23:56.755Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -108,6 +108,13 @@
         "sanitized": true
       },
       {
+        "id": "EVID-TST006-774bd2315a93",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/BOX-SEARCH-EVIDENCE-2026-12-23.md",
+        "sha256": "cad82ff9cf69df013ae20cd44bd08dd2cbae303d14f7a816fd5ec613e39763c4",
+        "sanitized": true
+      },
+      {
         "id": "EVID-TST006-d3ba3099c713",
         "type": "sanitized-artifact",
         "path": "docs/dz23/C06-ATTEMPT-ISOLATION-2026-12-18.md",
@@ -132,7 +139,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "14dc643e2c9f064a41d0af7e8bd62793dae5a487d6e99311f6a15527c6302a05",
+        "sha256": "330f3dc8b298d9292b9410621b177c672b1716fcef595381bb9fe8a81cad15f2",
         "sanitized": true
       },
       {
@@ -153,7 +160,7 @@
         "id": "EVID-TST006-8a4ffe0a4060",
         "type": "sanitized-artifact",
         "path": "docs/dz23/EVIDENCE-MANIFEST.schema.json",
-        "sha256": "4f7b9c4a2921b3a55750423d5727289e61d2edb658b1121e4c38eb93f3adc4ab",
+        "sha256": "4d934a804597e9f8ceb013716c1ac2fce758d873ecec7453e54a22ce61093051",
         "sanitized": true
       },
       {
@@ -318,6 +325,13 @@
         "sanitized": true
       },
       {
+        "id": "EVID-TST006-158e078760cd",
+        "type": "sanitized-artifact",
+        "path": "scripts/evidence-manifest.test.mjs",
+        "sha256": "6d561fde04dea1f343910edd3762bec22c71f3e0a109f9a8a55b4de45835f47b",
+        "sanitized": true
+      },
+      {
         "id": "EVID-TST006-912c510ca268",
         "type": "sanitized-artifact",
         "path": "scripts/verify-egress-dependencies.mjs",
@@ -342,7 +356,7 @@
         "id": "EVID-TST006-6f41a378d32e",
         "type": "sanitized-artifact",
         "path": "scripts/verify-mail-topology-contract.mjs",
-        "sha256": "1fb331e580bc55f28598519a857755870343b549c797bebcc0b0f85eeae3ac43",
+        "sha256": "706ae6a16109883c85509dd2fe3c73687d59ec1b813a3edeb7b31a8927c8c61b",
         "sanitized": true
       },
       {
@@ -356,7 +370,7 @@
         "id": "EVID-TST006-d5886d2d4d74",
         "type": "sanitized-artifact",
         "path": "scripts/verify-supply-chain-policy.mjs",
-        "sha256": "473249a2c26e96eb5b96b572dcf828aee968263f45daea9321093ecadb5b23e2",
+        "sha256": "2a4e5e40adf27448e14990d53d880859ff9e4ce4a45db9bcfb609e368393c9ec",
         "sanitized": true
       },
       {
@@ -371,7 +385,8 @@
     "reviewer": {
       "name": "Codex",
       "provider": "OpenAI",
-      "is_author": true
+      "is_author": true,
+      "review_artifact_id": null
     },
     "external_authorization": {
       "required": false,

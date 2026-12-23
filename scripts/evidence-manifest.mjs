@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, writeFile } from "node:fs/promises";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { resolve } from "node:path";
 
 const execFileAsync = promisify(execFile);
@@ -25,6 +25,7 @@ const trackedFiles = [
   "docs/dz23/TST-001-RECHECK-2026-12-20.md",
   "docs/dz23/TST-007-SESSION-2026-12-20.md",
   "docs/dz23/BIL-007-STRIPE-CONTINGENCY-2026-12-17.md",
+  "docs/dz23/BOX-SEARCH-EVIDENCE-2026-12-23.md",
   "docs/dz23/C06-ATTEMPT-ISOLATION-2026-12-18.md",
   "docs/dz23/C06-POSTFIX-RECONCILIATION-2026-12-20.md",
   "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
@@ -49,6 +50,7 @@ const trackedFiles = [
   "docker/mail-own/inbound.Dockerfile",
   "docker/mail-own/postfix/Dockerfile",
   "docker/mail-own/probe-resource-budget.ps1",
+  "scripts/evidence-manifest.test.mjs",
   "scripts/verify-egress-dependencies.mjs",
   "scripts/verify-launch-scope.mjs",
   "scripts/verify-launch-docs.mjs",
@@ -76,7 +78,12 @@ const allowedRecordKeys = new Set([
   "external_authorization",
 ]);
 const allowedEnvKeys = new Set(["host", "arch", "commit", "versions"]);
-const allowedReviewerKeys = new Set(["name", "provider", "is_author"]);
+const allowedReviewerKeys = new Set([
+  "name",
+  "provider",
+  "is_author",
+  "review_artifact_id",
+]);
 const allowedAuthorizationKeys = new Set(["required", "ref"]);
 const allowedEvidenceKeys = new Set([
   "id",
@@ -113,6 +120,8 @@ function assertManifestShape(manifest, schema) {
   if (!Array.isArray(manifest) || manifest.length === 0)
     throw new Error("INVALID_EVIDENCE_MANIFEST");
 
+  const recordKeys = new Set();
+  const evidenceIds = new Set();
   for (const record of manifest) {
     assertExactKeys(record, allowedRecordKeys, "RECORD");
     if (
@@ -140,6 +149,10 @@ function assertManifestShape(manifest, schema) {
       Array.isArray(record.env.versions)
     )
       throw new Error("INVALID_EVIDENCE_MANIFEST:ENV_VALUES");
+    const recordKey = `${record.req_id}|${record.gate}|${record.env.commit}`;
+    if (recordKeys.has(recordKey))
+      throw new Error(`EVIDENCE_MANIFEST_DUPLICATE_RECORD:${recordKey}`);
+    recordKeys.add(recordKey);
     if (
       !isDateTimeOrNull(record.started_at) ||
       !isDateTimeOrNull(record.finished_at)
@@ -160,14 +173,38 @@ function assertManifestShape(manifest, schema) {
         evidence.sanitized !== true
       )
         throw new Error("INVALID_EVIDENCE_MANIFEST:EVIDENCE_VALUES");
+      if (evidenceIds.has(evidence.id))
+        throw new Error(`EVIDENCE_MANIFEST_DUPLICATE_ID:${evidence.id}`);
+      evidenceIds.add(evidence.id);
     }
     assertExactKeys(record.reviewer, allowedReviewerKeys, "REVIEWER");
     if (
       typeof record.reviewer.name !== "string" ||
       typeof record.reviewer.provider !== "string" ||
-      typeof record.reviewer.is_author !== "boolean"
+      typeof record.reviewer.is_author !== "boolean" ||
+      (record.reviewer.review_artifact_id !== null &&
+        typeof record.reviewer.review_artifact_id !== "string")
     )
       throw new Error("INVALID_EVIDENCE_MANIFEST:REVIEWER_VALUES");
+    const reviewArtifact = record.evidence.find(
+      (evidence) => evidence.id === record.reviewer.review_artifact_id,
+    );
+    if (
+      record.reviewer.is_author === false &&
+      (!record.reviewer.review_artifact_id ||
+        !reviewArtifact ||
+        reviewArtifact.type !== "independent-review")
+    )
+      throw new Error(
+        "INVALID_EVIDENCE_MANIFEST:REVIEWER_REQUIRES_INDEPENDENT_ARTIFACT",
+      );
+    if (
+      record.reviewer.is_author === true &&
+      record.reviewer.review_artifact_id
+    )
+      throw new Error(
+        "INVALID_EVIDENCE_MANIFEST:AUTHOR_CANNOT_HAVE_INDEPENDENT_ARTIFACT",
+      );
     if (record.status === "PASS" && record.reviewer.is_author !== false)
       throw new Error(
         "INVALID_EVIDENCE_MANIFEST:PASS_REQUIRES_INDEPENDENT_REVIEW",
@@ -239,7 +276,12 @@ async function generate() {
     })),
     limitations:
       "Manifesto local de integridade dos artefatos selecionados. Não há revisor independente nesta execução e o registro não substitui homologação externa.",
-    reviewer: { name: "Codex", provider: "OpenAI", is_author: true },
+    reviewer: {
+      name: "Codex",
+      provider: "OpenAI",
+      is_author: true,
+      review_artifact_id: null,
+    },
     external_authorization: { required: false, ref: "not-required" },
   };
   await writeFile(
@@ -277,10 +319,16 @@ async function verify() {
   );
 }
 
-const command = process.argv[2];
-if (command === "generate") await generate();
-else if (command === "verify") await verify();
-else {
-  console.error("usage: node scripts/evidence-manifest.mjs <generate|verify>");
-  process.exitCode = 2;
+export { assertManifestShape, trackedFiles };
+
+if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const command = process.argv[2];
+  if (command === "generate") await generate();
+  else if (command === "verify") await verify();
+  else {
+    console.error(
+      "usage: node scripts/evidence-manifest.mjs <generate|verify>",
+    );
+    process.exitCode = 2;
+  }
 }

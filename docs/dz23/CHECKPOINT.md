@@ -433,6 +433,30 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — TST-006: integridade do manifest e revisão independente
+
+- **Escopo:** somente `scripts/evidence-manifest.mjs`, teste nativo do
+  verificador e documentação/schema do `EVIDENCE-MANIFEST`; nenhum código de
+  produto, deploy, commit ou push foi executado por esta fatia.
+- **Correção:** o verificador agora exige que qualquer revisor declarado como
+  externo (`is_author=false`) aponte para um `review_artifact_id` presente no
+  mesmo registro e com `type="independent-review"`. Revisor autor não pode
+  declarar esse vínculo.
+- **Integridade adicional:** registros duplicados e IDs de evidência duplicados
+  agora falham explicitamente; a validação estrutural foi exportada para teste
+  sem executar a CLI durante importação.
+- **Evidência:** `node --check scripts/evidence-manifest.mjs` — exit `0`;
+  `node --test scripts/evidence-manifest.test.mjs` — 5/5 testes PASS;
+  `node scripts/evidence-manifest.mjs generate` — 51 artefatos;
+  `node scripts/evidence-manifest.mjs verify` — 1 registro e 51 artefatos,
+  exit `0`; Prettier nos quatro artefatos — exit `0`.
+- **Limite:** o vínculo estrutural não autentica a identidade humana do
+  revisor; o manifesto gerado continua `PARTIAL` com `is_author=true` e
+  `review_artifact_id=null`. O `verify` também detectou corretamente uma
+  alteração concorrente em `scripts/verify-supply-chain-policy.mjs`, exigindo
+  regeneração após o estado concorrente estabilizar.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — revalidação do audit de dependências
 
 - **Branch/SHA:** `dz23/main` / `22f3f779ca822aa26f53edf5eeb871e8cacd0000`.

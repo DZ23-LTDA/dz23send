@@ -107,6 +107,7 @@ async function ensurePendingPublicMailboxMessage(
         sendKey: input.sendKey,
         searchText: mailboxSearchText({
           from: input.from,
+          to: input.to,
           subject: input.subject,
           text: input.text,
         }),
@@ -403,6 +404,7 @@ export async function createPublicMailboxDraft(
         text: input.text,
         searchText: mailboxSearchText({
           from: mailbox.address,
+          to: input.to,
           subject: input.subject,
           text: input.text,
         }),
@@ -460,6 +462,7 @@ export async function updatePublicMailboxDraft(
         text: input.text,
         searchText: mailboxSearchText({
           from: draft.from,
+          to: input.to,
           subject: input.subject,
           text: input.text,
         }),

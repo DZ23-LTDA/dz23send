@@ -13,6 +13,8 @@ const workflowPaths = [
 ];
 const spdxPath = "docs/dz23/runtime-components.spdx.json";
 const staticRuntimeFiles = [
+  "docker/Dockerfile",
+  "apps/smtp-server/Dockerfile",
   "docker/mail-own/compose.yml",
   "docker/mail-own/compose.forwarding.yml",
   "docker/mail-own/compose.collector.yml",
@@ -111,11 +113,19 @@ for (const [path, source] of workflowSources) {
 }
 
 for (const [path, source] of staticRuntimeSources) {
+  const stageAliases = new Set(
+    [
+      ...source.matchAll(
+        /^\s*FROM\s+(?:--platform=\S+\s+)?\S+\s+AS\s+(\S+)/gim,
+      ),
+    ].map((match) => match[1]),
+  );
   for (const line of source.split(/\r?\n/)) {
     const imageMatch = line.match(/^\s*image:\s*(\S+)/);
     const fromMatch = line.match(/^\s*FROM(?:\s+--platform=\S+)?\s+(\S+)/i);
     const reference = imageMatch?.[1] ?? fromMatch?.[1];
     if (!reference || reference.startsWith("${")) continue;
+    if (stageAliases.has(reference)) continue;
     if (!reference.includes("@sha256:"))
       fail(`${path} contains an unpinned image reference: ${reference}`);
   }

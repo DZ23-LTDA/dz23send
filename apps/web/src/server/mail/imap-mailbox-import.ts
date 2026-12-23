@@ -231,6 +231,9 @@ async function persistMessage(
         html: typeof parsed.html === "string" ? parsed.html : null,
         searchText: mailboxSearchText({
           from,
+          to,
+          cc,
+          bcc,
           subject: parsed.subject ?? "(sem assunto)",
           text: parsed.text ?? null,
         }),

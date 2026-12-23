@@ -4,7 +4,7 @@
 # Update the Node version with each Node security release (and .nvmrc).
 
 # --- Build stage
-FROM node:22.23.5-alpine3.24 AS builder
+FROM node:22.23.5-alpine3.24@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS builder
 
 # pnpm at the version in package.json's packageManager
 RUN npm install -g corepack@0.34.5 && corepack enable
@@ -30,7 +30,7 @@ RUN rm -rf node_modules apps/smtp-server/node_modules \
 # trivy:ignore:AVD-DS-0002 -- this edge image binds privileged SMTP ports;
 # production deployment must grant only NET_BIND_SERVICE and keep all other
 # capabilities dropped.
-FROM node:22.23.5-alpine3.24 AS production
+FROM node:22.23.5-alpine3.24@sha256:1314fb30ec37592d5845e5a160d522c0e680972aa534549940b8d73bde88481a AS production
 
 # Same layout as the repo: pnpm links the app's dependencies from the root
 # node_modules/.pnpm store.

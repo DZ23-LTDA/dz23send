@@ -36,8 +36,19 @@ export function mailboxSearchText(input: {
   from?: string | null;
   subject?: string | null;
   text?: string | null;
+  to?: readonly string[] | null;
+  cc?: readonly string[] | null;
+  bcc?: readonly string[] | null;
 }) {
+  const parts = [
+    input.from,
+    input.to,
+    input.cc,
+    input.bcc,
+    input.subject,
+    input.text,
+  ].flatMap((part) => (Array.isArray(part) ? part : [part]));
   return normalizeMailboxSearchText(
-    [input.from, input.subject, input.text].filter(Boolean).join(" "),
+    parts.filter((part): part is string => Boolean(part)).join(" "),
   );
 }

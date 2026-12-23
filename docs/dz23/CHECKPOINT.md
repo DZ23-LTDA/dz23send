@@ -7,8 +7,10 @@
   `sha256:2185d830...d7a6c`, usando `--version`.
 - **Escopo da evidência:** execução real do binário ARM64 no CI; não é prova
   do spike completo, nem de JMAP/IMAP/LMTP, FTS, isolamento, restore ou carga.
-- **Status:** aguardar o CI deste commit para confirmar o smoke; C07/F0-S4
-  continua `PARTIAL` e não houve promoção automática.
+- **CI remoto:** Web Tests `51331089889` terminou `completed/success` em 6m51s
+  no SHA `fefbbde099e9b15b252997ca33ed08ae7478ac15`; o passo ARM64 e os demais
+  gates do workflow passaram.
+- **Status:** C07/F0-S4 continua `PARTIAL` e não houve promoção automática.
 - **Arquivos:** `.github/workflows/test-web.yml` e
   `docs/dz23/STALWART-SPIKE.md`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).

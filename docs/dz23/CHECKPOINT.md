@@ -6360,3 +6360,14 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   PASS de Webmail completo é declarado.
 - **Próximo passo:** atualizar manifesto de evidências, rodar gates locais,
   publicar commit e aguardar CI remoto antes de qualquer promoção.
+
+## Bloco 2026-12-23 — CI verde do alinhamento BullMQ
+
+- **Commit publicado:** `7a54e195` em `dz23/main`.
+- **CI remoto:** Web Tests `51417494053` terminou `completed / success` em
+  `9m45s`; typecheck, lint, manifesto, change-control, segurança, SBOM/Trivy,
+  ARM64, MCP, build de produção, migração, unitários, tRPC, API e integração
+  concluíram sem falha.
+- **Estado:** a correção de runtime está publicada e o gate de CI está verde.
+  Isso não promove automaticamente F0-S4, FWD-004, Oracle/MX, carga ou
+  homologação externa, que permanecem PARTIAL/NOT_TESTED conforme a matriz.

@@ -386,6 +386,17 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI verde do checkpoint consolidado
+
+- **Branch/SHA:** `dz23/main` / `81eb6d7b661e37e2bc25b850b36c74568ffb8954`.
+- **CI remoto:** Web Tests `51234864056` terminou `completed/success` (exit code
+  `0`), com 42 etapas concluídas e nenhuma falha, incluindo typecheck, lint,
+  supply chain, Trivy, builds, MCP, unitários, API e integração.
+- **Escopo:** valida o commit documental e a configuração já corrigida de
+  `domutils@4.1.0`; não promove os gates externos nem os requisitos ainda
+  `PARTIAL`/`NOT_TESTED`.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde do registro de C02/egress
 
 - **Branch/SHA:** `dz23/main` / `13f5fa0ad2b3adc036ff588c37317e0effb8cdf3`.

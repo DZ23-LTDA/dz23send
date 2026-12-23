@@ -18,7 +18,7 @@ export default async function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="en" suppressHydrationWarning className="bg-sidebar-background">
+    <html lang="pt-BR" suppressHydrationWarning className="bg-sidebar-background">
       <body
         className="font-sans app bg-sidebar-background"
       >

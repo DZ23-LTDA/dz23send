@@ -1443,7 +1443,7 @@ export const mailboxRouter = createTRPCRouter({
         select: { id: true, messageId: true, threadId: true, folder: true },
       });
     }),
-  reply: mailboxProcedure
+  reply: mailboxSendProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -1534,7 +1534,7 @@ export const mailboxRouter = createTRPCRouter({
       });
       return { emailId: email.id, message: sent };
     }),
-  replyAll: mailboxProcedure
+  replyAll: mailboxSendProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),
@@ -1633,7 +1633,7 @@ export const mailboxRouter = createTRPCRouter({
       });
       return { emailId: email.id, message: sent };
     }),
-  forward: mailboxProcedure
+  forward: mailboxSendProcedure
     .input(
       z.object({
         mailboxId: z.string().cuid(),

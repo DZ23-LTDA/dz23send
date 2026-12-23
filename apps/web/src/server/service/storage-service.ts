@@ -11,6 +11,8 @@ let S3: S3Client | null = null;
 export const DEFAULT_BUCKET = env.S3_COMPATIBLE_BUCKET || "unsend";
 export const MAILBOX_ATTACHMENTS_BUCKET =
   env.MAILBOX_ATTACHMENTS_BUCKET || `${DEFAULT_BUCKET}-private`;
+export const DEFAULT_DOCUMENT_UPLOAD_URL_TTL_SECONDS = 3600;
+export const MAILBOX_ATTACHMENT_UPLOAD_URL_TTL_SECONDS = 60;
 
 export function bucketForStorageKey(key: string, bucket = DEFAULT_BUCKET) {
   return key.startsWith("mailbox-attachments/")
@@ -52,6 +54,7 @@ export const getDocumentUploadUrl = async (
   key: string,
   fileType: string,
   bucket: string = DEFAULT_BUCKET,
+  options: { expiresIn?: number } = {},
 ) => {
   const s3Client = getClient();
 
@@ -67,7 +70,7 @@ export const getDocumentUploadUrl = async (
       ContentType: fileType,
     }),
     {
-      expiresIn: 3600,
+      expiresIn: options.expiresIn ?? DEFAULT_DOCUMENT_UPLOAD_URL_TTL_SECONDS,
       signableHeaders: new Set(["content-type"]),
     },
   );

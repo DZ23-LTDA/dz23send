@@ -5,6 +5,7 @@ import { appendAuditLog } from "~/server/service/audit-log";
 import {
   getDocumentBytes,
   getDocumentUploadUrl,
+  MAILBOX_ATTACHMENT_UPLOAD_URL_TTL_SECONDS,
 } from "~/server/service/storage-service";
 import {
   mailboxSearchText,
@@ -507,8 +508,15 @@ export async function createPublicMailboxAttachmentUpload(
     throw new Error("MAILBOX_ATTACHMENT_SIZE_MISMATCH");
   }
   const storageKey = `mailbox-attachments/${teamId}/${input.mailboxId}/${input.messageId}/${randomUUID()}-${safeAttachmentName(input.filename)}`;
-  const expiresIn = 3600;
-  const uploadUrl = await getDocumentUploadUrl(storageKey, input.mimeType);
+  const expiresIn = MAILBOX_ATTACHMENT_UPLOAD_URL_TTL_SECONDS;
+  const uploadUrl = await getDocumentUploadUrl(
+    storageKey,
+    input.mimeType,
+    undefined,
+    {
+      expiresIn,
+    },
+  );
   await appendAuditLog(db, {
     teamId,
     action: "MAILBOX_ATTACHMENT_UPLOAD_URL_CREATED",

@@ -431,7 +431,7 @@ describe("public Mailbox API", () => {
     mocks.createPublicMailboxAttachmentUpload.mockResolvedValue({
       uploadUrl: "https://storage.example.test/upload",
       storageKey: `mailbox-attachments/42/${mailboxId}/${messageId}/file.txt`,
-      expiresIn: 3600,
+      expiresIn: 60,
     });
     mocks.addPublicMailboxAttachment.mockResolvedValue({
       id: "cjld2cyuq0000t3rmniod1fv",

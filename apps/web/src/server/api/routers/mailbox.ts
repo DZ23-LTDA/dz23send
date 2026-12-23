@@ -17,6 +17,7 @@ import {
   getDocumentBytes,
   getDocumentDownloadUrl,
   getDocumentUploadUrl,
+  MAILBOX_ATTACHMENT_UPLOAD_URL_TTL_SECONDS,
 } from "~/server/service/storage-service";
 import { forwardedText, uniqueMailboxRecipients } from "./mailbox-recipients";
 import {
@@ -1235,8 +1236,16 @@ export const mailboxRouter = createTRPCRouter({
       if (!draft)
         throw new TRPCError({ code: "NOT_FOUND", message: "Draft not found" });
       const storageKey = `mailbox-attachments/${ctx.team.id}/${input.mailboxId}/${input.messageId}/${randomUUID()}-${safeAttachmentName(input.filename)}`;
-      const uploadUrl = await getDocumentUploadUrl(storageKey, input.mimeType);
-      return { uploadUrl, storageKey, expiresIn: 3600 };
+      const expiresIn = MAILBOX_ATTACHMENT_UPLOAD_URL_TTL_SECONDS;
+      const uploadUrl = await getDocumentUploadUrl(
+        storageKey,
+        input.mimeType,
+        undefined,
+        {
+          expiresIn,
+        },
+      );
+      return { uploadUrl, storageKey, expiresIn };
     }),
   addDraftAttachment: mailboxProcedure
     .input(

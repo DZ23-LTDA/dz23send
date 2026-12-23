@@ -50,6 +50,13 @@ describe("public mailbox attachment upload", () => {
     );
 
     expect(result.uploadUrl).toBe("https://storage.example.test/signed-upload");
+    expect(result.expiresIn).toBe(60);
+    expect(mocks.getDocumentUploadUrl).toHaveBeenCalledWith(
+      expect.stringContaining("mailbox-attachments/42/mailbox-1/message-1/"),
+      "text/plain",
+      undefined,
+      { expiresIn: 60 },
+    );
     expect(mocks.appendAuditLog).toHaveBeenCalledOnce();
     const audit = mocks.appendAuditLog.mock.calls[0]?.[1];
     expect(audit).toEqual(
@@ -67,7 +74,7 @@ describe("public mailbox attachment upload", () => {
           filename: "evidence.txt",
           mimeType: "text/plain",
           sizeBytes: 12,
-          expiresIn: 3600,
+          expiresIn: 60,
         }),
       }),
     );

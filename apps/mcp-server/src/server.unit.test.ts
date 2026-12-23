@@ -56,6 +56,32 @@ describe("DZ23 MCP HTTP boundary", () => {
     ).resolves.toBe("MCP_READ");
   });
 
+  it("revalidates permission on every lookup so revocation is immediate", async () => {
+    let permission: "MCP_READ" | "MCP_WRITE" = "MCP_WRITE";
+    const fetcher = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            protocol: "dz23-mcp",
+            version: "0.1.0",
+            scope: "authenticated-tenant",
+            permission,
+            modules: { send: true, forward: true, mailbox: true },
+          }),
+          { status: 200, headers: { "content-type": "application/json" } },
+        ),
+    );
+
+    await expect(
+      getMcpPermission("revocable-key", "http://api.test", fetcher),
+    ).resolves.toBe("MCP_WRITE");
+    permission = "MCP_READ";
+    await expect(
+      getMcpPermission("revocable-key", "http://api.test", fetcher),
+    ).resolves.toBe("MCP_READ");
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it("filters write tools for MCP_READ and disabled tenant modules", () => {
     const capabilities = buildMcpCapabilities({
       protocol: "dz23-mcp",

@@ -129,6 +129,11 @@ const teamAdminSelection = {
 } as const;
 
 export const adminRouter = createTRPCRouter({
+  /** Whether the legacy SES control plane may be shown or mutated. */
+  legacySesControlsAvailable: adminProcedure.query(
+    () => !isOwnedSmtpProduction(env),
+  ),
+
   confirmManualPayment: adminProcedure
     .input(
       z.object({

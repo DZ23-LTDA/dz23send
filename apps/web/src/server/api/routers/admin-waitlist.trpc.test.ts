@@ -33,7 +33,12 @@ const {
 });
 
 vi.mock("~/env", () => ({
-  env: { FOUNDER_EMAIL: "founder@usesend.com", NEXTAUTH_URL: "https://app" },
+  env: {
+    FOUNDER_EMAIL: "founder@usesend.com",
+    NEXTAUTH_URL: "https://app",
+    NODE_ENV: "production",
+    DZ23_MAIL_TRANSPORT: "smtp",
+  },
 }));
 vi.mock("~/server/db", () => ({ db: mockDb }));
 vi.mock("~/server/auth", () => ({ getServerAuthSession: vi.fn() }));
@@ -109,6 +114,12 @@ beforeEach(() => {
   mockReconcileManualBilling.mockReset();
   mockRefundManualPayment.mockReset();
   mockDb.user.findUnique.mockResolvedValue(waitlisted);
+});
+
+describe("owned SMTP administration", () => {
+  it("does not expose legacy SES controls in owned production", async () => {
+    await expect(caller.legacySesControlsAvailable()).resolves.toBe(false);
+  });
 });
 
 describe("letting someone in", () => {

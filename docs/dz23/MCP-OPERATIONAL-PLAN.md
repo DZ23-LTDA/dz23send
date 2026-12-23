@@ -503,6 +503,16 @@ fatia em `PARTIAL`/`NOT_TESTED`.
 
 ## Estado verificado e próximo gate
 
+### Revalidação de autorização por chamada
+
+O servidor MCP não mantém cache processual de `MCP_READ`/`MCP_WRITE`. Cada
+requisição consulta novamente `/api/v1/mcp/capabilities` com a chave Bearer e
+reconstrói o catálogo a partir do estado atual do tenant. Isso evita que uma
+revogação ou rebaixamento de permissão fique válido durante um TTL local.
+O teste `server.unit.test.ts` cobre a transição `MCP_WRITE → MCP_READ` entre
+duas consultas consecutivas. O custo adicional de uma consulta é intencional:
+revogação imediata prevalece sobre a otimização de latência.
+
 O servidor não é mais somente leitura. Há evidência de integração e CI para
 `create_domain`, `send_email`, `verify_domain` e `delete_domain` no Send;
 destinos, aliases e revogação no Forward; e caixas, labels, filtros, rascunhos,

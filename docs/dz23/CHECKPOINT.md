@@ -6175,6 +6175,31 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   evidências, lint e workflow Web Tests após push.
 - **Pendências:** não é homologação externa nem promoção de M4; Oracle/MX,
   carga, Forward/Mailbox externos e revisão independente continuam abertos.
+
+## Bloco 2026-12-23 — revalidação imediata de permissão MCP e superfície SES
+
+- **Branch/SHA antes do bloco:** `dz23/main` / `ee9725e2`.
+- **Objetivo:** eliminar autorização obsoleta no MCP e impedir que a interface
+  de administração ofereça controles SES quando o runtime usa SMTP próprio.
+- **Correção MCP:** removido o cache processual de `MCP_READ`/`MCP_WRITE`; cada
+  requisição consulta novamente `/api/v1/mcp/capabilities` e reconstrói o
+  catálogo a partir do estado atual do tenant. Isso fecha a janela de TTL para
+  revogação e rebaixamento de chave.
+- **Correção de interface:** adicionado o procedimento
+  `admin.legacySesControlsAvailable`; em produção SMTP próprio o menu e o
+  botão SES não são renderizados e a tela explica o transporte DZ23 ativo.
+- **Arquivos alterados:** `apps/mcp-server/src/server.ts`,
+  `apps/mcp-server/src/server.unit.test.ts`,
+  `apps/web/src/app/(dashboard)/admin/layout.tsx`,
+  `apps/web/src/app/(dashboard)/admin/page.tsx`,
+  `apps/web/src/server/api/routers/admin.ts`,
+  `apps/web/src/server/api/routers/admin-waitlist.trpc.test.ts` e este plano.
+- **Testes locais:** MCP `5 arquivos / 35 testes` PASS; administração
+  `12 testes` PASS; typecheck do web PASS; `git diff --check` PASS.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+- **Pendências:** regenerar/verificar manifesto, lint workspace, revisão do
+  diff, commit/push autorizado pelo objetivo e CI remoto; C07, C08, TST-006,
+  COM-004 e GOV-005 continuam sem promoção automática.
 - **Próximo passo:** retestar os gates locais, regenerar/verificar manifesto,
   publicar somente após os gates locais passarem e acompanhar o CI.
 

@@ -386,6 +386,17 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI verde após pinagem das Actions
+
+- **Branch/SHA:** `dz23/main` / `136e096c9596d6c603397a2bc8413b3eefae0ad6`.
+- **CI remoto:** Web Tests `51257317679` — `completed/success`, 42 etapas
+  aprovadas, incluindo supply chain, Trivy, MCP, build de produção, testes API
+  e integração. Release JS `51257317708` e Publish Python `51257317643` também
+  terminaram `success` no mesmo SHA.
+- O resultado confirma que a pinagem por SHA e o novo guard de `uses:` não
+  quebraram os workflows publicados.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — Actions dos workflows fixadas por SHA
 
 - **Branch/SHA antes do bloco:** `dz23/main` / `9a00b051`.

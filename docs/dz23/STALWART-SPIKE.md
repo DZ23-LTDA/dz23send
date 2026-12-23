@@ -209,3 +209,11 @@ completo.
 Esse smoke é evidência de execução do binário ARM64, não de JMAP/IMAP/LMTP,
 FTS, isolamento, restore ou recursos sob carga nessa arquitetura; C07 segue
 `PARTIAL` até esses checks serem executados em ARM64.
+
+O mesmo workflow agora também chama `probe-stalwart-provision.ps1` com
+`-Platform linux/arm64` e `-SearchCount 1`. O probe usa credenciais efêmeras
+geradas dentro do job e remove containers/volumes no `finally`; a execução
+verifica o conjunto já coberto pelo harness (provisionamento, sessão JMAP,
+quota, isolamento, IMAP TLS, ManageSieve, LMTP e restore) nessa plataforma.
+O resultado do CI será registrado no checkpoint antes de qualquer promoção de
+status.

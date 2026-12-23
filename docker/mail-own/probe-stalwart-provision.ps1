@@ -6,6 +6,7 @@ param(
   [ValidateRange(1, 10000)]
   [int]$SearchCount = 1,
   [string]$ResourcePrefix = "dz23-stalwart-probe",
+  [string]$Platform = "",
   [switch]$DynamicPorts,
   [switch]$KeepResources
 )
@@ -15,6 +16,10 @@ $ErrorActionPreference = "Stop"
 if ([string]::IsNullOrWhiteSpace($BootstrapPassword) -or [string]::IsNullOrWhiteSpace($UserPassword)) {
   throw "Set DZ23_STALWART_BOOTSTRAP_PASSWORD and DZ23_STALWART_USER_PASSWORD in the process environment."
 }
+if ($Platform -and $Platform -notin @("linux/amd64", "linux/arm64")) {
+  throw "Platform must be linux/amd64 or linux/arm64 when provided."
+}
+$platformArgs = if ($Platform) { @("--platform", $Platform) } else { @() }
 
 $safeResourcePrefix = ($ResourcePrefix -replace '[^a-zA-Z0-9_.-]', '-')
 if ([string]::IsNullOrWhiteSpace($safeResourcePrefix)) {
@@ -328,7 +333,7 @@ try {
   docker volume create $configVolume | Out-Null
 
   $bootstrapCredential = "admin:$BootstrapPassword"
-  docker run -d --name $bootstrapContainer `
+  docker run @platformArgs -d --name $bootstrapContainer `
     -p "${bootstrapPort}:8080" `
     -e "STALWART_RECOVERY_ADMIN=$bootstrapCredential" `
     -e STALWART_RECOVERY_MODE_BIND=0.0.0.0 `
@@ -368,7 +373,7 @@ try {
   $adminCredential = "$($bootstrapResult.username):$($bootstrapResult.secret)"
 
   docker rm -f $bootstrapContainer | Out-Null
-  docker run -d --name $runtimeContainer `
+  docker run @platformArgs -d --name $runtimeContainer `
     -p "${httpsPort}:443" `
     -p "19994:993" `
     -p "14191:4190" `
@@ -710,7 +715,7 @@ try {
   if ($KeepResources) {
     $restorePortArgs += @("-p", "19994:993", "-p", "14191:4190", "-p", "12424:24")
   }
-  docker run -d --name $restoreContainer `
+  docker run @platformArgs -d --name $restoreContainer `
     @restorePortArgs `
     --read-only `
     --tmpfs "/tmp" `

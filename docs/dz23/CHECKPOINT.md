@@ -15,6 +15,20 @@
   `docs/dz23/STALWART-SPIKE.md`.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — probe de provisionamento Stalwart em ARM64
+
+- **TASK-ID:** `C07-ARM64-PROBE`; o probe existente agora aceita `-Platform`
+  (`linux/amd64` ou `linux/arm64`) e aplica a plataforma aos runtimes
+  bootstrap, runtime e restore.
+- **CI:** o workflow executará o probe com `-Platform linux/arm64`,
+  `-SearchCount 1` e portas dinâmicas, gerando credenciais efêmeras dentro do
+  job. O resultado ainda aguarda o CI deste commit.
+- **Escopo:** esta execução tenta validar provisionamento, JMAP, quota,
+  isolamento, IMAP TLS, ManageSieve, LMTP e restore no harness existente; não
+  altera o status da matriz antes de evidência real e cleanup confirmado.
+- **Limites:** não é homologação Oracle, carga piloto ou revisão independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — contrato de memória no Compose de produção
 
 - **TASK-ID:** `C08-CGROUP`; o Compose de produção passou a declarar

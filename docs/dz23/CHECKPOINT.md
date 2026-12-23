@@ -386,6 +386,20 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI verde com smoke ARM64 e scanners
+
+- **Branch/SHA:** `dz23/main` / `f6354d34efa1270db6190bc230d9b0bf8e9cfc1b`.
+- **CI remoto:** Web Tests `51212387503` terminou `completed/success`; o job
+  `web-tests` concluiu as etapas de containers, lint, orçamento, Trivy, smoke
+  ARM64, builds de produção e testes de integração.
+- **Escopo do commit:** somente checkpoint e manifesto de evidências; nenhuma
+  alteração de runtime, autorização, segurança ou critérios de aceite.
+- **Limite da evidência:** CI verde neste SHA não promove requisitos da matriz
+  sem evidência funcional adicional. Permanecem as limitações registradas para
+  Oracle, DNS/PTR/TCP25, reputação de IP, MX remoto, Stalwart real, Stripe de
+  teste e homologação independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde após evidência MCP e orçamento
 
 - **Branch/SHA:** `dz23/main` / `c1aa4b80067e8f006dd9070c83b1074301e8d004`.

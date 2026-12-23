@@ -6389,3 +6389,19 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   backup/restore por caixa, carga e isolamento cross-tenant completo ainda
   exigem evidências específicas.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
+## Bloco 2026-12-23 — defaults seguros Q01–Q20 registrados
+
+- **TASK-ID:** `GOV-006-SAFE-DEFAULTS`; a autorização de trabalho autônomo do
+  dono foi aplicada apenas a decisões técnicas reversíveis e ambientes locais.
+- **Correção:** `OWNER-DECISIONS.md` (fonte do dono e cópia do repositório)
+  agora registra um default explícito para Q01–Q20. Porta 25, PTR, OCI, DNS
+  real, Stripe live, provedores externos, delisting, canários e publicação
+  legal permanecem não autorizados; T-A, Community, fallback local de busca e
+  credencial cifrada server-side são defaults de implementação local.
+- **EVIDENCE:** revisão estrutural da tabela confirmou 20 perguntas, 20
+  respostas/defaults e nenhuma ação externa executada. `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
+  continua com os cinco requisitos MCP em `PASS`; a matriz V7 do proprietário
+  permanece a autoridade global para os demais requisitos.
+- **Limite:** default seguro não equivale a homologação, decisão comercial,
+  revisão jurídica ou autorização de produção. F2–F4 continuam sem PASS.

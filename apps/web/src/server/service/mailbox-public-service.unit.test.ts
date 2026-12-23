@@ -15,6 +15,7 @@ vi.mock("~/server/service/audit-log", () => ({
 vi.mock("~/server/service/storage-service", () => ({
   getDocumentUploadUrl: mocks.getDocumentUploadUrl,
   getDocumentBytes: vi.fn(),
+  MAILBOX_ATTACHMENT_UPLOAD_URL_TTL_SECONDS: 60,
 }));
 
 import { createPublicMailboxAttachmentUpload } from "./mailbox-public-service";

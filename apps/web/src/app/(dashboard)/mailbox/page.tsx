@@ -1,6 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MutableRefObject,
+} from "react";
 import { api } from "~/trpc/react";
 import { Button } from "@usesend/ui/src/button";
 import { Card } from "@usesend/ui/src/card";
@@ -55,6 +61,7 @@ export default function MailboxPage() {
     enabled: currentIsAdmin,
   });
   const [selectedMailbox, setSelectedMailbox] = useState<string>();
+  const mailboxTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const mailboxId = selectedMailbox ?? mailboxes?.[0]?.id;
   const mailboxStore = mailboxes?.find(
     (mailbox) => mailbox.id === mailboxId,
@@ -113,6 +120,7 @@ export default function MailboxPage() {
     },
   });
   const [folder, setFolder] = useState<(typeof folders)[number][0]>("INBOX");
+  const folderTabRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [search, setSearch] = useState("");
   const [fromFilter, setFromFilter] = useState("");
   const [dateFromFilter, setDateFromFilter] = useState("");
@@ -489,6 +497,33 @@ export default function MailboxPage() {
     return () => window.removeEventListener("keydown", handleKeyboardShortcut);
   }, [mailboxId, messages?.data, selectedMessage]);
 
+  const moveTabFocus = (
+    event: ReactKeyboardEvent<HTMLButtonElement>,
+    values: readonly string[],
+    currentValue: string | undefined,
+    setValue: (value: string) => void,
+    refs: MutableRefObject<Record<string, HTMLButtonElement | null>>,
+  ) => {
+    if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+      return;
+    }
+    event.preventDefault();
+    const currentIndex = Math.max(0, values.indexOf(currentValue ?? ""));
+    const direction = event.key === "ArrowLeft" ? -1 : 1;
+    const nextIndex =
+      event.key === "Home"
+        ? 0
+        : event.key === "End"
+          ? values.length - 1
+          : (currentIndex + direction + values.length) % values.length;
+    const nextValue = values[nextIndex];
+    if (!nextValue) return;
+    setValue(nextValue);
+    refs.current[nextValue]?.focus();
+  };
+
+  const folderValues = folders.map(([value]) => value);
+
   return (
     <div className="space-y-5">
       <div
@@ -746,7 +781,22 @@ export default function MailboxPage() {
           <Button
             key={mailbox.id}
             role="tab"
+            id={`mailbox-tab-${mailbox.id}`}
+            aria-controls="mailbox-panel"
             aria-selected={mailbox.id === mailboxId}
+            tabIndex={mailbox.id === mailboxId ? 0 : -1}
+            ref={(element) => {
+              mailboxTabRefs.current[mailbox.id] = element;
+            }}
+            onKeyDown={(event) =>
+              moveTabFocus(
+                event,
+                mailboxes?.map(({ id }) => id) ?? [],
+                mailboxId,
+                setSelectedMailbox,
+                mailboxTabRefs,
+              )
+            }
             variant={mailbox.id === mailboxId ? "default" : "outline"}
             onClick={() => setSelectedMailbox(mailbox.id)}
           >
@@ -755,7 +805,14 @@ export default function MailboxPage() {
         ))}
       </div>
       {selectedMailboxDetails ? (
-        <Card className="space-y-3 p-5" aria-label="Uso da caixa">
+        <Card
+          id="mailbox-panel"
+          role="tabpanel"
+          tabIndex={0}
+          aria-labelledby={mailboxId ? `mailbox-tab-${mailboxId}` : undefined}
+          className="space-y-3 p-5"
+          aria-label="Uso da caixa"
+        >
           <div className="flex flex-wrap items-baseline justify-between gap-2">
             <div>
               <h2 className="font-semibold">Uso da caixa</h2>
@@ -1084,7 +1141,25 @@ export default function MailboxPage() {
               <Button
                 key={value}
                 role="tab"
+                id={`folder-tab-${value}`}
+                aria-controls="folder-panel"
                 aria-selected={folder === value}
+                tabIndex={folder === value ? 0 : -1}
+                ref={(element) => {
+                  folderTabRefs.current[value] = element;
+                }}
+                onKeyDown={(event) =>
+                  moveTabFocus(
+                    event,
+                    folderValues,
+                    folder,
+                    (nextFolder) => {
+                      setFolder(nextFolder as (typeof folders)[number][0]);
+                      setSelectedMessage(undefined);
+                    },
+                    folderTabRefs,
+                  )
+                }
                 size="sm"
                 variant={folder === value ? "default" : "outline"}
                 onClick={() => {
@@ -1096,131 +1171,142 @@ export default function MailboxPage() {
               </Button>
             ))}
           </div>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="font-semibold">
-              {folders.find(([value]) => value === folder)?.[1]}
-            </h2>
-            <Input
-              ref={searchInputRef}
-              className="max-w-sm"
-              aria-label="Buscar mensagens"
-              aria-keyshortcuts="/"
-              title="Atalho: /"
-              placeholder="Buscar assunto, remetente ou texto"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
           <div
-            className="grid gap-2 sm:grid-cols-3"
-            aria-label="Filtros avançados de mensagens"
+            id="folder-panel"
+            role="tabpanel"
+            tabIndex={0}
+            aria-labelledby={`folder-tab-${folder}`}
           >
-            <Input
-              aria-label="Filtrar por remetente"
-              placeholder="Remetente"
-              type="email"
-              value={fromFilter}
-              onChange={(event) => setFromFilter(event.target.value)}
-            />
-            <Input
-              aria-label="Filtrar a partir de uma data"
-              type="date"
-              value={dateFromFilter}
-              onChange={(event) => setDateFromFilter(event.target.value)}
-            />
-            <Input
-              aria-label="Filtrar até uma data"
-              type="date"
-              value={dateToFilter}
-              onChange={(event) => setDateToFilter(event.target.value)}
-            />
-          </div>
-          {isLoading ? (
-            <p role="status" aria-busy="true">
-              Carregando mensagens…
-            </p>
-          ) : messagesError ? (
-            <p role="alert" className="text-sm text-destructive">
-              Não foi possível carregar esta pasta. Tente novamente.
-            </p>
-          ) : messages?.data.length ? (
-            <div className="divide-y">
-              {messages.data.map((message) => (
-                <article key={message.id} className="py-3">
-                  <div className="flex items-start gap-2">
-                    <button
-                      type="button"
-                      data-mailbox-message-id={message.id}
-                      className={`min-w-0 flex-1 cursor-pointer rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
-                        selectedMessage === message.id ? "bg-muted/60" : ""
-                      }`}
-                      aria-label={`Abrir mensagem ${message.subject || "sem assunto"} de ${message.from}`}
-                      aria-keyshortcuts="j k"
-                      title="Atalhos: j próxima mensagem · k mensagem anterior"
-                      aria-current={
-                        selectedMessage === message.id ? "true" : undefined
-                      }
-                      onClick={() => {
-                        setSelectedMessage(message.id);
-                        if (
-                          isOnline &&
-                          !message.isRead &&
-                          message.folder !== "DRAFTS"
-                        )
-                          void updateMessage.mutateAsync({
-                            mailboxId,
-                            messageId: message.id,
-                            isRead: true,
-                          });
-                      }}
-                    >
-                      <div className="flex justify-between gap-3">
-                        <span className={message.isRead ? "" : "font-semibold"}>
-                          {message.subject || "(sem assunto)"}
-                        </span>
-                        <time className="text-xs text-muted-foreground">
-                          {new Date(message.createdAt).toLocaleString("pt-BR")}
-                        </time>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        {message.from}
-                      </p>
-                      <p className="truncate text-sm">
-                        {message.text || "Mensagem sem texto"}
-                      </p>
-                    </button>
-                    <Button
-                      aria-label={
-                        (optimisticStarred[message.id] ?? message.isStarred)
-                          ? "Remover favorito"
-                          : "Marcar favorito"
-                      }
-                      aria-pressed={
-                        optimisticStarred[message.id] ?? message.isStarred
-                      }
-                      size="sm"
-                      variant="ghost"
-                      disabled={
-                        !isOnline || pendingStarMessageId === message.id
-                      }
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        void toggleStar(message);
-                      }}
-                    >
-                      {(optimisticStarred[message.id] ?? message.isStarred)
-                        ? "★"
-                        : "☆"}
-                    </Button>
-                  </div>
-                </article>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-semibold">
+                {folders.find(([value]) => value === folder)?.[1]}
+              </h2>
+              <Input
+                ref={searchInputRef}
+                className="max-w-sm"
+                aria-label="Buscar mensagens"
+                aria-keyshortcuts="/"
+                title="Atalho: /"
+                placeholder="Buscar assunto, remetente ou texto"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
             </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Nenhuma mensagem nesta pasta.
-            </p>
-          )}
+            <div
+              className="grid gap-2 sm:grid-cols-3"
+              aria-label="Filtros avançados de mensagens"
+            >
+              <Input
+                aria-label="Filtrar por remetente"
+                placeholder="Remetente"
+                type="email"
+                value={fromFilter}
+                onChange={(event) => setFromFilter(event.target.value)}
+              />
+              <Input
+                aria-label="Filtrar a partir de uma data"
+                type="date"
+                value={dateFromFilter}
+                onChange={(event) => setDateFromFilter(event.target.value)}
+              />
+              <Input
+                aria-label="Filtrar até uma data"
+                type="date"
+                value={dateToFilter}
+                onChange={(event) => setDateToFilter(event.target.value)}
+              />
+            </div>
+            {isLoading ? (
+              <p role="status" aria-busy="true">
+                Carregando mensagens…
+              </p>
+            ) : messagesError ? (
+              <p role="alert" className="text-sm text-destructive">
+                Não foi possível carregar esta pasta. Tente novamente.
+              </p>
+            ) : messages?.data.length ? (
+              <div className="divide-y">
+                {messages.data.map((message) => (
+                  <article key={message.id} className="py-3">
+                    <div className="flex items-start gap-2">
+                      <button
+                        type="button"
+                        data-mailbox-message-id={message.id}
+                        className={`min-w-0 flex-1 cursor-pointer rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 ${
+                          selectedMessage === message.id ? "bg-muted/60" : ""
+                        }`}
+                        aria-label={`Abrir mensagem ${message.subject || "sem assunto"} de ${message.from}`}
+                        aria-keyshortcuts="j k"
+                        title="Atalhos: j próxima mensagem · k mensagem anterior"
+                        aria-current={
+                          selectedMessage === message.id ? "true" : undefined
+                        }
+                        onClick={() => {
+                          setSelectedMessage(message.id);
+                          if (
+                            isOnline &&
+                            !message.isRead &&
+                            message.folder !== "DRAFTS"
+                          )
+                            void updateMessage.mutateAsync({
+                              mailboxId,
+                              messageId: message.id,
+                              isRead: true,
+                            });
+                        }}
+                      >
+                        <div className="flex justify-between gap-3">
+                          <span
+                            className={message.isRead ? "" : "font-semibold"}
+                          >
+                            {message.subject || "(sem assunto)"}
+                          </span>
+                          <time className="text-xs text-muted-foreground">
+                            {new Date(message.createdAt).toLocaleString(
+                              "pt-BR",
+                            )}
+                          </time>
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {message.from}
+                        </p>
+                        <p className="truncate text-sm">
+                          {message.text || "Mensagem sem texto"}
+                        </p>
+                      </button>
+                      <Button
+                        aria-label={
+                          (optimisticStarred[message.id] ?? message.isStarred)
+                            ? "Remover favorito"
+                            : "Marcar favorito"
+                        }
+                        aria-pressed={
+                          optimisticStarred[message.id] ?? message.isStarred
+                        }
+                        size="sm"
+                        variant="ghost"
+                        disabled={
+                          !isOnline || pendingStarMessageId === message.id
+                        }
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          void toggleStar(message);
+                        }}
+                      >
+                        {(optimisticStarred[message.id] ?? message.isStarred)
+                          ? "★"
+                          : "☆"}
+                      </Button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Nenhuma mensagem nesta pasta.
+              </p>
+            )}
+          </div>
         </Card>
       ) : (
         <Card className="p-5">

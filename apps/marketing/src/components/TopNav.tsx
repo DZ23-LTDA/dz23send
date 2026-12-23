@@ -62,7 +62,10 @@ export function TopNav() {
 
         {/* Mobile hamburger */}
         <button
-          aria-label="Open menu"
+          type="button"
+          aria-label={open ? "Fechar menu" : "Abrir menu"}
+          aria-expanded={open}
+          aria-controls="mobile-navigation"
           className="sm:hidden inline-flex items-center justify-center rounded-md p-2 text-muted-foreground hover:text-foreground hover:bg-accent focus:outline-none focus:ring-2 focus:ring-border"
           onClick={() => setOpen((v) => !v)}
         >
@@ -93,7 +96,10 @@ export function TopNav() {
 
       {/* Mobile menu panel */}
       {open ? (
-        <div className="sm:hidden border-t border-border bg-sidebar-background/95 backdrop-blur">
+        <div
+          id="mobile-navigation"
+          className="sm:hidden border-t border-border bg-sidebar-background/95 backdrop-blur"
+        >
           <div className="mx-auto max-w-6xl px-6 py-3 flex flex-col gap-2">
             <Link
               href={pricingHref}

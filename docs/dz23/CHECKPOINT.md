@@ -1,5 +1,18 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — tabs acessíveis no webmail e menu mobile
+
+- As abas de caixas e pastas em `apps/web/src/app/(dashboard)/mailbox/page.tsx`
+  agora têm `id`, `aria-controls`, `aria-selected`, `tabIndex` roving,
+  `role="tabpanel"` associado e navegação por `ArrowLeft`/`ArrowRight`,
+  `Home` e `End`, com foco transferido para a aba ativa.
+- O menu mobile de marketing em `apps/marketing/src/components/TopNav.tsx`
+  agora expõe `aria-expanded`, `aria-controls`, `type="button"` e rótulo
+  dinâmico de abrir/fechar.
+- Evidência local: Prettier, lint web, typecheck web, lint marketing e
+  `git diff --check` terminaram com exit code `0`. A inspeção visual/E2E nos
+  três viewports ainda é necessária para promover `UX-001`.
+
 ## Bloco 2026-12-23 — assinatura e provenance da imagem própria
 
 - `.github/workflows/publish-dz23-image.yml` agora exige `id-token: write` e

@@ -386,6 +386,24 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — correção do teste de refund após CI vermelho
+
+- **CI observado:** Web Tests `51243642300` no SHA `b85b28f6` terminou
+  `failure` somente em `Run integration tests`.
+- **Causa raiz:** a asserção nova do ledger foi posicionada no trecho do teste
+  referente a `DZ23-PIX-LIFE-001`, mas esperava o refund de
+  `DZ23-PIX-LIFE-002`. O log remoto mostrou 36 arquivos aprovados, 115 testes
+  aprovados e uma única asserção falha; não houve falha no código de produção.
+- **Correção local:** a asserção foi movida para depois do refund de
+  `LIFE-002` e agora confere os dois `payment_confirmed`, o lançamento
+  `payment_refunded` de `-1500` e um único outbox `billing.payment_refunded`.
+- **Reteste local:** 4 arquivos/20 testes direcionados PASS; typecheck PASS;
+  `git diff --check` PASS. A integração local completa continua não
+  executável neste host por causa do bind da porta Docker `54329`.
+- **Estado:** ainda não publicado; nenhum novo CI pode ser chamado de verde
+  até o reteste remoto do commit de correção.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — ledger compensatório, roles e contrato MCP
 
 - **Branch/SHA de trabalho:** `dz23/main` / `c8638c8f` antes do próximo

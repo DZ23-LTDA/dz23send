@@ -6,21 +6,21 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "84bbf1732e8cc01c3b2c72a24745b44dde7d0b7a",
+      "commit": "eb2795d964877b3c039f1be01f77eac6455b4524",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-23T09:36:14.239Z",
-    "finished_at": "2026-12-23T09:36:14.239Z",
+    "started_at": "2026-12-23T10:05:51.302Z",
+    "finished_at": "2026-12-23T10:05:51.302Z",
     "status": "PARTIAL",
     "evidence": [
       {
         "id": "EVID-TST006-3e1b54d344ea",
         "type": "sanitized-artifact",
         "path": ".github/workflows/test-web.yml",
-        "sha256": "d79b51c92a1b8122bb11106e6734a255fafb776aa99e0aaeda2726ac1f43439c",
+        "sha256": "65e899f276b27c4b0610b5ed72eac07c11db1e043fb79d95c0966f4573b6b90a",
         "sanitized": true
       },
       {
@@ -139,7 +139,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "dc1581b677fee0bd805d6df98cf418ccda377819c21555e224f9c9aa229530ce",
+        "sha256": "4892956a2c5c05d4742263c61b83b7470582b04a08d4b2a563ff4120a11057b1",
         "sanitized": true
       },
       {
@@ -203,6 +203,13 @@
         "type": "sanitized-artifact",
         "path": "docs/dz23/ONBOARDING-DZ23SEND.md",
         "sha256": "65d5e9a2d40338a173aae96df5e40a40c4e75f9ceb8d9ec539bcd2c97ebecd43",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-476a7a67c93e",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/OPS-OBSERVABILITY.md",
+        "sha256": "d568355bc605c4c06a8bbcf5b36d90bf2e088e025d817d41f7e27aa7259736c4",
         "sanitized": true
       },
       {
@@ -364,6 +371,13 @@
         "type": "sanitized-artifact",
         "path": "scripts/verify-mcp-boundary.mjs",
         "sha256": "50ec74315a07afb1054d40677c0870574519e64b093e61ee2eddb6a95b583e8f",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-1f376f33c44a",
+        "type": "sanitized-artifact",
+        "path": "scripts/verify-prod-observability.mjs",
+        "sha256": "f7184f87454917487bd229fb09990aa7488f57cd32db22cb8d220a2a196b56bb",
         "sanitized": true
       },
       {

@@ -1,5 +1,16 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — OPS-OBS healthchecks locais de produção
+
+- **TASK-ID:** `OPS-OBS`; healthchecks Redis, `usesend` e MCP foram adicionados
+  ao Compose e dependências críticas passaram de `service_started` a
+  `service_healthy`.
+- **Evidência:** verificador OPS-OBS 6/6, `compose config --quiet`, Valkey
+  `PONG` e `git diff --check` passaram localmente; a fixture foi removida.
+- **Limites:** não comprova métricas/SLO, Oracle, entrega ou Inbox; não promove
+  requisitos da matriz.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — integração de hardening, busca e evidência
 
 - **Branch/SHA:** `dz23/main` / `84bbf1732e8cc01c3b2c72a24745b44dde7d0b7a`.

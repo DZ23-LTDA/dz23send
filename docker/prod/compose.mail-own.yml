@@ -64,4 +64,4 @@ services:
     networks: [mail]
     depends_on:
       usesend:
-        condition: service_started
+        condition: service_healthy

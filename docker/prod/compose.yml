@@ -32,6 +32,12 @@ services:
     volumes:
       - cache:/data
     command: ["valkey-server", "--maxmemory-policy", "noeviction"]
+    healthcheck:
+      test: ["CMD", "valkey-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
 
   # S3-compatible storage for images uploaded in the email editor. Uploads go
   # straight from the browser to S3_COMPATIBLE_API_URL, and emails link to
@@ -139,11 +145,23 @@ services:
       - S3_COMPATIBLE_BUCKET=${S3_COMPATIBLE_BUCKET:-dz23-mail}
       - MAILBOX_ATTACHMENTS_BUCKET=${MAILBOX_ATTACHMENTS_BUCKET:-${S3_COMPATIBLE_BUCKET:-dz23-mail}-private}
       - WEBHOOK_ALLOW_PRIVATE_URLS=${WEBHOOK_ALLOW_PRIVATE_URLS:-}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 45s
     depends_on:
       postgres:
         condition: service_healthy
       redis:
-        condition: service_started
+        condition: service_healthy
       rustfs-init:
         condition: service_completed_successfully
 
@@ -173,9 +191,21 @@ services:
       DZ23_MODULE_FORWARD_ENABLED: ${DZ23_MODULE_FORWARD_ENABLED:-true}
       DZ23_MODULE_MAILBOX_ENABLED: ${DZ23_MODULE_MAILBOX_ENABLED:-true}
       DZ23_MCP_INTERNAL_SECRET: ${DZ23_MCP_INTERNAL_SECRET:?set DZ23_MCP_INTERNAL_SECRET}
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:8787/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
     depends_on:
       usesend:
-        condition: service_started
+        condition: service_healthy
 
 volumes:
   database:

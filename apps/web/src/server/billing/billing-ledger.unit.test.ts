@@ -1,5 +1,8 @@
 import { describe, expect, it, vi } from "vitest";
-import { recordBillingRefund } from "./billing-ledger";
+import {
+  recordBillingConfirmation,
+  recordBillingRefund,
+} from "./billing-ledger";
 
 function transactionFixture() {
   return {
@@ -68,6 +71,25 @@ describe("billing ledger refunds", () => {
         currency: "usd",
       }),
     ).rejects.toThrow("BILLING_REFUND_AMOUNT_INVALID");
+    expect(tx.billingLedgerEntry.upsert).not.toHaveBeenCalled();
+    expect(tx.outboxEvent.upsert).not.toHaveBeenCalled();
+  });
+});
+
+describe("billing ledger confirmations", () => {
+  it("rejects an invalid confirmation amount before writing financial facts", async () => {
+    const tx = transactionFixture();
+
+    await expect(
+      recordBillingConfirmation(tx as never, {
+        teamId: 23,
+        source: "MANUAL",
+        sourceId: "DZ23-PIX-INVALID",
+        idempotencyKey: "manual:DZ23-PIX-INVALID",
+        amountCents: -1,
+        currency: "brl",
+      }),
+    ).rejects.toThrow("BILLING_CONFIRMATION_AMOUNT_INVALID");
     expect(tx.billingLedgerEntry.upsert).not.toHaveBeenCalled();
     expect(tx.outboxEvent.upsert).not.toHaveBeenCalled();
   });

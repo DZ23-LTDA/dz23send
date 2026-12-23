@@ -129,6 +129,9 @@ jobs:
       - name: Verify OPS-009 runbooks
         run: pnpm ops:runbooks:verify
 
+      - name: Verify production observability contract
+        run: pnpm ops:observability:verify
+
       - name: Verify runtime egress dependencies
         run: pnpm egress:verify
 

@@ -1,53 +1,62 @@
 import { ProductModule } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { envState, dbState, stripeState, teamServiceState, auditState } =
-  vi.hoisted(() => ({
-    envState: {
-      STRIPE_SECRET_KEY: "stripe-test-key",
-      STRIPE_SEND_PRICE_ID: "price_send",
-      STRIPE_FORWARD_PRICE_ID: "price_forward" as string | undefined,
-      STRIPE_MAILBOX_PRICE_ID: "price_mailbox",
-      STRIPE_BASIC_PRICE_ID: undefined as string | undefined,
-      STRIPE_BASIC_USAGE_PRICE_ID: "price_usage",
-      NEXTAUTH_URL: "http://localhost:3000",
+const {
+  envState,
+  dbState,
+  stripeState,
+  teamServiceState,
+  auditState,
+  mailerState,
+} = vi.hoisted(() => ({
+  envState: {
+    STRIPE_SECRET_KEY: "stripe-test-key",
+    STRIPE_SEND_PRICE_ID: "price_send",
+    STRIPE_FORWARD_PRICE_ID: "price_forward" as string | undefined,
+    STRIPE_MAILBOX_PRICE_ID: "price_mailbox",
+    STRIPE_BASIC_PRICE_ID: undefined as string | undefined,
+    STRIPE_BASIC_USAGE_PRICE_ID: "price_usage",
+    NEXTAUTH_URL: "http://localhost:3000",
+  },
+  dbState: {
+    subscription: {
+      findUnique: vi.fn(),
+      upsert: vi.fn(),
     },
-    dbState: {
-      subscription: {
-        findUnique: vi.fn(),
-        upsert: vi.fn(),
-      },
-      team: {
-        findUnique: vi.fn(),
-        update: vi.fn(),
-      },
-      teamModuleEntitlement: {
-        upsert: vi.fn(),
-      },
-      billingLedgerEntry: {
-        upsert: vi.fn(),
-      },
-      outboxEvent: {
-        upsert: vi.fn(),
-      },
-      planCatalogVersion: {
-        findFirstOrThrow: vi.fn().mockResolvedValue({ id: "catalog-v1" }),
-      },
-      $transaction: vi.fn(),
+    team: {
+      findUnique: vi.fn(),
+      update: vi.fn(),
     },
-    stripeState: {
-      sessionsCreate: vi.fn(),
-      subscriptionsList: vi.fn(),
-      customersCreate: vi.fn(),
+    teamModuleEntitlement: {
+      upsert: vi.fn(),
     },
-    teamServiceState: {
-      updateTeam: vi.fn(),
-      refreshTeamCache: vi.fn(),
+    billingLedgerEntry: {
+      upsert: vi.fn(),
     },
-    auditState: {
-      appendAuditLog: vi.fn(),
+    outboxEvent: {
+      upsert: vi.fn(),
     },
-  }));
+    planCatalogVersion: {
+      findFirstOrThrow: vi.fn().mockResolvedValue({ id: "catalog-v1" }),
+    },
+    $transaction: vi.fn(),
+  },
+  stripeState: {
+    sessionsCreate: vi.fn(),
+    subscriptionsList: vi.fn(),
+    customersCreate: vi.fn(),
+  },
+  teamServiceState: {
+    updateTeam: vi.fn(),
+    refreshTeamCache: vi.fn(),
+  },
+  auditState: {
+    appendAuditLog: vi.fn(),
+  },
+  mailerState: {
+    sendSubscriptionConfirmationEmail: vi.fn(),
+  },
+}));
 
 vi.mock("~/env", () => ({ env: envState }));
 vi.mock("~/server/db", () => ({ db: dbState }));
@@ -55,7 +64,8 @@ vi.mock("~/server/service/team-service", () => ({
   TeamService: teamServiceState,
 }));
 vi.mock("~/server/mailer", () => ({
-  sendSubscriptionConfirmationEmail: vi.fn(),
+  sendSubscriptionConfirmationEmail:
+    mailerState.sendSubscriptionConfirmationEmail,
 }));
 vi.mock("~/server/logger/log", () => ({
   logger: { error: vi.fn() },
@@ -90,6 +100,26 @@ describe("createCheckoutSessionForTeam", () => {
         ? operation(dbState)
         : Promise.all(operation as Promise<unknown>[]),
     );
+  });
+
+  it("does not invoke the email path when Stripe is unavailable", async () => {
+    dbState.team.findUnique.mockResolvedValue({
+      id: 23,
+      isActive: true,
+      plan: "BASIC",
+      stripeCustomerId: "cus_unavailable",
+    });
+    stripeState.subscriptionsList.mockRejectedValue(
+      new Error("Stripe API unavailable"),
+    );
+
+    await expect(syncStripeData("cus_unavailable")).rejects.toThrow(
+      "Stripe API unavailable",
+    );
+    expect(
+      mailerState.sendSubscriptionConfirmationEmail,
+    ).not.toHaveBeenCalled();
+    expect(dbState.$transaction).not.toHaveBeenCalled();
   });
 
   it("creates independent Forward checkout without Send usage", async () => {

@@ -22,11 +22,20 @@ export type BillingRefund = {
   metadata?: Prisma.InputJsonValue;
 };
 
+function assertBillingAmount(amountCents: number) {
+  if (!Number.isSafeInteger(amountCents) || amountCents < 0) {
+    throw new Error("BILLING_CONFIRMATION_AMOUNT_INVALID");
+  }
+}
+
 /** Writes the monetary confirmation and its durable processing intent together. */
 export async function recordBillingConfirmation(
   tx: BillingTransaction,
   input: BillingConfirmation,
 ) {
+  // Validate before the first write so malformed provider/operator payloads
+  // cannot leave a partial ledger or outbox fact behind.
+  assertBillingAmount(input.amountCents);
   const kind = "payment_confirmed";
 
   await tx.billingLedgerEntry.upsert({

@@ -6200,6 +6200,22 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
 - **Pendências:** regenerar/verificar manifesto, lint workspace, revisão do
   diff, commit/push autorizado pelo objetivo e CI remoto; C07, C08, TST-006,
   COM-004 e GOV-005 continuam sem promoção automática.
+
+## Bloco 2026-12-23 — CI verde do bloco de autorização e superfície SES
+
+- **Commit publicado:** `aaf1f566` em `dz23/main`.
+- **Evidência remota:** Web Tests run `51374659423` para o SHA completo
+  `aaf1f566a2e0b8ad498b3c73760c325e99d27a70` terminou `completed / success`.
+- **Gates observados no run:** lint workspace, orçamento de recursos, SBOM,
+  build de produção, testes unitários e testes de API concluídos sem falha.
+- **Evidência local:** MCP `5 arquivos / 35 testes` PASS; administração
+  `12 testes` PASS; typecheck PASS; Prettier PASS; `git diff --check` PASS;
+  manifesto gerado/verificado antes do commit.
+- **Limitações honestas:** lint local agregado e gitleaks não foram concluídos
+  neste host porque os processos ficaram sem saída e foram interrompidos;
+  o CI remoto é a evidência de lint/build/testes deste SHA, mas não substitui
+  uma varredura local de secrets que não terminou.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 - **Próximo passo:** retestar os gates locais, regenerar/verificar manifesto,
   publicar somente após os gates locais passarem e acompanhar o CI.
 

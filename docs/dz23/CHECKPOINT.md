@@ -386,6 +386,30 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — correção Trivy e ensaio C02 local
+
+- **Branch/SHA:** `dz23/main` / `8fb4068cc8e2ba381145a579a8cc5e44b6059932`.
+- **Falha corrigida:** o CI anterior `51229232606` encontrou `domutils@3.2.2` com
+  `CVE-2026-145164` e `CVE-2026-145165` (HIGH). O workspace agora força
+  `domutils@4.1.0` por override transitivo; nenhum scanner foi desabilitado.
+- **Verificação local:** `pnpm --filter smtp-server test` — 7 arquivos / 31
+  testes PASS; `pnpm --filter smtp-server build` — PASS; `pnpm --filter web
+  test:unit` — 124 arquivos / 846 testes PASS; Trivy com os mesmos scanners,
+  severidades e ignorefile do CI — exit code `0`; `pnpm supply-chain:verify` —
+  PASS; manifesto — 50 artefatos verificados.
+- **Ensaio C02:** `probe-postfix-lmtp-stalwart-e2e.ps1` em fixture descartável
+  com credenciais efêmeras do processo — Postfix aceitou, Rspamd milter e rota
+  LMTP foram observados, JMAP encontrou exatamente uma mensagem, queue-ID
+  `C71151007FB`, teardown `0`, exit code `0`.
+- **CI remoto:** Web Tests `51231887741` no SHA acima terminou
+  `completed/success`, após concluir typecheck, lint, supply chain, builds e
+  testes de integração.
+- **Limite da evidência:** a correção elimina os dois achados HIGH observados,
+  mas não promove C01/C02 nem os gates de release; ainda faltam evidências de
+  egress na OCI, correlação completa após reinício, operação pública e revisão
+  independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — auditoria independente do C04 e CI verde
 
 - **Branch/SHA de entrada:** `dz23/main` / `7515c29f064b6b44071f71f857cf4e017495f216`.

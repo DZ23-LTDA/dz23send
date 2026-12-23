@@ -16,6 +16,20 @@
   Não promove sozinho o gate a PASS.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI remoto verde da regressão MCP-OFFLINE
+
+- **Branch/SHA:** `dz23/main` / `429a6bb0e56ac2343794f2d6ca03d1198c50554`.
+- **Correção:** o teste de regressão passou a preservar corretamente o tipo
+  opcional do flag `DZ23_MCP_ENABLED`; nenhum teste, autenticação ou gate foi
+  desativado.
+- **CI remoto:** Web Tests `51318209809` terminou `completed/success` em
+  `9m19s`, cobrindo typecheck, lint, manifesto, supply-chain/Trivy, MCP,
+  build de produção, unitários, tRPC, API e integração.
+- **Limites:** este CI verde verifica o SHA publicado e a regressão coberta;
+  não comprova Oracle, consumidor MCP externo, entrega SMTP real ou os demais
+  requisitos ainda PARTIAL/NOT_TESTED da matriz.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde do hardening de billing e observabilidade
 
 - **Branch/SHA:** `dz23/main` / `7e4c6cf6dd010ad9e6934c57fce372320d05b5de`.

@@ -386,6 +386,17 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI verde do checkpoint publicado
+
+- **Branch/SHA:** `dz23/main` / `37c05d5abe78c80f7f8db6d29b6e1ae4d37c5068`.
+- **CI remoto:** Web Tests `51237702015` terminou `completed/success`.
+- **Gates observados:** 42 etapas concluídas, incluindo typecheck, lint,
+  manifesto, Trivy, build MCP, build de produção, testes unitários, tRPC,
+  API e integração; nenhuma etapa falhou.
+- **Estado de publicação:** o commit documental está no `main` remoto; este
+  registro adiciona a confirmação do CI que validou o próprio commit.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde do registro documental
 
 - **Branch/SHA:** `dz23/main` / `c7a6f4ea34b814bda5c182fe85307cd9a6227f35`.

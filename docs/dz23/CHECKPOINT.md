@@ -6306,3 +6306,22 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   nenhum PASS remoto é declarado antes da conclusão.
 - **Não verificado:** chave de produção, mutação real, carga, Oracle/MX,
   homologação externa e revisão independente. M4 permanece `PARTIAL`.
+
+## Bloco 2026-12-23 — FWD-004 pós-hardening reexecução controlada
+
+- **Objetivo:** repetir o harness `probe-dual-route-e2e.ps1` com
+  `-TwoAliasLoop`, build habilitado, projeto Docker único e credenciais
+  efêmeras, após o hardening de audience/freshness.
+- **Resultado:** `NOT_VERIFIED` por infraestrutura local. O provisionador
+  retornou falhas de conexão TLS (`curl 35/56`) e
+  `docker compose up -d --build --wait` excedeu o timeout explícito de 240s,
+  encerrando com exit `1` antes do fluxo SMTP dual-route.
+- **Teardown:** a busca posterior por containers, volumes e redes com o
+  prefixo do projeto temporário não encontrou recursos restantes.
+- **Interpretação:** não é FAIL do forwarding nem PASS do requisito; nenhuma
+  entrega, duplicidade, restart ou header público foi observado nesta tentativa.
+  FWD-004 permanece `PARTIAL` e a revisão independente existente continua
+  válida como identificação da prova exigida.
+- **Próximo passo:** corrigir/diagnosticar a indisponibilidade do compose/
+  provisionador em ambiente local ou executar o mesmo harness em ambiente
+  autorizado com Docker saudável; não relaxar o critério de aceite.

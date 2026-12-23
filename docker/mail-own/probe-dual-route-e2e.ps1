@@ -103,6 +103,10 @@ function Remove-Resources {
   $previousErrorAction = $ErrorActionPreference
   $ErrorActionPreference = "SilentlyContinue"
   try {
+    # The provisioned restore container is attached to the Compose mail
+    # network for the real SMTP hop. Disconnect it before Compose removes the
+    # network, otherwise cleanup reports a false leftover-resource failure.
+    & docker network disconnect -f "${ProjectName}_mail" $stalwartRestoreContainer 2>$null | Out-Null
     & docker compose @composeArgs down -v --remove-orphans --timeout 30 2>$null | Out-Null
     $containerIds = @(docker ps -aq --filter "label=com.docker.compose.project=$ProjectName")
     if ($containerIds.Count -gt 0) { & docker rm -f $containerIds 2>$null | Out-Null }
@@ -124,8 +128,16 @@ function Remove-Resources {
 try {
   $env:DZ23_STALWART_BOOTSTRAP_PASSWORD = $BootstrapPassword
   $env:DZ23_STALWART_USER_PASSWORD = $UserPassword
-  . (Join-Path $PSScriptRoot "probe-stalwart-provision.ps1") -SearchCount 1 -ResourcePrefix $stalwartResourcePrefix -DynamicPorts -KeepResources | Out-Null
-  if (-not $adminCredential) { throw "Stalwart admin credential was not retained in dot-sourced scope" }
+  # Keep the dot-sourced invocation unredirected: PowerShell can create a child
+  # scope when the invocation is piped or redirected, losing the provisioner
+  # state needed below (adminCredential, restoreContainer and ports).
+  . (Join-Path $PSScriptRoot "probe-stalwart-provision.ps1") -SearchCount 1 -ResourcePrefix $stalwartResourcePrefix -DynamicPorts -KeepResources
+  if ([string]::IsNullOrWhiteSpace([string]$adminCredential)) {
+    throw "Stalwart admin credential was not retained in dot-sourced scope"
+  }
+  if ([string]::IsNullOrWhiteSpace([string]$restoreContainer) -or $restoreHttpsPort -le 0) {
+    throw "Stalwart restore connection details were not retained in dot-sourced scope"
+  }
   Wait-TcpPort -Port $restoreHttpsPort
   $adminParts = $adminCredential.Split(":", 2)
 
@@ -195,7 +207,7 @@ try {
 
   if ($TwoAliasLoop) {
     $loopMessageId = "<dz23-forwarding-loop@fixture.test>"
-    $loopProbe = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -MessageId $loopMessageId | ConvertTo-Json -Compress
+    $loopProbe = & pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -MessageId $loopMessageId | ConvertTo-Json -Compress
     if ($LASTEXITCODE -ne 0) { throw "two-alias loop SMTP probe failed" }
     $inboundContainer = "$ProjectName-inbound-1"
     $loopSpoolAfterFirstHop = $null
@@ -260,7 +272,7 @@ try {
     $mailWebContainer = "$ProjectName-mail-web-1"
     & docker pause $stalwartContainer | Out-Null
     if ($LASTEXITCODE -ne 0) { throw "chaos could not pause only the Stalwart container" }
-    $chaosProbe = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -MessageId $chaosMessageId | ConvertTo-Json -Compress
+    $chaosProbe = & pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -MessageId $chaosMessageId | ConvertTo-Json -Compress
     if ($LASTEXITCODE -ne 0) { throw "chaos forwarding SMTP probe failed" }
 
     $spoolState = $null
@@ -328,11 +340,11 @@ try {
     return
   }
 
-  $first = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -IncludeSignedHeaders | ConvertTo-Json -Compress
+  $first = & pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -IncludeSignedHeaders | ConvertTo-Json -Compress
   if ($LASTEXITCODE -ne 0) { throw "first forwarding SMTP probe failed" }
-  $second = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -MessageId "<dz23-forwarding-retry@fixture.test>" | ConvertTo-Json -Compress
+  $second = & pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -MessageId "<dz23-forwarding-retry@fixture.test>" | ConvertTo-Json -Compress
   if ($LASTEXITCODE -ne 0) { throw "retry forwarding SMTP probe failed" }
-  $invalidRecipient = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "missing@example.test" -ExpectRecipientRejected | ConvertTo-Json -Compress
+  $invalidRecipient = & pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "missing@example.test" -ExpectRecipientRejected | ConvertTo-Json -Compress
   if ($LASTEXITCODE -ne 0 -or $invalidRecipient -notmatch "550|5\.1\.1") { throw "invalid forwarding recipient was not rejected: $invalidRecipient" }
 
   $sink = $null
@@ -353,7 +365,7 @@ try {
   if ($revoked.revokedDestinationId -ne $fixtureDestinationId) { throw "forwarding destination revocation did not complete" }
   Start-Sleep -Seconds 3
   $revokedMessageId = "<dz23-forwarding-revoked@fixture.test>"
-  $revokedProbe = & powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -MessageId $revokedMessageId | ConvertTo-Json -Compress
+  $revokedProbe = & pwsh -NoProfile -ExecutionPolicy Bypass -File (Join-Path $PSScriptRoot "probe-forwarding-e2e.ps1") -HostName "127.0.0.1" -Port 11025 -Recipient "inbox@example.test" -MessageId $revokedMessageId | ConvertTo-Json -Compress
   if ($LASTEXITCODE -ne 0) { throw "revoked forwarding SMTP probe failed" }
   $revokedSinkJson = Invoke-Compose @("exec", "-T", "forwarding-sink", "node", "-e", "const fs=require('fs'); const p='/var/lib/dz23-sink/messages.jsonl'; const rows=fs.existsSync(p)?fs.readFileSync(p,'utf8').trim().split(/\n/).filter(Boolean).map(JSON.parse):[]; const matching=rows.filter(r=>/message-id:\s*<dz23-forwarding-revoked@fixture.test>/i.test(r.message)); console.log(JSON.stringify({matchingRows:matching.length,noDeliveryAfterRevocation:matching.length===0}));") | Select-Object -Last 1
   $revokedSink = $revokedSinkJson | ConvertFrom-Json

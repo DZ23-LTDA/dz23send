@@ -6405,3 +6405,21 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   permanece a autoridade global para os demais requisitos.
 - **Limite:** default seguro não equivale a homologação, decisão comercial,
   revisão jurídica ou autorização de produção. F2–F4 continuam sem PASS.
+
+## Bloco 2026-12-23 — FWD-004 pós-hardening verificado
+
+- **EVIDENCE:** `pwsh -NoProfile -ExecutionPolicy Bypass -File
+  docker/mail-own/probe-dual-route-e2e.ps1 -TwoAliasLoop -NoBuild
+  -ProjectName dz23-fwd004-recheck-20261223` terminou com `PROBE_EXIT=0`.
+- **Resultado:** segundo salto único para `next@example.test`, route token
+  interno assinado, histórico do primeiro alias, SRS/ARC observados,
+  `finalSpool.remaining=0` e recuperação após restart verificada. O teardown
+  removeu os recursos do projeto descartável.
+- **Correção do harness:** dot-source sem redirecionamento, cleanup desconecta
+  o restore antes de remover a rede e probes SMTP usam `pwsh` 7, evitando o
+  Windows PowerShell 5.1 sem `ProcessStartInfo.ArgumentList`.
+- **Matriz:** FWD-004 promovido de `PARTIAL` para `PASS`; contagem oficial
+  recalculada para `19 PASS / 80 PARTIAL / 21 NOT_TESTED` em 120 requisitos,
+  progresso estrito **15,83%**.
+- **Limite:** prova local controlada pós-hardening; não prova DNS/MX/TCP25
+  público, carga de produção, entregabilidade externa ou multi-região.

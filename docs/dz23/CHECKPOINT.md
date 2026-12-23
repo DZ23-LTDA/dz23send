@@ -28,6 +28,22 @@
   independente; não há promoção da matriz nesta fatia.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — revisão independente formal do TST-006
+
+- **Revisor independente:** `Euclid` (subagente separado do autor), somente
+  leitura; não editou arquivos, não criou commit e não fez push.
+- **Comandos executados pelo revisor:** `git rev-parse HEAD` → exit 0,
+  `node scripts/evidence-manifest.mjs verify` → exit 0, com `verified 1
+  manifest records and 54 evidence artifacts`.
+- **Achado:** `HEAD=0a21e140f5f199ab3dec321406d0081e79d43ae2`, enquanto o registro
+  atual contém `env.commit=e06e7a94467194029f84ebf963748bba80bfa5b7`;
+  `reviewer.name=Codex`, `is_author=true` e `review_artifact_id=null`.
+- **Decisão:** `TST-006` permanece `PARTIAL`. A verificação de hashes/schema
+  passou, mas não há ainda um artefato de revisão independente vinculado no
+  manifesto e o commit de origem registrado não é o `HEAD` auditado.
+- **Próxima ação:** preservar este achado, regenerar o manifesto após o
+  checkpoint e desenhar o vínculo de revisão sem falsificar `PASS`.
+
 ## Bloco 2026-12-23 — CI verde após delimitação do smoke ARM64
 
 - **TASK-ID:** `C07-ARM64-PROBE`; o gate experimental de provisionamento ARM64

@@ -17,6 +17,7 @@ allowBuilds:
 
 minimumReleaseAgeExclude:
   - "@hookform/resolvers@7.0.21"
+  - bullmq@6.9.1
 
 # pnpm 10+ reads overrides from the workspace configuration. Keep this in sync
 # with package.json for deployment environments that still use pnpm 9.

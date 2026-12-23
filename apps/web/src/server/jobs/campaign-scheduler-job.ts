@@ -89,14 +89,10 @@ export class CampaignSchedulerService {
 
   static async start() {
     try {
-      await this.schedulerQueue.add(
-        "tick",
-        {},
-        {
-          jobId: "campaign-scheduler",
-          repeat: { every: SCHEDULER_TICK_MS },
-          ...DEFAULT_QUEUE_OPTIONS,
-        }
+      await this.schedulerQueue.upsertJobScheduler(
+        "campaign-scheduler",
+        { every: SCHEDULER_TICK_MS },
+        { name: "tick", data: {}, opts: { ...DEFAULT_QUEUE_OPTIONS } }
       );
     } catch (err) {
       // Adding the same repeatable job is idempotent; ignore job-exists errors

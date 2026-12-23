@@ -43,6 +43,10 @@ try {
   $env:DATABASE_URL = $databaseUrl
   $env:NEXTAUTH_SECRET = "local-stalwart-e2e-secret"
   $env:NEXTAUTH_URL = "http://127.0.0.1:$WebPort"
+  # This harness uses an ephemeral self-signed Stalwart certificate. Keep the
+  # explicit test environment so production validation never accepts insecure
+  # TLS merely because STALWART_INSECURE_TLS is present.
+  $env:NODE_ENV = "test"
   $env:REDIS_URL = $redisUrl
   $env:NEXT_PUBLIC_IS_CLOUD = "false"
   $env:FROM_EMAIL = "no-reply@fixture.invalid"
@@ -96,6 +100,11 @@ try {
   $psi.Environment["SMTP_SECURE"] = "false"
   $psi.Environment["SMTP_IGNORE_TLS"] = "true"
   $psi.Environment["DZ23_MAIL_TRANSPORT"] = "smtp"
+  $psi.Environment["NODE_ENV"] = "test"
+  # `next start` forces NODE_ENV=production. This is a disposable fixture with
+  # a self-signed certificate, so bypass only env-schema validation in this
+  # child process; production deployments never use this harness.
+  $psi.Environment["SKIP_ENV_VALIDATION"] = "true"
   $webProcess = [System.Diagnostics.Process]::Start($psi)
 
   $ready = $false

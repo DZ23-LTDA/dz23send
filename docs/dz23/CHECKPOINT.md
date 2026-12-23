@@ -6339,3 +6339,24 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
 - **Limite:** CI verde não promove requisitos funcionais PARTIAL; FWD-004,
   Webmail/JMAP/IMAP integrado, Oracle, carga e homologação externa continuam
   pendentes.
+
+## Bloco 2026-12-23 — compatibilidade BullMQ/cron-parser e startup do Webmail
+
+- **Causa raiz:** o override de segurança fixou `cron-parser@5.10.7`, enquanto
+  `bullmq@5.79.3` ainda dependia da API removida `parseExpression`; o processo
+  real falhava no hook de instrumentação apesar do build anterior passar.
+- **Correção:** `apps/web` foi alinhado para `bullmq@^6.9.1`, que declara
+  compatibilidade com `cron-parser@5.10.7`; o scheduler de campanhas migrou de
+  `repeat` para `Queue.upsertJobScheduler`, mantendo a cadência de 1,5 s.
+- **Harness:** o launcher E2E passou a marcar explicitamente o processo
+  descartável como `NODE_ENV=test` e a limitar `SKIP_ENV_VALIDATION=true` ao
+  filho `next start`; isso não altera validação de produção.
+- **Evidências locais:** typecheck web PASS; build de produção PASS (exit 0);
+  jobs/filas unitários PASS (`4` arquivos / `11` testes); startup do `.next`
+  registrou `Ready in 4.8s` sem `parseExpression is not a function`.
+- **Não verificado:** o E2E autenticado completo não foi promovido: duas
+  tentativas foram contaminadas por portas/containers de teste residuais e uma
+  terminou em `ENOIDENTIFIER` contra um Postgres que não era o fixture. Nenhum
+  PASS de Webmail completo é declarado.
+- **Próximo passo:** atualizar manifesto de evidências, rodar gates locais,
+  publicar commit e aguardar CI remoto antes de qualquer promoção.

@@ -172,3 +172,25 @@ A página oficial da Community Edition declara a edição Community sob
 produto DZ23, a análise de agregação/derivação e o mecanismo de Corresponding
 Source continuam sob o gate C10; não são inferidos apenas pela página do
 fornecedor.
+
+## Confirmação oficial da edição Community — 2026-12-23
+
+Consulta à página oficial da Community Edition confirmou que a edição
+Community é disponibilizada sob `AGPL-3.0` e que a Enterprise Edition é uma
+edição distinta. O repositório upstream também declara o modelo dual
+`AGPL-3.0`/`SELv3`. Isso confirma a classificação da edição escolhida para o
+inventário, mas não substitui a verificação do conteúdo exato da imagem
+`v1.2.4`, a análise jurídica do uso pelo DZ23 ou a decisão C10 sobre
+Corresponding Source.
+
+```text
+EVIDENCE: https://www.stalwart.email/open-source/ -> Community Edition:
+AGPL-3.0; Enterprise Edition separada; consulta realizada em 2026-12-23.
+EVIDENCE: https://github.com/stalwartlabs/stalwart -> upstream declara
+AGPL-3.0 e Stalwart Enterprise License 3.0; não foi usado como prova de
+execução do binário local.
+```
+
+O estado de C07/F0-S4 permanece `PARTIAL`: a prova de plataforma ainda é
+manifesto ARM64, não execução completa do spike em ARM64; também faltam
+revisão independente, decisão C10 e homologação operacional.

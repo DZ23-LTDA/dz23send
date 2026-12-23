@@ -1,5 +1,21 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — confirmação documental C07 sem promoção indevida
+
+- **TASK-ID:** `C07-LICENSE`; a fonte oficial do Stalwart confirma Community
+  sob `AGPL-3.0` e Enterprise como edição distinta. O inventário e o spike
+  foram atualizados para registrar essa evidência com a imagem `v1.2.4` e seu
+  digest já fixado.
+- **Verificação:** consulta à página oficial Community e ao repositório
+  upstream; a checagem local do Docker/Buildx não terminou de forma observável
+  nesta sessão, portanto não foi declarada nova prova de execução ARM64.
+- **Limites:** o manifesto ARM64 existente não equivale a execução ARM64; C07
+  continua `PARTIAL` até spike ARM64 executado, revisão independente, decisão
+  C10 e homologação operacional. Nenhuma conclusão jurídica foi inferida.
+- **Arquivos:** `docs/dz23/STALWART-SPIKE.md` e
+  `docs/dz23/LICENSES-SPDX.md`.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — regressão MCP-OFFLINE sem impacto nos módulos de e-mail
 
 - **TASK-ID:** `MCP-OFFLINE`; quando o MCP está desativado, a API normal

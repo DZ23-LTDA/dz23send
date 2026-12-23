@@ -71,3 +71,18 @@ EVIDENCE: `docker compose -f docker/prod/compose.yml config --quiet` com variáv
 EVIDENCE: `node scripts/verify-egress-dependencies.mjs` -> `runtimeRoots=[apps/web,apps/inbound,apps/smtp-server,apps/mcp-server]`, pacotes/referências de runtime Resend/ImprovMX proibidos: `violations=0`. O gate foi adicionado ao `package.json` como `egress:verify` e ao workflow `Web Tests`; ele cobre dependências e referências de relay, mas não substitui nftables/OCI/pcap.
 
 EVIDENCE: `pnpm topology:verify` -> `usesendNetworks=[default,mail]`, `postfixNetworks=[mail,mta-egress]`, `mailInternal=true`, `mtaEgressConsumers=[postfix]`, `violations=0`, exit 0. O contrato `scripts/verify-mail-topology-contract.mjs` materializa a composição de produção com `docker compose config --format json` e falha se web/usesend, inbound, Rspamd ou Stalwart receberem `mta-egress`, se `mail` deixar de ser interna ou se a imagem do usesend perder o digest. Isso fortalece a prova local de segmentação; ainda não substitui nftables/OCI/pcap ou uma execução na VM Oracle.
+
+## Hardening do compose de produção — 2026-12-23
+
+O serviço `usesend` de produção não recebe mais credenciais, endpoints ou
+flags AWS/SES/SNS legados. O único transporte configurado é
+`DZ23_MAIL_TRANSPORT=smtp`, e o verificador de topologia falha fechado se uma
+dessas variáveis voltar ao compose. Os nomes AWS usados pelo `rustfs-init`
+continuam restritos ao cliente S3 compatível local do armazenamento; eles não
+habilitam o transporte de e-mail.
+
+EVIDENCE: `pnpm topology:verify` -> `violations=0`, exit 0; inspeção do JSON
+materializado confirmou `DZ23_MAIL_TRANSPORT=smtp` e ausência de
+`AWS_ACCESS_KEY*`, `AWS_SECRET*`, `AWS_SES_ENDPOINT`, `AWS_SNS_ENDPOINT` e
+`SNS_SIGNATURE_VERIFICATION` no serviço `usesend`. Isso reforça o default
+seguro do compose, mas não substitui a prova de egress na OCI.

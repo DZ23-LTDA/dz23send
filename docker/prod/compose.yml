@@ -114,12 +114,6 @@ services:
       - DATABASE_URL=${DATABASE_URL:?err}
       - NEXTAUTH_URL=${NEXTAUTH_URL:?err}
       - NEXTAUTH_SECRET=${NEXTAUTH_SECRET:?err}
-      - AWS_ACCESS_KEY=${AWS_ACCESS_KEY:-}
-      - AWS_SECRET_KEY=${AWS_SECRET_KEY:-}
-      - AWS_ACCESS_KEY_ID=${AWS_ACCESS_KEY_ID:-}
-      - AWS_SECRET_ACCESS_KEY=${AWS_SECRET_ACCESS_KEY:-}
-      - AWS_DEFAULT_REGION=${AWS_DEFAULT_REGION:?err}
-      - SNS_SIGNATURE_VERIFICATION=${SNS_SIGNATURE_VERIFICATION:-enforce}
       # Production mail is always submitted to the DZ23-operated SMTP boundary.
       - DZ23_MAIL_TRANSPORT=smtp
       # Required to encrypt tenant DKIM private keys before they reach Postgres.

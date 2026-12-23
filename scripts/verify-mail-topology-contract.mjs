@@ -68,6 +68,12 @@ const services = config.services ?? {};
 const networks = config.networks ?? {};
 const networkNames = (service) =>
   Object.keys(services[service]?.networks ?? {});
+const environmentEntries = (service) => {
+  const environment = services[service]?.environment ?? {};
+  if (Array.isArray(environment)) return environment;
+  return Object.entries(environment).map(([key, value]) => `${key}=${value ?? ""}`);
+};
+const usesendEnvironment = environmentEntries("usesend");
 const violations = [];
 
 if (
@@ -98,6 +104,21 @@ if (services.usesend?.pull_policy !== "never")
   violations.push("usesend must use pull_policy=never");
 if (!String(services.usesend?.image ?? "").includes("@sha256:"))
   violations.push("usesend image must be digest-pinned");
+if (!usesendEnvironment.includes("DZ23_MAIL_TRANSPORT=smtp"))
+  violations.push("usesend must force the owned SMTP transport");
+const forbiddenLegacyMailConfig = [
+  "AWS_ACCESS_KEY",
+  "AWS_SECRET_KEY",
+  "AWS_ACCESS_KEY_ID",
+  "AWS_SECRET_ACCESS_KEY",
+  "AWS_SES_ENDPOINT",
+  "AWS_SNS_ENDPOINT",
+  "SNS_SIGNATURE_VERIFICATION",
+];
+for (const key of forbiddenLegacyMailConfig) {
+  if (usesendEnvironment.some((entry) => entry.startsWith(`${key}=`)))
+    violations.push(`usesend must not inject legacy AWS/SES/SNS setting ${key}`);
+}
 if (!networkNames("smtp-submission").includes("mail"))
   violations.push("smtp-submission must use the internal mail network");
 if (networkNames("smtp-submission").includes("mta-egress"))

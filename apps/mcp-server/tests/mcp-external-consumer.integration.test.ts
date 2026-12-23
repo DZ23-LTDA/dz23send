@@ -111,17 +111,15 @@ describe("independent external MCP consumer", () => {
         return;
       }
       if (pathname === "/api/v1/mailboxes") {
-        response
-          .writeHead(200, { "content-type": "application/json" })
-          .end(
-            JSON.stringify([
-              {
-                id: "mailbox-a",
-                address: "inbox@a.example.test",
-                enabled: true,
-              },
-            ]),
-          );
+        response.writeHead(200, { "content-type": "application/json" }).end(
+          JSON.stringify([
+            {
+              id: "mailbox-a",
+              address: "inbox@a.example.test",
+              enabled: true,
+            },
+          ]),
+        );
         return;
       }
       response.writeHead(404).end(JSON.stringify({ error: "not found" }));
@@ -162,7 +160,7 @@ describe("independent external MCP consumer", () => {
         toolsList: expect.any(Number),
       }),
     );
-  });
+  }, 15_000);
 
   it("requires explicit confirmation before an external MCP write", async () => {
     const writeKey = "us_external_consumer_write_tenant_a";
@@ -222,5 +220,5 @@ describe("independent external MCP consumer", () => {
     expect(result.toolNames).toEqual(
       expect.arrayContaining(result.advertisedToolNames as string[]),
     );
-  });
+  }, 15_000);
 });

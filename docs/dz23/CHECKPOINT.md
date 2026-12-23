@@ -6161,3 +6161,19 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   reputação de IP, MX remoto, Stalwart real, Stripe de teste ou homologação
   independente. Os requisitos correspondentes permanecem sem promoção.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+## Bloco 2026-12-23 — configuração de consumidor externo MCP
+
+- **Branch/SHA inicial:** `dz23/main` em `c0a74622`.
+- **Objetivo:** tornar explícito o contrato para IAs e clientes externos
+  integrarem o MCP sem acessar componentes internos ou contornar autorização.
+- **Arquivos alterados:** `docs/dz23/MCP-CLIENT-CONFIG.md` e registro no
+  `docs/dz23/MCP-OPERATIONAL-PLAN.md`.
+- **Requisitos verificados:** URL/segredo, Bearer, inicialização JSON-RPC,
+  catálogo filtrado, tenant derivado da chave, confirmação/idempotência,
+  erros operacionais, kill-switch e limites de evidência.
+- **Validação prevista:** inspeção de diff, `git diff --check`, manifesto de
+  evidências, lint e workflow Web Tests após push.
+- **Pendências:** não é homologação externa nem promoção de M4; Oracle/MX,
+  carga, Forward/Mailbox externos e revisão independente continuam abertos.
+- **Próximo passo:** retestar os gates locais, regenerar/verificar manifesto,
+  publicar somente após os gates locais passarem e acompanhar o CI.

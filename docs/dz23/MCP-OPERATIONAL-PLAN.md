@@ -974,3 +974,18 @@ com exit `0`. Detalhes sanitizados em
 `STATUS`: catálogo read-only `VERIFICADO` localmente. A prova não cobre
 Oracle, DNS/MX externo, cliente de IA externo, produção ou revisão
 independente; o percentual oficial permanece `10,83%`.
+
+### MCP — configuração operacional para consumidores externos — 2026-12-23
+
+`IMPLEMENTATION/EVIDENCE`: foi adicionada a referência operacional
+`docs/dz23/MCP-CLIENT-CONFIG.md`. Ela documenta somente o contrato público
+Streamable HTTP: variáveis seguras, `Authorization: Bearer`, inicialização,
+descoberta por `tools/list`, separação `MCP_READ`/`MCP_WRITE`, confirmação,
+idempotência, tratamento de `429`/`503`/timeouts e limites da evidência. O
+documento não cria acesso direto a componentes internos nem apresenta
+homologação externa como concluída.
+
+`STATUS`: documentação de integração `IMPLEMENTED` e revisada estaticamente.
+O consumidor externo nativo continua verificado localmente; produção,
+Oracle/MX, carga, Forward/Mailbox externo e revisão independente permanecem
+pendentes. O percentual oficial da matriz não muda por documentação.

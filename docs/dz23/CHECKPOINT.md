@@ -386,6 +386,20 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — advisories de produção corrigidos e CI verde
+
+- **Branch/SHA:** `dz23/main` / `af81c63a44937a7179016eea043f69188b08915a`.
+- **Correção:** Hono atualizado para `4.13.26+`; override de
+  `postcss-selector-parser` atualizado para `6.1.6+`; lockfile regenerado.
+- **EVIDENCE:** `pnpm audit --prod --json` — `0 low / 0 moderate / 0 high / 0 critical`;
+  `pnpm supply-chain:verify`, typecheck, lint e MCP `4 arquivos / 32 testes` aprovados.
+- **CI remoto:** Web Tests `51253716102` — `completed/success`, 42 etapas aprovadas,
+  incluindo build de produção, ARM64, MCP, unitários e integração.
+- A correção reduz o risco conhecido de dependências, mas não promove sozinha
+  `SEC-010`: ainda faltam evidências de proveniência assinada, Actions pinadas por
+  SHA e homologação operacional de produção.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI remoto verde do checkpoint de evidências
 
 - **Branch/SHA:** `dz23/main` / `86eb3e4d3393f3b8ca2f14d5073e8f5ef39f1890`.

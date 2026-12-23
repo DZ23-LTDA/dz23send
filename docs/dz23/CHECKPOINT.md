@@ -6292,3 +6292,17 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   ARM64, carga concorrente, Oracle/MX, RPO/RTO, licença formal e revisão
   independente. C07/F0-S4 continuam `PARTIAL`.
 - **Artefato:** `docs/dz23/STALWART-E2E-2026-12-23.md`.
+
+## Bloco 2026-12-23 — catálogo MCP anunciado versus exposto
+
+- **Commit local/publicado:** `198e7759`; branch `dz23/main`.
+- **Objetivo:** impedir divergência entre as ferramentas declaradas por
+  `get_capabilities` e as ferramentas realmente disponíveis em `tools/list`.
+- **Arquivos:** `apps/mcp-server/scripts/mcp-external-consumer.mjs` e
+  `apps/mcp-server/tests/mcp-external-consumer.integration.test.ts`.
+- **Evidência local:** suíte MCP `5` arquivos / `35` testes, exit `0`; Prettier
+  e `git diff --check` aprovados antes do commit.
+- **CI:** run `51385463725` ainda estava `in_progress` no último polling;
+  nenhum PASS remoto é declarado antes da conclusão.
+- **Não verificado:** chave de produção, mutação real, carga, Oracle/MX,
+  homologação externa e revisão independente. M4 permanece `PARTIAL`.

@@ -331,6 +331,19 @@ EVIDENCE: `hono.api.test.ts` — 12/12 testes PASS localmente; workflow
 incluindo API e integração. Quota de produto, consumidor MCP externo e revisão
 independente continuam pendentes.
 
+### MCP — consumidor externo verifica catálogo anunciado — 2026-12-23
+
+`IMPLEMENTATION/EVIDENCE`: o consumidor nativo agora achata os nomes de
+ferramentas retornados por `get_capabilities` e exige que todos estejam
+presentes no `tools/list` da mesma sessão autenticada. A verificação é feita
+para `MCP_READ` e `MCP_WRITE`; ela detecta divergência entre descoberta e
+execução sem realizar mutações.
+
+`STATUS`: contrato de descoberta e exposição do catálogo verificado localmente
+em `5` arquivos / `35` testes MCP, exit `0`. A evidência continua limitada a
+fixture local/CI: não promove homologação de produção, carga, Oracle/MX,
+chave real ou revisão independente.
+
 O teste de isolamento confirma que `DZ23_MODULE_SEND_ENABLED=false` retorna
 `503` somente para uma chave MCP e deixa a mesma rota disponível para uma chave
 API `FULL`. Assim, o kill switch do plano de controle não interrompe o caminho

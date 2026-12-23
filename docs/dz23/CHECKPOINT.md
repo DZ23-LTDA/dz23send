@@ -386,6 +386,18 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI verde do segundo registro documental
+
+- **Branch/SHA:** `dz23/main` / `2f45e54a558bf4cb80fb17877b2c0cf445c65aee`.
+- **CI remoto:** Web Tests `51205898982` terminou `completed/success`; o job
+  `web-tests` concluiu build, testes, integração, supply chain e limpeza.
+- **Escopo:** este SHA contém somente checkpoint e manifesto de evidências;
+  nenhum código de runtime foi alterado.
+- **Limite da evidência:** os requisitos que exigem infraestrutura real,
+  entregabilidade externa, Stalwart, Stripe de teste, backup/restore e
+  homologação E2E independente permanecem sem promoção automática.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde do manifesto atualizado
 
 - **Branch/SHA:** `dz23/main` / `8ae22fecbf596fee7e1bb06dfd159e6fa4ad7e1b`.

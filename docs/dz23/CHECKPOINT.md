@@ -1,5 +1,22 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — CI verde do hardening de billing e observabilidade
+
+- **Branch/SHA:** `dz23/main` / `7e4c6cf6dd010ad9e6934c57fce372320d05b5de`.
+- **Alterações integradas:** validação de valores monetários antes da primeira
+  escrita no ledger/outbox, teste de falha do Stripe sem envio de e-mail ou
+  transação, healthchecks de Valkey/UseSend/MCP e dependências por
+  `service_healthy`.
+- **Verificação local:** manifesto com 54 artefatos, OPS-OBS 6/6, topologia,
+  supply-chain, lint, typecheck Web e `git diff --check` terminaram com exit
+  code `0`.
+- **CI remoto:** Web Tests `51306332937` para este SHA terminou
+  `completed/success`, incluindo o novo gate de observabilidade, build de
+  produção, unitários, API e integração.
+- **Limites:** healthchecks não comprovam SLO, entrega SMTP, Inbox, Oracle ou
+  homologação externa; a fatia não promove requisitos da matriz.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — OPS-OBS healthchecks locais de produção
 
 - **TASK-ID:** `OPS-OBS`; healthchecks Redis, `usesend` e MCP foram adicionados

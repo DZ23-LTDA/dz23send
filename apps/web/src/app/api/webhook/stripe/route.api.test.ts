@@ -176,7 +176,14 @@ describe("stripe webhook route", () => {
     state.constructedEvent = {
       id: "evt_refunded",
       type: "charge.refunded",
-      data: { object: { customer: "cus_test", id: "ch_refunded" } },
+      data: {
+        object: {
+          customer: "cus_test",
+          id: "ch_refunded",
+          amount_refunded: 1500,
+          currency: "brl",
+        } as unknown as { customer: string; id: string },
+      },
     };
 
     const response = await POST(
@@ -186,6 +193,12 @@ describe("stripe webhook route", () => {
     expect(response.status).toBe(200);
     expect(syncStripeData).toHaveBeenCalledWith("cus_test", undefined, {
       refunded: true,
+      refund: {
+        refundId: "evt_refunded",
+        sourceId: "ch_refunded",
+        amountCents: 1500,
+        currency: "brl",
+      },
     });
     expect(completeStripeEvent).toHaveBeenCalledWith("evt_refunded");
   });

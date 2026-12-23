@@ -11,7 +11,12 @@ export async function monitorMailRoleboxes(
     select: { id: true, teamId: true, name: true },
   });
   const mailboxes = await db.mailbox.findMany({
-    select: { address: true, enabled: true },
+    select: {
+      address: true,
+      enabled: true,
+      storeAccountId: true,
+      storeCredentialCiphertext: true,
+    },
   });
   const mailboxByAddress = new Map(
     mailboxes.map((mailbox) => [mailbox.address.toLowerCase(), mailbox]),
@@ -22,7 +27,13 @@ export async function monitorMailRoleboxes(
     for (const localPart of MAIL_ROLE_LOCAL_PARTS) {
       const address = `${localPart}@${domain.name.toLowerCase()}`;
       const mailbox = mailboxByAddress.get(address);
-      if (mailbox?.enabled) continue;
+      if (
+        mailbox?.enabled &&
+        mailbox.storeAccountId &&
+        mailbox.storeCredentialCiphertext
+      ) {
+        continue;
+      }
 
       const reason = `Role mailbox unavailable: ${address}`;
       const since = new Date(now.getTime() - ALERT_DEDUPLICATION_MS);

@@ -9,7 +9,7 @@ import { resolveEnabledModules } from "./module-entitlements";
 import { getCurrentCatalog } from "./plan-catalog";
 import { deriveBillingLifecycle } from "./billing-lifecycle";
 import { appendAuditLog } from "../service/audit-log";
-import { recordBillingConfirmation } from "./billing-ledger";
+import { recordBillingConfirmation, recordBillingRefund } from "./billing-ledger";
 
 export function getStripe() {
   if (!env.STRIPE_SECRET_KEY) {
@@ -173,6 +173,12 @@ export type StripeBillingEvent = {
 export type StripeSyncOptions = {
   now?: Date;
   refunded?: boolean;
+  refund?: {
+    refundId: string;
+    sourceId: string;
+    amountCents: number;
+    currency: string;
+  };
 };
 
 export async function syncStripeData(
@@ -324,6 +330,21 @@ export async function syncStripeData(
         metadata: {
           eventId: billingEvent.eventId,
           eventType: billingEvent.eventType,
+        },
+      });
+    }
+
+    if (options.refund) {
+      await recordBillingRefund(tx, {
+        teamId: team.id,
+        source: "STRIPE",
+        sourceId: options.refund.sourceId,
+        refundId: options.refund.refundId,
+        amountCents: options.refund.amountCents,
+        currency: options.refund.currency,
+        metadata: {
+          eventId: options.refund.refundId,
+          chargeId: options.refund.sourceId,
         },
       });
     }

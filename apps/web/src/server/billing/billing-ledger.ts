@@ -12,6 +12,16 @@ export type BillingConfirmation = {
   metadata?: Prisma.InputJsonValue;
 };
 
+export type BillingRefund = {
+  teamId: number;
+  source: "MANUAL" | "STRIPE";
+  sourceId: string;
+  refundId: string;
+  amountCents: number;
+  currency: string;
+  metadata?: Prisma.InputJsonValue;
+};
+
 /** Writes the monetary confirmation and its durable processing intent together. */
 export async function recordBillingConfirmation(
   tx: BillingTransaction,
@@ -56,6 +66,58 @@ export async function recordBillingConfirmation(
         source: input.source,
         sourceId: input.sourceId,
         amountCents: input.amountCents,
+        currency: input.currency.toUpperCase(),
+      },
+    },
+    update: {},
+  });
+}
+
+/** Append a compensating refund fact without mutating the original payment. */
+export async function recordBillingRefund(
+  tx: BillingTransaction,
+  input: BillingRefund,
+) {
+  if (!Number.isSafeInteger(input.amountCents) || input.amountCents < 0) {
+    throw new Error("BILLING_REFUND_AMOUNT_INVALID");
+  }
+
+  const kind = "payment_refunded";
+  const idempotencyKey = `refund:${input.source.toLowerCase()}:${input.refundId}`;
+
+  await tx.billingLedgerEntry.upsert({
+    where: {
+      teamId_idempotencyKey: { teamId: input.teamId, idempotencyKey },
+    },
+    create: {
+      teamId: input.teamId,
+      source: input.source,
+      sourceId: input.sourceId,
+      kind,
+      idempotencyKey,
+      amountCents: -input.amountCents,
+      currency: input.currency.toUpperCase(),
+      metadata: input.metadata,
+    },
+    update: {},
+  });
+
+  await tx.outboxEvent.upsert({
+    where: {
+      teamId_idempotencyKey: {
+        teamId: input.teamId,
+        idempotencyKey: `billing:${idempotencyKey}`,
+      },
+    },
+    create: {
+      teamId: input.teamId,
+      idempotencyKey: `billing:${idempotencyKey}`,
+      kind: "billing.payment_refunded",
+      payload: {
+        source: input.source,
+        sourceId: input.sourceId,
+        refundId: input.refundId,
+        amountCents: -input.amountCents,
         currency: input.currency.toUpperCase(),
       },
     },

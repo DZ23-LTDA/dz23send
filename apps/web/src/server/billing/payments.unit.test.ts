@@ -24,6 +24,12 @@ const { envState, dbState, stripeState, teamServiceState, auditState } =
       teamModuleEntitlement: {
         upsert: vi.fn(),
       },
+      billingLedgerEntry: {
+        upsert: vi.fn(),
+      },
+      outboxEvent: {
+        upsert: vi.fn(),
+      },
       planCatalogVersion: {
         findFirstOrThrow: vi.fn().mockResolvedValue({ id: "catalog-v1" }),
       },
@@ -384,7 +390,16 @@ describe("createCheckoutSessionForTeam", () => {
     });
 
     const now = new Date("2027-01-03T00:00:00.000Z");
-    await syncStripeData("cus_test", undefined, { now, refunded: true });
+    await syncStripeData("cus_test", undefined, {
+      now,
+      refunded: true,
+      refund: {
+        refundId: "evt_refunded",
+        sourceId: "ch_refunded",
+        amountCents: 1500,
+        currency: "brl",
+      },
+    });
 
     expect(dbState.team.update).toHaveBeenCalledWith({
       where: { id: 23 },
@@ -395,6 +410,25 @@ describe("createCheckoutSessionForTeam", () => {
       expect.objectContaining({
         action: "STRIPE_BILLING_REFUNDED",
         createdAt: now,
+      }),
+    );
+    expect(dbState.billingLedgerEntry.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          source: "STRIPE",
+          sourceId: "ch_refunded",
+          kind: "payment_refunded",
+          amountCents: -1500,
+          currency: "BRL",
+        }),
+      }),
+    );
+    expect(dbState.outboxEvent.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        create: expect.objectContaining({
+          kind: "billing.payment_refunded",
+          payload: expect.objectContaining({ amountCents: -1500 }),
+        }),
       }),
     );
   });

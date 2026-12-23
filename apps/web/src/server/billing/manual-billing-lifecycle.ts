@@ -1,6 +1,7 @@
 import { Plan, ProductModule, type Prisma } from "@prisma/client";
 import { db } from "~/server/db";
 import { appendAuditLog } from "~/server/service/audit-log";
+import { recordBillingRefund } from "./billing-ledger";
 
 export const MANUAL_GRACE_PERIOD_DAYS = 7;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -150,6 +151,15 @@ export async function refundManualPayment(input: {
     const refunded = await tx.manualPayment.update({
       where: { id: locked.id },
       data: { status: "REFUNDED", refundedAt: now, refundReason: reason },
+    });
+    await recordBillingRefund(tx, {
+      teamId: locked.teamId,
+      source: "MANUAL",
+      sourceId: locked.reference,
+      refundId: locked.reference,
+      amountCents: locked.amountCents,
+      currency: locked.currency,
+      metadata: { reference: locked.reference, reason },
     });
     await tx.subscription.updateMany({
       where: { id: `manual:${locked.reference}`, teamId: locked.teamId },

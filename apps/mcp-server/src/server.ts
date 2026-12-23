@@ -178,7 +178,8 @@ const MCP_CAPABILITIES = {
       "idempotencyKey",
     ],
     destructiveActionsRequireConfirmation: true,
-    credentialsAndSecretsNeverReturned: true,
+    readCredentialsAndSecretsNeverReturned: true,
+    writeSecretsReturnedOnlyOnce: true,
     tenantIsolationEnforcedByServer: true,
   },
 } as const;

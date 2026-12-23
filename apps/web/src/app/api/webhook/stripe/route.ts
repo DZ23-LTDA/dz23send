@@ -129,7 +129,24 @@ export async function POST(req: Request) {
     try {
       const billingEvent = extractBillingEvent(event);
       if (event.type === "charge.refunded") {
-        await syncStripeData(customerId, undefined, { refunded: true });
+        const refund = event.data.object as Stripe.Charge;
+        if (
+          typeof refund.id !== "string" ||
+          !Number.isSafeInteger(refund.amount_refunded) ||
+          refund.amount_refunded < 0 ||
+          typeof refund.currency !== "string"
+        ) {
+          throw new Error("Stripe refund payload is invalid");
+        }
+        await syncStripeData(customerId, undefined, {
+          refunded: true,
+          refund: {
+            refundId: event.id,
+            sourceId: refund.id,
+            amountCents: refund.amount_refunded,
+            currency: refund.currency,
+          },
+        });
       } else if (billingEvent) {
         await syncStripeData(customerId, billingEvent);
       } else {

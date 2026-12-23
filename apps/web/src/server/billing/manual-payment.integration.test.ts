@@ -177,6 +177,29 @@ describeIntegration("manual billing contingency", () => {
       plan: Plan.FREE,
     });
     await expect(
+      db.billingLedgerEntry.findMany({
+        where: { teamId: team.id },
+        orderBy: { createdAt: "asc" },
+        select: { kind: true, amountCents: true, idempotencyKey: true },
+      }),
+    ).resolves.toEqual([
+      expect.objectContaining({
+        kind: "payment_confirmed",
+        amountCents: 1500,
+        idempotencyKey: "manual:DZ23-PIX-LIFE-002",
+      }),
+      expect.objectContaining({
+        kind: "payment_refunded",
+        amountCents: -1500,
+        idempotencyKey: "refund:manual:DZ23-PIX-LIFE-002",
+      }),
+    ]);
+    await expect(
+      db.outboxEvent.count({
+        where: { teamId: team.id, kind: "billing.payment_refunded" },
+      }),
+    ).resolves.toBe(1);
+    await expect(
       db.teamModuleEntitlement.findUnique({
         where: {
           teamId_module: { teamId: team.id, module: ProductModule.SEND },

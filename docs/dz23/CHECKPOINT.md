@@ -386,6 +386,39 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — ledger compensatório, roles e contrato MCP
+
+- **Branch/SHA de trabalho:** `dz23/main` / `c8638c8f` antes do próximo
+  commit; alterações locais ainda não publicadas neste checkpoint.
+- **C14 — correção implementada:** `recordBillingRefund` grava uma entrada
+  `payment_refunded` negativa e idempotente no `BillingLedgerEntry`, cria o
+  outbox `billing.payment_refunded` na mesma transação e nunca altera/apaga a
+  confirmação original. O fluxo manual e o webhook Stripe
+  `charge.refunded` usam o mesmo boundary.
+- **C12 — correção implementada:** o monitor de `postmaster@`, `abuse@` e
+  `tlsrpt@` só considera a role saudável quando a mailbox está habilitada e
+  possui `storeAccountId` e `storeCredentialCiphertext`; foi adicionado teste
+  para store ausente e credencial ausente.
+- **MCP — contrato corrigido:** a descrição separa
+  `readCredentialsAndSecretsNeverReturned` de
+  `writeSecretsReturnedOnlyOnce`, refletindo que `MCP_READ` nunca recebe
+  segredos, enquanto duas operações de escrita retornam segredo somente uma
+  vez.
+- **Evidência local:** 4 arquivos/20 testes direcionados PASS; `pnpm --filter
+  web typecheck` PASS; `pnpm --filter web lint` PASS;
+  `git diff --check` PASS.
+- **Integração:** `manual-payment.integration.test.ts` não foi coletado nesta
+  máquina porque a fixture Docker não conseguiu bindar a porta `54329`; a
+  fixture parcial foi desmontada com `pnpm test:infra:down` exit `0`. Isso é
+  `NOT_VERIFIED`, não PASS nem falha de produto.
+- **Limite de promoção:** C12 e C14 permanecem `PARTIAL` até execução de
+  integração real, assinatura Stripe no Test Mode e reconciliação completa;
+  nenhum estado da matriz foi alterado por este bloco.
+- **Nota de segurança:** uma auditoria encontrou credenciais Stripe presentes
+  no ambiente de processo; valores não foram expostos. Rotação/revogação no
+  provedor é recomendada antes de qualquer uso produtivo.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde do checkpoint publicado
 
 - **Branch/SHA:** `dz23/main` / `37c05d5abe78c80f7f8db6d29b6e1ae4d37c5068`.

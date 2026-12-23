@@ -447,6 +447,10 @@
 - O teardown removeu containers, rede e volumes da fixture. O resultado é
   `LOCAL_VERIFIED` para esta fatia; C06 permanece `PARTIAL` porque Oracle,
   produção, MX externo e revisão independente ainda não foram comprovados.
+- **CI remoto:** Web Tests `51287816462`, no mesmo SHA, terminou
+  `completed/success` após passar typecheck, lint, manifesto, políticas,
+  supply-chain, ARM64, MCP, build de produção, migrations, unitários, tRPC,
+  API, integração e cleanup.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
 ## Bloco 2026-12-23 — canário real do container de SMTP submission

@@ -133,3 +133,10 @@ containers, a rede e os volumes.
 **Limite:** esta evidência é hermética/local e não substitui Oracle, produção,
 MX externo, revisão independente ou homologação. C06 permanece `PARTIAL` na
 matriz oficial.
+
+O SHA `c1c3babdbaf4c5a6a364587f2b07f00c0d73d758` também foi validado pelo
+GitHub Actions Web Tests `51287816462`, concluído com `success`. O workflow
+passou os gates de typecheck, lint, manifesto, segurança/supply-chain, ARM64,
+MCP, build de produção, migrations, unitários, tRPC, API, integração e
+cleanup. Esse CI valida o checkout publicado, mas não altera os limites de
+homologação externa acima.

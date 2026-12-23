@@ -386,6 +386,18 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI verde do registro documental do manifesto
+
+- **Branch/SHA:** `dz23/main` / `0b2277342a9b57380edc3547d397552ea9624f3f`.
+- **Escopo:** checkpoint e manifesto de evidências; nenhum código de produto foi
+  alterado neste bloco.
+- **CI remoto:** Web Tests `51218363961` terminou `completed/success` no mesmo
+  SHA, sem etapas com falha.
+- **Limite da evidência:** o CI verde valida os gates automatizados, mas não
+  promove requisitos que dependem de Oracle, DNS/PTR/TCP25, reputação de IP, MX
+  remoto, Stalwart real, Stripe de teste ou homologação independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — CI verde após atualização do manifesto de evidências
 
 - **Branch/SHA:** `dz23/main` / `c3475f34238de23c719b2fd199fd8b92013b606a`.

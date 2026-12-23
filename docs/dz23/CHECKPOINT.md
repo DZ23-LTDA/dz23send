@@ -6325,3 +6325,17 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
 - **Próximo passo:** corrigir/diagnosticar a indisponibilidade do compose/
   provisionador em ambiente local ou executar o mesmo harness em ambiente
   autorizado com Docker saudável; não relaxar o critério de aceite.
+
+## Bloco 2026-12-23 — CI verde após timeout MCP e manifesto
+
+- **Commit validado:** `9054f4e9` em `dz23/main`.
+- **Run remoto:** Web Tests `51399232336` terminou `completed / success`.
+- **Correções cobertas:** timeout explícito dos dois testes de consumidor MCP
+  (`8053734b`) e atualização do hash do verificador de topologia no manifesto
+  (`9054f4e9`).
+- **Gates observados:** manifesto, change-control, lint, typecheck, segurança,
+  supply-chain, orçamento, Trivy, ARM64, build de produção, unitários, tRPC,
+  API e integração concluíram sem falha.
+- **Limite:** CI verde não promove requisitos funcionais PARTIAL; FWD-004,
+  Webmail/JMAP/IMAP integrado, Oracle, carga e homologação externa continuam
+  pendentes.

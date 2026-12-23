@@ -1,5 +1,25 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — integração de hardening, busca e evidência
+
+- **Branch/SHA:** `dz23/main` / `84bbf1732e8cc01c3b2c72a24745b44dde7d0b7a`.
+- **Alterações integradas:** remoção de configuração AWS/SES/SNS legada do
+  serviço de produção, bases Docker web/SMTP fixadas por digest, verificador
+  de supply-chain ampliado, busca Mailbox indexando `to`/`cc`/`bcc`, harness
+  FWD-004 com preflight de imagens/timeouts e contrato TST-006 com vínculo
+  obrigatório de revisão independente.
+- **Verificação local:** manifesto com 52 artefatos, supply-chain, topologia,
+  testes de busca Mailbox (3 arquivos/11 testes), typecheck Web, gitleaks e
+  `git diff --check` terminaram com exit code `0`.
+- **CI remoto:** Web Tests `51297928154` para este SHA terminou
+  `completed/success`, incluindo typecheck, lint, manifesto, políticas,
+  orçamento, smoke ARM64, build de produção, unitários, API e integração.
+- **Limites:** FWD-004 completo continua `PARTIAL/NOT_VERIFIED` porque as
+  imagens locais necessárias não estavam disponíveis e a tentativa com build
+  foi interrompida; a busca não foi validada em Stalwart/Oracle. O CI verde
+  não promove automaticamente requisitos externos ou revisão independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — reserva idempotente de quota para forwarding
 
 - `ForwardingQuotaReservation` e sua migration aditiva criam uma reserva por

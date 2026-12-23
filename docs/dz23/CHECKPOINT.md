@@ -1,5 +1,19 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — CI verde após delimitação do smoke ARM64
+
+- **TASK-ID:** `C07-ARM64-PROBE`; o gate experimental de provisionamento ARM64
+  via QEMU foi removido após a falha comprovada no run `51334853042`, mantendo
+  o smoke real do binário ARM64 e o harness completo disponível para runner
+  ARM64 nativo.
+- **CI remoto:** Web Tests `51338181479` terminou `completed/success` para o
+  SHA `c0d21b4266c5b9a5487e404927a4742223cfbce7`; passaram smoke ARM64, MCP,
+  build de produção, unitários, tRPC, API e integração, além dos gates de
+  políticas, segurança, SBOM, Trivy e orçamento.
+- **Status:** C07/F0-S4 continua `PARTIAL`; CI verde não prova execução ARM64
+  nativa, carga, DR/RTO/RPO, tenants Enterprise, revisão independente ou C10.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — smoke executável do Stalwart Community em ARM64
 
 - **TASK-ID:** `C07-ARM64-SMOKE`; o workflow passou a executar o binário

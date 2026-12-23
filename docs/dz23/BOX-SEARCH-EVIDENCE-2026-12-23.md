@@ -59,3 +59,20 @@ a rede `unsend-test` no `finally`; portanto, essa parte permanece
 Esta fatia prova a projeção local e a regressão de código. Não prova uma sessão
 IMAP/JMAP externa, Stalwart em Oracle, carga de produção, restore, MX público ou
 homologação de entrega. F0-S10/BOX permanece `PARTIAL`.
+
+## Integração tRPC real — 2026-12-23
+
+- Fixture descartável `dz23-box003-20261223` com Postgres/Valkey reais em
+  `55429/56381`; as 97 migrations foram aplicadas com sucesso.
+- Com `RUN_INTEGRATION=true`, `NEXTAUTH_URL` de fixture e `SKIP_ENV_VALIDATION`
+  controlado, `mailbox.trpc.integration.test.ts` executou **1 arquivo / 15
+  testes aprovados**, incluindo operações tenant-scoped, administração de
+  caixa, busca por destinatário e medição de 10.000 mensagens.
+- O teste de busca registrou `count=10000`, `samples=20` e `p95_ms=458.14`.
+- O teardown removeu containers, rede e volumes; o comando terminou com
+  `BOX003_EXIT=0`.
+
+Esta execução remove a lacuna anterior de infraestrutura/porta para a suíte
+tRPC, mas não promove BOX-003, BOX-010 ou BOX-004: ainda faltam inspeção visual
+E2E, cliente IMAP autorizado, restore com Stalwart real e o conjunto completo de
+budgets de navegador.

@@ -6423,3 +6423,16 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   progresso estrito **15,83%**.
 - **Limite:** prova local controlada pós-hardening; não prova DNS/MX/TCP25
   público, carga de produção, entregabilidade externa ou multi-região.
+
+## Bloco 2026-12-23 — integração real Mailbox/Busca
+
+- **EVIDENCE:** fixture `dz23-box003-20261223` isolada em Postgres/Valkey
+  `55429/56381`, 97 migrations aplicadas e `mailbox.trpc.integration.test.ts`
+  executado com `RUN_INTEGRATION=true`: **15/15 testes aprovados**, exit 0.
+- **Medição:** busca de 10.000 mensagens, 20 amostras, `p95_ms=458.14`.
+- **Teardown:** containers, rede e volumes da fixture removidos sem resíduos.
+- **Interpretação:** fortalece BOX-003/BOX-010 e a busca de BOX-004, mas não
+  promove nenhum requisito: continuam pendentes E2E visual, WCAG completa,
+  cliente IMAP externo, restore Stalwart real e orçamento de navegador.
+- **Status oficial:** permanece **15,83%** (`19 PASS / 80 PARTIAL /
+  21 NOT_TESTED`); ETA **5–11 dias úteis adicionais**.

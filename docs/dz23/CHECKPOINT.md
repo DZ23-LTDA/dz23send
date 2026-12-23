@@ -6371,3 +6371,21 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
 - **Estado:** a correção de runtime está publicada e o gate de CI está verde.
   Isso não promove automaticamente F0-S4, FWD-004, Oracle/MX, carga ou
   homologação externa, que permanecem PARTIAL/NOT_TESTED conforme a matriz.
+
+## Bloco 2026-12-23 — E2E autenticado IMAP/Stalwart corrigido e aprovado
+
+- **TASK-ID:** `BOX-001-E2E-AUTH`; o runner local reexportou a senha efêmera
+  somente durante o processo Vitest e a removeu no `finally`. O launcher
+  continua removendo a credencial do processo pai após o provisionamento.
+- **Correção de teste:** `apps/web/src/server/mail/stalwart-jmap.integration.test.ts`
+  agora exige resposta `a1 OK` antes de validar rate-limit; isso evita mascarar
+  falha de autenticação como falha de limite.
+- **EVIDENCE:** fixture descartável com Postgres/Redis/Stalwart; Vitest
+  `stalwart-jmap.integration.test.ts` terminou `6 testes aprovados / 0 falhas`,
+  incluindo JMAP, compensação após falha de persistência, IMAP TLS autenticado,
+  rate-limit e IDLE. O ambiente foi removido pelo bloco `finally`.
+- **Limite:** a evidência confirma o fluxo integrado local, mas não promove
+  C07/F0-S4 integralmente: ARM64 nativo, FTS pt-BR com corpus de 10k,
+  backup/restore por caixa, carga e isolamento cross-tenant completo ainda
+  exigem evidências específicas.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).

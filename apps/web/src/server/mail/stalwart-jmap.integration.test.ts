@@ -460,7 +460,8 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
       const rateProbe = await ImapTlsProbe.connect(imapPort);
       await rateProbe.readUntil((line) => line.startsWith("* OK"));
       rateProbe.send(`a1 LOGIN ${userCredential.split(":")[0]} ${userCredential.split(":")[1]}`);
-      await rateProbe.readUntil((line) => line.startsWith("a1 "));
+      const loginResponse = await rateProbe.readUntil((line) => line.startsWith("a1 "));
+      expect(loginResponse).toMatch(/^a1 OK/);
       const responses: string[] = [];
       for (let index = 0; index < 8; index += 1) {
         const tag = `r${index + 2}`;

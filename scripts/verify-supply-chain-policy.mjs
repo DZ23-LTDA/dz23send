@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 const composePath = "docker/mail-own/compose.yml";
 const productionComposePath = "docker/prod/compose.yml";
 const workflowPath = ".github/workflows/test-web.yml";
+const publishWorkflowPath = ".github/workflows/publish-dz23-image.yml";
 const workflowPaths = [
   ".github/workflows/publish-dz23-image.yml",
   ".github/workflows/publish.yml",
@@ -61,6 +62,7 @@ function fail(message) {
 const compose = await readFile(composePath, "utf8");
 const productionCompose = await readFile(productionComposePath, "utf8");
 const workflow = await readFile(workflowPath, "utf8");
+const publishWorkflow = await readFile(publishWorkflowPath, "utf8");
 const workflowSources = await Promise.all(
   workflowPaths.map(async (path) => [path, await readFile(path, "utf8")]),
 );
@@ -90,12 +92,20 @@ if (
 ) {
   fail("ARM64 smoke build is not present in the continuous CI workflow");
 }
+if (!publishWorkflow.includes("cosign sign --yes")) {
+  fail("owned image publish must sign its digest with Cosign");
+}
+if (!publishWorkflow.match(/actions\/attest-build-provenance@[0-9a-f]{40}/)) {
+  fail("owned image publish must attest provenance with a pinned action");
+}
 
 for (const [path, source] of workflowSources) {
   for (const line of source.split(/\r?\n/)) {
     const match = line.match(/^\s*(?:-\s*)?uses:\s*([^@\s]+)@([^\s#]+)/);
     if (match && !/^[0-9a-f]{40}$/.test(match[2])) {
-      fail(`${path} contains an unpinned GitHub Action: ${match[1]}@${match[2]}`);
+      fail(
+        `${path} contains an unpinned GitHub Action: ${match[1]}@${match[2]}`,
+      );
     }
   }
 }

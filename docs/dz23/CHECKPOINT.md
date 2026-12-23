@@ -1,5 +1,21 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — assinatura e provenance da imagem própria
+
+- `.github/workflows/publish-dz23-image.yml` agora exige `id-token: write` e
+  `attestations: write`, assina o digest publicado com Cosign keyless e envia
+  uma attestation de provenance pelo GitHub Actions.
+- O workflow continua publicando a tag `sha-<commit>` e mantém `latest` apenas
+  como conveniência; a configuração de deploy continua exigindo referência por
+  digest imutável.
+- `scripts/verify-supply-chain-policy.mjs` falha se a assinatura Cosign ou a
+  attestation com action pinada forem removidas.
+- Evidência local: `pnpm supply-chain:verify`, `pnpm evidence:manifest generate`
+  e `pnpm evidence:manifest verify` terminaram com exit code `0`. Isso fortalece
+  `SEC-010`, mas não promove o requisito a `PASS`: a execução do workflow de
+  publicação, digest GHCR, assinatura verificável e revisão independente ainda
+  precisam ser observados em uma publicação autorizada.
+
 ## Bloco 2026-12-22 — correção de corrida no worker de outbox após CI #1265
 
 - O CI #1265 falhou em `c04-end-to-end.integration.test.ts` porque o outbox

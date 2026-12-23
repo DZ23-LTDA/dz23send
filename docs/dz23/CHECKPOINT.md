@@ -386,6 +386,13 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI remoto verde do checkpoint de evidências
+
+- **Branch/SHA:** `dz23/main` / `86eb3e4d3393f3b8ca2f14d5073e8f5ef39f1890`.
+- **EVIDENCE:** `gh run view 51246996011 --repo DZ23-LTDA/dz23send --json status,conclusion,headSha,jobs` — `completed/success`, job `web-tests` concluído, 42 etapas aprovadas e nenhuma etapa com falha.
+- O run remoto validou o commit que registra o manifesto de evidências e os blocos anteriores; esta confirmação não promove requisitos que dependem de DNS, Oracle, SMTP/MTA público, produção, carga ou revisão independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde após correção de integração
 
 - **Branch/SHA:** `dz23/main` / `5c73723690d9e908f0dec9ff49adf65213583672`.

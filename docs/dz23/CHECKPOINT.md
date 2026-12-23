@@ -386,6 +386,20 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI verde após evidência MCP e orçamento
+
+- **Branch/SHA:** `dz23/main` / `c1aa4b80067e8f006dd9070c83b1074301e8d004`.
+- **CI remoto:** Web Tests `51210976517` terminou `completed/success`; o job
+  `web-tests` e as etapas de integração, testes/build MCP, orçamento de
+  recursos e produção concluíram com sucesso.
+- **Escopo do commit:** somente checkpoint e manifesto de evidências; nenhuma
+  alteração de runtime, autorização, segurança ou critérios de aceite.
+- **Limite da evidência:** CI verde neste SHA não promove requisitos da matriz
+  sem evidência funcional adicional. Permanecem as limitações registradas para
+  Oracle, DNS/PTR/TCP25, reputação de IP, MX remoto, Stalwart real, Stripe de
+  teste e homologação independente.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-22 — CI verde após registro documental anterior
 
 - **Branch/SHA:** `dz23/main` / `42575cdeea8755ba92f8464d8f4071393ddd2dbb`.

@@ -386,6 +386,18 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — CI verde do registro de C02/egress
+
+- **Branch/SHA:** `dz23/main` / `13f5fa0ad2b3adc036ff588c37317e0effb8cdf3`.
+- **CI remoto:** Web Tests `51233614921` terminou `completed/success` (exit code
+  `0`), com typecheck, lint, orçamento, SBOM/Trivy, builds e testes unitários,
+  API e integração concluídos; 42 etapas sem falha.
+- **Evidência local associada:** o probe Docker de egress confirmou os cinco
+  invariantes de segmentação com exit code `0`; o ensaio Postfix/Rspamd/LMTP/JMAP
+  do bloco anterior também passou. Nenhuma dessas provas substitui OCI,
+  nftables/pcap ou homologação externa.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — correção Trivy e ensaio C02 local
 
 - **Branch/SHA:** `dz23/main` / `8fb4068cc8e2ba381145a579a8cc5e44b6059932`.

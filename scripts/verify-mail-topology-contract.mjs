@@ -71,7 +71,9 @@ const networkNames = (service) =>
 const environmentEntries = (service) => {
   const environment = services[service]?.environment ?? {};
   if (Array.isArray(environment)) return environment;
-  return Object.entries(environment).map(([key, value]) => `${key}=${value ?? ""}`);
+  return Object.entries(environment).map(
+    ([key, value]) => `${key}=${value ?? ""}`,
+  );
 };
 const usesendEnvironment = environmentEntries("usesend");
 const violations = [];
@@ -117,7 +119,9 @@ const forbiddenLegacyMailConfig = [
 ];
 for (const key of forbiddenLegacyMailConfig) {
   if (usesendEnvironment.some((entry) => entry.startsWith(`${key}=`)))
-    violations.push(`usesend must not inject legacy AWS/SES/SNS setting ${key}`);
+    violations.push(
+      `usesend must not inject legacy AWS/SES/SNS setting ${key}`,
+    );
 }
 if (!networkNames("smtp-submission").includes("mail"))
   violations.push("smtp-submission must use the internal mail network");
@@ -127,6 +131,19 @@ if (!String(services["smtp-submission"]?.image ?? "").includes("@sha256:"))
   violations.push("smtp-submission image must be digest-pinned");
 if (services["smtp-submission"]?.environment?.DZ23_SMTP_REQUIRE_TLS !== "true")
   violations.push("smtp-submission must require TLS");
+const smtpSubmissionPorts = services["smtp-submission"]?.ports ?? [];
+const exposesTargetPort = (target) =>
+  smtpSubmissionPorts.some((port) =>
+    typeof port === "object"
+      ? Number(port.target) === target
+      : String(port).split(":").at(-1)?.split("/")[0] === String(target),
+  );
+if (!exposesTargetPort(587))
+  violations.push("smtp-submission must publish target port 587");
+if (!exposesTargetPort(465))
+  violations.push("smtp-submission must publish target port 465");
+if (!services["smtp-submission"]?.environment?.DZ23_SMTP_AUTH_TOKEN)
+  violations.push("smtp-submission must require the control-plane auth token");
 
 if (violations.length > 0) {
   console.error(JSON.stringify({ violations }, null, 2));

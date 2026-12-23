@@ -386,6 +386,22 @@
   promovido por esta estabilização isolada.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
 
+## Bloco 2026-12-23 — Actions dos workflows fixadas por SHA
+
+- **Branch/SHA antes do bloco:** `dz23/main` / `9a00b051`.
+- **Correção:** as Actions usadas por `test-web`, publicação de imagem e releases
+  JS/Python foram fixadas nos commits oficiais de seus repositórios, removendo
+  referências mutáveis como `@v5`, `@v6`, `@v3` e `@v1`.
+- **Guard:** `scripts/verify-supply-chain-policy.mjs` agora lê todos os workflows
+  auditados e falha quando encontra `uses:` sem SHA hexadecimal de 40 caracteres.
+- **EVIDENCE:** `pnpm supply-chain:verify`, `node --check scripts/verify-supply-chain-policy.mjs`,
+  typecheck, lint e MCP `4 arquivos / 32 testes` aprovados; manifesto com 50 artefatos
+  gerado e verificado.
+- Esta fatia fortalece a cadeia local, mas não comprova assinatura Cosign/attestation
+  de imagens publicadas nem homologa OCI/Oracle; `SEC-010` e F0-S6 permanecem
+  `PARTIAL` até essas evidências existirem.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — advisories de produção corrigidos e CI verde
 
 - **Branch/SHA:** `dz23/main` / `af81c63a44937a7179016eea043f69188b08915a`.

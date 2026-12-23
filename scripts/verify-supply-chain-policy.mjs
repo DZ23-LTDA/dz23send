@@ -3,6 +3,13 @@ import { readFile } from "node:fs/promises";
 const composePath = "docker/mail-own/compose.yml";
 const productionComposePath = "docker/prod/compose.yml";
 const workflowPath = ".github/workflows/test-web.yml";
+const workflowPaths = [
+  ".github/workflows/publish-dz23-image.yml",
+  ".github/workflows/publish.yml",
+  ".github/workflows/release-js-package.yml",
+  ".github/workflows/release-python-package.yml",
+  ".github/workflows/test-web.yml",
+];
 const spdxPath = "docs/dz23/runtime-components.spdx.json";
 const staticRuntimeFiles = [
   "docker/mail-own/compose.yml",
@@ -54,6 +61,9 @@ function fail(message) {
 const compose = await readFile(composePath, "utf8");
 const productionCompose = await readFile(productionComposePath, "utf8");
 const workflow = await readFile(workflowPath, "utf8");
+const workflowSources = await Promise.all(
+  workflowPaths.map(async (path) => [path, await readFile(path, "utf8")]),
+);
 const spdx = JSON.parse(await readFile(spdxPath, "utf8"));
 const staticRuntimeSources = await Promise.all(
   staticRuntimeFiles.map(async (path) => [path, await readFile(path, "utf8")]),
@@ -71,7 +81,7 @@ if (!workflow.includes("anchore/syft:v1.18.1")) {
 if (!workflow.includes("aquasec/trivy:0.58.1")) {
   fail("Trivy scan is not pinned in CI");
 }
-if (!workflow.includes("docker/setup-qemu-action@v4")) {
+if (!workflow.match(/docker\/setup-qemu-action@[0-9a-f]{40}/)) {
   fail("QEMU setup is not present in the continuous CI workflow");
 }
 if (
@@ -79,6 +89,15 @@ if (
   !workflow.includes("--platform linux/arm64")
 ) {
   fail("ARM64 smoke build is not present in the continuous CI workflow");
+}
+
+for (const [path, source] of workflowSources) {
+  for (const line of source.split(/\r?\n/)) {
+    const match = line.match(/^\s*(?:-\s*)?uses:\s*([^@\s]+)@([^\s#]+)/);
+    if (match && !/^[0-9a-f]{40}$/.test(match[2])) {
+      fail(`${path} contains an unpinned GitHub Action: ${match[1]}@${match[2]}`);
+    }
+  }
 }
 
 for (const [path, source] of staticRuntimeSources) {

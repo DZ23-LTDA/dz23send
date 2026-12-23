@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "12e7e3d761b64776f7246f2dc85c348de14a3c53",
+      "commit": "8053734bee53031157c286d9a955023d50de8703",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-23T17:17:28.984Z",
-    "finished_at": "2026-12-23T17:17:28.984Z",
+    "started_at": "2026-12-23T17:50:22.775Z",
+    "finished_at": "2026-12-23T17:50:22.775Z",
     "status": "PARTIAL",
     "evidence": [
       {
@@ -363,7 +363,7 @@
         "id": "EVID-TST006-6f41a378d32e",
         "type": "sanitized-artifact",
         "path": "scripts/verify-mail-topology-contract.mjs",
-        "sha256": "706ae6a16109883c85509dd2fe3c73687d59ec1b813a3edeb7b31a8927c8c61b",
+        "sha256": "0f5bfc8375b636d5b292d90dc362e60746cb8e89cebb29a1020fcb399e99d93b",
         "sanitized": true
       },
       {

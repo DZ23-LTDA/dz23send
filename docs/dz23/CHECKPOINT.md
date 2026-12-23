@@ -1,5 +1,20 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — regressão MCP-OFFLINE sem impacto nos módulos de e-mail
+
+- **TASK-ID:** `MCP-OFFLINE`; quando o MCP está desativado, a API normal
+  continua encaminhando Send, Forward e Mailbox para seus handlers.
+- **Alteração:** `apps/web/src/server/public-api/hono.api.test.ts` adicionou uma
+  regressão com `DZ23_MCP_ENABLED=false`, chave normal `FULL` e três rotas
+  normais; cada handler foi alcançado e respondeu `200`.
+- **Verificação local:** `hono.api.test.ts` passou `15/15`; MCP passou `4
+  arquivos / 32 testes`; lint Web, typecheck Web e `git diff --check` terminaram
+  sem erro observável.
+- **Limites:** o teste não é homologação Oracle nem consumidor MCP externo; o
+  servidor MCP global continua com seu `503` próprio já coberto pela suíte MCP.
+  Não promove sozinho o gate a PASS.
+- **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — CI verde do hardening de billing e observabilidade
 
 - **Branch/SHA:** `dz23/main` / `7e4c6cf6dd010ad9e6934c57fce372320d05b5de`.

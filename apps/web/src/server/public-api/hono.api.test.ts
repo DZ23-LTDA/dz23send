@@ -503,4 +503,47 @@ describe("public API Hono middleware", () => {
 
     expect(reached).not.toHaveBeenCalled();
   });
+
+  it("keeps normal Send, Forward, and Mailbox routes available when MCP is disabled", async () => {
+    const envState = env as unknown as Record<string, boolean>;
+    const original = envState.DZ23_MCP_ENABLED;
+    envState.DZ23_MCP_ENABLED = false;
+    try {
+      mockGetTeamFromToken.mockResolvedValue({
+        id: 1,
+        apiRateLimit: 100,
+        apiKeyId: 12,
+        apiKey: { domainId: null, permission: "FULL" },
+      });
+      mockRedis.incr.mockResolvedValue(1);
+      mockRedis.expire.mockResolvedValue(1);
+      mockRedis.ttl.mockResolvedValue(1);
+
+      const app = getApp();
+      const reached = vi.fn();
+      app.post("/v1/emails", (c) => (reached("send"), c.json({ ok: true })));
+      app.post("/v1/forwarding/destinations", (c) =>
+        (reached("forward"), c.json({ ok: true })),
+      );
+      app.post("/v1/mailboxes", (c) =>
+        (reached("mailbox"), c.json({ ok: true })),
+      );
+
+      for (const [path, module] of [
+        ["/v1/emails", "send"],
+        ["/v1/forwarding/destinations", "forward"],
+        ["/v1/mailboxes", "mailbox"],
+      ] as const) {
+        const response = await app.request(`http://localhost/api${path}`, {
+          method: "POST",
+          headers: { Authorization: "Bearer normal-api-key" },
+        });
+        expect(response.status, path).toBe(200);
+        expect(await response.json()).toEqual({ ok: true });
+        expect(reached).toHaveBeenCalledWith(module);
+      }
+    } finally {
+      envState.DZ23_MCP_ENABLED = original;
+    }
+  });
 });

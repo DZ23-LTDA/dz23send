@@ -1027,3 +1027,12 @@ upstream. Nenhuma alteração de domínio é realizada.
 localmente no consumidor externo (`34` testes MCP). Isso não substitui
 homologação em produção, idempotência sob carga, Oracle/MX ou revisão
 independente; M4 continua `PARTIAL`.
+
+### Runtime Stalwart — novo ensaio descartável — 2026-12-23
+
+O probe real `docker/mail-own/probe-stalwart-provision.ps1 -SearchCount 1`
+terminou com exit `0` e confirmou JMAP/IMAP/Sieve, LMTP, provisionamento,
+quota, isolamento e restore em fixture efêmera. A evidência está em
+`docs/dz23/STALWART-E2E-2026-12-23.md`. O ensaio não promove C07/F0-S4:
+acentos/stemming nativos, ARM64, carga, Oracle/MX, RPO/RTO, licença e revisão
+independente continuam pendentes.

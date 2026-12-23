@@ -6221,3 +6221,17 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
 - **Não verificado:** mutação real homologada, produção, carga, Oracle/MX e
   revisão independente.
 - **Próximo passo:** build, manifesto, lint, push e CI do novo SHA.
+
+## Bloco 2026-12-23 — probe real Stalwart descartável
+
+- **Objetivo:** verificar o runtime real do store sem confundir fixture MCP com
+  homologação de correio.
+- **Execução:** `probe-stalwart-provision.ps1 -SearchCount 1`, com credenciais
+  aleatórias somente no processo; `PROBE_EXIT_CODE=0`.
+- **Evidência:** HTTPS/JMAP, TLS 1.2/1.3, provisionamento, mailbox/email,
+  quota, isolamento, restart/restore, LMTP, IMAP TLS e ManageSieve passaram;
+  `fts_p95_ms=403.25`, `fts_ptbr=True`.
+- **Limites:** `fts_unaccent=False`, `fts_stemming=False`; ainda faltam
+  ARM64, carga concorrente, Oracle/MX, RPO/RTO, licença formal e revisão
+  independente. C07/F0-S4 continuam `PARTIAL`.
+- **Artefato:** `docs/dz23/STALWART-E2E-2026-12-23.md`.

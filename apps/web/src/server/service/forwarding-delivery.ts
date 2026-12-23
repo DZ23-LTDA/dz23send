@@ -1,6 +1,12 @@
 import { randomUUID } from "node:crypto";
 import type { PrismaClient } from "@prisma/client";
 import { verifyForwardingRouteToken } from "./forwarding-router";
+import {
+  forwardingDailyLimit,
+  releaseForwardingQuota,
+  reserveForwardingQuota,
+  settleForwardingQuota,
+} from "./forwarding-quota-reservation";
 
 export type ForwardingDeliveryInput = {
   messageId: string;
@@ -21,7 +27,8 @@ export type ForwardingDeliveryResult =
   | { status: "ALREADY_DELIVERED"; transportId: string | null }
   | { status: "ALREADY_BOUNCED" }
   | { status: "BUSY" }
-  | { status: "EXHAUSTED" };
+  | { status: "EXHAUSTED" }
+  | { status: "QUOTA_EXHAUSTED"; available: number };
 
 export type ForwardingBounceInput = {
   messageId: string;
@@ -42,7 +49,11 @@ const FORWARDING_BACKOFF_MAX_MS = 15 * 60_000;
 
 type DeliveryDb = Pick<
   PrismaClient,
-  "forwardingDelivery" | "forwardingDestination"
+  | "forwardingDelivery"
+  | "forwardingDestination"
+  | "forwardingQuotaReservation"
+  | "team"
+  | "$transaction"
 >;
 
 type BounceDb = Pick<PrismaClient, "forwardingDelivery">;
@@ -192,6 +203,9 @@ export async function deliverForwardingMessage(
     update: {},
   });
   if (existing.status === "COMPLETED") {
+    // Repair a rare crash between the durable completion update and quota
+    // settlement; replay remains safe and idempotent.
+    await settleForwardingQuota(existing.id, db);
     return { status: "ALREADY_DELIVERED", transportId: existing.transportId };
   }
   if (existing.status === "BOUNCED") return { status: "ALREADY_BOUNCED" };
@@ -200,6 +214,27 @@ export async function deliverForwardingMessage(
     existing.attempts >= MAX_FORWARDING_ATTEMPTS
   ) {
     return { status: "EXHAUSTED" };
+  }
+
+  const team = await db.team.findUnique({
+    where: { id: input.teamId },
+    select: { plan: true, isActive: true, dailyEmailLimit: true },
+  });
+  if (!team) throw new Error("FORWARDING_TENANT_NOT_FOUND");
+  const quota = await reserveForwardingQuota(
+    {
+      deliveryId: existing.id,
+      teamId: input.teamId,
+      messageId: input.messageId,
+      destinationId: input.destinationId,
+      date: now.toISOString().slice(0, 10),
+      units: 1,
+      limit: forwardingDailyLimit(team),
+    },
+    db,
+  );
+  if (!quota.reserved) {
+    return { status: "QUOTA_EXHAUSTED", available: quota.available };
   }
 
   const cutoff = new Date(now.getTime() - leaseMs);
@@ -242,6 +277,7 @@ export async function deliverForwardingMessage(
       },
     });
     if (completed.count !== 1) throw new Error("FORWARDING_LEASE_LOST");
+    await settleForwardingQuota(existing.id, db);
     return { status: "DELIVERED", transportId };
   } catch (error) {
     const attempts = existing.attempts + 1;
@@ -260,6 +296,7 @@ export async function deliverForwardingMessage(
       },
     });
     if (failed.count !== 1) throw new Error("FORWARDING_LEASE_LOST");
+    if (exhausted) await releaseForwardingQuota(existing.id, db);
     throw error;
   }
 }
@@ -299,8 +336,10 @@ export async function reconcileForwardingDeliveries(
       },
     });
     if (result.count !== 1) continue;
-    if (terminal) exhausted += 1;
-    else released += 1;
+    if (terminal) {
+      await releaseForwardingQuota(row.id, db);
+      exhausted += 1;
+    } else released += 1;
   }
   return { released, exhausted };
 }

@@ -1,5 +1,23 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-23 — reserva idempotente de quota para forwarding
+
+- `ForwardingQuotaReservation` e sua migration aditiva criam uma reserva por
+  tenant, mensagem e destino lógico. O lock advisory por tenant/dia impede
+  oversubscription concorrente; retry reutiliza a mesma reserva.
+- `forwarding-delivery.ts` reserva antes do lease SMTP, liquida somente após a
+  conclusão persistida, libera apenas uma entrega EXHAUSTED e repara no replay
+  a janela entre COMPLETED e SETTLED. O endpoint interno responde `409` para
+  `QUOTA_EXHAUSTED`.
+- A unidade `forwarding-delivery.unit.test.ts` e o teste do endpoint passaram:
+  2 arquivos / 13 testes, exit code `0`. Typecheck, lint e `git diff --check`
+  também passaram com exit code `0`.
+- O teste Prisma real com limite diário 1 foi adicionado a
+  `forwarding-delivery.integration.test.ts`, mas ficou `NOT_VERIFIED` neste
+  ambiente porque `DATABASE_URL`, `NEXTAUTH_URL` e `REDIS_URL` não estão
+  configurados. BIL-004 continua PARTIAL até esse teste e a revisão externa
+  serem executados.
+
 ## Bloco 2026-12-23 — tabs acessíveis no webmail e menu mobile
 
 - As abas de caixas e pastas em `apps/web/src/app/(dashboard)/mailbox/page.tsx`

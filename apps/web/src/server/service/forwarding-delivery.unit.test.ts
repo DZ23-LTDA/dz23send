@@ -13,8 +13,43 @@ function fakeDb() {
     leaseToken: null as string | null,
     transportId: null as string | null,
   };
-  return {
+  const quota = {
+    id: null as string | null,
+    deliveryId: null as string | null,
+    status: "RESERVED",
+    units: 1,
+  };
+  const forwardingQuotaReservation = {
+    findUnique: vi.fn(async () => (quota.id ? quota : null)),
+    aggregate: vi.fn(async () => ({ _sum: { units: 0 } })),
+    create: vi.fn(async ({ data }: { data: typeof quota }) => {
+      Object.assign(quota, data);
+      quota.id = "quota-1";
+      return quota;
+    }),
+    update: vi.fn(async ({ data }: { data: Partial<typeof quota> }) => {
+      Object.assign(quota, data);
+      return quota;
+    }),
+    updateMany: vi.fn(async ({ data }: { data: Partial<typeof quota> }) => {
+      Object.assign(quota, data);
+      return { count: quota.id ? 1 : 0 };
+    }),
+  };
+  const fake = {
     row,
+    team: {
+      findUnique: vi.fn(async () => ({
+        plan: "FREE",
+        isActive: true,
+        dailyEmailLimit: 100,
+      })),
+    },
+    $executeRaw: vi.fn(async () => 1),
+    $transaction: vi.fn(async (callback: (tx: unknown) => unknown) =>
+      callback(fake),
+    ),
+    forwardingQuotaReservation,
     forwardingDestination: {
       findFirst: vi.fn(async () => ({
         id: "destination-1",
@@ -38,6 +73,7 @@ function fakeDb() {
       findFirst: vi.fn(async () => ({ id: "delivery-1", status: "COMPLETED" })),
     },
   };
+  return fake;
 }
 
 describe("forwarding delivery effect", () => {

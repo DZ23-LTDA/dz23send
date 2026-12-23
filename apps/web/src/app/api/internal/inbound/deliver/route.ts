@@ -149,7 +149,7 @@ export async function POST(request: Request) {
       status:
         result.status === "BUSY"
           ? 202
-          : result.status === "EXHAUSTED"
+          : result.status === "EXHAUSTED" || result.status === "QUOTA_EXHAUSTED"
             ? 409
             : 200,
       headers: { "Cache-Control": "no-store" },

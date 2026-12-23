@@ -182,6 +182,7 @@ model Team {
   moduleEntitlements     TeamModuleEntitlement[]
   dkimKeys               DkimKey[]
   quotaReservations      EmailQuotaReservation[]
+  forwardingQuotaReservations ForwardingQuotaReservation[]
   auditLogs              AuditLog[]
   smtpCredentials        SmtpCredential[]
   manualPayments         ManualPayment[]
@@ -629,11 +630,39 @@ model ForwardingDelivery {
   updatedAt     DateTime               @updatedAt
   team          Team                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
   destination   ForwardingDestination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  quotaReservation ForwardingQuotaReservation?
 
   @@unique([messageId, destinationId])
   @@index([status, availableAt])
   @@index([teamId, status, createdAt])
   @@index([destinationId, status, createdAt])
+}
+
+enum ForwardingQuotaReservationStatus {
+  RESERVED
+  SETTLED
+  RELEASED
+}
+
+/// One quota claim per logical forwarding destination. A retry reuses this
+/// row, so SMTP retries cannot consume the tenant allowance twice.
+model ForwardingQuotaReservation {
+  id           String                           @id @default(cuid())
+  deliveryId   String                           @unique
+  teamId       Int
+  messageId    String
+  destinationId String
+  date         String
+  units        Int                              @default(1)
+  status       ForwardingQuotaReservationStatus @default(RESERVED)
+  createdAt    DateTime                         @default(now())
+  updatedAt    DateTime                         @updatedAt
+
+  delivery     ForwardingDelivery               @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  team         Team                             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, messageId, destinationId])
+  @@index([teamId, date, status])
 }
 
 model OutboxEvent {

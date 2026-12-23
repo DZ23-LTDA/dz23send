@@ -20,6 +20,9 @@
   dentro de `src`; o teste foi movido para `apps/mcp-server/tests`, mantendo
   execução de processo fora do runtime. A verificação local posterior retornou
   `violations: 0`.
+- **CI remoto final:** Web Tests `51347368074` terminou `completed/success` para
+  o SHA `98420b7d1d079327433566adf28e943e6153919b`; o boundary reportou zero
+  violações e os gates MCP, build, unitários, API e integração passaram.
 - **Limites:** `M4` continua `LOCAL_VERIFIED/PARTIAL` até execução contra uma
   instância DZ23 implantada em ambiente externo autorizado e revisão
   independente; não há promoção da matriz nesta fatia.

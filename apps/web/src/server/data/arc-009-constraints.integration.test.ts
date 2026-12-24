@@ -204,7 +204,7 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       }),
     );
 
-    const recipient = {
+    const recipientData = {
       emailId: email.id,
       teamId: team.id,
       address: "recipient@example.test",
@@ -212,9 +212,9 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       attempt: 1,
       dz23MessageId: "arc009-message-id",
     };
-    await db.deliveryRecipient.create({ data: recipient });
+    const recipient = await db.deliveryRecipient.create({ data: recipientData });
     await expectUniqueViolation(
-      db.deliveryRecipient.create({ data: recipient }),
+      db.deliveryRecipient.create({ data: recipientData }),
     );
 
     await db.mailOutbox.create({

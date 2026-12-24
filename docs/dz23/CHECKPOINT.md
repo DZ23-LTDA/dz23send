@@ -6537,6 +6537,11 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Revisão independente:** auditoria SEC-AUDIT-002 confirmou a lacuna original
   e identificou outras relações cross-tenant ainda abertas; elas permanecem
   fora desta fatia e não são declaradas resolvidas.
+- **Reteste integrado:** após subir a fixture com `POSTGRES_HOST_PORT=55432` e
+  `REDIS_HOST_PORT=56380`, aplicar as 104 migrations e executar o ARC-009 com
+  `RUN_INTEGRATION=true` resultou em **1 arquivo / 7 testes PASS**, exit 0.
+  O fixture do teste foi ajustado para usar o `DeliveryRecipient.id` persistido;
+  antes disso, o caso DSN falhava na validação do Prisma antes de atingir a FK.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 

@@ -13,7 +13,7 @@ com evidência suficiente para release.
 
 - Repositório: `https://github.com/DZ23-LTDA/dz23send`
 - Branch de trabalho/publicação: `main` (`dz23/main` local)
-- Último SHA publicado antes do bloco atual: `d3007345a8e418a4d459cdde3000ffb75a9233dd`
+- Último SHA publicado: `ae765d126978984243bf32f53c24570b452f2b74`
 - Diretório local: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\app`
 - Matriz oficial atual no repositório: `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
 - Checkpoint principal: `docs/dz23/CHECKPOINT.md`
@@ -44,10 +44,7 @@ Os runs vermelhos históricos não devem ser apagados nem reinterpretados:
   `ApiKey`; corrigida em `ad38e306`.
 - O resultado final após a correção é o run verde `51652408808`.
 
-## Bloco em andamento — `Campaign → Domain`
-
-Alterações locais iniciadas, ainda não devem ser consideradas publicadas até
-passarem por todos os gates:
+## Bloco concluído — `Campaign → Domain`
 
 - `Campaign.domainId` recebe relação composta para `Domain(id, teamId)` com
   `ON DELETE RESTRICT` e `ON UPDATE CASCADE`.
@@ -56,12 +53,13 @@ passarem por todos os gates:
   por ID.
 - ARC-009 foi ampliado para rejeitar campanha do tenant A usando domínio do
   tenant B com `P2003`.
-- Migration planejada:
+- Migration publicada:
   `20261224300000_campaign_domain_tenant_fk`.
 - O update tRPC usa `domain.connect.id_teamId` porque o Prisma tipado não aceita
   `domainId` direto em `CampaignUpdateInput` após a relação composta.
 - Política de exclusão: `RESTRICT`, pois campanha precisa manter a origem do
   domínio para rastreabilidade; não desassociar silenciosamente.
+- CI remoto final: run `51661734557`, `completed/success`, `45/45` steps.
 
 Antes do commit, executar e registrar:
 
@@ -126,7 +124,8 @@ Ao assumir este projeto:
    `LEGAL-REVIEW-REQUIREMENTS.md`.
 2. Confirmar `git status`, `git log -1`, branch e SHA remoto.
 3. Não repetir blocos já comprovados; reusar os runs verdes acima.
-4. Continuar exatamente no bloco `Campaign → Domain` até CI verde.
+4. Auditar o próximo vínculo tenant-scoped da matriz; não repetir os três
+   blocos já fechados (`Email → Domain`, `Email → ApiKey`, `Campaign → Domain`).
 5. Atualizar este handoff e `CHECKPOINT.md` no mesmo commit documental.
 6. Informar em cada checkpoint: percentual oficial, ETA, SHA, CI, testes,
    pendências e próximo passo.

@@ -1,6 +1,6 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
-## Bloco 2026-12-24 — `Campaign` tenant-scoped para `Domain` — CI PENDING
+## Bloco 2026-12-24 — `Campaign` tenant-scoped para `Domain`
 
 - **TASK-ID:** `CAMPAIGN-DOMAIN-TENANT-FK`; `Campaign.domainId` agora usa a
   relação `(domainId, teamId) -> Domain(id, teamId)`, evitando que uma
@@ -19,9 +19,11 @@
 - **Verificação local:** Prisma validate/generate passaram; `campaign-service`
   terminou com `1 arquivo / 51 testes PASS`; typecheck, ESLint direcionado e
   `git diff --check` passaram.
-- **Estado de publicação:** alterações locais ainda não publicadas neste
-  checkpoint; CI remoto pendente. Não promover para PASS antes da migration e
-  ARC-009 serem executados no GitHub.
+- **Estado de publicação:** implementação e handoff publicados em `e8aa77fa`;
+  manifesto atualizado em `ae765d12`, ambos em `dz23/main`.
+- **CI remoto:** GitHub Actions `Web Tests` run `51661734557` terminou
+  `completed/success`, com `45/45` gates aprovados, incluindo migration e
+  integração ARC-009 em Postgres.
 - **Continuidade:** `docs/dz23/AI-HANDOFF.md` e
   `docs/dz23/GOAL-EXECUTION-PLAN.md` registram o contexto completo para troca
   de IA e o próximo passo exato.

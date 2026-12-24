@@ -1,5 +1,38 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-24 — `Email` tenant-scoped para `Domain`
+
+- **TASK-ID:** `EMAIL-DOMAIN-TENANT-FK`; `Email.domainId` agora referencia
+  `Domain` por `(domainId, teamId) -> Domain(id, teamId)`, impedindo que um
+  e-mail de um tenant seja associado ao domínio de outro.
+- **Migração:** criada
+  `apps/web/prisma/migrations/20261224280000_email_domain_tenant_fk/`;
+  verifica inconsistências existentes e aborta fail-closed antes de criar a
+  FK composta `Email_domainId_teamId_fkey`, com `ON DELETE RESTRICT` e
+  `ON UPDATE CASCADE`.
+- **Exclusão segura:** `deleteDomain` desassocia explicitamente os e-mails do
+  mesmo tenant antes de excluir o domínio, preservando o histórico do envio;
+  chaves de API restritas ao domínio continuam sendo revogadas.
+- **Código atualizado:** `checkIfValidEmail` e `EmailQueueService` consultam o
+  domínio pela chave composta `id_teamId`, mantendo a fronteira tenant-scoped
+  também no caminho de aplicação.
+- **Regressão:** ARC-009 cria um e-mail válido no tenant A e tenta criar outro
+  usando o domínio do tenant B; a segunda operação deve falhar com `P2003`.
+- **Verificação local:** `prisma validate`, `prisma generate --no-engine`,
+  `email-service.unit.test.ts`, `email-queue-service.unit.test.ts` e
+  `domain-service.unit.test.ts` terminaram com `3 arquivos / 69 testes PASS`;
+  typecheck, lint workspace e `git diff --check` passaram.
+- **Integração local:** Postgres descartável não estava disponível neste
+  ambiente; a integração permaneceu `NOT_VERIFIED` localmente.
+- **Estado de publicação:** implementação em `b1b9def6`; manifesto de
+  evidências atualizado em `a8b3959a`, ambos publicados em `dz23/main`.
+- **CI remoto:** o primeiro run `51641908043` falhou somente porque o
+  manifesto estava stale; após regeneração, `Web Tests` run `51642394599`
+  terminou `completed/success`, com `45/45` gates aprovados, incluindo
+  migration e integração ARC-009 em Postgres.
+- **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`)
+  e ETA **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-24 — `MailAuthReport` tenant-scoped para `Domain`
 
 - **TASK-ID:** `MAIL-AUTH-REPORT-DOMAIN-TENANT-FK`; `MailAuthReport` agora

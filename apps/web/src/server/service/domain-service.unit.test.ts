@@ -18,6 +18,13 @@ const {
       findUnique: vi.fn(),
       findFirst: vi.fn(),
     },
+    apiKey: {
+      findMany: vi.fn(),
+    },
+    email: {
+      updateMany: vi.fn(),
+    },
+    $transaction: vi.fn(),
     teamUser: {
       findMany: vi.fn(),
     },

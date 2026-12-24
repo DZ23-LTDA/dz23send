@@ -538,6 +538,9 @@ model ApiKey {
   teamId       Int
   team         Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
   domain       Domain?       @relation(fields: [domainId, teamId], references: [id, teamId], onDelete: Restrict, onUpdate: Cascade)
+  emails       Email[]
+
+  @@unique([id, teamId])
 }
 
 model ForwardingDestination {
@@ -971,6 +974,7 @@ model Email {
   headers            String?
   team               Team                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
   domain             Domain?                @relation(fields: [domainId, teamId], references: [id, teamId], onDelete: Restrict, onUpdate: Cascade)
+  apiKey             ApiKey?                @relation(fields: [apiId, teamId], references: [id, teamId], onDelete: Restrict, onUpdate: Cascade)
   emailEvents        EmailEvent[]
   deliveryRecipients DeliveryRecipient[]
   dsnEmissions       DsnEmission[]

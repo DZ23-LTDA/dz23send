@@ -85,6 +85,16 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         publicKey: "foreign-public-key",
       },
     });
+    const foreignApiKey = await db.apiKey.create({
+      data: {
+        teamId: otherTeam.id,
+        clientId: "arc009-foreign-client",
+        tokenHash: "foreign-argon2id-hash",
+        partialToken: "foreign",
+        name: "ARC-009 foreign key",
+        permission: ApiPermission.MCP_READ,
+      },
+    });
     await db.email.create({
       data: {
         teamId: team.id,
@@ -108,6 +118,21 @@ describeIntegration("ARC-009 canonical database constraints", () => {
           cc: [],
           bcc: [],
           subject: "ARC-009 cross-tenant email",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+    await expect(
+      db.email.create({
+        data: {
+          teamId: team.id,
+          domainId: domain.id,
+          apiId: foreignApiKey.id,
+          from: "foreign-api-key@arc009.example.test",
+          to: ["recipient@example.test"],
+          replyTo: [],
+          cc: [],
+          bcc: [],
+          subject: "ARC-009 foreign API key",
         },
       }),
     ).rejects.toMatchObject({ code: "P2003" });

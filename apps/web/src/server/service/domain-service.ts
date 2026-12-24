@@ -748,14 +748,27 @@ export async function deleteDomain(id: number) {
 
   if (!deleted) throw new Error("Error in deleting domain");
 
+  const restrictedApiKeys = await db.apiKey.findMany({
+    where: { domainId: id, teamId: domain.teamId },
+    select: { id: true },
+  });
+  const restrictedApiKeyIds = restrictedApiKeys.map(({ id: apiKeyId }) => apiKeyId);
+
   // API keys restricted to this domain must not become unrestricted team keys.
   // Revoke them together with the domain; email history is detached explicitly
   // above and remains available without a mutable domain association.
-  const [, , deletedRecord] = await db.$transaction([
+  const [, , , deletedRecord] = await db.$transaction([
     // Preserve immutable email history while removing the domain association.
     db.email.updateMany({
       where: { domainId: id, teamId: domain.teamId },
       data: { domainId: null },
+    }),
+    db.email.updateMany({
+      where: {
+        teamId: domain.teamId,
+        apiId: { in: restrictedApiKeyIds },
+      },
+      data: { apiId: null },
     }),
     db.apiKey.deleteMany({ where: { domainId: id } }),
     db.domain.delete({ where: { id } }),

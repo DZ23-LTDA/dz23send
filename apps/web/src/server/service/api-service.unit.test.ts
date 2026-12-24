@@ -4,7 +4,12 @@ const { mockDb } = vi.hoisted(() => ({
   mockDb: {
     apiKey: {
       findUnique: vi.fn(),
+      delete: vi.fn(),
     },
+    email: {
+      updateMany: vi.fn(),
+    },
+    $transaction: vi.fn(),
     team: {
       findUnique: vi.fn(),
     },
@@ -16,12 +21,29 @@ vi.mock("~/server/db", () => ({
 }));
 
 import { createSecureHash } from "~/server/crypto";
-import { getTeamAndApiKey } from "~/server/service/api-service";
+import { deleteApiKey, getTeamAndApiKey } from "~/server/service/api-service";
 
 describe("getTeamAndApiKey", () => {
   beforeEach(() => {
     mockDb.apiKey.findUnique.mockReset();
     mockDb.team.findUnique.mockReset();
+    mockDb.apiKey.delete.mockReset();
+    mockDb.email.updateMany.mockReset();
+    mockDb.$transaction.mockReset();
+    mockDb.$transaction.mockResolvedValue([]);
+  });
+
+  it("detaches tenant-owned email history before deleting an API key", async () => {
+    await deleteApiKey(7, 3);
+
+    expect(mockDb.email.updateMany).toHaveBeenCalledWith({
+      where: { apiId: 7, teamId: 3 },
+      data: { apiId: null },
+    });
+    expect(mockDb.apiKey.delete).toHaveBeenCalledWith({
+      where: { id: 7, teamId: 3 },
+    });
+    expect(mockDb.$transaction).toHaveBeenCalledTimes(1);
   });
 
   it("returns null without querying the database when the token has no client id", async () => {

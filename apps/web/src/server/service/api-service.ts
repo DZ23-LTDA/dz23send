@@ -143,12 +143,14 @@ export async function updateApiKey({
 
 export async function deleteApiKey(id: number, teamId: number) {
   try {
-    await db.apiKey.delete({
-      where: {
-        id,
-        teamId,
-      },
-    });
+    await db.$transaction([
+      // Preserve immutable send history while removing the credential link.
+      db.email.updateMany({
+        where: { apiId: id, teamId },
+        data: { apiId: null },
+      }),
+      db.apiKey.delete({ where: { id, teamId } }),
+    ]);
   } catch (error) {
     logger.error({ err: error }, "Error deleting API key");
     throw error;

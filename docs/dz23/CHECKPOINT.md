@@ -6518,6 +6518,17 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — ARC-009 endurece vínculo tenant/email do DsnEmission
+
+- **Correção:** `DsnEmission` agora referencia `Email` por `(emailId, teamId)`;
+  a migration aborta se encontrar emissões legadas cross-tenant.
+- **Regressão:** ARC-009 tenta reutilizar um `DeliveryRecipient` válido com
+  e-mail de outro tenant e espera Prisma `P2003`.
+- **Estado:** typecheck e Prisma generate serão verificados antes do push;
+  integração local permanece NOT_RUN sem Postgres.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — ARC-009 endurece vínculo tenant/email da quota
 
 - **Correção:** `EmailQuotaReservation` agora referencia `Email` por

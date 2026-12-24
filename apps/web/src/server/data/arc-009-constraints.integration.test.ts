@@ -284,6 +284,17 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       }),
     ).rejects.toMatchObject({ code: "P2003" });
     await expect(
+      db.dsnEmission.create({
+        data: {
+          deliveryRecipientId: recipient.id,
+          emailId: otherEmail.id,
+          teamId: team.id,
+          attempt: 1,
+          decision: "BOUNCE",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+    await expect(
       db.mailOutbox.create({
         data: {
           emailId: otherEmail.id,

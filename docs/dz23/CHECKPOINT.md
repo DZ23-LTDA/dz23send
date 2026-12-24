@@ -6540,6 +6540,21 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   promovido antes da evidência remota. Status oficial continua 16,67%.
 - **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — CI verde para fronteira de anexos de mailbox
+
+- **EVIDENCE:** GitHub Actions `Web Tests` run `51530160313` → `success` para
+  o commit `5d607014731e4783274470e5fdf231786aea8284`:
+  https://github.com/DZ23-LTDA/dz23send/actions/runs/51530160313
+- **Gates aprovados:** Prisma generate, typecheck, lint, manifesto,
+  governança, segurança/supply chain, build, migration preparation, ARM64,
+  MCP, production build, unit, tRPC, API e integração.
+- **Limite de promoção:** a prova confirma a fronteira composta dos anexos,
+  mas não promove DAT-001 nem o isolamento Mailbox completo; ainda existem
+  outros filhos de mailbox sem vínculo composto e a homologação externa
+  permanece pendente.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — segundo reteste do alias Prisma ainda rejeita teamId
 
 - **Run:** `51517848142` também falhou na mesma integração. O log confirmou

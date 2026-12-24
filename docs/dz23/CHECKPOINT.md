@@ -6518,6 +6518,20 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — segundo reteste do alias Prisma ainda rejeita teamId
+
+- **Run:** `51517848142` também falhou na mesma integração. O log confirmou
+  que `createMany` aninhado continua usando input checked e rejeita
+  `teamId`; portanto a primeira correção não foi suficiente.
+- **Correção atual:** criação do `Alias`, dos vínculos `AliasDestination` via
+  `tx.aliasDestination.createMany` com `aliasId`, `destinationId` e `teamId`, e
+  leitura final do alias dentro de uma única transação. Isso usa o modelo
+  persistente que aceita explicitamente o tenant e mantém atomicidade.
+- **Estado:** novo reteste local preparado; ainda não publicado. Os dois runs
+  anteriores permanecem FAIL e não são convertidos em PASS.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — CI identifica input Prisma incompatível no alias
 
 - **Run:** `51516223672` para o commit `b89d4b07` passou typecheck, lint,

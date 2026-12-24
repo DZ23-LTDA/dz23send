@@ -253,17 +253,21 @@ export async function createAlias(
   });
   if (destinations.length !== uniqueDestinationIds.size)
     throw new Error("DESTINATIONS_NOT_VERIFIED");
-  return db.alias.create({
-    data: {
-      teamId,
-      address: normalizedAddress,
-      destinations: {
-        createMany: {
-          data: destinations.map(({ id }) => ({ destinationId: id, teamId })),
-        },
-      },
-    },
-    include: { destinations: { include: { destination: true } } },
+  return db.$transaction(async (tx) => {
+    const alias = await tx.alias.create({
+      data: { teamId, address: normalizedAddress },
+    });
+    await tx.aliasDestination.createMany({
+      data: destinations.map(({ id }) => ({
+        aliasId: alias.id,
+        destinationId: id,
+        teamId,
+      })),
+    });
+    return tx.alias.findUniqueOrThrow({
+      where: { id: alias.id },
+      include: { destinations: { include: { destination: true } } },
+    });
   });
 }
 

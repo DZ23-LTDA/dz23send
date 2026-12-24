@@ -6528,7 +6528,12 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   Docker e usa uma guarda nula explícita no cleanup, preservando a exceção
   original em vez de substituí-la por erro de cleanup.
 - **Estado:** correção preparada para novo CI; ainda não é PASS até o GitHub
-  Actions concluir o run correspondente.
+  Actions concluir o run correspondente. O run `51487128012` concluiu depois
+  com `success`, cobrindo production build, preparação do banco e as suítes
+  unit, tRPC, API e integração.
+- **EVIDENCE:** GitHub Actions `Web Tests` run `51487128012` → `success` para
+  o commit `aed6ff303cecf35c1bc7c018a2db170e94ddefb5`:
+  https://github.com/DZ23-LTDA/dz23send/actions/runs/51487128012
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 

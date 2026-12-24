@@ -6518,6 +6518,30 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — forwarding: vínculo tenant-scoped em aliases e entregas
+
+- **Implementação:** `AliasDestination` agora carrega `teamId` e usa FKs
+  compostas para `Alias` e `ForwardingDestination`; `ForwardingDelivery` usa
+  FK composta para o destino; `ForwardingQuotaReservation` usa FK composta
+  para a entrega. Os pais têm unicidade `(id, teamId)` e a reserva tem
+  unicidade `(deliveryId, teamId)`.
+- **Migração segura:** `20261224170000_forwarding_tenant_fks` faz backfill
+  determinístico de `AliasDestination.teamId` a partir do alias e aborta se
+  detectar destino, alias, entrega ou reserva de tenant diferente. Não corrige
+  associações inválidas silenciosamente.
+- **Fluxo:** `alias-service.ts` passou a preencher `teamId` ao criar o vínculo.
+- **Regressão:** ARC-009 inclui tentativas cross-tenant para os dois sentidos
+  do pivot alias/destino, entrega/destino e reserva/entrega.
+- **EVIDENCE:** `prisma validate` → schema válido; `git diff --check` → sem
+  erro; `prisma migrate deploy` em PostgreSQL descartável → 105 migrations
+  aplicadas, incluindo `20261224170000_forwarding_tenant_fks`.
+- **NOT_VERIFIED:** a suíte ARC-009 não pôde ser concluída localmente após a
+  alteração porque o Prisma Client Windows não foi regenerado: `prisma generate`
+  falhou com `EPERM` ao substituir `query_engine-windows.dll.node`. O CI Linux
+  precisa validar geração, typecheck e os testes com o client novo.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — CI verde para ARC-009 ApiKey tenant FK
 
 - **EVIDENCE:** GitHub Actions `Web Tests` run `51506628596` →

@@ -98,7 +98,7 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       }),
     ).rejects.toMatchObject({ code: "P2003" });
 
-    await db.forwardingDestination.create({
+    const destination = await db.forwardingDestination.create({
       data: { teamId: team.id, email: "destination@example.test" },
     });
     await expectUniqueViolation(
@@ -107,7 +107,7 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       }),
     );
 
-    await db.alias.create({
+    const alias = await db.alias.create({
       data: { teamId: team.id, address: "alias@arc009.example.test" },
     });
     await expectUniqueViolation(
@@ -115,6 +115,59 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         data: { teamId: team.id, address: "alias@arc009.example.test" },
       }),
     );
+
+    const foreignDestination = await db.forwardingDestination.create({
+      data: { teamId: otherTeam.id, email: "foreign-destination@example.test" },
+    });
+    const foreignAlias = await db.alias.create({
+      data: { teamId: otherTeam.id, address: "foreign-alias@arc009.example.test" },
+    });
+    await expect(
+      db.aliasDestination.create({
+        data: {
+          aliasId: alias.id,
+          destinationId: foreignDestination.id,
+          teamId: team.id,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+    await expect(
+      db.aliasDestination.create({
+        data: {
+          aliasId: foreignAlias.id,
+          destinationId: destination.id,
+          teamId: otherTeam.id,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+    const foreignDelivery = await db.forwardingDelivery.create({
+      data: {
+        messageId: "arc009-foreign-forwarding-message",
+        teamId: otherTeam.id,
+        destinationId: foreignDestination.id,
+      },
+    });
+    await expect(
+      db.forwardingDelivery.create({
+        data: {
+          messageId: "arc009-cross-tenant-forwarding-message",
+          teamId: team.id,
+          destinationId: foreignDestination.id,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+    await expect(
+      db.forwardingQuotaReservation.create({
+        data: {
+          deliveryId: foreignDelivery.id,
+          teamId: team.id,
+          messageId: "arc009-foreign-forwarding-message",
+          destinationId: foreignDestination.id,
+          date: "2026-12-24",
+          units: 1,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
 
     const mailbox = await db.mailbox.create({
       data: { teamId: team.id, address: "mailbox@arc009.example.test" },

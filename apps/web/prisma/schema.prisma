@@ -553,6 +553,7 @@ model ForwardingDestination {
   forwardingDeliveries       ForwardingDelivery[]
 
   @@unique([teamId, email])
+  @@unique([id, teamId])
   @@index([teamId, verifiedAt])
 }
 
@@ -567,15 +568,17 @@ model Alias {
   destinations AliasDestination[]
 
   @@unique([teamId, address])
+  @@unique([id, teamId])
   @@index([teamId, enabled])
 }
 
 model AliasDestination {
   aliasId       String
   destinationId String
+  teamId        Int
   createdAt     DateTime              @default(now())
-  alias         Alias                 @relation(fields: [aliasId], references: [id], onDelete: Cascade)
-  destination   ForwardingDestination @relation(fields: [destinationId], references: [id], onDelete: Cascade)
+  alias         Alias                 @relation(fields: [aliasId, teamId], references: [id, teamId], onDelete: Cascade)
+  destination   ForwardingDestination @relation(fields: [destinationId, teamId], references: [id, teamId], onDelete: Cascade)
 
   @@id([aliasId, destinationId])
 }
@@ -633,10 +636,11 @@ model ForwardingDelivery {
   createdAt        DateTime                    @default(now())
   updatedAt        DateTime                    @updatedAt
   team             Team                        @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  destination      ForwardingDestination?      @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  destination      ForwardingDestination?      @relation(fields: [destinationId, teamId], references: [id, teamId], onDelete: Restrict)
   quotaReservation ForwardingQuotaReservation?
 
   @@unique([messageId, destinationId])
+  @@unique([id, teamId])
   @@index([status, availableAt])
   @@index([teamId, status, createdAt])
   @@index([destinationId, status, createdAt])
@@ -662,10 +666,11 @@ model ForwardingQuotaReservation {
   createdAt     DateTime                         @default(now())
   updatedAt     DateTime                         @updatedAt
 
-  delivery ForwardingDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  delivery ForwardingDelivery @relation(fields: [deliveryId, teamId], references: [id, teamId], onDelete: Cascade)
   team     Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@unique([teamId, messageId, destinationId])
+  @@unique([deliveryId, teamId])
   @@index([teamId, date, status])
 }
 

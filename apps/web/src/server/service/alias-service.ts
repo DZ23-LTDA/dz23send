@@ -311,7 +311,7 @@ export async function importAliasesFromCsv(teamId: number, csv: string) {
         const destinationId = destinationIdsByEmail.get(email);
         if (!destinationId || existingIds.has(destinationId)) continue;
         await tx.aliasDestination.create({
-          data: { aliasId: alias.id, destinationId },
+          data: { aliasId: alias.id, destinationId, teamId },
         });
         linkedDestinations += 1;
       }

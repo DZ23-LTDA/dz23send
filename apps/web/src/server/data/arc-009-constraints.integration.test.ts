@@ -457,7 +457,7 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         data: {
           emailId: otherEmail.id,
           teamId: team.id,
-          address: "foreign-recipient@other.example.test",
+          address: "cross-tenant-recipient@other.example.test",
           kind: "TO",
           attempt: 1,
           dz23MessageId: "arc009-cross-tenant-recipient",

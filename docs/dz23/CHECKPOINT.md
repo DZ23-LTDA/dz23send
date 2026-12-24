@@ -17,8 +17,14 @@
   `prisma generate --no-engine` e `dsn-service.unit.test.ts` terminaram com
   sucesso (`1 arquivo / 4 testes PASS`). A integração ARC-009 não foi executada
   neste ambiente sem Postgres e permanece `NOT_VERIFIED`.
-- **Estado de publicação:** ainda não há commit/push desta fatia; o CI remoto
-  será obrigatório antes de considerá-la concluída.
+- **Estado de publicação:** a implementação inicial está publicada em
+  `4c3b6ab1`, mas a correção do fixture abaixo ainda não foi commitada/pushada;
+  o CI remoto será obrigatório antes de considerá-la concluída.
+- **Falha remota diagnosticada:** o run `51630176924` chegou aos testes de
+  integração, mas o fixture inválido de `DeliveryRecipient` reutilizava o mesmo
+  `(emailId, address, attempt)` do recipient estrangeiro válido e recebia
+  `P2002` antes da FK. O endereço do fixture foi separado; nenhuma constraint
+  foi removida ou enfraquecida.
 - **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`)
   e ETA **5–11 dias úteis adicionais**.
 

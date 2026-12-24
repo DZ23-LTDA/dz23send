@@ -6518,6 +6518,21 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — ARC-009 endurece vínculo tenant/webhook
+
+- **Correção:** `WebhookCall` agora referencia `Webhook` por
+  `(webhookId, teamId)`, impedindo que uma tentativa de entrega do tenant A
+  seja associada a um webhook do tenant B.
+- **Migração segura:** a migration verifica inconsistências existentes e
+  aborta antes de criar a FK composta; nenhum dado é alterado silenciosamente.
+- **Regressão:** ARC-009 cobre o caso cross-tenant e espera Prisma `P2003`.
+- **EVIDENCE:** `pnpm -C apps/web typecheck` → exit 0; `git diff --check` →
+  exit 0; manifesto de evidências regenerado e verificado localmente.
+- **Limite:** a integração local depende de Postgres e permanece NOT_RUN neste
+  ambiente; o CI será a verificação de integração desta fatia.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — CI: diagnóstico seguro do probe de orçamento
 
 - **Falha observada:** o run `51486274675` foi reprovado em `Verify mail

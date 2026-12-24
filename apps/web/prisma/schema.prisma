@@ -1302,6 +1302,7 @@ model Webhook {
   calls               WebhookCall[]
   createdBy           User?         @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
 
+  @@unique([id, teamId])
   @@index([teamId])
 }
 
@@ -1322,7 +1323,7 @@ model WebhookCall {
   responseText   String?
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
-  webhook        Webhook           @relation(fields: [webhookId], references: [id], onDelete: Cascade)
+  webhook        Webhook           @relation(fields: [webhookId, teamId], references: [id, teamId], onDelete: Cascade)
   team           Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@unique([webhookId, eventId])

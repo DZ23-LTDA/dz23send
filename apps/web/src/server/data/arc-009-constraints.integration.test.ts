@@ -460,6 +460,26 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         },
       }),
     );
+
+    const foreignWebhook = await db.webhook.create({
+      data: {
+        teamId: otherTeam.id,
+        url: "https://foreign-webhook.example.test/dz23",
+        secret: "foreign-test-secret",
+        eventTypes: ["email.sent"],
+      },
+    });
+    await expect(
+      db.webhookCall.create({
+        data: {
+          webhookId: foreignWebhook.id,
+          teamId: team.id,
+          eventId: "arc009-cross-tenant-webhook-event",
+          type: "email.sent",
+          payload: "{}",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
   });
 
   afterAll(async () => {

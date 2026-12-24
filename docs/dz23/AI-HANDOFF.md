@@ -13,7 +13,7 @@ com evidência suficiente para release.
 
 - Repositório: `https://github.com/DZ23-LTDA/dz23send`
 - Branch de trabalho/publicação: `main` (`dz23/main` local)
-- Último SHA publicado: `4af835a5489dd257d97b74af3c8563d789ffacea`
+- Último SHA publicado: `5fd5a690efb1f408fd0e7244cfde17895bf03b15`
 - Diretório local: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\app`
 - Matriz oficial atual no repositório: `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
 - Checkpoint principal: `docs/dz23/CHECKPOINT.md`
@@ -69,6 +69,19 @@ está atualizado.
 - CI final: run `51674341537`, `completed/success`, 79/79 steps.
 - Checkpoint/manifesto final publicado em `d3007345`; CI documental
   `51653990645`, 45/45.
+
+## Bloco concluído — `ApiIdempotencyRecord → Team`
+
+- `ApiIdempotencyRecord.teamId` agora tem FK para `Team(id)` com
+  `ON DELETE CASCADE`, impedindo registros de idempotência órfãos.
+- Migration: `20261224170000_api_idempotency_team_fk`.
+- ARC-009 verifica uma gravação válida e rejeita `teamId` inexistente com
+  `P2003`.
+- A integração inicialmente encontrou duas fixtures antigas usando IDs de
+  team fictícios (`1` e `25`); elas foram corrigidas para criar teams reais em
+  `idempotency-service.integration.test.ts`.
+- Commit funcional: `f9ab738e00edc180b7660090d64ac050a1cfc885`.
+- CI final: run `51682774781`, `completed/success`, 79/79 steps.
 
 Os runs vermelhos históricos não devem ser apagados nem reinterpretados:
 

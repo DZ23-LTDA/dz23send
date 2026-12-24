@@ -7360,3 +7360,25 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Próximo passo:** selecionar a próxima lacuna DAT-001/tenant-scoped na
   matriz V7 e manter o mesmo ciclo de migration, regressão, CI e handoff.
 
+## 2026-12-24 — CI verde para `ApiIdempotencyRecord` tenant-owned
+
+- **Projeto:** DZ23SEND
+- **Branch/SHA:** `main` / `f9ab738e00edc180b7660090d64ac050a1cfc885`
+- **Objetivo:** impedir registros de idempotência sem tenant válido.
+- **Arquivos:** `apps/web/prisma/schema.prisma`,
+  `apps/web/prisma/migrations/20261224170000_api_idempotency_team_fk/migration.sql`,
+  `apps/web/src/server/data/arc-009-constraints.integration.test.ts`,
+  `apps/web/src/server/service/idempotency-service.integration.test.ts`.
+- **Implementação:** FK `ApiIdempotencyRecord.teamId → Team(id)` com
+  `ON DELETE CASCADE`; ARC-009 rejeita team inexistente.
+- **Regressão corrigida:** duas fixtures de integração usavam `teamId` fictício;
+  agora criam teams persistidos antes de escrever no registro de idempotência.
+- **Evidência CI:** run `51682774781` `completed/success`, 79/79 steps;
+  typecheck, lint, build, unit, tRPC, API e integração passaram.
+- **Manifesto:** regenerado e verificado no ciclo funcional; será regenerado
+  novamente após este checkpoint documental.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** selecionar a próxima lacuna implementável de DAT-001 ou
+  outro requisito parcial da matriz V7.
+

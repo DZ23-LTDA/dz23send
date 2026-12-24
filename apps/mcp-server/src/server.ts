@@ -28,6 +28,9 @@ export const MCP_MODULE_ENV = {
 export const MCP_RATE_LIMIT_PER_MINUTE = 120;
 export const MCP_RATE_LIMIT_WINDOW_MS = 60_000;
 export const MCP_RATE_LIMIT_MAX_KEYS = 10_000;
+// Per-source protection is deliberately above the authenticated per-key
+// budget so several tenants behind one proxy are not throttled together.
+export const MCP_PREAUTH_RATE_LIMIT_PER_MINUTE = 600;
 const TENANT_OVERRIDE_KEYS = new Set([
   "tenantid",
   "tenant_id",
@@ -46,7 +49,8 @@ const TENANT_OVERRIDE_KEYS = new Set([
  * arbitrary text mentioning tenant identifiers without being rejected.
  */
 export function hasTenantOverride(value: unknown, depth = 0): boolean {
-  if (depth > 8 || !value || typeof value !== "object") return false;
+  if (!value || typeof value !== "object") return false;
+  if (depth > 8) return true;
   if (Array.isArray(value)) {
     return value.some((item) => hasTenantOverride(item, depth + 1));
   }
@@ -3130,6 +3134,7 @@ async function handle(
   response: ServerResponse,
   apiBaseUrlOverride: string,
   rateLimiter: McpRateLimiter,
+  preAuthRateLimiter: McpRateLimiter,
 ) {
   if (request.url === "/health") {
     const enabled = process.env.DZ23_MCP_ENABLED !== MCP_DISABLED_ENV_VALUE;
@@ -3164,17 +3169,18 @@ async function handle(
       response.end(JSON.stringify({ error: "MCP request body is too large" }));
       return;
     }
-    const apiKey = extractBearer(request.headers.authorization);
-    const rate = rateLimiter.consume(apiKey);
-    if (!rate.allowed) {
+    const source = request.socket.remoteAddress ?? "unknown";
+    const preAuthRate = preAuthRateLimiter.consume(source);
+    if (!preAuthRate.allowed) {
       response.writeHead(429, {
         "content-type": "application/json",
         "cache-control": "no-store",
-        "retry-after": String(rate.retryAfterSeconds),
+        "retry-after": String(preAuthRate.retryAfterSeconds),
       });
       response.end(JSON.stringify({ error: "DZ23 MCP rate limit exceeded" }));
       return;
     }
+    const apiKey = extractBearer(request.headers.authorization);
     const body = await readBody(request);
     const calls = Array.isArray(body) ? body : [body];
     const hasOverride = calls.some((call) => {
@@ -3225,6 +3231,16 @@ async function handle(
       return;
     }
     const permission = await getMcpPermission(apiKey, apiBaseUrlOverride);
+    const rate = rateLimiter.consume(apiKey);
+    if (!rate.allowed) {
+      response.writeHead(429, {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+        "retry-after": String(rate.retryAfterSeconds),
+      });
+      response.end(JSON.stringify({ error: "DZ23 MCP rate limit exceeded" }));
+      return;
+    }
     const server = createMcpServer(apiKey, apiBaseUrlOverride, permission);
     const transport = new StreamableHTTPServerTransport({
       sessionIdGenerator: undefined,
@@ -3301,9 +3317,19 @@ async function handle(
 export function createMcpHttpServer(
   apiBaseUrlOverride = apiBaseUrl,
   rateLimiter = new McpRateLimiter(),
+  preAuthRateLimiter = new McpRateLimiter(
+    MCP_PREAUTH_RATE_LIMIT_PER_MINUTE,
+    MCP_RATE_LIMIT_WINDOW_MS,
+  ),
 ) {
   return createServer((request, response) => {
-    void handle(request, response, apiBaseUrlOverride, rateLimiter);
+    void handle(
+      request,
+      response,
+      apiBaseUrlOverride,
+      rateLimiter,
+      preAuthRateLimiter,
+    );
   });
 }
 

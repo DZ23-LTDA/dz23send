@@ -1,3 +1,4 @@
+import { createServer } from "node:http";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   MAX_MCP_BODY_BYTES,
@@ -263,8 +264,26 @@ describe("DZ23 MCP HTTP boundary", () => {
 
   it("rate-limits each bearer key and resets after the window", async () => {
     let now = 1_000;
+    const upstream = createServer((_request, response) => {
+      response.writeHead(200, { "content-type": "application/json" });
+      response.end(
+        JSON.stringify({
+          protocol: "dz23-mcp",
+          version: "0.1.0",
+          scope: "authenticated-tenant",
+          permission: "MCP_READ",
+          modules: { send: true, forward: true, mailbox: true },
+        }),
+      );
+    });
+    await new Promise<void>((resolve) =>
+      upstream.listen(0, "127.0.0.1", resolve),
+    );
+    const upstreamAddress = upstream.address();
+    if (!upstreamAddress || typeof upstreamAddress === "string")
+      throw new Error("rate limit upstream fixture did not bind");
     const server = createMcpHttpServer(
-      "http://127.0.0.1:1",
+      `http://127.0.0.1:${upstreamAddress.port}`,
       new McpRateLimiter(1, 60_000, () => now),
     );
     await new Promise<void>((resolve) =>
@@ -311,6 +330,9 @@ describe("DZ23 MCP HTTP boundary", () => {
       await new Promise<void>((resolve, reject) =>
         server.close((error) => (error ? reject(error) : resolve())),
       );
+      await new Promise<void>((resolve, reject) =>
+        upstream.close((error) => (error ? reject(error) : resolve())),
+      );
     }
   });
 
@@ -334,6 +356,12 @@ describe("DZ23 MCP HTTP boundary", () => {
     { team_id: "team-b" },
     { nested: [{ organizationId: "org-b" }] },
   ])("detects an explicit tenant override: %j", (input) => {
+    expect(hasTenantOverride(input)).toBe(true);
+  });
+
+  it("fails closed for an override nested beyond the inspection budget", () => {
+    let input: Record<string, unknown> = { tenantId: "tenant-b" };
+    for (let depth = 0; depth < 10; depth += 1) input = { nested: input };
     expect(hasTenantOverride(input)).toBe(true);
   });
 

@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   getDz23ApiJson,
   MCP_IDEMPOTENCY_RETRY_DELAYS_MS,
+  MCP_MAX_UPSTREAM_RESPONSE_BYTES,
   MCP_UPSTREAM_TIMEOUT_MS,
 } from "./api-client.js";
 
@@ -114,6 +115,24 @@ describe("DZ23 MCP API client", () => {
     expect(signal).toBeInstanceOf(AbortSignal);
     expect(signal?.aborted).toBe(false);
     expect(MCP_UPSTREAM_TIMEOUT_MS).toBe(10_000);
+  });
+
+  it("rejects an upstream response over the MCP response budget", async () => {
+    const fetcher = vi.fn<typeof fetch>().mockResolvedValue(
+      new Response("x".repeat(MCP_MAX_UPSTREAM_RESPONSE_BYTES + 1), {
+        status: 200,
+        headers: { "content-type": "application/json" },
+      }),
+    );
+
+    await expect(
+      getDz23ApiJson(
+        "https://dz23.test",
+        "/api/v1/domains",
+        "us_client_token",
+        fetcher,
+      ),
+    ).rejects.toThrow("UPSTREAM_RESPONSE_TOO_LARGE");
   });
 
   it("removes sensitive fields from read responses, including nested event data", async () => {

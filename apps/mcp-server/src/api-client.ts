@@ -3,6 +3,7 @@ import { createMcpRequestSignature } from "./mcp-signature.js";
 
 type JsonRecord = Record<string, unknown>;
 export const MCP_UPSTREAM_TIMEOUT_MS = 10_000;
+export const MCP_MAX_UPSTREAM_RESPONSE_BYTES = 4 * 1024 * 1024;
 export const MCP_IDEMPOTENCY_RETRY_DELAYS_MS = [100, 200, 400, 800] as const;
 
 export class Dz23ApiRequestError extends Error {
@@ -93,6 +94,45 @@ function sanitizeUpstreamResponse(value: unknown, tool?: string): unknown {
   });
 }
 
+async function readJsonResponse(response: Response): Promise<unknown> {
+  const declaredLength = Number(response.headers.get("content-length") ?? 0);
+  if (
+    Number.isFinite(declaredLength) &&
+    declaredLength > MCP_MAX_UPSTREAM_RESPONSE_BYTES
+  ) {
+    throw new Dz23ApiRequestError(502, "UPSTREAM_RESPONSE_TOO_LARGE");
+  }
+
+  if (!response.body) {
+    const text = await response.text();
+    if (Buffer.byteLength(text, "utf8") > MCP_MAX_UPSTREAM_RESPONSE_BYTES) {
+      throw new Dz23ApiRequestError(502, "UPSTREAM_RESPONSE_TOO_LARGE");
+    }
+    return JSON.parse(text);
+  }
+
+  const reader = response.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      size += value.byteLength;
+      if (size > MCP_MAX_UPSTREAM_RESPONSE_BYTES) {
+        await reader.cancel();
+        throw new Dz23ApiRequestError(502, "UPSTREAM_RESPONSE_TOO_LARGE");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  return JSON.parse(
+    Buffer.concat(chunks.map((chunk) => Buffer.from(chunk))).toString("utf8"),
+  );
+}
+
 export async function getDz23ApiJson(
   baseUrl: string,
   path: string,
@@ -172,14 +212,14 @@ export async function requestDz23ApiJson(
     const response = await fetcher(url, init);
 
     if (response.ok) {
-      const payload = await response.json();
+      const payload = await readJsonResponse(response);
       return sanitizeUpstreamResponse(payload, mcpTool);
     }
 
     // A retry of the same idempotency key can arrive while the original
     // mutation is committing. Retry only that explicit transient condition;
     // payload conflicts and every other error remain fail-closed.
-    const errorPayload = (await response.json().catch(() => null)) as {
+    const errorPayload = (await readJsonResponse(response).catch(() => null)) as {
       error?: { code?: unknown; message?: unknown };
     } | null;
     const errorCode = errorPayload?.error?.code;

@@ -6517,3 +6517,25 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   independente, métricas operacionais e homologação de produção.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
+## 2026-12-23 — revisão adversarial e hardening de limites do MCP
+
+- Revisão independente somente leitura do boundary MCP identificou: rate limit
+  por chave aplicado antes da autenticação real, ausência de limite de bytes na
+  resposta da API pública e inspeção de override de tenant que falhava aberta
+  após profundidade máxima.
+- Correções implementadas: rate limit pré-autenticação separado por origem,
+  bucket por chave somente depois de `getMcpPermission`, limite de resposta
+  upstream de 4 MiB com falha sanitizada, e rejeição fail-closed de estruturas
+  excessivamente profundas.
+- Evidência local: `pnpm --filter @dz23/mcp-server test` → 5 arquivos / 41
+  testes aprovados; build `tsup` → exit 0; typecheck → exit 0;
+  `git diff --check` → exit 0.
+- A revisão também registrou como pendência futura a contenção/truncamento
+  semântico de prompt injection em conteúdo de mensagens; a marcação
+  `untrustedContent` não é tratada como prova suficiente.
+- Estado: hardening implementado e localmente verificado; GOV-005/MCP continua
+  `PARTIAL` até consumidor externo implantado, métricas, revisão independente
+  integrada e homologação de produção.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.

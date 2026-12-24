@@ -1,5 +1,36 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-24 — `Email` tenant-scoped para `ApiKey`
+
+- **TASK-ID:** `EMAIL-APIKEY-TENANT-FK`; `Email.apiId` agora referencia
+  `ApiKey` por `(apiId, teamId) -> ApiKey(id, teamId)`, impedindo associação
+  de histórico de envio a uma credencial de outro tenant.
+- **Migração:** criada
+  `apps/web/prisma/migrations/20261224290000_email_api_key_tenant_fk/`;
+  verifica órfãos e mismatches fail-closed, cria a unicidade composta exigida
+  pelo Postgres e adiciona a FK com `ON DELETE RESTRICT` e `ON UPDATE CASCADE`.
+- **Exclusão segura:** `deleteApiKey` desassocia e-mails do mesmo tenant em
+  uma transação antes de remover a credencial. `deleteDomain` também coleta as
+  chaves restritas ao domínio e desassocia seus e-mails antes da remoção.
+- **Regressão:** ARC-009 cria uma chave estrangeira de outro tenant e tenta
+  vinculá-la a um e-mail do tenant A; a operação falha com `P2003`. O teste
+  também mantém a regressão anterior de `Email.domainId`.
+- **Verificação local:** Prisma validate/generate, `api-service`,
+  `domain-service`, `email-service` e `email-queue-service` terminaram em
+  `4 arquivos / 75 testes PASS`; typecheck, lint workspace e diff-check
+  passaram.
+- **Falha remota corrigida:** o primeiro CI `51650342520` rejeitou a migration
+  com `E42830` porque a SQL não criava `ApiKey(id, teamId)` como unique antes
+  da FK. A constraint foi adicionada em `ad38e306`; não houve remoção ou
+  enfraquecimento de teste/segurança.
+- **Estado de publicação:** implementação corrigida em `ad38e306` e manifesto
+  atualizado em `2faacd59`, publicados em `dz23/main`.
+- **CI remoto final:** GitHub Actions `Web Tests` run `51652408808` terminou
+  `completed/success`, com `45/45` gates aprovados, incluindo migration e
+  integração ARC-009 em Postgres.
+- **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`)
+  e ETA **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-24 — `Email` tenant-scoped para `Domain`
 
 - **TASK-ID:** `EMAIL-DOMAIN-TENANT-FK`; `Email.domainId` agora referencia

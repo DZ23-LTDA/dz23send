@@ -6532,6 +6532,23 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — forwarding tenant-scoped validado no CI
+
+- **Correção final:** o alias agora é criado e seus vínculos são inseridos por
+  `tx.aliasDestination.createMany` dentro da mesma transação, com o tenant
+  persistido explicitamente. O fluxo público/MCP volta a responder sem HTTP
+  500 e mantém a FK composta.
+- **EVIDENCE:** GitHub Actions `Web Tests` run `51519172480` → `success` para
+  o commit `ab5f5b9e8087ae6e17b39bad882baa0cee697ba5`:
+  https://github.com/DZ23-LTDA/dz23send/actions/runs/51519172480
+- **Gates aprovados:** typecheck, lint, manifesto, governança, políticas de
+  segurança/supply chain, build, preparação de migrations, unit, tRPC, API e
+  integração.
+- **Estado:** esta fatia está verificada no Linux CI; os dois runs anteriores
+  permanecem registrados como FAIL histórico e não foram ocultados.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — CI identifica input Prisma incompatível no alias
 
 - **Run:** `51516223672` para o commit `b89d4b07` passou typecheck, lint,

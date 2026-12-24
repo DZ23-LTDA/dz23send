@@ -189,6 +189,7 @@ model Team {
   billingLedgerEntries        BillingLedgerEntry[]
   mxCutoverPlans              MxCutoverPlan[]
   mailAuthReports             MailAuthReport[]
+  cumulatedMetrics            CumulatedMetrics[]
 }
 
 enum MailAuthReportType {
@@ -487,6 +488,7 @@ model Domain {
   campaigns         Campaign[]
   dailyEmailUsages  DailyEmailUsage[]
   quotaReservations EmailQuotaReservation[]
+  cumulatedMetrics  CumulatedMetrics[]
 
   // Supports composite foreign keys that keep tenant-owned records attached
   // to a domain from the same tenant.
@@ -1286,6 +1288,9 @@ model CumulatedMetrics {
   delivered   BigInt @default(0)
   hardBounced BigInt @default(0)
   complained  BigInt @default(0)
+
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  domain Domain @relation(fields: [domainId, teamId], references: [id, teamId], onDelete: Restrict, onUpdate: Cascade)
 
   @@id([teamId, domainId])
 }

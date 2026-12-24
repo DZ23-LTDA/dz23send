@@ -85,6 +85,14 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         publicKey: "foreign-public-key",
       },
     });
+    await db.cumulatedMetrics.create({
+      data: { teamId: team.id, domainId: domain.id },
+    });
+    await expect(
+      db.cumulatedMetrics.create({
+        data: { teamId: team.id, domainId: otherDomain.id },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     const foreignApiKey = await db.apiKey.create({
       data: {
         teamId: otherTeam.id,

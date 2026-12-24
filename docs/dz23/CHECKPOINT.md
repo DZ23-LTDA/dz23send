@@ -34,6 +34,21 @@
   `EVIDENCE-MANIFEST.json` somente após a última alteração documental; o
   manifesto será verificado novamente antes do novo push.
 
+## CI remoto verde da fatia `MailboxMessage`
+
+- **Branch/SHA:** `main` /
+  `f760fc128562ecca7d943c1ca28db23b81401224`.
+- **CI remoto:** Web Tests `51615850058` terminou `completed/success` após
+  typecheck, lint, manifesto, políticas, segurança, SBOM, Trivy, smoke ARM64,
+  MCP, builds, unitários, tRPC, API e integração.
+- **Correção validada:** a falha anterior de manifesto foi corrigida antes
+  deste run; a integração remota executou, ao contrário da coleta local que
+  ficou bloqueada pela ausência de Valkey.
+- **Limites:** a fatia não promove automaticamente requisitos da matriz; ainda
+  faltam homologação externa, revisão independente quando exigida e demais
+  requisitos `PARTIAL`/`NOT_TESTED`.
+- **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — consumidor MCP externo independente
 
 - **TASK-ID:** `M4-MCP-EXTERNAL-CONSUMER`; criado

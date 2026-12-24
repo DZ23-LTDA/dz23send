@@ -6539,6 +6539,20 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   promovido antes da evidência remota. Status oficial continua 16,67%.
 - **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — CI verde para fronteira de entrega inbound
+
+- **EVIDENCE:** GitHub Actions `Web Tests` run `51602500778` → `success` para
+  o commit `37dbe41baf5aa750e822f0835890bc9c73febf97`:
+  https://github.com/DZ23-LTDA/dz23send/actions/runs/51602500778
+- **Gates aprovados:** Prisma generate, typecheck, lint, manifesto,
+  governança, segurança/supply chain, build, migration preparation, ARM64,
+  MCP, production build, unit, tRPC, API e integração.
+- **Limite de promoção:** a prova confirma a fronteira composta de
+  `InboundMailboxDelivery`, mas não promove DAT-001 nem o isolamento Mailbox
+  completo; `SearchIndexState` ainda precisa de revisão.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — entrega inbound com fronteira composta por tenant
 
 - **Objetivo da fatia:** impedir que `InboundMailboxDelivery` associe uma

@@ -425,6 +425,23 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         subject: "foreign tenant email",
       },
     });
+    await db.emailEvent.create({
+      data: {
+        emailId: email.id,
+        teamId: team.id,
+        status: "QUEUED",
+      },
+    });
+    await expect(
+      db.emailEvent.create({
+        data: {
+          emailId: otherEmail.id,
+          teamId: team.id,
+          status: "FAILED",
+          data: { reason: "arc009-cross-tenant-event" },
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     await expect(
       db.deliveryRecipient.create({
         data: {

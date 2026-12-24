@@ -233,7 +233,10 @@ export async function createCampaignFromApi({
       JSON.parse(content);
     } catch (error) {
       logger.error(
-        { teamId, errorName: error instanceof Error ? error.name : "UnknownError" },
+        {
+          teamId,
+          errorName: error instanceof Error ? error.name : "UnknownError",
+        },
         "Invalid campaign content JSON from API",
       );
       throw new UnsendApiError({
@@ -937,9 +940,14 @@ export async function adminReleaseCampaign(campaignId: string, actor: string) {
     }
     const { count } = await tx.campaign.updateMany({
       where: { id: campaignId, guardStoppedAt: { not: null } },
-      data: { status: "SCHEDULED", guardStoppedAt: null, reviewHoldUntil: null },
+      data: {
+        status: "SCHEDULED",
+        guardStoppedAt: null,
+        reviewHoldUntil: null,
+      },
     });
-    if (count === 0) throw new GuardConflictError("This campaign isn't on hold");
+    if (count === 0)
+      throw new GuardConflictError("This campaign isn't on hold");
     await tx.teamAction.create({
       data: {
         teamId,
@@ -1355,11 +1363,11 @@ async function processContactEmail(jobData: CampaignEmailJob) {
     await db.emailEvent.create({
       data: {
         emailId: email.id,
+        teamId: email.teamId,
         status: "SUPPRESSED",
         data: {
           error: "Contact email is suppressed. No email sent.",
         },
-        teamId: emailConfig.teamId,
       },
     });
 

@@ -246,6 +246,11 @@ export async function resolveAmbiguousMailOutbox(
     return { resolved: false, reason: "RECIPIENT_NOT_ACCEPTED" };
   }
   const acceptedTransportMessageId = transportMessageId as string;
+  const email = await db.email.findUnique({
+    where: { id: input.emailId },
+    select: { teamId: true },
+  });
+  if (!email) return { resolved: false, reason: "OUTBOX_NOT_PROCESSING" };
 
   const now = input.now ?? new Date();
   const resolved = await db.$transaction(async (tx) => {
@@ -272,6 +277,7 @@ export async function resolveAmbiguousMailOutbox(
       await tx.emailEvent.create({
         data: {
           emailId: input.emailId,
+          teamId: email.teamId,
           status: "FAILED",
           data: {
             transport: "smtp",
@@ -299,6 +305,7 @@ export async function resolveAmbiguousMailOutbox(
     await tx.emailEvent.create({
       data: {
         emailId: input.emailId,
+        teamId: email.teamId,
         status: "SENT",
         data: {
           transport: "smtp",

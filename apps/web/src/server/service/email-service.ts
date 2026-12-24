@@ -39,7 +39,7 @@ async function checkIfValidEmail(emailId: string) {
 
 export const replaceVariables = (
   text: string,
-  variables: Record<string, string>
+  variables: Record<string, string>,
 ) => {
   return Object.keys(variables).reduce((accum, key) => {
     // Plain string split/join so keys and values are always treated literally
@@ -51,7 +51,7 @@ type LoadedTemplate = { subject: string; renderer: EmailRenderer };
 
 async function loadTeamTemplate(
   templateId: string,
-  teamId: number
+  teamId: number,
 ): Promise<LoadedTemplate> {
   const template = await db.template.findUnique({
     where: { id: templateId, teamId },
@@ -80,7 +80,7 @@ async function loadTeamTemplate(
 
 async function renderTemplate(
   template: LoadedTemplate,
-  variables: Record<string, string> = {}
+  variables: Record<string, string> = {},
 ) {
   // {{}} for link replacements
   const modifiedVariables = {
@@ -90,7 +90,7 @@ async function renderTemplate(
         acc[`{{${key}}}`] = variables[key] || "";
         return acc;
       },
-      {} as Record<string, string>
+      {} as Record<string, string>,
     ),
   };
 
@@ -119,7 +119,7 @@ export async function sendEmail(
     storeBody?: boolean;
     /** Stable key for mailbox sends; retries reuse the same durable Email row. */
     mailboxSendKey?: string;
-  }
+  },
 ) {
   const {
     to,
@@ -191,18 +191,18 @@ export async function sendEmail(
 
   const suppressionResults = await SuppressionService.checkMultipleEmails(
     allEmailsToCheck,
-    teamId
+    teamId,
   );
 
   // Filter each field separately
   const filteredToEmails = toEmails.filter(
-    (email) => !suppressionResults[email]
+    (email) => !suppressionResults[email],
   );
   const filteredCcEmails = ccEmails.filter(
-    (email) => !suppressionResults[email]
+    (email) => !suppressionResults[email],
   );
   const filteredBccEmails = bccEmails.filter(
-    (email) => !suppressionResults[email]
+    (email) => !suppressionResults[email],
   );
 
   // Only block the email if all TO recipients are suppressed
@@ -212,7 +212,7 @@ export async function sendEmail(
         toCount: toEmails.length,
         teamId,
       },
-      "All TO recipients are suppressed. No emails to send."
+      "All TO recipients are suppressed. No emails to send.",
     );
 
     const email = await db.email.create({
@@ -235,11 +235,11 @@ export async function sendEmail(
     await db.emailEvent.create({
       data: {
         emailId: email.id,
+        teamId: email.teamId,
         status: "SUPPRESSED",
         data: {
           error: "All TO recipients are suppressed. No emails to send.",
         },
-        teamId,
       },
     });
 
@@ -254,7 +254,7 @@ export async function sendEmail(
         suppressedCcCount: ccEmails.length - filteredCcEmails.length,
         teamId,
       },
-      "Some CC recipients were suppressed and filtered out."
+      "Some CC recipients were suppressed and filtered out.",
     );
   }
 
@@ -265,7 +265,7 @@ export async function sendEmail(
         suppressedBccCount: bccEmails.length - filteredBccEmails.length,
         teamId,
       },
-      "Some BCC recipients were suppressed and filtered out."
+      "Some BCC recipients were suppressed and filtered out.",
     );
   }
 
@@ -305,26 +305,26 @@ export async function sendEmail(
   try {
     email = await db.email.create({
       data: {
-      to: filteredToEmails,
-      from,
-      subject: subject as string,
-      replyTo: replyTo
-        ? Array.isArray(replyTo)
-          ? replyTo
-          : [replyTo]
-        : undefined,
-      cc: filteredCcEmails.length > 0 ? filteredCcEmails : undefined,
-      bcc: filteredBccEmails.length > 0 ? filteredBccEmails : undefined,
-      text: storeBody ? text : undefined,
-      html: storeBody ? html : undefined,
-      teamId,
-      domainId: domain.id,
-      attachments: attachments ? JSON.stringify(attachments) : undefined,
-      scheduledAt: scheduledAtDate,
-      latestStatus: scheduledAtDate ? "SCHEDULED" : "QUEUED",
-      apiId: apiKeyId,
-      inReplyToId,
-      headers: headers ? JSON.stringify(headers) : undefined,
+        to: filteredToEmails,
+        from,
+        subject: subject as string,
+        replyTo: replyTo
+          ? Array.isArray(replyTo)
+            ? replyTo
+            : [replyTo]
+          : undefined,
+        cc: filteredCcEmails.length > 0 ? filteredCcEmails : undefined,
+        bcc: filteredBccEmails.length > 0 ? filteredBccEmails : undefined,
+        text: storeBody ? text : undefined,
+        html: storeBody ? html : undefined,
+        teamId,
+        domainId: domain.id,
+        attachments: attachments ? JSON.stringify(attachments) : undefined,
+        scheduledAt: scheduledAtDate,
+        latestStatus: scheduledAtDate ? "SCHEDULED" : "QUEUED",
+        apiId: apiKeyId,
+        inReplyToId,
+        headers: headers ? JSON.stringify(headers) : undefined,
         mailboxSendKey,
       },
     });
@@ -384,7 +384,7 @@ export async function updateEmail(
     scheduledAt,
   }: {
     scheduledAt?: string;
-  }
+  },
 ) {
   const { email, domain } = await checkIfValidEmail(emailId);
 
@@ -448,7 +448,7 @@ export async function sendBulkEmails(
       teamId: number;
       apiKeyId?: number;
     }
-  >
+  >,
 ) {
   if (emailContents.length === 0) {
     throw new UnsendApiError({
@@ -533,18 +533,18 @@ export async function sendBulkEmails(
 
       const suppressionResults = await SuppressionService.checkMultipleEmails(
         allEmailsToCheck,
-        content.teamId
+        content.teamId,
       );
 
       // Filter each field separately
       const filteredToEmails = toEmails.filter(
-        (email) => !suppressionResults[email]
+        (email) => !suppressionResults[email],
       );
       const filteredCcEmails = ccEmails.filter(
-        (email) => !suppressionResults[email]
+        (email) => !suppressionResults[email],
       );
       const filteredBccEmails = bccEmails.filter(
-        (email) => !suppressionResults[email]
+        (email) => !suppressionResults[email],
       );
 
       // Only consider it suppressed if all TO recipients are suppressed
@@ -560,7 +560,7 @@ export async function sendBulkEmails(
         },
         suppressed: hasSuppressedToEmails,
       };
-    })
+    }),
   );
 
   const validEmails = emailChecks.filter((check) => !check.suppressed);
@@ -573,7 +573,7 @@ export async function sendBulkEmails(
         suppressedCount: suppressedEmailsInfo.length,
         totalCount: emailContents.length,
       },
-      "Filtered suppressed emails from bulk send"
+      "Filtered suppressed emails from bulk send",
     );
   }
 
@@ -791,7 +791,7 @@ export async function sendBulkEmails(
             originalIndex,
             errorName: error instanceof Error ? error.name : "UnknownError",
           },
-          `Failed to create email record for recipient`
+          `Failed to create email record for recipient`,
         );
         // Continue processing other emails
       }
@@ -826,7 +826,7 @@ export async function sendBulkEmails(
           where: { id: email.email.id },
           data: { latestStatus: "FAILED" },
         });
-      })
+      }),
     );
     throw error;
   }

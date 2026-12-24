@@ -1,5 +1,27 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-24 — `EmailEvent` tenant-scoped no banco
+
+- **TASK-ID:** `EMAIL-EVENT-TENANT-FK`; `EmailEvent.teamId` deixou de ser
+  opcional e a relação agora usa `(emailId, teamId) -> Email(id, teamId)`.
+- **Migração:** criada
+  `apps/web/prisma/migrations/20261224250000_email_event_tenant_fk/`; faz
+  backfill do tenant a partir de `Email`, aborta se encontrar limite inválido,
+  torna o tenant obrigatório, substitui a FK simples e recria o índice de
+  tenant.
+- **Código atualizado:** eventos gerados por outbox SMTP, campanhas, envio,
+  fila e parser de webhook agora persistem o tenant do e-mail; o reconciliador
+  SMTP deriva o tenant do próprio `Email`, sem aceitar tenant arbitrário na
+  entrada.
+- **Regressão:** ARC-009 cria um evento válido e tenta criar um evento usando
+  e-mail de outro tenant; a segunda operação deve falhar com `P2003`.
+- **Verificação local:** `prisma generate --no-engine`, `prisma validate`,
+  typecheck, lint workspace e `git diff --check` passaram. O teste ARC-009 foi
+  coletado como `1 arquivo / 7 testes skipped` porque a integração local não
+  estava habilitada; isso permanece `NOT_VERIFIED`, não PASS.
+- **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`)
+  antes do CI remoto desta fatia; ETA **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-24 — `MailboxMessage` tenant-scoped no banco
 
 - **TASK-ID:** `MAILBOX-MESSAGE-TENANT-FK`; `MailboxMessage` passou a carregar

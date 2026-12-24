@@ -1089,9 +1089,9 @@ model EmailEvent {
   emailId   String
   status    EmailStatus
   data      Json?
-  teamId    Int?
+  teamId    Int
   createdAt DateTime    @default(now())
-  email     Email       @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  email     Email       @relation(fields: [emailId, teamId], references: [id, teamId], onDelete: Cascade)
 
   @@index([emailId])
   @@index([teamId])

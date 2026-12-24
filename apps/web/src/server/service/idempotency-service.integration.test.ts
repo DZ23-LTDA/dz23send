@@ -8,6 +8,7 @@ import {
   integrationEnabled,
   resetRedis,
 } from "~/test/integration/helpers";
+import { createTeam } from "~/test/factories/core";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
 
@@ -21,7 +22,8 @@ describeIntegration("idempotency redis integration", () => {
   });
 
   it("stores and retrieves idempotency result", async () => {
-    const teamId = 1;
+    const team = await createTeam({ name: "Idempotency Integration Team" });
+    const teamId = team.id;
     const key = "idem-1";
 
     await IdempotencyService.setResult(teamId, key, {
@@ -52,10 +54,13 @@ describeIntegration("idempotency redis integration", () => {
   });
 
   it("returns cached response for repeated payload", async () => {
+    const team = await createTeam({
+      name: "Idempotency Cached Response Team",
+    });
     const operation = vi.fn(async () => ({ id: "first", emailIds: ["em_1"] }));
 
     const options = {
-      teamId: 25,
+      teamId: team.id,
       idemKey: "request-1",
       payload: { to: "a@b.com", subject: "hello" },
       operation,

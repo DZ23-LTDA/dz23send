@@ -234,10 +234,19 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       }),
     );
 
-    await db.searchIndexState.create({ data: { mailboxId: mailbox.id } });
+    await db.searchIndexState.create({
+      data: { mailboxId: mailbox.id, teamId: mailbox.teamId },
+    });
     await expectUniqueViolation(
-      db.searchIndexState.create({ data: { mailboxId: mailbox.id } }),
+      db.searchIndexState.create({
+        data: { mailboxId: mailbox.id, teamId: mailbox.teamId },
+      }),
     );
+    await expect(
+      db.searchIndexState.create({
+        data: { mailboxId: mailbox.id, teamId: otherMailbox.teamId },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
 
     const message = await db.mailboxMessage.create({
       data: {

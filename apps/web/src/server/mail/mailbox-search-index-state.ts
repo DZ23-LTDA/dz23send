@@ -10,6 +10,7 @@ export type SearchIndexStateDb = {
       where: { mailboxId: string };
       create: {
         mailboxId: string;
+        teamId: number;
         status: string;
         indexedMessageCount?: number;
         lastIndexedAt?: Date;
@@ -27,17 +28,19 @@ export type SearchIndexStateDb = {
 
 export async function markSearchIndexRebuilding(
   db: SearchIndexStateDb,
+  teamId: number,
   mailboxId: string,
 ) {
   return db.searchIndexState.upsert({
     where: { mailboxId },
-    create: { mailboxId, status: SEARCH_INDEX_STATUS.REBUILDING },
+    create: { mailboxId, teamId, status: SEARCH_INDEX_STATUS.REBUILDING },
     update: { status: SEARCH_INDEX_STATUS.REBUILDING, lastError: null },
   });
 }
 
 export async function markSearchIndexReady(
   db: SearchIndexStateDb,
+  teamId: number,
   mailboxId: string,
   indexedMessageCount: number,
 ) {
@@ -45,6 +48,7 @@ export async function markSearchIndexReady(
     where: { mailboxId },
     create: {
       mailboxId,
+      teamId,
       status: SEARCH_INDEX_STATUS.READY,
       indexedMessageCount,
       lastIndexedAt: new Date(),
@@ -60,13 +64,14 @@ export async function markSearchIndexReady(
 
 export async function markSearchIndexFailed(
   db: SearchIndexStateDb,
+  teamId: number,
   mailboxId: string,
   error: unknown,
 ) {
   const lastError = error instanceof Error ? error.message : String(error);
   return db.searchIndexState.upsert({
     where: { mailboxId },
-    create: { mailboxId, status: SEARCH_INDEX_STATUS.FAILED, lastError },
+    create: { mailboxId, teamId, status: SEARCH_INDEX_STATUS.FAILED, lastError },
     update: { status: SEARCH_INDEX_STATUS.FAILED, lastError },
   });
 }

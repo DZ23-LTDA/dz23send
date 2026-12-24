@@ -6539,6 +6539,27 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   promovido antes da evidência remota. Status oficial continua 16,67%.
 - **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — estado de busca com fronteira composta por tenant
+
+- **Objetivo da fatia:** impedir que `SearchIndexState` seja criado ou
+  atualizado para uma caixa usando o `teamId` de outro tenant.
+- **Correção:** o estado agora persiste `teamId` obrigatório e referencia
+  `Mailbox(id, teamId)` por FK composta. A migration
+  `20261224230000_search_index_state_tenant_fk` faz backfill fail-closed.
+  As transições `REBUILDING`, `READY` e `FAILED` recebem o tenant validado
+  pelo fluxo de sincronização Stalwart.
+- **Regressão:** ARC-009 cria estado válido, preserva unicidade e rejeita
+  tentativa cross-tenant (`P2003`); unitário do helper cobre as transições.
+- **EVIDENCE local:** `prisma generate --no-engine` → exit 0;
+  `prisma validate` → exit 0; `pnpm -C apps/web typecheck` → exit 0;
+  unitário SearchIndexState → 1 arquivo/2 testes PASS;
+  `git diff --check` → exit 0.
+- **ABSENCE:** ARC-009 local depende de banco/Redis de integração ausentes;
+  a prova completa será feita no CI Linux.
+- **Estado:** migration e regressão aguardam CI Linux; nenhum requisito foi
+  promovido antes da evidência remota. Status oficial continua 16,67%.
+- **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — CI verde para fronteira de entrega inbound
 
 - **EVIDENCE:** GitHub Actions `Web Tests` run `51602500778` → `success` para

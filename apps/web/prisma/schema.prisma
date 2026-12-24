@@ -830,6 +830,7 @@ model InboundMailboxDelivery {
 model SearchIndexState {
   id                  String            @id @default(cuid())
   mailboxId           String            @unique
+  teamId              Int
   status              SearchIndexStatus @default(READY)
   indexedMessageCount Int               @default(0)
   cursor              String?
@@ -837,8 +838,9 @@ model SearchIndexState {
   lastError           String?
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
-  mailbox             Mailbox           @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  mailbox             Mailbox           @relation(fields: [mailboxId, teamId], references: [id, teamId], onDelete: Cascade)
 
+  @@unique([mailboxId, teamId])
   @@index([status, updatedAt])
 }
 

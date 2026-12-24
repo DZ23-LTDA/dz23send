@@ -409,13 +409,13 @@ export async function syncConfiguredMailbox(
   // CI and deployment regenerate Prisma. Keep the compatibility assertion at
   // this boundary for local Windows workspaces with a locked old client.
   const searchIndexDb = db as PrismaClient & SearchIndexStateDb;
-  await markSearchIndexRebuilding(searchIndexDb, mailboxId);
+  await markSearchIndexRebuilding(searchIndexDb, teamId, mailboxId);
   try {
     const indexedMessageCount = await syncStalwartMailbox(db, mailbox);
-    await markSearchIndexReady(searchIndexDb, mailboxId, indexedMessageCount);
+    await markSearchIndexReady(searchIndexDb, teamId, mailboxId, indexedMessageCount);
     return indexedMessageCount;
   } catch (error) {
-    await markSearchIndexFailed(searchIndexDb, mailboxId, error);
+    await markSearchIndexFailed(searchIndexDb, teamId, mailboxId, error);
     throw error;
   }
 }

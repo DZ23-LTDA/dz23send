@@ -829,7 +829,7 @@ model InboundMailboxDelivery {
 /// tenant-local and can be rebuilt after a failed sync without external SaaS.
 model SearchIndexState {
   id                  String            @id @default(cuid())
-  mailboxId           String            @unique
+  mailboxId           String
   teamId              Int
   status              SearchIndexStatus @default(READY)
   indexedMessageCount Int               @default(0)

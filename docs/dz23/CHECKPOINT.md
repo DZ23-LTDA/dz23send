@@ -6539,6 +6539,24 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   promovido antes da evidência remota. Status oficial continua 16,67%.
 - **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — correção da falha do CI no SearchIndexState
+
+- **Falha observada:** o CI `51606862808` falhou em ARC-009 porque a tentativa
+  cross-tenant retornou `P2002` na unicidade antiga
+  `SearchIndexState_mailboxId_key`, antes de alcançar a FK composta esperada
+  (`P2003`). O run permanece registrado como `FAIL`.
+- **Causa raiz:** o schema adicionou `teamId` e a unicidade composta, mas
+  manteve indevidamente a unicidade isolada de `mailboxId`.
+- **Correção:** removida a unicidade isolada do schema e adicionada à migration
+  a substituição por `UNIQUE(mailboxId, teamId)`, preservando um estado por
+  mailbox/tenant e permitindo que a FK composta valide a fronteira.
+- **EVIDENCE local após correção:** Prisma generate → exit 0; Prisma validate
+  → exit 0; typecheck → exit 0; unitário SearchIndexState → 2/2 PASS;
+  `git diff --check` → exit 0.
+- **Estado:** aguardando novo CI Linux; nenhum requisito foi promovido.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — estado de busca com fronteira composta por tenant
 
 - **Objetivo da fatia:** impedir que `SearchIndexState` seja criado ou

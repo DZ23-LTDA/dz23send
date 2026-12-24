@@ -21,6 +21,10 @@ END $$;
 
 ALTER TABLE "SearchIndexState" ALTER COLUMN "teamId" SET NOT NULL;
 
+DROP INDEX "SearchIndexState_mailboxId_key";
+CREATE UNIQUE INDEX "SearchIndexState_mailboxId_teamId_key"
+  ON "SearchIndexState"("mailboxId", "teamId");
+
 ALTER TABLE "SearchIndexState"
   DROP CONSTRAINT "SearchIndexState_mailboxId_fkey";
 

@@ -6518,6 +6518,23 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — ARC-009 endurece vínculo tenant/email do MailOutbox
+
+- **Revisão independente:** o agente Fermat encontrou uma inconsistência de
+  alta severidade: `MailOutbox` mantinha `emailId` e `teamId` em foreign keys
+  independentes, permitindo associação cross-tenant no banco.
+- **Correção:** `Email(id, teamId)` ganhou chave composta e `MailOutbox` agora
+  usa `(emailId, teamId) -> Email(id, teamId)`.
+- **Migração segura:** a migration aborta se detectar outbox já associado a
+  e-mail de outro tenant; não altera dados silenciosamente.
+- **Regressão:** ARC-009 cobre tentativa de criar outbox com e-mail de outro
+  tenant e espera Prisma `P2003`.
+- **EVIDENCE:** typecheck e checks locais serão registrados antes do push;
+  integração local permanece NOT_RUN sem Postgres disponível. O CI deverá
+  validar a geração do Prisma, migration e integração.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — ARC-009 endurece vínculo tenant/webhook
 
 - **Correção:** `WebhookCall` agora referencia `Webhook` por

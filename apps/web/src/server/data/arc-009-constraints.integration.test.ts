@@ -237,6 +237,31 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         },
       }),
     );
+
+    const otherTeam = await createTeam({ name: "ARC-009 Outbox Other Team" });
+    const otherEmail = await db.email.create({
+      data: {
+        teamId: otherTeam.id,
+        mailboxSendKey: "arc009-foreign-send-key",
+        from: "foreign-sender@other.example.test",
+        to: ["recipient@example.test"],
+        replyTo: [],
+        cc: [],
+        bcc: [],
+        subject: "foreign tenant email",
+      },
+    });
+    await expect(
+      db.mailOutbox.create({
+        data: {
+          emailId: otherEmail.id,
+          teamId: team.id,
+          region: "local",
+          transactional: true,
+          payload: { crossTenant: true },
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
   });
 
   it("reserves mailbox quota atomically and remains tenant-scoped", async () => {

@@ -6870,3 +6870,18 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Estado:** migration e regressão aguardam CI Linux; nenhum requisito foi
   promovido antes da evidência remota. Status oficial continua 16,67%.
 - **ETA:** 5–11 dias úteis adicionais.
+
+## 2026-12-24 — CI verde para fronteira de mailbox labels
+
+- **EVIDENCE:** GitHub Actions `Web Tests` run `51524247869` → `success` para
+  o commit `9d6d206d5517e60f57f817b51d3f95489e3b414b`:
+  https://github.com/DZ23-LTDA/dz23send/actions/runs/51524247869
+- **Gates aprovados:** Prisma generate, typecheck, lint, manifesto,
+  governança, segurança/supply chain, build, migration preparation, ARM64,
+  MCP, production build, unit, tRPC, API e integração.
+- **Limite de promoção:** a prova confirma esta fronteira composta de labels,
+  mas não promove DAT-001 nem o isolamento Mailbox completo; ainda existem
+  filhos de mailbox sem vínculo composto e a homologação externa permanece
+  pendente.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.

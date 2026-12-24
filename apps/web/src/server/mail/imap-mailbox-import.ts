@@ -339,7 +339,12 @@ export async function importAuthorizedImapMailbox(
   if (!mailbox?.enabled)
     throw new TRPCError({ code: "NOT_FOUND", message: "Mailbox not found" });
   const run = await db.mailboxImportRun.create({
-    data: { mailboxId, sourceFingerprint: fingerprint, sourceFolder: folder },
+    data: {
+      mailboxId,
+      teamId: mailbox.teamId,
+      sourceFingerprint: fingerprint,
+      sourceFolder: folder,
+    },
     select: { id: true },
   });
   const client = new ImapFlow({

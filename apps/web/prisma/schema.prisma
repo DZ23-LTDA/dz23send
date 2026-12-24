@@ -765,6 +765,7 @@ model Mailbox {
   quota                     MailboxQuota?
 
   @@unique([teamId, address])
+  @@unique([id, teamId])
   @@index([teamId, enabled])
 }
 
@@ -773,6 +774,7 @@ model Mailbox {
 model MailboxImportRun {
   id                String              @id @default(cuid())
   mailboxId         String
+  teamId            Int
   sourceFingerprint String
   sourceFolder      String
   status            MailboxImportStatus @default(RUNNING)
@@ -784,7 +786,7 @@ model MailboxImportRun {
   rolledBackAt      DateTime?
   createdAt         DateTime            @default(now())
   updatedAt         DateTime            @updatedAt
-  mailbox           Mailbox             @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  mailbox           Mailbox             @relation(fields: [mailboxId, teamId], references: [id, teamId], onDelete: Cascade)
 
   @@index([mailboxId, createdAt])
   @@index([mailboxId, status])

@@ -6518,6 +6518,27 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — importações IMAP com fronteira composta por tenant
+
+- **Objetivo da fatia:** impedir que `MailboxImportRun` associe uma execução
+  de importação ao `mailboxId` de uma caixa junto com o `teamId` de outro
+  tenant.
+- **Correção:** `Mailbox` agora expõe unicidade `(id, teamId)`; a execução de
+  importação persiste `teamId` obrigatório e referencia o par por FK composta.
+  A migration `20261224200000_mailbox_import_run_tenant_fk` faz backfill e
+  aborta fail-closed em qualquer inconsistência. O serviço IMAP passa a gravar
+  o tenant derivado do mailbox autenticado.
+- **Regressão:** ARC-009 cria uma execução válida e rejeita a mesma caixa com
+  o `teamId` de outro tenant (`P2003`).
+- **EVIDENCE local:** `prisma generate --no-engine` → exit 0; `prisma validate`
+  → exit 0; `pnpm -C apps/web typecheck` → exit 0; unitário IMAP → 1 arquivo/
+  5 testes PASS; `git diff --check` → exit 0.
+- **ABSENCE:** ARC-009 local depende do banco de integração, que permanece
+  indisponível neste ambiente; a prova integrada será feita no CI Linux.
+- **Estado:** migration e regressão aguardam CI Linux; nenhum requisito foi
+  promovido antes da evidência remota. Status oficial continua 16,67%.
+- **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — anexos de mensagens com fronteira composta por caixa
 
 - **Objetivo da fatia:** impedir que `MailboxMessageAttachment` vincule um

@@ -180,6 +180,24 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     });
     expect(otherMailbox.quotaBytes).toBe(1_073_741_824n);
     expect(otherMailbox.teamId).not.toBe(mailbox.teamId);
+    await db.mailboxImportRun.create({
+      data: {
+        mailboxId: mailbox.id,
+        teamId: mailbox.teamId,
+        sourceFingerprint: "arc009-mailbox-import",
+        sourceFolder: "INBOX",
+      },
+    });
+    await expect(
+      db.mailboxImportRun.create({
+        data: {
+          mailboxId: mailbox.id,
+          teamId: otherMailbox.teamId,
+          sourceFingerprint: "arc009-cross-mailbox-import",
+          sourceFolder: "INBOX",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     await db.mailboxQuota.create({ data: { mailboxId: mailbox.id } });
     await expectUniqueViolation(
       db.mailboxQuota.create({ data: { mailboxId: mailbox.id } }),

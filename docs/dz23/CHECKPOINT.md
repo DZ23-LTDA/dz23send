@@ -6518,6 +6518,18 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — correção de frescor do manifesto de evidências
+
+- **Falha CI observada:** o run `51493881774` reprovou no gate de manifesto
+  porque o arquivo ainda registrava `3003298f` depois de o branch avançar para
+  `00edec24`.
+- **Correção:** manifesto regenerado a partir do HEAD atual; nenhuma evidência
+  foi apagada ou falsificada.
+- **Estado:** novo CI necessário para confirmar o gate e continuar para as
+  demais suítes.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — correção do contrato Prisma do MailOutbox
 
 - **Falha CI observada:** o run `51492697490` reprovou em `Generate Prisma

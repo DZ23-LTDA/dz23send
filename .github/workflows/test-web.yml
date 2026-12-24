@@ -90,6 +90,10 @@ jobs:
 
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with:
+          # Evidence manifests may refer to the commit that produced the
+          # evidence; retain the immediate parent for freshness validation.
+          fetch-depth: 2
 
       # Keep the always-run evidence upload diagnostic even when an early gate
       # fails before SBOM/Trivy has produced an artifact.

@@ -13,7 +13,7 @@ com evidência suficiente para release.
 
 - Repositório: `https://github.com/DZ23-LTDA/dz23send`
 - Branch de trabalho/publicação: `main` (`dz23/main` local)
-- Último SHA publicado: `bfc2534817ef88a11dfdfebdb2e7968f3574a3ae`
+- Último SHA publicado: `4af835a5489dd257d97b74af3c8563d789ffacea`
 - Diretório local: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\app`
 - Matriz oficial atual no repositório: `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
 - Checkpoint principal: `docs/dz23/CHECKPOINT.md`
@@ -55,6 +55,18 @@ O próximo agente deve iniciar pelo próximo requisito tenant-scoped da matriz,
 sem repetir `Email → Domain`, `Email → ApiKey`, `Campaign → Domain` ou este
 bloco de quota. Sempre consultar o SHA e o CI antes de assumir que o workspace
 está atualizado.
+
+## Bloco concluído — `CumulatedMetrics → Team/Domain`
+
+- `CumulatedMetrics` agora possui FK para `Team(id)` e FK composta
+  `(domainId, teamId) → Domain(id, teamId)`.
+- A relação com domínio usa `ON DELETE RESTRICT` para preservar histórico
+  agregado; a relação com tenant usa `ON DELETE CASCADE`.
+- Migration: `20261224160000_cumulated_metrics_domain_tenant_fk`.
+- ARC-009 cria uma métrica válida e rejeita `teamId` próprio com domínio de
+  outro tenant (`P2003`).
+- Commit funcional: `e795bc7744984bd9100f20ce3f169e6b2080d69b`.
+- CI final: run `51674341537`, `completed/success`, 79/79 steps.
 - Checkpoint/manifesto final publicado em `d3007345`; CI documental
   `51653990645`, 45/45.
 

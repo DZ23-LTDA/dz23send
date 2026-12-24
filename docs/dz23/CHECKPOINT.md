@@ -7338,3 +7338,25 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   handoff/checkpoint e obter o CI documental final; depois selecionar o próximo
   vínculo tenant-scoped da matriz.
 
+## 2026-12-24 — CI verde para `CumulatedMetrics` tenant-scoped
+
+- **Projeto:** DZ23SEND
+- **Branch/SHA:** `main` / `e795bc7744984bd9100f20ce3f169e6b2080d69b`
+- **Objetivo:** garantir que métricas acumuladas pertençam ao tenant e ao
+  domínio corretos.
+- **Arquivos:** `apps/web/prisma/schema.prisma`,
+  `apps/web/prisma/migrations/20261224160000_cumulated_metrics_domain_tenant_fk/migration.sql`,
+  `apps/web/src/server/data/arc-009-constraints.integration.test.ts`.
+- **Implementação:** FK `teamId → Team(id)` e FK composta
+  `(domainId, teamId) → Domain(id, teamId)`; histórico de domínio protegido por
+  `ON DELETE RESTRICT`.
+- **Testes locais:** Prisma validate/generate passaram; typecheck/ESLint foram
+  iniciados, mas o executor local encerrou a sessão antes de devolver o exit
+  code. Não foram usados como evidência final.
+- **Evidência CI:** run `51674341537` `completed/success`, 79/79 steps;
+  typecheck, lint, build, unit, tRPC, API e integração passaram.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** selecionar a próxima lacuna DAT-001/tenant-scoped na
+  matriz V7 e manter o mesmo ciclo de migration, regressão, CI e handoff.
+

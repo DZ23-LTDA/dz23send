@@ -6518,6 +6518,19 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — correção do contrato Prisma do MailOutbox
+
+- **Falha CI observada:** o run `51492697490` reprovou em `Generate Prisma
+  client`; a relação composta one-to-one de `MailOutbox.email` exigia
+  unicidade explícita em `(emailId, teamId)`.
+- **Correção:** adicionada a constraint `@@unique([emailId, teamId])` no
+  `MailOutbox`. O erro foi de modelagem Prisma, não foi ocultado nem tratado
+  como falha de infraestrutura.
+- **Estado:** o commit `3d278a14` também foi iniciado antes desta correção;
+  este ajuste será publicado separadamente e precisa de novo CI completo.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — ARC-009 endurece vínculo tenant/email do DeliveryRecipient
 
 - **Revisão independente:** o mesmo padrão de FK independente foi confirmado

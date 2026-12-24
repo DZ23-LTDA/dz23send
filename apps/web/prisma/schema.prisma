@@ -1040,6 +1040,7 @@ model MailOutbox {
   email               Email     @relation(fields: [emailId, teamId], references: [id, teamId], onDelete: Cascade)
   team                Team      @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
+  @@unique([emailId, teamId])
   @@index([status, availableAt])
   @@index([teamId, createdAt])
 }

@@ -13,6 +13,13 @@ BEGIN
   END IF;
 END $$;
 
+-- PostgreSQL requires the referenced column pair to have a unique constraint.
+-- The pair is redundant with ApiKey.id for lookup purposes but is required by
+-- the tenant-scoped foreign-key contract represented in Prisma.
+ALTER TABLE "ApiKey"
+  ADD CONSTRAINT "ApiKey_id_teamId_key"
+  UNIQUE ("id", "teamId");
+
 ALTER TABLE "Email"
   ADD CONSTRAINT "Email_apiId_teamId_fkey"
   FOREIGN KEY ("apiId", "teamId")

@@ -34,7 +34,7 @@
   leitura; não editou arquivos, não criou commit e não fez push.
 - **Comandos executados pelo revisor:** `git rev-parse HEAD` → exit 0,
   `node scripts/evidence-manifest.mjs verify` → exit 0, com `verified 1
-  manifest records and 54 evidence artifacts`.
+manifest records and 54 evidence artifacts`.
 - **Achado:** `HEAD=0a21e140f5f199ab3dec321406d0081e79d43ae2`, enquanto o registro
   atual contém `env.commit=e06e7a94467194029f84ebf963748bba80bfa5b7`;
   `reviewer.name=Codex`, `is_author=true` e `review_artifact_id=null`.
@@ -6177,6 +6177,7 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   reputação de IP, MX remoto, Stalwart real, Stripe de teste ou homologação
   independente. Os requisitos correspondentes permanecem sem promoção.
 - **Status oficial permanece:** `14,17%` (`17 PASS / 82 PARTIAL / 21 NOT_TESTED`).
+
 ## Bloco 2026-12-23 — configuração de consumidor externo MCP
 
 - **Branch/SHA inicial:** `dz23/main` em `c0a74622`.
@@ -6409,8 +6410,8 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
 ## Bloco 2026-12-23 — FWD-004 pós-hardening verificado
 
 - **EVIDENCE:** `pwsh -NoProfile -ExecutionPolicy Bypass -File
-  docker/mail-own/probe-dual-route-e2e.ps1 -TwoAliasLoop -NoBuild
-  -ProjectName dz23-fwd004-recheck-20261223` terminou com `PROBE_EXIT=0`.
+docker/mail-own/probe-dual-route-e2e.ps1 -TwoAliasLoop -NoBuild
+-ProjectName dz23-fwd004-recheck-20261223` terminou com `PROBE_EXIT=0`.
 - **Resultado:** segundo salto único para `next@example.test`, route token
   interno assinado, histórico do primeiro alias, SRS/ARC observados,
   `finalSpool.remaining=0` e recuperação após restart verificada. O teardown
@@ -6435,7 +6436,37 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   promove nenhum requisito: continuam pendentes E2E visual, WCAG completa,
   cliente IMAP externo, restore Stalwart real e orçamento de navegador.
 - **Status oficial:** permanece **15,83%** (`19 PASS / 80 PARTIAL /
-  21 NOT_TESTED`); ETA **5–11 dias úteis adicionais**.
+21 NOT_TESTED`); ETA **5–11 dias úteis adicionais**.
+
+## Bloco 2026-12-23 — TST-006 fechado com revisão independente
+
+- **Correção do mecanismo:** `scripts/evidence-manifest.mjs` agora rejeita
+  manifesto com `env.commit` obsoleto; aceita somente o `HEAD` auditado ou o
+  pai imediato, cobrindo o fluxo seguro de geração antes do commit. A geração
+  preserva uma revisão independente já aprovada e o tipo
+  `independent-review` do artefato vinculado.
+- **Testes:** `node --test scripts/evidence-manifest.test.mjs` terminou com
+  **7/7 testes aprovados**, incluindo rejeição de commit obsoleto; `node
+scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
+- **Revisão independente:** `docs/dz23/TST-006-INDEPENDENT-REVIEW-2026-12-23.md`,
+  revisor Carver (`multi_agent_v1`), SHA-256
+  `b3be8497fe2626a75c40ebbbd29531fdcf054fb0594c35cb6ac448273d042e35`.
+- **Matriz:** TST-006 promovido de `PARTIAL` para `PASS` após verificação do
+  schema, hashes, timestamps, ambiente, vínculo de revisão e limitações.
+- **Status oficial:** **16,67%** (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`);
+  ETA **5–11 dias úteis adicionais**.
+
+## Bloco 2026-12-23 — ZIP simbólico bloqueado no corpus de anexos
+
+- **Correção:** `mailbox-attachments.ts` agora rejeita entradas ZIP que
+  carregam tipo Unix de link simbólico nos atributos externos, antes de
+  qualquer extração por worker downstream.
+- **Regressão:** `mailbox-attachments.archive.unit.test.ts` adicionou fixture
+  sintética de symlink; execução direcionada terminou **4/4 testes aprovados**,
+  exit 0.
+- **Limite:** a defesa fortalece SEC006-09/BOX-005, mas não fecha o corpus
+  completo de AV, MIME E2E, XSS browser e storage real; esses requisitos
+  permanecem `PARTIAL`.
 
 ## Bloco 2026-12-23 — TTL de anexos do Mailbox endurecido e CI verde
 
@@ -6453,4 +6484,4 @@ docker/mail-own/postfix` terminou exit code `0`; `docker image inspect`
   corpus de XSS/MIME/ZIP bomb/AV/CSP/signed URL exigido por BOX-005; portanto
   BOX-005 permanece `PARTIAL`.
 - **Status oficial:** permanece **15,83%** (`19 PASS / 80 PARTIAL /
-  21 NOT_TESTED`); ETA **5–11 dias úteis adicionais**.
+21 NOT_TESTED`); ETA **5–11 dias úteis adicionais**.

@@ -6,15 +6,15 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "655d867c8d07035bd064e5edb485a5472533d0b4",
+      "commit": "72bc3eba3254ffea8fa39f8a1c056a7469eb860b",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-23T23:50:16.780Z",
-    "finished_at": "2026-12-23T23:50:16.780Z",
-    "status": "PARTIAL",
+    "started_at": "2026-12-24T00:10:03.736Z",
+    "finished_at": "2026-12-24T00:10:03.736Z",
+    "status": "PASS",
     "evidence": [
       {
         "id": "EVID-TST006-3e1b54d344ea",
@@ -139,7 +139,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "daa4701d22912c8f3ae4aae46a956a254d8e27c2e7c3ee5b014ea37da49bd71c",
+        "sha256": "492c74269c46a73f6e3a82be5cab5afca817c302ebb87d64f4e6f0ff8f03712e",
         "sanitized": true
       },
       {
@@ -276,6 +276,13 @@
         "sanitized": true
       },
       {
+        "id": "EVID-TST006-b10fda7bb1d0",
+        "type": "independent-review",
+        "path": "docs/dz23/TST-006-INDEPENDENT-REVIEW-2026-12-23.md",
+        "sha256": "84bb173bae99e7f7905ece2ac0f403c4bbe2dbe6065e2c11f1eda7ef075b9e3f",
+        "sanitized": true
+      },
+      {
         "id": "EVID-TST006-493c0ebb7a21",
         "type": "sanitized-artifact",
         "path": "docs/dz23/TST-007-DEMO.md",
@@ -335,7 +342,7 @@
         "id": "EVID-TST006-158e078760cd",
         "type": "sanitized-artifact",
         "path": "scripts/evidence-manifest.test.mjs",
-        "sha256": "6d561fde04dea1f343910edd3762bec22c71f3e0a109f9a8a55b4de45835f47b",
+        "sha256": "ea5c3c6ec57620b28166b03e1a1e2c5a01eaf4e8fc8bad3595508afd8e300be7",
         "sanitized": true
       },
       {
@@ -395,12 +402,12 @@
         "sanitized": true
       }
     ],
-    "limitations": "Manifesto local de integridade dos artefatos selecionados. Não há revisor independente nesta execução e o registro não substitui homologação externa.",
+    "limitations": "Manifesto local de integridade dos artefatos selecionados, com revisão independente vinculada. Não substitui homologação externa nem prova os requisitos funcionais dos demais módulos.",
     "reviewer": {
-      "name": "Codex",
-      "provider": "OpenAI",
-      "is_author": true,
-      "review_artifact_id": null
+      "name": "Carver",
+      "provider": "multi_agent_v1",
+      "is_author": false,
+      "review_artifact_id": "EVID-TST006-b10fda7bb1d0"
     },
     "external_authorization": {
       "required": false,

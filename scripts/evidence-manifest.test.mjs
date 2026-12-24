@@ -1,7 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { assertManifestShape, trackedFiles } from "./evidence-manifest.mjs";
+import {
+  assertManifestCommitFreshness,
+  assertManifestShape,
+  trackedFiles,
+} from "./evidence-manifest.mjs";
 
 const schema = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
@@ -120,5 +124,21 @@ test("reports malformed environment structure as a contract error", () => {
   assert.throws(
     () => assertManifestShape([invalid], schema),
     /INVALID_EVIDENCE_MANIFEST:ENV/,
+  );
+});
+
+test("accepts a manifest generated at HEAD or immediately before the commit", () => {
+  const head = "b".repeat(40);
+  const parent = "a".repeat(40);
+  assert.doesNotThrow(() =>
+    assertManifestCommitFreshness(record(), head, parent),
+  );
+});
+
+test("rejects a stale manifest commit", () => {
+  assert.throws(
+    () =>
+      assertManifestCommitFreshness(record(), "b".repeat(40), "c".repeat(40)),
+    /EVIDENCE_MANIFEST_STALE_COMMIT/,
   );
 });

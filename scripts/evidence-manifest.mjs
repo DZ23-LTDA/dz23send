@@ -26,6 +26,7 @@ const trackedFiles = [
   "docs/dz23/TST-007-SESSION-2026-12-20.md",
   "docs/dz23/BIL-007-STRIPE-CONTINGENCY-2026-12-17.md",
   "docs/dz23/BOX-SEARCH-EVIDENCE-2026-12-23.md",
+  "docs/dz23/TST-006-INDEPENDENT-REVIEW-2026-12-23.md",
   "docs/dz23/C06-ATTEMPT-ISOLATION-2026-12-18.md",
   "docs/dz23/C06-POSTFIX-RECONCILIATION-2026-12-20.md",
   "docs/dz23/COM-001-BENCHMARK-2026-12-17.md",
@@ -242,6 +243,26 @@ async function currentCommit() {
   return commit;
 }
 
+async function currentParentCommit() {
+  try {
+    const { stdout } = await execFileAsync("git", ["rev-parse", "HEAD^"], {
+      cwd: root,
+    });
+    const parent = stdout.trim();
+    return /^[0-9a-f]{40}$/.test(parent) ? parent : null;
+  } catch {
+    return null;
+  }
+}
+
+function assertManifestCommitFreshness(record, headCommit, parentCommit) {
+  if (record.env.commit !== headCommit && record.env.commit !== parentCommit) {
+    throw new Error(
+      `EVIDENCE_MANIFEST_STALE_COMMIT:${record.env.commit}:expected:${headCommit}${parentCommit ? `|${parentCommit}` : ""}`,
+    );
+  }
+}
+
 async function currentVersions() {
   const packageJson = JSON.parse(
     await readFile(resolve(root, "package.json"), "utf8"),
@@ -256,6 +277,25 @@ async function currentVersions() {
 
 async function generate() {
   const timestamp = new Date().toISOString();
+  let previousRecord = null;
+  try {
+    const previous = JSON.parse(await readFile(manifestPath, "utf8"));
+    previousRecord =
+      previous.find((record) => record.req_id === "TST-006") ?? null;
+  } catch {
+    // First generation has no previous review to preserve.
+  }
+  const preserveIndependentReview = Boolean(
+    previousRecord?.status === "PASS" &&
+    previousRecord.reviewer?.is_author === false &&
+    previousRecord.reviewer?.review_artifact_id,
+  );
+  const previousEvidenceTypes = new Map(
+    (previousRecord?.evidence ?? []).map((evidence) => [
+      evidence.path,
+      evidence.type,
+    ]),
+  );
   const [commit, versions, files] = await Promise.all([
     currentCommit(),
     currentVersions(),
@@ -268,22 +308,25 @@ async function generate() {
     env: { host: "local", arch: process.arch, commit, versions },
     started_at: timestamp,
     finished_at: timestamp,
-    status: "PARTIAL",
+    status: preserveIndependentReview ? "PASS" : "PARTIAL",
     evidence: files.map((file) => ({
       id: `EVID-TST006-${createHash("sha256").update(file.path).digest("hex").slice(0, 12)}`,
-      type: "sanitized-artifact",
+      type: previousEvidenceTypes.get(file.path) ?? "sanitized-artifact",
       path: file.path,
       sha256: file.sha256,
       sanitized: true,
     })),
-    limitations:
-      "Manifesto local de integridade dos artefatos selecionados. Não há revisor independente nesta execução e o registro não substitui homologação externa.",
-    reviewer: {
-      name: "Codex",
-      provider: "OpenAI",
-      is_author: true,
-      review_artifact_id: null,
-    },
+    limitations: preserveIndependentReview
+      ? previousRecord.limitations
+      : "Manifesto local de integridade dos artefatos selecionados. Não há revisor independente nesta execução e o registro não substitui homologação externa.",
+    reviewer: preserveIndependentReview
+      ? previousRecord.reviewer
+      : {
+          name: "Codex",
+          provider: "OpenAI",
+          is_author: true,
+          review_artifact_id: null,
+        },
     external_authorization: { required: false, ref: "not-required" },
   };
   await writeFile(
@@ -300,6 +343,13 @@ async function verify() {
   const manifest = JSON.parse(await readFile(manifestPath, "utf8"));
   const schema = JSON.parse(await readFile(schemaPath, "utf8"));
   assertManifestShape(manifest, schema);
+  const [headCommit, parentCommit] = await Promise.all([
+    currentCommit(),
+    currentParentCommit(),
+  ]);
+  for (const record of manifest) {
+    assertManifestCommitFreshness(record, headCommit, parentCommit);
+  }
   const seen = new Set();
   for (const record of manifest) {
     for (const entry of record.evidence) {
@@ -321,7 +371,7 @@ async function verify() {
   );
 }
 
-export { assertManifestShape, trackedFiles };
+export { assertManifestCommitFreshness, assertManifestShape, trackedFiles };
 
 if (import.meta.url === pathToFileURL(process.argv[1]).href) {
   const command = process.argv[2];

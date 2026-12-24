@@ -6518,6 +6518,17 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — CI verde para constraints tenant-scoped
+
+- **EVIDENCE:** GitHub Actions `Web Tests` run `51494552288` terminou
+  `success` para o commit `ac0567487201201659c29d0879ea5373b03da3ad`:
+  https://github.com/DZ23-LTDA/dz23send/actions/runs/51494552288
+- O run validou Prisma generate, typecheck, lint, manifesto, contratos,
+  orçamento, segurança, SBOM, ARM64, MCP, production build, preparação do
+  banco e testes unit, tRPC, API e integração.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — correção de frescor do manifesto de evidências
 
 - **Falha CI observada:** o run `51493881774` reprovou no gate de manifesto

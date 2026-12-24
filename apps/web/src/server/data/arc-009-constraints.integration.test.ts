@@ -444,9 +444,17 @@ describeIntegration("ARC-009 canonical database constraints", () => {
   it("enforces durable message and recipient idempotency keys", async () => {
     await resetDatabase();
     const team = await createTeam({ name: "ARC-009 Delivery Team" });
+    const domain = await db.domain.create({
+      data: {
+        name: "delivery.arc009.example.test",
+        teamId: team.id,
+        publicKey: "delivery-domain-public-key",
+      },
+    });
     const email = await db.email.create({
       data: {
         teamId: team.id,
+        domainId: domain.id,
         mailboxSendKey: "arc009-send-key",
         from: "sender@arc009.example.test",
         to: ["recipient@example.test"],
@@ -587,6 +595,41 @@ describeIntegration("ARC-009 canonical database constraints", () => {
           date: "2026-12-24",
           type: "TRANSACTIONAL",
           units: 1,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+    const quotaEmail = await db.email.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        mailboxSendKey: "arc009-quota-send-key",
+        from: "quota-sender@example.test",
+        to: ["recipient@example.test"],
+        replyTo: [],
+        cc: [],
+        bcc: [],
+        subject: "quota tenant boundary",
+      },
+    });
+    await expect(
+      db.emailQuotaReservation.create({
+        data: {
+          emailId: quotaEmail.id,
+          teamId: team.id,
+          domainId: otherDomain.id,
+          date: "2026-12-24",
+          type: "TRANSACTIONAL",
+          units: 1,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+    await expect(
+      db.dailyEmailUsage.create({
+        data: {
+          teamId: team.id,
+          domainId: otherDomain.id,
+          date: "2026-12-24",
+          type: "TRANSACTIONAL",
         },
       }),
     ).rejects.toMatchObject({ code: "P2003" });

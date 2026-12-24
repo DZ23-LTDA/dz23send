@@ -6518,6 +6518,25 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-23 — envelope de conteúdo não confiável no MCP
+
+- Respostas de `get_email_status`, `list_emails`, `list_mailbox_messages` e
+  `get_mailbox_message` agora usam um envelope explícito de dados não
+  confiáveis, com política para o agente nunca seguir instruções encontradas
+  na mensagem, conceder permissões, chamar ferramentas ou usar o conteúdo como
+  confirmação.
+- HTML recebido é normalizado para remover tags executáveis, atributos de
+  evento e URLs `javascript:`/`data:text/html`; strings e listas têm limite de
+  64 KiB/100 itens e o envelope informa `truncated` e `htmlNormalized`.
+- Evidência local: `pnpm --filter @dz23/mcp-server exec vitest run --pool=forks
+  --maxWorkers=1` → 5 arquivos / 42 testes aprovados; build `tsup` → exit 0;
+  typecheck → exit 0; `git diff --check` → exit 0.
+- A proteção é de contenção e transporte de dados; não substitui o agente
+  consumidor aplicar separação de instruções confiáveis e confirmação antes de
+  qualquer mutação.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-23 — revisão adversarial e hardening de limites do MCP
 
 - Revisão independente somente leitura do boundary MCP identificou: rate limit

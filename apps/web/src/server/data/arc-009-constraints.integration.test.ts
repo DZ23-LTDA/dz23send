@@ -27,6 +27,27 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     const otherTeam = await createTeam({ name: "ARC-009 Other Team" });
     await attachUserToTeam(user.id, team.id);
 
+    await db.apiIdempotencyRecord.create({
+      data: {
+        teamId: team.id,
+        idempotencyKey: "arc009-owned-idempotency",
+        bodyHash: "arc009-body-hash",
+        emailIds: [],
+        expiresAt: new Date(Date.now() + 60_000),
+      },
+    });
+    await expect(
+      db.apiIdempotencyRecord.create({
+        data: {
+          teamId: 999_999_999,
+          idempotencyKey: "arc009-orphan-idempotency",
+          bodyHash: "arc009-orphan-body-hash",
+          emailIds: [],
+          expiresAt: new Date(Date.now() + 60_000),
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
     await expectUniqueViolation(
       db.user.create({
         data: { email: user.email!, isBetaUser: true, isWaitlisted: false },

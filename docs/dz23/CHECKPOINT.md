@@ -22,6 +22,19 @@
 - **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`)
   antes do CI remoto desta fatia; ETA **5–11 dias úteis adicionais**.
 
+## Correção de regressão unitária — CI `51623592592`
+
+- **Resultado:** o run foi reprovado em `Run unit tests` depois de typecheck,
+  lint, manifesto, segurança e builds passarem.
+- **Causa raiz:** os mocks unitários antigos do reconciliador não expunham
+  `email.findUnique`, e as expectativas de `EmailEvent` não incluíam o novo
+  `teamId`; isso produziu `TypeError` e cinco asserções incompatíveis.
+- **Correção:** fixtures de `mail-outbox`, `postfix-reconciler`,
+  `postfix-log-file-consumer` e `postfix-log-cursor` agora fornecem o tenant
+  derivado e verificam o evento tenant-scoped.
+- **Reteste local:** `4 arquivos / 23 testes PASS` no conjunto unitário
+  afetado. Novo CI é obrigatório; o run anterior não é tratado como verde.
+
 ## Bloco 2026-12-24 — `MailboxMessage` tenant-scoped no banco
 
 - **TASK-ID:** `MAILBOX-MESSAGE-TENANT-FK`; `MailboxMessage` passou a carregar

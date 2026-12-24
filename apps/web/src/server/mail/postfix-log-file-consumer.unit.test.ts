@@ -27,7 +27,10 @@ function makeDb() {
       ]),
     },
     mailOutbox: { updateMany: vi.fn() },
-    email: { updateMany: vi.fn() },
+    email: {
+      updateMany: vi.fn(),
+      findUnique: vi.fn().mockResolvedValue({ teamId: 7 }),
+    },
     $transaction: vi.fn(),
   } as any;
 }

@@ -329,6 +329,7 @@ describe("Postfix queue-ID reconciliation", () => {
     expect(emailEventCreate).toHaveBeenCalledWith({
       data: {
         emailId: "email-1",
+        teamId: 7,
         status: "SENT",
         data: {
           transport: "smtp",

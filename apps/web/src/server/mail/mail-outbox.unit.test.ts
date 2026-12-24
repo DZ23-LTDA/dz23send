@@ -230,6 +230,7 @@ describe("mail outbox", () => {
     expect(emailEventCreate).toHaveBeenCalledWith({
       data: {
         emailId: "email-1",
+        teamId: 7,
         status: "SENT",
         data: {
           transport: "smtp",
@@ -270,7 +271,10 @@ describe("mail outbox", () => {
     const db = {
       deliveryRecipient: { findMany: recipientFind },
       mailOutbox: { updateMany: outboxUpdate },
-      email: { updateMany: emailUpdate, findUnique: vi.fn() },
+      email: {
+        updateMany: emailUpdate,
+        findUnique: vi.fn().mockResolvedValue({ teamId: 7 }),
+      },
       emailEvent: { create: emailEventCreate },
       $transaction: vi.fn(async (callback: (tx: any) => unknown) =>
         callback({
@@ -312,6 +316,7 @@ describe("mail outbox", () => {
     expect(emailEventCreate).toHaveBeenCalledWith({
       data: {
         emailId: "email-1",
+        teamId: 7,
         status: "FAILED",
         data: { transport: "smtp", reason: "POSTFIX_BOUNCED" },
       },

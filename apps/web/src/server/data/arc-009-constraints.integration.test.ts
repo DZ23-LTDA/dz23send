@@ -85,6 +85,32 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         publicKey: "foreign-public-key",
       },
     });
+    await db.mailAuthReport.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        type: "DMARC",
+        reportId: "arc009-mail-auth-report",
+        organizationName: "ARC-009 report source",
+        periodStart: new Date("2026-12-01T00:00:00.000Z"),
+        periodEnd: new Date("2026-12-02T00:00:00.000Z"),
+        summary: { resultCounts: { pass: 1 } },
+      },
+    });
+    await expect(
+      db.mailAuthReport.create({
+        data: {
+          teamId: team.id,
+          domainId: otherDomain.id,
+          type: "TLS_RPT",
+          reportId: "arc009-cross-tenant-mail-auth-report",
+          organizationName: "cross-tenant report source",
+          periodStart: new Date("2026-12-01T00:00:00.000Z"),
+          periodEnd: new Date("2026-12-02T00:00:00.000Z"),
+          summary: { resultCounts: { fail: 1 } },
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     await expect(
       db.dkimKey.create({
         data: {

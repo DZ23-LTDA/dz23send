@@ -213,7 +213,7 @@ model MailAuthReport {
   summary            Json
   createdAt          DateTime           @default(now())
   team               Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  domain             Domain             @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  domain             Domain             @relation(fields: [domainId, teamId], references: [id, teamId], onDelete: Cascade)
 
   @@unique([teamId, type, reportId])
   @@index([teamId, domainId, periodEnd])

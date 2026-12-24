@@ -1,5 +1,27 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-24 — `MailAuthReport` tenant-scoped para `Domain`
+
+- **TASK-ID:** `MAIL-AUTH-REPORT-DOMAIN-TENANT-FK`; `MailAuthReport` agora
+  referencia `Domain` por `(domainId, teamId) -> Domain(id, teamId)`, mantendo
+  a idempotência `(teamId, type, reportId)`.
+- **Migração:** criada
+  `apps/web/prisma/migrations/20261224270000_mail_auth_report_domain_tenant_fk/`;
+  verifica inconsistências existentes e aborta fail-closed antes de substituir
+  a FK simples por uma composta.
+- **Regressão:** ARC-009 cria um relatório válido no tenant A e tenta criar um
+  relatório com domínio do tenant B; a segunda operação deve falhar com `P2003`.
+- **Verificação local:** `prisma validate` e `prisma generate --no-engine`
+  passaram; os testes de serviço/router terminaram em `2 arquivos / 7 testes
+  PASS`; typecheck terminou com exit 0; `git diff --check` passou.
+- **Integração local:** o ambiente de teste não subiu porque a porta `54329`
+  estava indisponível; containers de teste foram removidos com `test:infra:down`.
+  A integração real permanece `NOT_VERIFIED` até o CI Linux executar a migration.
+- **Estado de publicação:** ainda não commitado nem publicado; CI remoto será
+  obrigatório antes de considerar a fatia concluída.
+- **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`)
+  e ETA **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-24 — `DsnEmission` tenant-scoped para `DeliveryRecipient`
 
 - **TASK-ID:** `DSN-RECIPIENT-TENANT-FK`; `DsnEmission` já protegia o vínculo

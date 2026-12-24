@@ -245,10 +245,17 @@ async function currentCommit() {
 
 async function currentParentCommit() {
   try {
-    const { stdout } = await execFileAsync("git", ["rev-parse", "HEAD^"], {
-      cwd: root,
-    });
-    const parent = stdout.trim();
+    // `git rev-parse HEAD^` fails in a depth-1 CI checkout even though the
+    // parent hash is present in the HEAD commit metadata. Read that metadata
+    // directly so generated manifests remain verifiable in shallow clones.
+    const { stdout } = await execFileAsync(
+      "git",
+      ["show", "-s", "--format=%P", "HEAD"],
+      {
+        cwd: root,
+      },
+    );
+    const parent = stdout.trim().split(/\s+/)[0] ?? "";
     return /^[0-9a-f]{40}$/.test(parent) ? parent : null;
   } catch {
     return null;

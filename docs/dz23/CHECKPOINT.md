@@ -6468,6 +6468,20 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   completo de AV, MIME E2E, XSS browser e storage real; esses requisitos
   permanecem `PARTIAL`.
 
+## Bloco 2026-12-24 — verificador compatível com checkout raso do CI
+
+- **Falha observada:** o CI do commit `aa5b85d3` falhou somente em
+  `Verify evidence manifest` porque o checkout de profundidade 1 não permitia
+  `git rev-parse HEAD^`; a mensagem foi
+  `EVIDENCE_MANIFEST_STALE_COMMIT`, embora o manifesto apontasse para o pai
+  imediato correto.
+- **Correção:** `currentParentCommit()` passou a ler o primeiro pai com
+  `git show -s --format=%P HEAD`, preservando a proteção contra commits
+  obsoletos sem exigir histórico completo no runner.
+- **Estado:** TST-006 permanece promovido a `PASS`; novo CI obrigatório após
+  esta correção. A matriz continua **16,67%** (`20 PASS / 79 PARTIAL /
+21 NOT_TESTED`); ETA **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-23 — TTL de anexos do Mailbox endurecido e CI verde
 
 - **Correção:** `storage-service.ts` passou a aceitar TTL explícito para URLs

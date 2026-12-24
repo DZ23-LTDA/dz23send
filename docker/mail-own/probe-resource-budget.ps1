@@ -85,6 +85,10 @@ function Start-ComposeWithTimeout {
       "up", "-d", "--build", "--wait"
     ) -RedirectStandardOutput $stdoutPath -RedirectStandardError $stderrPath -PassThru
 
+    if ($null -eq $process) {
+      throw "Resource budget compose could not start the Docker process"
+    }
+
     if (-not $process.WaitForExit($TimeoutSeconds * 1000)) {
       try { $process.Kill($true) } catch { }
       $stdout = if (Test-Path $stdoutPath) { (Get-Content $stdoutPath -Raw).Trim() } else { "" }
@@ -98,7 +102,7 @@ function Start-ComposeWithTimeout {
       throw "Resource budget compose failed with exit=$($process.ExitCode). stdout=$stdout stderr=$stderr"
     }
   } finally {
-    if ($process -and -not $process.HasExited) {
+    if ($null -ne $process -and -not $process.HasExited) {
       try { $process.Kill($true) } catch { }
     }
     Remove-Item $stdoutPath, $stderrPath -Force -ErrorAction SilentlyContinue

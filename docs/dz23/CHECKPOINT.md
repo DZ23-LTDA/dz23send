@@ -6518,6 +6518,20 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — CI: diagnóstico seguro do probe de orçamento
+
+- **Falha observada:** o run `51486274675` foi reprovado em `Verify mail
+  resource budget` antes dos testes de produto, com `You cannot call a method
+  on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
+  passaram.
+- **Correção:** o probe agora trata explicitamente a ausência do processo
+  Docker e usa uma guarda nula explícita no cleanup, preservando a exceção
+  original em vez de substituí-la por erro de cleanup.
+- **Estado:** correção preparada para novo CI; ainda não é PASS até o GitHub
+  Actions concluir o run correspondente.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — ARC-009 endurece vínculo tenant/domínio do DKIM
 
 - **Correção:** `DkimKey` agora usa uma foreign key composta por

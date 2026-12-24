@@ -22,8 +22,8 @@ async function ensureMailboxQuotaRow(
   input: { teamId: number; mailboxId: string },
 ) {
   await tx.$executeRaw`
-    INSERT INTO "MailboxQuota" ("id", "mailboxId", "quotaBytes", "usedBytes", "createdAt", "updatedAt")
-    SELECT ${`c${randomUUID().replaceAll("-", "")}`}, mailbox."id", mailbox."quotaBytes", 0::BIGINT,
+    INSERT INTO "MailboxQuota" ("id", "mailboxId", "teamId", "quotaBytes", "usedBytes", "createdAt", "updatedAt")
+    SELECT ${`c${randomUUID().replaceAll("-", "")}`}, mailbox."id", mailbox."teamId", mailbox."quotaBytes", 0::BIGINT,
            CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     FROM "Mailbox" AS mailbox
     WHERE mailbox."id" = ${input.mailboxId}

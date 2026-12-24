@@ -210,6 +210,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     await db.mailboxQuota.create({
       data: {
         mailboxId,
+        teamId,
         quotaBytes: 1000n,
         usedBytes: 275n,
       },
@@ -224,6 +225,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     await db.mailboxQuota.create({
       data: {
         mailboxId: foreignMailbox.id,
+        teamId: foreignTeam.id,
         quotaBytes: 9000n,
         usedBytes: 8000n,
       },
@@ -241,7 +243,7 @@ describeIntegration("mailbox authenticated send retry", () => {
 
   it("lists active and suspended mailboxes only for the authenticated team admin", async () => {
     await db.mailboxQuota.create({
-      data: { mailboxId, quotaBytes: 4000n, usedBytes: 500n },
+      data: { mailboxId, teamId, quotaBytes: 4000n, usedBytes: 500n },
     });
     const suspendedMailbox = await db.mailbox.create({
       data: {
@@ -315,7 +317,7 @@ describeIntegration("mailbox authenticated send retry", () => {
 
   it("updates canonical quota atomically and mirrors the legacy field", async () => {
     await db.mailboxQuota.create({
-      data: { mailboxId, quotaBytes: 1000n, usedBytes: 275n },
+      data: { mailboxId, teamId, quotaBytes: 1000n, usedBytes: 275n },
     });
 
     await expect(
@@ -343,7 +345,7 @@ describeIntegration("mailbox authenticated send retry", () => {
 
   it("rejects a quota below current usage without changing the quota", async () => {
     await db.mailboxQuota.create({
-      data: { mailboxId, quotaBytes: 1000n, usedBytes: 275n },
+      data: { mailboxId, teamId, quotaBytes: 1000n, usedBytes: 275n },
     });
 
     await expect(
@@ -390,7 +392,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     });
 
     await db.mailboxQuota.create({
-      data: { mailboxId, quotaBytes: 1000n, usedBytes: 0n },
+      data: { mailboxId, teamId, quotaBytes: 1000n, usedBytes: 0n },
     });
     await caller().disable({ mailboxId });
     await expect(

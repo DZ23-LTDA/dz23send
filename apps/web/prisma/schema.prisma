@@ -798,12 +798,14 @@ model MailboxImportRun {
 model MailboxQuota {
   id         String   @id @default(cuid())
   mailboxId  String   @unique
+  teamId     Int
   quotaBytes BigInt   @default(1073741824)
   usedBytes  BigInt   @default(0)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
-  mailbox    Mailbox  @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  mailbox    Mailbox  @relation(fields: [mailboxId, teamId], references: [id, teamId], onDelete: Cascade)
 
+  @@unique([mailboxId, teamId])
   @@index([quotaBytes, usedBytes])
 }
 

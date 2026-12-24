@@ -6539,6 +6539,41 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   promovido antes da evidência remota. Status oficial continua 16,67%.
 - **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — gate obrigatório de revisão jurídica
+
+- **Decisão:** textos legais podem ser redigidos como rascunhos técnicos, mas
+  não podem ser publicados como parecer, certificação ou conformidade jurídica
+  sem revisão e aprovação expressa de advogado brasileiro habilitado.
+- **Artefato:** `docs/dz23/LEGAL-REVIEW-REQUIREMENTS.md` define escopo mínimo,
+  evidências, estado `DRAFT / BLOCKED_BY_OWNER_DECISION` e limites de atuação.
+- **Base de referência:** LGPD, Marco Civil da Internet e Código de Defesa do
+  Consumidor, sempre sujeitos à validação do caso concreto pelo advogado.
+- **Estado:** requisito de governança documentado; revisão jurídica externa
+  ainda não realizada e não é declarada como PASS.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
+## 2026-12-24 — quota de mailbox com fronteira composta por tenant
+
+- **Objetivo da fatia:** impedir que `MailboxQuota` persista quota de uma caixa
+  com o `teamId` de outro tenant, mantendo a garantia também no banco.
+- **Correção:** `MailboxQuota` agora persiste `teamId`, possui unicidade
+  `(mailboxId, teamId)` e referencia `Mailbox(id, teamId)` por FK composta.
+  A migration `20261224210000_mailbox_quota_tenant_fk` faz backfill fail-closed;
+  o serviço de quota também grava o tenant no insert automático.
+- **Regressão:** fixtures ARC-009 e mailbox tRPC passaram a declarar o tenant
+  explicitamente; o teste cross-tenant de quota permanece coberto quando o
+  banco de integração está disponível.
+- **EVIDENCE local:** `prisma generate --no-engine` → exit 0;
+  `prisma validate` → exit 0; `pnpm -C apps/web typecheck` → exit 0;
+  `git diff --check` → exit 0.
+- **ABSENCE:** suites tRPC/ARC-009 locais foram coletadas como skipped (22
+  testes) por dependências de integração indisponíveis, incluindo Redis em
+  `127.0.0.1:6380`; não foram promovidas a PASS.
+- **Estado:** migration e regressão aguardam CI Linux; nenhum requisito foi
+  promovido antes da evidência remota. Status oficial continua 16,67%.
+- **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — CI verde para fronteira de importações IMAP
 
 - **EVIDENCE:** GitHub Actions `Web Tests` run `51535683280` → `success` para

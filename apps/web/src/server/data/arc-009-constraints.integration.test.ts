@@ -198,9 +198,13 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         },
       }),
     ).rejects.toMatchObject({ code: "P2003" });
-    await db.mailboxQuota.create({ data: { mailboxId: mailbox.id } });
+    await db.mailboxQuota.create({
+      data: { mailboxId: mailbox.id, teamId: mailbox.teamId },
+    });
     await expectUniqueViolation(
-      db.mailboxQuota.create({ data: { mailboxId: mailbox.id } }),
+      db.mailboxQuota.create({
+        data: { mailboxId: mailbox.id, teamId: mailbox.teamId },
+      }),
     );
     await expect(
       db.mailboxQuota.findUnique({ where: { mailboxId: mailbox.id } }),
@@ -437,10 +441,14 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       data: { teamId: otherTeam.id, address: "quota@other.example.test" },
     });
     await db.mailboxQuota.create({
-      data: { mailboxId: mailbox.id, quotaBytes: 100n },
+      data: { mailboxId: mailbox.id, teamId: mailbox.teamId, quotaBytes: 100n },
     });
     await db.mailboxQuota.create({
-      data: { mailboxId: otherMailbox.id, quotaBytes: 100n },
+      data: {
+        mailboxId: otherMailbox.id,
+        teamId: otherMailbox.teamId,
+        quotaBytes: 100n,
+      },
     });
 
     const results = await Promise.allSettled([

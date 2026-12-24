@@ -6518,6 +6518,19 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — correção do teste ARC-009 antes do CI
+
+- **Falha CI observada:** o run do commit `2b379693` falhou no typecheck porque
+  o novo caso cross-tenant de `WebhookCall` referenciava `otherTeam` sem
+  declarar a fixture no teste.
+- **Correção:** a fixture do segundo tenant foi declarada no escopo correto;
+  `pnpm -C apps/web typecheck` voltou a terminar com exit 0.
+- **Estado:** o commit `35906a65` já estava em execução quando o diagnóstico
+  foi obtido; esta correção será publicada em commit separado para não deixar
+  o branch dependente de um CI que já sabemos estar inválido.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — ARC-009 endurece vínculo tenant/email do MailOutbox
 
 - **Revisão independente:** o agente Fermat encontrou uma inconsistência de

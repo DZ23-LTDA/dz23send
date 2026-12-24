@@ -387,6 +387,7 @@ describeIntegration("ARC-009 canonical database constraints", () => {
   it("enforces API, SMTP, suppression, Stripe, and webhook delivery keys", async () => {
     await resetDatabase();
     const team = await createTeam({ name: "ARC-009 Security Team" });
+    const otherTeam = await createTeam({ name: "ARC-009 Security Other Team" });
 
     await db.apiKey.create({
       data: {

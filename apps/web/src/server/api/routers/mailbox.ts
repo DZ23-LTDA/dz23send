@@ -1009,6 +1009,7 @@ export const mailboxRouter = createTRPCRouter({
                 data: labels.map((label) => ({
                   messageId: message.id,
                   labelId: label.id,
+          mailboxId: input.mailboxId,
                 })),
                 skipDuplicates: true,
               }),

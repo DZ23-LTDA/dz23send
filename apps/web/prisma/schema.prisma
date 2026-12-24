@@ -871,6 +871,7 @@ model MailboxMessage {
   labels                 MailboxMessageLabel[]
 
   @@unique([mailboxId, sendKey])
+  @@unique([id, mailboxId])
   @@index([mailboxId, folder, createdAt])
   @@index([mailboxId, folder, deletedAt, legalHold])
   @@index([mailboxId, threadId, createdAt])
@@ -888,15 +889,17 @@ model MailboxLabel {
   messages  MailboxMessageLabel[]
 
   @@unique([mailboxId, name])
+  @@unique([id, mailboxId])
   @@index([mailboxId, name])
 }
 
 model MailboxMessageLabel {
   messageId String
   labelId   String
+  mailboxId String
   createdAt DateTime       @default(now())
-  message   MailboxMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
-  label     MailboxLabel   @relation(fields: [labelId], references: [id], onDelete: Cascade)
+  message   MailboxMessage @relation(fields: [messageId, mailboxId], references: [id, mailboxId], onDelete: Cascade)
+  label     MailboxLabel   @relation(fields: [labelId, mailboxId], references: [id, mailboxId], onDelete: Cascade)
 
   @@id([messageId, labelId])
   @@index([labelId])

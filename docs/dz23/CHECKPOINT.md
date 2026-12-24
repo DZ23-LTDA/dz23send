@@ -6850,3 +6850,23 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   concluir o commit com sucesso.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
+## 2026-12-24 — mailbox labels com fronteira composta por caixa
+
+- **Objetivo da fatia:** impedir que `MailboxMessageLabel` associe uma
+  mensagem de uma caixa a um label de outra caixa usando IDs existentes, uma
+  lacuna identificada na auditoria de isolamento mailbox.
+- **Correção:** `MailboxMessage` e `MailboxLabel` agora expõem unicidades
+  compostas `(id, mailboxId)`; `MailboxMessageLabel` persiste `mailboxId` e
+  referencia ambos os pais por FKs compostas. A migration faz backfill a partir
+  da mensagem e aborta fail-closed se mensagem/label não pertencerem à mesma
+  caixa.
+- **Código/regressão:** `setLabels`, sincronização Stalwart e fixture ARC-009
+  persistem o `mailboxId`; ARC-009 rejeita link com label de outra caixa.
+- **EVIDENCE local:** `prisma generate --no-engine` → exit 0;
+  `prisma validate` com URL sintética → exit 0; `pnpm -C apps/web typecheck`
+  → exit 0; `vitest stalwart-jmap.unit.test.ts` → 1 arquivo/10 testes PASS;
+  `git diff --check` → exit 0.
+- **Estado:** migration e regressão aguardam CI Linux; nenhum requisito foi
+  promovido antes da evidência remota. Status oficial continua 16,67%.
+- **ETA:** 5–11 dias úteis adicionais.

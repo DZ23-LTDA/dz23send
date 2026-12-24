@@ -227,6 +227,25 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         },
       }),
     );
+
+    const otherLabel = await db.mailboxLabel.create({
+      data: { mailboxId: otherMailbox.id, name: "foreign-label" },
+    });
+    const label = await db.mailboxLabel.create({
+      data: { mailboxId: mailbox.id, name: "inbox-label" },
+    });
+    await db.mailboxMessageLabel.create({
+      data: { messageId: message.id, labelId: label.id, mailboxId: mailbox.id },
+    });
+    await expect(
+      db.mailboxMessageLabel.create({
+        data: {
+          messageId: message.id,
+          labelId: otherLabel.id,
+          mailboxId: mailbox.id,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
   });
 
   it("enforces durable message and recipient idempotency keys", async () => {

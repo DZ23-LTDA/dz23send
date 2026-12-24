@@ -381,7 +381,7 @@ export async function syncStalwartMailbox(
           Boolean(labelId && knownLabelIds.has(labelId)),
         )) {
         await tx.mailboxMessageLabel.create({
-          data: { messageId: projected.id, labelId },
+          data: { messageId: projected.id, labelId, mailboxId: mailbox.id },
         });
       }
     });

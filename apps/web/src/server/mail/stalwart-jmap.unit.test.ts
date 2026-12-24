@@ -536,7 +536,11 @@ describe("StalwartJmapClient", () => {
       where: { messageId: "c-projected" },
     });
     expect(messageLabelCreate).toHaveBeenCalledWith({
-      data: { messageId: "c-projected", labelId: "clabel123" },
+      data: {
+        messageId: "c-projected",
+        labelId: "clabel123",
+        mailboxId: "c-mailbox",
+      },
     });
   });
 

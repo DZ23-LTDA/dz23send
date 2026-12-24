@@ -23,6 +23,17 @@
 - **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`)
   antes da confirmação dos gates remotos desta fatia.
 
+## Correção do gate de manifesto — CI `51615342031`
+
+- **Resultado:** `FAIL` no passo `Verify evidence manifest`; typecheck e lint
+  remotos haviam passado.
+- **Causa raiz:** o checkpoint foi atualizado depois da geração do manifesto,
+  deixando o hash de `docs/dz23/CHECKPOINT.md` stale. O erro foi
+  `EVIDENCE_MANIFEST_MISMATCH:docs/dz23/CHECKPOINT.md`.
+- **Correção:** registrar o diagnóstico neste checkpoint e regenerar o
+  `EVIDENCE-MANIFEST.json` somente após a última alteração documental; o
+  manifesto será verificado novamente antes do novo push.
+
 ## Bloco 2026-12-23 — consumidor MCP externo independente
 
 - **TASK-ID:** `M4-MCP-EXTERNAL-CONSUMER`; criado

@@ -7314,3 +7314,27 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   pendente.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+## 2026-12-24 — CI verde para fronteira tenant-scoped de quota
+
+- **Projeto:** DZ23SEND
+- **Branch/SHA:** `main` / `19bb29eebad45b5b4e1ce5b976f43e045c40955f`
+- **Objetivo:** impedir que `DailyEmailUsage` e `EmailQuotaReservation`
+  apontem para `Domain` de outro tenant.
+- **Arquivos:** `apps/web/prisma/schema.prisma`,
+  `apps/web/prisma/migrations/20261224150000_quota_domain_tenant_fk/migration.sql`,
+  `apps/web/src/server/data/arc-009-constraints.integration.test.ts`.
+- **Implementação:** FKs compostas `(domainId, teamId) → Domain(id, teamId)`;
+  `ON DELETE RESTRICT`, `ON UPDATE CASCADE`; fixture ARC-009 para os dois
+  modelos.
+- **Testes locais:** Prisma validate/generate, typecheck, ESLint e diff-check
+  passaram. A integração local não foi executada por falha do Schema Engine /
+  Docker local; não foi usada como evidência de PASS.
+- **Evidência CI:** run `51669395770` `completed/success`, 79/79 steps;
+  typecheck, lint, build, unit, tRPC, API e integração passaram.
+- **Manifesto:** regenerado e verificado com 55 artefatos antes do CI final.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Pendências:** atualizar o manifesto após este registro, publicar o
+  handoff/checkpoint e obter o CI documental final; depois selecionar o próximo
+  vínculo tenant-scoped da matriz.
+

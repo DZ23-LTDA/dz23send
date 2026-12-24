@@ -13,7 +13,7 @@ com evidência suficiente para release.
 
 - Repositório: `https://github.com/DZ23-LTDA/dz23send`
 - Branch de trabalho/publicação: `main` (`dz23/main` local)
-- Último SHA publicado: `ae765d126978984243bf32f53c24570b452f2b74`
+- Último SHA publicado: `bfc2534817ef88a11dfdfebdb2e7968f3574a3ae`
 - Diretório local: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\app`
 - Matriz oficial atual no repositório: `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
 - Checkpoint principal: `docs/dz23/CHECKPOINT.md`
@@ -35,6 +35,26 @@ matriz e a evidência correspondente justificarem a mudança.
   `20261224280000_email_domain_tenant_fk`, CI `51642394599`, 45/45.
 - `Email → ApiKey`: FK composta tenant-scoped, migração
   `20261224290000_email_api_key_tenant_fk`, CI `51652408808`, 45/45.
+
+## Bloco concluído — `DailyEmailUsage` e `EmailQuotaReservation → Domain`
+
+- `DailyEmailUsage` e `EmailQuotaReservation` agora referenciam
+  `Domain(id, teamId)` por FK composta, impedindo associação cross-tenant.
+- A política é `ON DELETE RESTRICT`: histórico de quota não é apagado
+  silenciosamente quando um domínio é removido.
+- Migration: `20261224150000_quota_domain_tenant_fk`.
+- ARC-009 cobre reserva e uso diário com `teamId` de um tenant e domínio de
+  outro, esperando `P2003`.
+- Verificação local: Prisma validate/generate, typecheck, ESLint e diff-check
+  passaram. A integração local ficou bloqueada pelo Schema Engine/Docker; a
+  mesma migration e regressão passaram no CI Linux.
+- Commit funcional: `19bb29eebad45b5b4e1ce5b976f43e045c40955f`.
+- CI final: run `51669395770`, `completed/success`, 79/79 steps.
+
+O próximo agente deve iniciar pelo próximo requisito tenant-scoped da matriz,
+sem repetir `Email → Domain`, `Email → ApiKey`, `Campaign → Domain` ou este
+bloco de quota. Sempre consultar o SHA e o CI antes de assumir que o workspace
+está atualizado.
 - Checkpoint/manifesto final publicado em `d3007345`; CI documental
   `51653990645`, 45/45.
 

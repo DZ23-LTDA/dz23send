@@ -1240,9 +1240,10 @@ model EmailQuotaReservation {
   createdAt DateTime                    @default(now())
   updatedAt DateTime                    @updatedAt
 
-  email Email @relation(fields: [emailId], references: [id], onDelete: Cascade)
+  email Email @relation(fields: [emailId, teamId], references: [id, teamId], onDelete: Cascade)
   team  Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
+  @@unique([emailId, teamId])
   @@index([teamId, date, type, status])
 }
 

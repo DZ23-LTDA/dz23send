@@ -239,9 +239,17 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     );
 
     const otherTeam = await createTeam({ name: "ARC-009 Outbox Other Team" });
+    const otherDomain = await db.domain.create({
+      data: {
+        name: "other.arc009.example.test",
+        teamId: otherTeam.id,
+        publicKey: "other-domain-public-key",
+      },
+    });
     const otherEmail = await db.email.create({
       data: {
         teamId: otherTeam.id,
+        domainId: otherDomain.id,
         mailboxSendKey: "arc009-foreign-send-key",
         from: "foreign-sender@other.example.test",
         to: ["recipient@example.test"],
@@ -260,6 +268,18 @@ describeIntegration("ARC-009 canonical database constraints", () => {
           kind: "TO",
           attempt: 1,
           dz23MessageId: "arc009-cross-tenant-recipient",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+    await expect(
+      db.emailQuotaReservation.create({
+        data: {
+          emailId: otherEmail.id,
+          teamId: team.id,
+          domainId: otherDomain.id,
+          date: "2026-12-24",
+          type: "TRANSACTIONAL",
+          units: 1,
         },
       }),
     ).rejects.toMatchObject({ code: "P2003" });

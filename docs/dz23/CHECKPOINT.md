@@ -6518,6 +6518,20 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — ARC-009 endurece vínculo tenant/email da quota
+
+- **Correção:** `EmailQuotaReservation` agora referencia `Email` por
+  `(emailId, teamId)`, com unicidade explícita para o relacionamento Prisma
+  one-to-one.
+- **Migration:** a constraint é fail-closed e aborta se houver reservas
+  legadas associadas a e-mail de outro tenant.
+- **Regressão:** ARC-009 tenta inserir uma reserva com e-mail de tenant
+  estrangeiro e espera Prisma `P2003`.
+- **Estado:** typecheck, manifesto e CI serão verificados antes da promoção;
+  integração local continua NOT_RUN sem Postgres.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — CI verde para constraints tenant-scoped
 
 - **EVIDENCE:** GitHub Actions `Web Tests` run `51494552288` terminou

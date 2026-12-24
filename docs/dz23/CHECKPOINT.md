@@ -6518,6 +6518,18 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — ARC-009 endurece vínculo tenant/email do DeliveryRecipient
+
+- **Revisão independente:** o mesmo padrão de FK independente foi confirmado
+  em `DeliveryRecipient(emailId, teamId)`.
+- **Correção:** a relação agora usa a FK composta `(emailId, teamId) ->
+  Email(id, teamId)`, com migration fail-closed para dados legados
+  inconsistentes e regressão cross-tenant no ARC-009.
+- **Verificação:** typecheck, diff check e manifesto serão executados antes do
+  push; integração local permanece NOT_RUN sem Postgres.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — correção do teste ARC-009 antes do CI
 
 - **Falha CI observada:** o run do commit `2b379693` falhou no typecheck porque

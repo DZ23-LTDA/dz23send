@@ -625,6 +625,7 @@ model ForwardingDelivery {
   messageId        String
   teamId           Int
   destinationId    String?
+  destinationTeamId Int?
   status           String                      @default("PENDING")
   attempts         Int                         @default(0)
   availableAt      DateTime                    @default(now())
@@ -636,7 +637,7 @@ model ForwardingDelivery {
   createdAt        DateTime                    @default(now())
   updatedAt        DateTime                    @updatedAt
   team             Team                        @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  destination      ForwardingDestination?      @relation(fields: [destinationId, teamId], references: [id, teamId], onDelete: Restrict)
+  destination      ForwardingDestination?      @relation(fields: [destinationId, destinationTeamId], references: [id, teamId], onDelete: SetNull)
   quotaReservation ForwardingQuotaReservation?
 
   @@unique([messageId, destinationId])

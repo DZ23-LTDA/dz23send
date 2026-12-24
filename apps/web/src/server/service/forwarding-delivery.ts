@@ -197,6 +197,7 @@ export async function deliverForwardingMessage(
       messageId: input.messageId,
       teamId: input.teamId,
       destinationId: input.destinationId,
+      destinationTeamId: input.teamId,
       status: "PENDING",
       availableAt: now,
     },

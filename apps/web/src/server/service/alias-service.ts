@@ -258,7 +258,7 @@ export async function createAlias(
       teamId,
       address: normalizedAddress,
       destinations: {
-        create: destinations.map(({ id }) => ({ destinationId: id })),
+        create: destinations.map(({ id }) => ({ destinationId: id, teamId })),
       },
     },
     include: { destinations: { include: { destination: true } } },

@@ -8,6 +8,13 @@ SET "teamId" = a."teamId"
 FROM "Alias" a
 WHERE a."id" = link."aliasId";
 
+ALTER TABLE "ForwardingDelivery" ADD COLUMN "destinationTeamId" INTEGER;
+
+UPDATE "ForwardingDelivery" delivery
+SET "destinationTeamId" = destination."teamId"
+FROM "ForwardingDestination" destination
+WHERE destination."id" = delivery."destinationId";
+
 DO $$
 BEGIN
   IF EXISTS (
@@ -27,7 +34,10 @@ BEGIN
     JOIN "ForwardingDestination" destination
       ON destination."id" = delivery."destinationId"
     WHERE delivery."destinationId" IS NOT NULL
-      AND destination."teamId" <> delivery."teamId"
+      AND (
+        destination."teamId" <> delivery."teamId"
+        OR destination."teamId" <> delivery."destinationTeamId"
+      )
   ) THEN
     RAISE EXCEPTION 'Cannot add forwarding tenant foreign keys: inconsistent delivery ownership exists';
   END IF;
@@ -66,10 +76,13 @@ ALTER TABLE "AliasDestination"
 
 ALTER TABLE "ForwardingDelivery" DROP CONSTRAINT IF EXISTS "ForwardingDelivery_destinationId_fkey";
 ALTER TABLE "ForwardingDelivery"
+  ADD CONSTRAINT "ForwardingDelivery_destination_pair_check"
+  CHECK (("destinationId" IS NULL) = ("destinationTeamId" IS NULL));
+ALTER TABLE "ForwardingDelivery"
   ADD CONSTRAINT "ForwardingDelivery_destinationId_teamId_fkey"
-  FOREIGN KEY ("destinationId", "teamId")
+  FOREIGN KEY ("destinationId", "destinationTeamId")
   REFERENCES "ForwardingDestination"("id", "teamId")
-  ON DELETE RESTRICT ON UPDATE CASCADE;
+  ON DELETE SET NULL ON UPDATE CASCADE;
 
 ALTER TABLE "ForwardingQuotaReservation" DROP CONSTRAINT IF EXISTS "ForwardingQuotaReservation_deliveryId_fkey";
 ALTER TABLE "ForwardingQuotaReservation"

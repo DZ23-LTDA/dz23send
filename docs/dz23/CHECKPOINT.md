@@ -6777,3 +6777,27 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   integrada e homologação de produção.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
+## 2026-12-24 — correção do contrato SetNull no forwarding tenant-scoped
+
+- **Falha observada:** o CI `51511869518` reprovou um teste de regressão já
+  existente: excluir um `ForwardingDestination` deveria preservar a entrega e
+  limpar `destinationId`, mas a FK composta com `ON DELETE RESTRICT` bloqueava a
+  exclusão (`P2003`).
+- **Causa raiz:** o vínculo tenant-scoped reutilizava `ForwardingDelivery.teamId`
+  como segundo campo da FK do destino. Isso protegia o tenant, mas era
+  incompatível com o contrato existente de remoção do destino.
+- **Correção:** adicionada a coluna nullable `destinationTeamId`, preenchida a
+  partir do destino durante a migration; a FK passou a usar
+  `(destinationId, destinationTeamId) -> (ForwardingDestination.id, teamId)`
+  com `ON DELETE SET NULL`, além de um check que exige nulidade pareada.
+  Serviços e fixtures agora persistem o par completo. O isolamento cross-tenant
+  continua coberto por ARC-009.
+- **Verificação local:** `prisma validate` → exit 0; `git diff --check` → exit
+  0. A execução de `prisma migrate deploy` no Windows falhou com erro genérico
+  do schema engine durante a inicialização/download do engine, sem mensagem de
+  erro SQL; a validação Linux do GitHub Actions permanece necessária.
+- **Estado:** correção pronta para novo CI; não é PASS até o GitHub Actions
+  concluir o commit com sucesso.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.

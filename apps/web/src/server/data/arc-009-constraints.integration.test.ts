@@ -145,6 +145,7 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         messageId: "arc009-foreign-forwarding-message",
         teamId: otherTeam.id,
         destinationId: foreignDestination.id,
+        destinationTeamId: otherTeam.id,
       },
     });
     await expect(
@@ -153,6 +154,7 @@ describeIntegration("ARC-009 canonical database constraints", () => {
           messageId: "arc009-cross-tenant-forwarding-message",
           teamId: team.id,
           destinationId: foreignDestination.id,
+          destinationTeamId: team.id,
         },
       }),
     ).rejects.toMatchObject({ code: "P2003" });

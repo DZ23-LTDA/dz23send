@@ -6518,6 +6518,24 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — CI identifica input Prisma incompatível no alias
+
+- **Run:** `51516223672` para o commit `b89d4b07` passou typecheck, lint,
+  governança, segurança, build, migration preparation, unit, tRPC e API, mas
+  falhou em integração com 36 arquivos aprovados e 1 reprovado.
+- **Causa raiz:** após adicionar `AliasDestination.teamId` para a FK composta,
+  o nested `destinations.create` do Prisma Client não aceita `teamId` no input
+  checked e retornou `Unknown argument teamId`, causando HTTP 500 no endpoint
+  público de criação de alias/MCP.
+- **Correção em andamento:** trocar a persistência nested para
+  `destinations.createMany.data`, que aceita o registro unchecked completo com
+  `destinationId` e `teamId`, preservando a constraint tenant-scoped sem
+  remover o teste de integração.
+- **Estado:** FAIL no run acima; correção local ainda não publicada. Não há
+  novo PASS até o próximo CI concluir com sucesso.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — forwarding: vínculo tenant-scoped em aliases e entregas
 
 - **Implementação:** `AliasDestination` agora carrega `teamId` e usa FKs

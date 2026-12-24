@@ -6518,6 +6518,28 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — ARC-009 protege ApiKey por tenant e domínio
+
+- **Correção:** `ApiKey.domain` agora usa foreign key composta por
+  `(domainId, teamId)` para `Domain(id, teamId)`, com `ON DELETE RESTRICT`.
+- **Migração segura:** `20261224160000_apikey_domain_tenant_fk` aborta se
+  encontrar uma chave ligada a domínio de outro tenant; não reatribui nem
+  corrige dados silenciosamente.
+- **Regressão:** o teste ARC-009 cria chave com domínio estrangeiro e espera
+  `P2003`.
+- **EVIDENCE:** `prisma validate` com `DATABASE_URL` sintética → schema válido;
+  `git diff --check` → sem erro; `evidence-manifest.mjs verify` → 1 registro e
+  55 artefatos verificados.
+- **NOT_VERIFIED:** integração PostgreSQL não executou porque a fixture falhou
+  ao reservar `127.0.0.1:54329`; `prisma generate` local continua limitado por
+  `EPERM` ao substituir o query engine no Windows. O CI ainda precisa validar
+  a migration e o teste em Linux.
+- **Revisão independente:** auditoria SEC-AUDIT-002 confirmou a lacuna original
+  e identificou outras relações cross-tenant ainda abertas; elas permanecem
+  fora desta fatia e não são declaradas resolvidas.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — ARC-009 endurece vínculo tenant/email do DsnEmission
 
 - **Correção:** `DsnEmission` agora referencia `Email` por `(emailId, teamId)`;

@@ -536,7 +536,7 @@ model ApiKey {
   lastUsed     DateTime?
   teamId       Int
   team         Team          @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  domain       Domain?       @relation(fields: [domainId], references: [id], onDelete: SetNull, onUpdate: Cascade)
+  domain       Domain?       @relation(fields: [domainId, teamId], references: [id, teamId], onDelete: Restrict, onUpdate: Cascade)
 }
 
 model ForwardingDestination {

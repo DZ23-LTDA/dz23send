@@ -431,10 +431,25 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     await resetDatabase();
     const team = await createTeam({ name: "ARC-009 Security Team" });
     const otherTeam = await createTeam({ name: "ARC-009 Security Other Team" });
+    const domain = await db.domain.create({
+      data: {
+        name: "security.arc009.example.test",
+        teamId: team.id,
+        publicKey: "security-domain-public-key",
+      },
+    });
+    const otherDomain = await db.domain.create({
+      data: {
+        name: "foreign-security.arc009.example.test",
+        teamId: otherTeam.id,
+        publicKey: "foreign-security-domain-public-key",
+      },
+    });
 
     await db.apiKey.create({
       data: {
         teamId: team.id,
+        domainId: domain.id,
         clientId: "arc009-client",
         tokenHash: "argon2id-hash",
         partialToken: "arc009",
@@ -453,6 +468,19 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         },
       }),
     );
+    await expect(
+      db.apiKey.create({
+        data: {
+          teamId: team.id,
+          domainId: otherDomain.id,
+          clientId: "arc009-cross-tenant-domain-client",
+          tokenHash: "cross-tenant-hash",
+          partialToken: "cross-tenant",
+          name: "cross-tenant domain key",
+          permission: ApiPermission.SENDING,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
 
     await db.smtpCredential.create({
       data: {

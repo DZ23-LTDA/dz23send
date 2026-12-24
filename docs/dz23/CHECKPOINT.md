@@ -6518,6 +6518,25 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — ARC-009 endurece vínculo tenant/domínio do DKIM
+
+- **Correção:** `DkimKey` agora usa uma foreign key composta por
+  `(domainId, teamId)` para `Domain(id, teamId)`. Isso impede que um registro
+  do tenant A aponte para o domínio do tenant B mesmo quando os dois IDs
+  existirem isoladamente.
+- **Migração segura:** antes de criar a constraint, a migration aborta se
+  encontrar dados DKIM já inconsistentes; não corrige dados silenciosamente.
+- **Regressão:** o teste ARC-009 cobre a rejeição explícita do vínculo
+  cross-tenant e espera erro Prisma `P2003`.
+- **EVIDENCE:** `pnpm -C apps/web typecheck` → exit 0; `git diff --check` →
+  exit 0. O teste de integração não foi executado porque o ambiente atual não
+  possui `DATABASE_URL`/Postgres disponível; portanto esta fatia ainda não é
+  PASS de homologação.
+- **Revisão independente:** o agente Kierkegaard identificou o mesmo defeito
+  e recomendou esta correção; não editou nem publicou arquivos.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-23 — envelope de conteúdo não confiável no MCP
 
 - Respostas de `get_email_status`, `list_emails`, `list_mailbox_messages` e

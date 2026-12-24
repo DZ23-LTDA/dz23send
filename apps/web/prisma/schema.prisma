@@ -138,57 +138,57 @@ enum ProductModule {
 }
 
 model Team {
-  id                     Int                     @id @default(autoincrement())
-  name                   String
-  createdAt              DateTime                @default(now())
-  updatedAt              DateTime                @updatedAt
-  plan                   Plan                    @default(FREE)
-  stripeCustomerId       String?                 @unique
-  isActive               Boolean                 @default(true)
-  apiRateLimit           Int                     @default(2)
-  billingEmail           String?
-  sesTenantId            String?
-  isVerified             Boolean                 @default(false)
-  dailyEmailLimit        Int                     @default(10000)
-  isBlocked              Boolean                 @default(false)
+  id                          Int                          @id @default(autoincrement())
+  name                        String
+  createdAt                   DateTime                     @default(now())
+  updatedAt                   DateTime                     @updatedAt
+  plan                        Plan                         @default(FREE)
+  stripeCustomerId            String?                      @unique
+  isActive                    Boolean                      @default(true)
+  apiRateLimit                Int                          @default(2)
+  billingEmail                String?
+  sesTenantId                 String?
+  isVerified                  Boolean                      @default(false)
+  dailyEmailLimit             Int                          @default(10000)
+  isBlocked                   Boolean                      @default(false)
   /// Teams created before paid-only signups may keep sending on the free plan.
-  freePlanAllowed        Boolean                 @default(false)
+  freePlanAllowed             Boolean                      @default(false)
   /// Set when sending is paused (e.g. bounce rate too high). Cleared on resume.
-  sendingPausedAt        DateTime?
-  teamUsers              TeamUser[]
-  domains                Domain[]
-  apiKeys                ApiKey[]
-  emails                 Email[]
-  contactBooks           ContactBook[]
-  campaigns              Campaign[]
-  templates              Template[]
-  dailyEmailUsages       DailyEmailUsage[]
-  subscription           Subscription[]
-  invites                TeamInvite[]
-  suppressionList        SuppressionList[]
-  webhookEndpoints       Webhook[]
-  webhookCalls           WebhookCall[]
-  feedback               Feedback[]
-  actions                TeamAction[]
-  deliveryRecipients     DeliveryRecipient[]
-  dsnEmissions           DsnEmission[]
-  aliases                Alias[]
-  forwardingDestinations ForwardingDestination[]
-  outboxEvents           OutboxEvent[]
-  mailOutboxes           MailOutbox[]
-  forwardingDeliveries   ForwardingDelivery[]
-  usageEvents            UsageEvent[]
-  mailboxes              Mailbox[]
-  moduleEntitlements     TeamModuleEntitlement[]
-  dkimKeys               DkimKey[]
-  quotaReservations      EmailQuotaReservation[]
+  sendingPausedAt             DateTime?
+  teamUsers                   TeamUser[]
+  domains                     Domain[]
+  apiKeys                     ApiKey[]
+  emails                      Email[]
+  contactBooks                ContactBook[]
+  campaigns                   Campaign[]
+  templates                   Template[]
+  dailyEmailUsages            DailyEmailUsage[]
+  subscription                Subscription[]
+  invites                     TeamInvite[]
+  suppressionList             SuppressionList[]
+  webhookEndpoints            Webhook[]
+  webhookCalls                WebhookCall[]
+  feedback                    Feedback[]
+  actions                     TeamAction[]
+  deliveryRecipients          DeliveryRecipient[]
+  dsnEmissions                DsnEmission[]
+  aliases                     Alias[]
+  forwardingDestinations      ForwardingDestination[]
+  outboxEvents                OutboxEvent[]
+  mailOutboxes                MailOutbox[]
+  forwardingDeliveries        ForwardingDelivery[]
+  usageEvents                 UsageEvent[]
+  mailboxes                   Mailbox[]
+  moduleEntitlements          TeamModuleEntitlement[]
+  dkimKeys                    DkimKey[]
+  quotaReservations           EmailQuotaReservation[]
   forwardingQuotaReservations ForwardingQuotaReservation[]
-  auditLogs              AuditLog[]
-  smtpCredentials        SmtpCredential[]
-  manualPayments         ManualPayment[]
-  billingLedgerEntries   BillingLedgerEntry[]
-  mxCutoverPlans         MxCutoverPlan[]
-  mailAuthReports        MailAuthReport[]
+  auditLogs                   AuditLog[]
+  smtpCredentials             SmtpCredential[]
+  manualPayments              ManualPayment[]
+  billingLedgerEntries        BillingLedgerEntry[]
+  mxCutoverPlans              MxCutoverPlan[]
+  mailAuthReports             MailAuthReport[]
 }
 
 enum MailAuthReportType {
@@ -483,6 +483,10 @@ model Domain {
   apiKeys           ApiKey[]
   dkimKeys          DkimKey[]
   mailAuthReports   MailAuthReport[]
+
+  // Supports composite foreign keys that keep tenant-owned records attached
+  // to a domain from the same tenant.
+  @@unique([id, teamId])
 }
 
 enum DkimKeyState {
@@ -506,7 +510,7 @@ model DkimKey {
   activatedAt          DateTime?
   retiredAt            DateTime?
   team                 Team         @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  domain               Domain       @relation(fields: [domainId], references: [id], onDelete: Cascade)
+  domain               Domain       @relation(fields: [domainId, teamId], references: [id, teamId], onDelete: Cascade)
 
   @@unique([domainId, selector, version])
   @@index([teamId, domainId, state])
@@ -614,22 +618,22 @@ model MxCutoverPlan {
 /// The raw message remains in the inbound spool; this row is the audit and
 /// idempotency boundary for the SMTP side effect.
 model ForwardingDelivery {
-  id            String                 @id @default(cuid())
-  messageId     String
-  teamId        Int
-  destinationId String?
-  status        String                 @default("PENDING")
-  attempts      Int                    @default(0)
-  availableAt   DateTime               @default(now())
-  lockedAt      DateTime?
-  leaseToken    String?
-  processedAt   DateTime?
-  transportId   String?
-  lastError     String?
-  createdAt     DateTime               @default(now())
-  updatedAt     DateTime               @updatedAt
-  team          Team                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  destination   ForwardingDestination? @relation(fields: [destinationId], references: [id], onDelete: SetNull)
+  id               String                      @id @default(cuid())
+  messageId        String
+  teamId           Int
+  destinationId    String?
+  status           String                      @default("PENDING")
+  attempts         Int                         @default(0)
+  availableAt      DateTime                    @default(now())
+  lockedAt         DateTime?
+  leaseToken       String?
+  processedAt      DateTime?
+  transportId      String?
+  lastError        String?
+  createdAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
+  team             Team                        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  destination      ForwardingDestination?      @relation(fields: [destinationId], references: [id], onDelete: SetNull)
   quotaReservation ForwardingQuotaReservation?
 
   @@unique([messageId, destinationId])
@@ -647,19 +651,19 @@ enum ForwardingQuotaReservationStatus {
 /// One quota claim per logical forwarding destination. A retry reuses this
 /// row, so SMTP retries cannot consume the tenant allowance twice.
 model ForwardingQuotaReservation {
-  id           String                           @id @default(cuid())
-  deliveryId   String                           @unique
-  teamId       Int
-  messageId    String
+  id            String                           @id @default(cuid())
+  deliveryId    String                           @unique
+  teamId        Int
+  messageId     String
   destinationId String
-  date         String
-  units        Int                              @default(1)
-  status       ForwardingQuotaReservationStatus @default(RESERVED)
-  createdAt    DateTime                         @default(now())
-  updatedAt    DateTime                         @updatedAt
+  date          String
+  units         Int                              @default(1)
+  status        ForwardingQuotaReservationStatus @default(RESERVED)
+  createdAt     DateTime                         @default(now())
+  updatedAt     DateTime                         @updatedAt
 
-  delivery     ForwardingDelivery               @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
-  team         Team                             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  delivery ForwardingDelivery @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  team     Team               @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@unique([teamId, messageId, destinationId])
   @@index([teamId, date, status])

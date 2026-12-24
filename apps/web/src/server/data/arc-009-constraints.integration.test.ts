@@ -78,6 +78,26 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       }),
     );
 
+    const otherDomain = await db.domain.create({
+      data: {
+        name: "foreign-domain.arc009.example.test",
+        teamId: otherTeam.id,
+        publicKey: "foreign-public-key",
+      },
+    });
+    await expect(
+      db.dkimKey.create({
+        data: {
+          teamId: team.id,
+          domainId: otherDomain.id,
+          selector: "foreign-selector",
+          version: 1,
+          publicKey: "foreign-dkim-public-key",
+          privateKeyCiphertext: "foreign-dkim-ciphertext",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
     await db.forwardingDestination.create({
       data: { teamId: team.id, email: "destination@example.test" },
     });

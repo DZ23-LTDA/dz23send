@@ -581,6 +581,7 @@ export async function addPublicMailboxAttachment(
     const attachment = await tx.mailboxMessageAttachment.create({
       data: {
         messageId: draft.id,
+        mailboxId: input.mailboxId,
         filename: safeAttachmentName(input.filename),
         mimeType: input.mimeType,
         sizeBytes: input.sizeBytes,
@@ -837,6 +838,7 @@ async function finalizePublicMailboxAction(
         await tx.mailboxMessageAttachment.createMany({
           data: attachments.map((attachment) => ({
             messageId: pendingId,
+            mailboxId: input.mailboxId,
             filename: attachment.filename,
             mimeType: attachment.mimeType,
             sizeBytes: attachment.sizeBytes,

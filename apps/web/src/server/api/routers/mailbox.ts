@@ -1318,6 +1318,7 @@ export const mailboxRouter = createTRPCRouter({
         return tx.mailboxMessageAttachment.create({
           data: {
             messageId: draft.id,
+            mailboxId: input.mailboxId,
             filename: safeAttachmentName(input.filename),
             mimeType: input.mimeType,
             sizeBytes: input.sizeBytes,
@@ -1778,6 +1779,7 @@ export const mailboxRouter = createTRPCRouter({
             await tx.mailboxMessageAttachment.createMany({
               data: attachments.map(({ source }) => ({
                 messageId: pending.id,
+                mailboxId: input.mailboxId,
                 filename: source.filename,
                 mimeType: source.mimeType,
                 sizeBytes: source.sizeBytes,

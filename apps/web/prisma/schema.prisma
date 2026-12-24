@@ -908,13 +908,15 @@ model MailboxMessageLabel {
 model MailboxMessageAttachment {
   id         String         @id @default(cuid())
   messageId  String
+  mailboxId  String
   filename   String
   mimeType   String
   sizeBytes  Int
   storageKey String
-  message    MailboxMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  message    MailboxMessage @relation(fields: [messageId, mailboxId], references: [id, mailboxId], onDelete: Cascade)
 
   @@index([messageId])
+  @@index([mailboxId, messageId])
 }
 
 enum EmailStatus {

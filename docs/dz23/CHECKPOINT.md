@@ -6518,6 +6518,28 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — anexos de mensagens com fronteira composta por caixa
+
+- **Objetivo da fatia:** impedir que `MailboxMessageAttachment` vincule um
+  anexo a uma mensagem usando um `mailboxId` de outra caixa/tenant.
+- **Correção:** adicionada a coluna obrigatória `mailboxId`, backfill fail-closed
+  na migration `20261224190000_mailbox_attachment_mailbox_fk` e FK composta
+  `(messageId, mailboxId) -> MailboxMessage(id, mailboxId)` com cascade.
+  Importação IMAP, sincronização Stalwart, rascunhos da API e serviço público
+  agora persistem o par completo.
+- **Regressão:** ARC-009 inclui criação válida e tentativa cross-mailbox,
+  esperando `P2003`.
+- **EVIDENCE local:** `prisma generate --no-engine` → exit 0; `prisma validate`
+  → exit 0; `pnpm -C apps/web typecheck` → exit 0; unitários Stalwart JMAP e
+  IMAP → 2 arquivos/15 testes PASS; `git diff --check` → exit 0.
+- **ABSENCE:** ARC-009 local foi coletado como skipped (7 testes) porque o
+  banco de integração local não estava disponível; `prisma migrate deploy`
+  retornou erro genérico do schema engine. A prova integrada depende do CI
+  Linux e não foi promovida localmente.
+- **Estado:** migration e regressão aguardam CI Linux; nenhum requisito foi
+  promovido antes da evidência remota. Status oficial continua 16,67%.
+- **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — segundo reteste do alias Prisma ainda rejeita teamId
 
 - **Run:** `51517848142` também falhou na mesma integração. O log confirmou

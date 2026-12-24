@@ -284,6 +284,7 @@ async function persistMessage(
       await db.mailboxMessageAttachment.create({
         data: {
           messageId: created.id,
+          mailboxId,
           filename,
           mimeType: attachment.contentType || "application/octet-stream",
           sizeBytes: attachment.content.byteLength,

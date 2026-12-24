@@ -246,6 +246,29 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         },
       }),
     ).rejects.toMatchObject({ code: "P2003" });
+
+    await db.mailboxMessageAttachment.create({
+      data: {
+        messageId: message.id,
+        mailboxId: mailbox.id,
+        filename: "same-mailbox.txt",
+        mimeType: "text/plain",
+        sizeBytes: 1,
+        storageKey: "arc009/same-mailbox.txt",
+      },
+    });
+    await expect(
+      db.mailboxMessageAttachment.create({
+        data: {
+          messageId: message.id,
+          mailboxId: otherMailbox.id,
+          filename: "cross-mailbox.txt",
+          mimeType: "text/plain",
+          sizeBytes: 1,
+          storageKey: "arc009/cross-mailbox.txt",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
   });
 
   it("enforces durable message and recipient idempotency keys", async () => {

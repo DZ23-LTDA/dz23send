@@ -369,6 +369,7 @@ export async function syncStalwartMailbox(
           data: importedAttachments.map((attachment) => ({
             ...attachment,
             messageId: projected.id,
+            mailboxId: mailbox.id,
           })),
         });
       }

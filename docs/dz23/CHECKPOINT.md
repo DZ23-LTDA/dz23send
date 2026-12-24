@@ -6539,6 +6539,23 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   promovido antes da evidência remota. Status oficial continua 16,67%.
 - **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — CI verde após correção do SearchIndexState
+
+- **EVIDENCE:** GitHub Actions `Web Tests` run `51609368174` → `success` para
+  o commit `52f79936dd43e391a783d98e8479306397b372dd`:
+  https://github.com/DZ23-LTDA/dz23send/actions/runs/51609368174
+- **Gates aprovados:** Prisma generate, typecheck, lint, manifesto,
+  governança, segurança/supply chain, build, migration preparation, ARM64,
+  MCP, production build, unit, tRPC, API e integração.
+- **Correção confirmada:** a migration remove a unicidade antiga isolada de
+  `mailboxId` e mantém `UNIQUE(mailboxId, teamId)`, permitindo que a FK
+  composta rejeite a tentativa cross-tenant no ARC-009.
+- **Limite de promoção:** a prova confirma a fronteira composta de
+  `SearchIndexState`, mas não promove DAT-001 nem o isolamento Mailbox
+  completo; a homologação externa permanece pendente.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — correção da falha do CI no SearchIndexState
 
 - **Falha observada:** o CI `51606862808` falhou em ARC-009 porque a tentativa

@@ -95,6 +95,32 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         permission: ApiPermission.MCP_READ,
       },
     });
+    await db.campaign.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        name: "ARC-009 owned campaign",
+        from: "sender@arc009.example.test",
+        cc: [],
+        bcc: [],
+        replyTo: [],
+        subject: "ARC-009 owned campaign",
+      },
+    });
+    await expect(
+      db.campaign.create({
+        data: {
+          teamId: team.id,
+          domainId: otherDomain.id,
+          name: "ARC-009 cross-tenant campaign",
+          from: "sender@arc009.example.test",
+          cc: [],
+          bcc: [],
+          replyTo: [],
+          subject: "ARC-009 cross-tenant campaign",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     await db.email.create({
       data: {
         teamId: team.id,

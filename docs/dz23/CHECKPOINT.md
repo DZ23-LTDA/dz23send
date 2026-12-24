@@ -1,5 +1,33 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-24 — `Campaign` tenant-scoped para `Domain` — CI PENDING
+
+- **TASK-ID:** `CAMPAIGN-DOMAIN-TENANT-FK`; `Campaign.domainId` agora usa a
+  relação `(domainId, teamId) -> Domain(id, teamId)`, evitando que uma
+  campanha de um tenant envie pelo domínio de outro.
+- **Migração:** criada
+  `apps/web/prisma/migrations/20261224300000_campaign_domain_tenant_fk/`;
+  aborta fail-closed diante de domínio órfão ou mismatch e adiciona a FK com
+  `ON DELETE RESTRICT` e `ON UPDATE CASCADE`.
+- **Política de ciclo de vida:** campanha mantém a origem do domínio para
+  rastreabilidade; a exclusão de domínio referenciado é bloqueada, em vez de
+  apagar ou desassociar silenciosamente a campanha.
+- **Código atualizado:** o worker de campanhas busca o domínio por
+  `id_teamId`; o update tRPC conecta o domínio pela chave composta tipada.
+- **Regressão:** ARC-009 cria campanha válida no tenant A e tenta criar outra
+  usando domínio do tenant B; a operação deve falhar com `P2003`.
+- **Verificação local:** Prisma validate/generate passaram; `campaign-service`
+  terminou com `1 arquivo / 51 testes PASS`; typecheck, ESLint direcionado e
+  `git diff --check` passaram.
+- **Estado de publicação:** alterações locais ainda não publicadas neste
+  checkpoint; CI remoto pendente. Não promover para PASS antes da migration e
+  ARC-009 serem executados no GitHub.
+- **Continuidade:** `docs/dz23/AI-HANDOFF.md` e
+  `docs/dz23/GOAL-EXECUTION-PLAN.md` registram o contexto completo para troca
+  de IA e o próximo passo exato.
+- **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`)
+  e ETA **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-24 — `Email` tenant-scoped para `ApiKey`
 
 - **TASK-ID:** `EMAIL-APIKEY-TENANT-FK`; `Email.apiId` agora referencia

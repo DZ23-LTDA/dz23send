@@ -1609,7 +1609,12 @@ export class CampaignBatchService {
 
       // Fetch domain for region and id
       const domain = await db.domain.findUnique({
-        where: { id: campaign.domainId },
+        where: {
+          id_teamId: {
+            id: campaign.domainId,
+            teamId: campaign.teamId,
+          },
+        },
       });
       if (!domain) return;
 

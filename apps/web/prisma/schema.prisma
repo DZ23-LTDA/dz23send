@@ -484,6 +484,7 @@ model Domain {
   dkimKeys          DkimKey[]
   mailAuthReports   MailAuthReport[]
   emails            Email[]
+  campaigns         Campaign[]
 
   // Supports composite foreign keys that keep tenant-owned records attached
   // to a domain from the same tenant.
@@ -1200,6 +1201,7 @@ model Campaign {
   updatedAt          DateTime       @updatedAt
 
   team Team @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  domain Domain @relation(fields: [domainId, teamId], references: [id, teamId], onDelete: Restrict, onUpdate: Cascade)
 
   @@index([createdAt(sort: Desc)])
   @@index([status, scheduledAt])

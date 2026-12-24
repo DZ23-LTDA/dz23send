@@ -158,7 +158,14 @@ export const campaignRouter = createTRPCRouter({
 
       const campaignUpdateData: Prisma.CampaignUpdateInput = {
         ...data,
-        domainId,
+        domain: {
+          connect: {
+            id_teamId: {
+              id: domainId,
+              teamId: team.id,
+            },
+          },
+        },
       };
 
       if (htmlToSave !== undefined) {

@@ -1,0 +1,132 @@
+# DZ23SEND — AI Handoff Operacional
+
+## Objetivo
+
+Entregar o DZ23SEND como um produto comercial de e-mail completo, limpo,
+tenant-scoped e verificável, alinhado às capacidades de envio do Resend,
+encaminhamento/recebimento do ImprovMX e caixas próprias com webmail,
+IMAP/JMAP e MCP read-only tenant-scoped. O objetivo permanece ativo até que
+os requisitos obrigatórios da matriz estejam implementados, homologados e
+com evidência suficiente para release.
+
+## Repositório e estado atual
+
+- Repositório: `https://github.com/DZ23-LTDA/dz23send`
+- Branch de trabalho/publicação: `main` (`dz23/main` local)
+- Último SHA publicado antes do bloco atual: `d3007345a8e418a4d459cdde3000ffb75a9233dd`
+- Diretório local: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\app`
+- Matriz oficial atual no repositório: `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
+- Checkpoint principal: `docs/dz23/CHECKPOINT.md`
+- Manifesto de evidências: `docs/dz23/EVIDENCE-MANIFEST.json`
+- Requisito legal: `docs/dz23/LEGAL-REVIEW-REQUIREMENTS.md`
+
+## Progresso oficial
+
+`16,67% — 20/120 PASS, 79 PARTIAL, 21 NOT_TESTED`.
+
+ETA de engenharia restante: **5–11 dias úteis adicionais**, sujeita aos gates
+de integração, homologação, segurança, runtime de e-mail e revisão independente.
+Não aumentar o percentual por inferência: somente promover requisito quando a
+matriz e a evidência correspondente justificarem a mudança.
+
+## Blocos concluídos com CI verde
+
+- `Email → Domain`: FK composta tenant-scoped, migração
+  `20261224280000_email_domain_tenant_fk`, CI `51642394599`, 45/45.
+- `Email → ApiKey`: FK composta tenant-scoped, migração
+  `20261224290000_email_api_key_tenant_fk`, CI `51652408808`, 45/45.
+- Checkpoint/manifesto final publicado em `d3007345`; CI documental
+  `51653990645`, 45/45.
+
+Os runs vermelhos históricos não devem ser apagados nem reinterpretados:
+
+- `51650342520`: migration rejeitada porque faltava a unique composta de
+  `ApiKey`; corrigida em `ad38e306`.
+- O resultado final após a correção é o run verde `51652408808`.
+
+## Bloco em andamento — `Campaign → Domain`
+
+Alterações locais iniciadas, ainda não devem ser consideradas publicadas até
+passarem por todos os gates:
+
+- `Campaign.domainId` recebe relação composta para `Domain(id, teamId)` com
+  `ON DELETE RESTRICT` e `ON UPDATE CASCADE`.
+- `Domain.campaigns` será a relação inversa.
+- O worker de campanha deve consultar o domínio por `id_teamId`, nunca apenas
+  por ID.
+- ARC-009 foi ampliado para rejeitar campanha do tenant A usando domínio do
+  tenant B com `P2003`.
+- Migration planejada:
+  `20261224300000_campaign_domain_tenant_fk`.
+- O update tRPC usa `domain.connect.id_teamId` porque o Prisma tipado não aceita
+  `domainId` direto em `CampaignUpdateInput` após a relação composta.
+- Política de exclusão: `RESTRICT`, pois campanha precisa manter a origem do
+  domínio para rastreabilidade; não desassociar silenciosamente.
+
+Antes do commit, executar e registrar:
+
+```powershell
+$env:DATABASE_URL='postgresql://localhost:5432/dz23send_validate'
+pnpm -C apps/web exec prisma validate --schema prisma/schema.prisma
+pnpm -C apps/web exec prisma generate --no-engine --schema prisma/schema.prisma
+pnpm -C apps/web exec vitest run -c vitest.unit.config.ts src/server/service/campaign-service.unit.test.ts
+pnpm -C apps/web typecheck
+pnpm lint
+git diff --check
+```
+
+Integração Postgres local pode permanecer `NOT_VERIFIED` se a porta de teste
+não estiver disponível. Nesse caso, não inventar PASS: o CI Linux precisa
+provar migration e ARC-009.
+
+## Protocolo obrigatório de publicação
+
+1. Verificar `git status`, branch, diff e SHA.
+2. Executar gates locais proporcionais.
+3. Commit atômico e descritivo.
+4. Push autorizado para `dz23/main`.
+5. Regenerar o manifesto com `node scripts/evidence-manifest.mjs generate`.
+6. Executar `node scripts/evidence-manifest.mjs verify`.
+7. Publicar o manifesto/checkpoint em commit separado.
+8. Consultar GitHub Actions pelo SHA completo.
+9. Só chamar de verde quando o run estiver `completed/success` e o job tiver
+   todos os 45 steps com `conclusion=success`.
+10. Em falha, ler o log, corrigir causa raiz, repetir gates e registrar a
+    falha no checkpoint.
+
+Nunca desabilitar testes, relaxar constraints, mudar critérios de aceite ou
+publicar uma migration não verificada para fazer o CI ficar verde.
+
+## Requisitos de produto ainda no escopo
+
+- Envio próprio por API/SMTP.
+- Domínios verificados e DNS SPF/DKIM/DMARC.
+- Templates, logs, webhooks, chaves, métricas e limites.
+- Encaminhamento por MX, aliases, recebimento, SRS/ARC, revogação e
+  reconciliação.
+- Caixas próprias, webmail, IMAP/JMAP, busca, labels e rascunhos.
+- MCP somente leitura, tenant-scoped, com autenticação, escopo mínimo,
+  sanitização e auditoria.
+- Segurança, multitenancy, acessibilidade, responsividade, performance,
+  observabilidade, backup/restore, documentação e release readiness.
+
+## Legal e continuidade
+
+Textos legais podem ser preparados como rascunhos técnicos com referências à
+LGPD, Marco Civil e CDC, mas permanecem `DRAFT / REVISÃO JURÍDICA OBRIGATÓRIA`.
+Nenhuma IA deve declarar parecer, certificação, atestado ou aprovação jurídica.
+A aprovação final exige advogado brasileiro habilitado e registro no formato
+definido em `LEGAL-REVIEW-REQUIREMENTS.md`.
+
+## Retomada por outra IA
+
+Ao assumir este projeto:
+
+1. Ler `AGENTS.md`, este arquivo, `CHECKPOINT.md`, `OWNER-DECISIONS.md` e
+   `LEGAL-REVIEW-REQUIREMENTS.md`.
+2. Confirmar `git status`, `git log -1`, branch e SHA remoto.
+3. Não repetir blocos já comprovados; reusar os runs verdes acima.
+4. Continuar exatamente no bloco `Campaign → Domain` até CI verde.
+5. Atualizar este handoff e `CHECKPOINT.md` no mesmo commit documental.
+6. Informar em cada checkpoint: percentual oficial, ETA, SHA, CI, testes,
+   pendências e próximo passo.

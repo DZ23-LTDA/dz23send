@@ -1,5 +1,27 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-24 — `DsnEmission` tenant-scoped para `DeliveryRecipient`
+
+- **TASK-ID:** `DSN-RECIPIENT-TENANT-FK`; `DsnEmission` já protegia o vínculo
+  com `Email` por `(emailId, teamId)`, e agora também referencia
+  `DeliveryRecipient` por `(deliveryRecipientId, teamId)`.
+- **Migração:** criada
+  `apps/web/prisma/migrations/20261224260000_dsn_emission_recipient_tenant_fk/`;
+  aborta fail-closed se encontrar um DSN apontando para recipient de outro
+  tenant, cria as unicidades compostas exigidas pelo Prisma e substitui a FK
+  simples pela FK composta.
+- **Regressão:** ARC-009 cria um recipient em tenant B e tenta associá-lo a um
+  DSN do tenant A; a operação deve falhar com `P2003`. A idempotência por
+  `deliveryRecipientId` não foi removida.
+- **Verificação local:** `prisma validate` com `DATABASE_URL` sintética,
+  `prisma generate --no-engine` e `dsn-service.unit.test.ts` terminaram com
+  sucesso (`1 arquivo / 4 testes PASS`). A integração ARC-009 não foi executada
+  neste ambiente sem Postgres e permanece `NOT_VERIFIED`.
+- **Estado de publicação:** ainda não há commit/push desta fatia; o CI remoto
+  será obrigatório antes de considerá-la concluída.
+- **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`)
+  e ETA **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-24 — `EmailEvent` tenant-scoped no banco
 
 - **TASK-ID:** `EMAIL-EVENT-TENANT-FK`; `EmailEvent.teamId` deixou de ser

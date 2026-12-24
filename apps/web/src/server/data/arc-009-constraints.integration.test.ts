@@ -425,6 +425,16 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         subject: "foreign tenant email",
       },
     });
+    const foreignRecipient = await db.deliveryRecipient.create({
+      data: {
+        emailId: otherEmail.id,
+        teamId: otherTeam.id,
+        address: "foreign-recipient@other.example.test",
+        kind: "TO",
+        attempt: 1,
+        dz23MessageId: "arc009-foreign-recipient",
+      },
+    });
     await db.emailEvent.create({
       data: {
         emailId: email.id,
@@ -451,6 +461,17 @@ describeIntegration("ARC-009 canonical database constraints", () => {
           kind: "TO",
           attempt: 1,
           dz23MessageId: "arc009-cross-tenant-recipient",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+    await expect(
+      db.dsnEmission.create({
+        data: {
+          deliveryRecipientId: foreignRecipient.id,
+          emailId: email.id,
+          teamId: team.id,
+          attempt: 1,
+          decision: "BOUNCE",
         },
       }),
     ).rejects.toMatchObject({ code: "P2003" });

@@ -1008,6 +1008,7 @@ model DeliveryRecipient {
   dsnEmission        DsnEmission?
 
   @@unique([emailId, address, attempt])
+  @@unique([id, teamId])
   @@index([teamId, status, createdAt])
   @@index([queueId])
 }
@@ -1026,12 +1027,13 @@ model DsnEmission {
   transportMessageId  String?
   createdAt           DateTime          @default(now())
   updatedAt           DateTime          @updatedAt
-  deliveryRecipient   DeliveryRecipient @relation(fields: [deliveryRecipientId], references: [id], onDelete: Cascade)
+  deliveryRecipient   DeliveryRecipient @relation(fields: [deliveryRecipientId, teamId], references: [id, teamId], onDelete: Cascade)
   email               Email             @relation(fields: [emailId, teamId], references: [id, teamId], onDelete: Cascade)
   team                Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@index([teamId, createdAt])
   @@index([emailId, attempt])
+  @@unique([deliveryRecipientId, teamId])
 }
 
 /// Durable submission intent. Redis/BullMQ is only an accelerator; this row

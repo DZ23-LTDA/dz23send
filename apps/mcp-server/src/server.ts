@@ -28,6 +28,36 @@ export const MCP_MODULE_ENV = {
 export const MCP_RATE_LIMIT_PER_MINUTE = 120;
 export const MCP_RATE_LIMIT_WINDOW_MS = 60_000;
 export const MCP_RATE_LIMIT_MAX_KEYS = 10_000;
+const TENANT_OVERRIDE_KEYS = new Set([
+  "tenantid",
+  "tenant_id",
+  "teamid",
+  "team_id",
+  "organizationid",
+  "organization_id",
+  "orgid",
+  "org_id",
+]);
+
+/**
+ * Tenant identity is derived from the bearer key by the public API. Reject an
+ * explicit override before Zod or the upstream API can silently strip it.
+ * This deliberately inspects only object keys; message content may contain
+ * arbitrary text mentioning tenant identifiers without being rejected.
+ */
+export function hasTenantOverride(value: unknown, depth = 0): boolean {
+  if (depth > 8 || !value || typeof value !== "object") return false;
+  if (Array.isArray(value)) {
+    return value.some((item) => hasTenantOverride(item, depth + 1));
+  }
+  return Object.entries(value).some(([key, child]) => {
+    const normalized = key.replace(/[-\s]/g, "_").toLowerCase();
+    return (
+      TENANT_OVERRIDE_KEYS.has(normalized) ||
+      hasTenantOverride(child, depth + 1)
+    );
+  });
+}
 export class McpRateLimiter {
   private readonly buckets = new Map<
     string,
@@ -3147,6 +3177,24 @@ async function handle(
     }
     const body = await readBody(request);
     const calls = Array.isArray(body) ? body : [body];
+    const hasOverride = calls.some((call) => {
+      if (!call || typeof call !== "object") return false;
+      const params = (call as { params?: unknown }).params;
+      if (!params || typeof params !== "object") return false;
+      return hasTenantOverride((params as { arguments?: unknown }).arguments);
+    });
+    if (hasOverride) {
+      response.writeHead(400, {
+        "content-type": "application/json",
+        "cache-control": "no-store",
+      });
+      response.end(
+        JSON.stringify({
+          error: "MCP tenant identity is derived from the bearer key",
+        }),
+      );
+      return;
+    }
     const disabledModule = calls.reduce<McpModule | undefined>(
       (disabled, call) => {
         if (disabled || !call || typeof call !== "object") return disabled;

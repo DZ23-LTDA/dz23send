@@ -9,6 +9,7 @@ import {
   getDisabledMcpModule,
   getMcpModuleSwitches,
   getMcpPermission,
+  hasTenantOverride,
   mcpServer,
 } from "./server.js";
 
@@ -326,5 +327,49 @@ describe("DZ23 MCP HTTP boundary", () => {
 
     now += 60_000;
     expect(limiter.consume("us_second_key").allowed).toBe(true);
+  });
+
+  it.each([
+    { tenantId: "tenant-b" },
+    { team_id: "team-b" },
+    { nested: [{ organizationId: "org-b" }] },
+  ])("detects an explicit tenant override: %j", (input) => {
+    expect(hasTenantOverride(input)).toBe(true);
+  });
+
+  it("rejects tenant overrides before contacting the public API", async () => {
+    const server = createMcpHttpServer("http://127.0.0.1:1");
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", resolve),
+    );
+    const address = server.address();
+    if (!address || typeof address === "string")
+      throw new Error("tenant override fixture did not bind");
+    try {
+      const response = await fetch(`http://127.0.0.1:${address.port}/mcp`, {
+        method: "POST",
+        headers: {
+          authorization: "Bearer us_tenant_boundary_key",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          jsonrpc: "2.0",
+          id: 1,
+          method: "tools/call",
+          params: {
+            name: "list_domains",
+            arguments: { filters: { tenantId: "tenant-b" } },
+          },
+        }),
+      });
+      expect(response.status).toBe(400);
+      await expect(response.json()).resolves.toEqual({
+        error: "MCP tenant identity is derived from the bearer key",
+      });
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    }
   });
 });

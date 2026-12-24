@@ -6499,3 +6499,21 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   BOX-005 permanece `PARTIAL`.
 - **Status oficial:** permanece **15,83%** (`19 PASS / 80 PARTIAL /
 21 NOT_TESTED`); ETA **5–11 dias úteis adicionais**.
+## 2026-12-23 — MCP boundary rejects tenant overrides
+
+- O boundary HTTP do MCP agora rejeita explicitamente `tenantId`, `teamId`,
+  `organizationId`, `orgId` e variantes snake-case quando aparecem nas
+  `arguments` de `tools/call`. A resposta é `400` antes da consulta à API
+  pública; a identidade continua sendo derivada exclusivamente da chave
+  Bearer.
+- A inspeção é limitada a nomes de campos estruturais e não bloqueia conteúdo
+  de mensagem que apenas mencione esses termos.
+- Evidência local: `pnpm --filter @dz23/mcp-server test` → 5 arquivos / 39
+  testes aprovados; `pnpm --filter @dz23/mcp-server build` → tsup exit 0;
+  `pnpm --filter @dz23/mcp-server exec tsc --noEmit` → exit 0;
+  `git diff --check` → exit 0.
+- Estado: hardening implementado e localmente verificado. GOV-005/MCP não é
+  promovido automaticamente: ainda exige consumidor externo, revisão
+  independente, métricas operacionais e homologação de produção.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.

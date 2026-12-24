@@ -6539,6 +6539,20 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   promovido antes da evidência remota. Status oficial continua 16,67%.
 - **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — CI verde para fronteira de importações IMAP
+
+- **EVIDENCE:** GitHub Actions `Web Tests` run `51535683280` → `success` para
+  o commit `672dd6b0347a698ec2638d69c8136b364390383f`:
+  https://github.com/DZ23-LTDA/dz23send/actions/runs/51535683280
+- **Gates aprovados:** Prisma generate, typecheck, lint, manifesto,
+  governança, segurança/supply chain, build, migration preparation, ARM64,
+  MCP, production build, unit, tRPC, API e integração.
+- **Limite de promoção:** a prova confirma a fronteira composta de
+  `MailboxImportRun`, mas não promove DAT-001 nem o isolamento Mailbox
+  completo; quota, inbound delivery e search state ainda precisam de revisão.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — anexos de mensagens com fronteira composta por caixa
 
 - **Objetivo da fatia:** impedir que `MailboxMessageAttachment` vincule um

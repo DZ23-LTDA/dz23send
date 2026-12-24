@@ -24,7 +24,12 @@ async function checkIfValidEmail(emailId: string) {
   }
 
   const domain = await db.domain.findUnique({
-    where: { id: email.domainId },
+    where: {
+      id_teamId: {
+        id: email.domainId,
+        teamId: email.teamId,
+      },
+    },
   });
 
   if (!domain) {

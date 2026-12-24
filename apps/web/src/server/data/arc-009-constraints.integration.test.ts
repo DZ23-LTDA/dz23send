@@ -85,6 +85,32 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         publicKey: "foreign-public-key",
       },
     });
+    await db.email.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        from: "sender@arc009.example.test",
+        to: ["recipient@example.test"],
+        replyTo: [],
+        cc: [],
+        bcc: [],
+        subject: "ARC-009 owned email",
+      },
+    });
+    await expect(
+      db.email.create({
+        data: {
+          teamId: team.id,
+          domainId: otherDomain.id,
+          from: "cross-tenant@arc009.example.test",
+          to: ["recipient@example.test"],
+          replyTo: [],
+          cc: [],
+          bcc: [],
+          subject: "ARC-009 cross-tenant email",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     await db.mailAuthReport.create({
       data: {
         teamId: team.id,

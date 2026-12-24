@@ -617,7 +617,12 @@ async function executeEmail(job: QueueEmailJob) {
 
   const domain = email?.domainId
     ? await db.domain.findUnique({
-        where: { id: email?.domainId },
+        where: {
+          id_teamId: {
+            id: email.domainId,
+            teamId: email.teamId,
+          },
+        },
       })
     : null;
 

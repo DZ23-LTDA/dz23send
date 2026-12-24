@@ -483,6 +483,7 @@ model Domain {
   apiKeys           ApiKey[]
   dkimKeys          DkimKey[]
   mailAuthReports   MailAuthReport[]
+  emails            Email[]
 
   // Supports composite foreign keys that keep tenant-owned records attached
   // to a domain from the same tenant.
@@ -969,6 +970,7 @@ model Email {
   inReplyToId        String?
   headers            String?
   team               Team                   @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  domain             Domain?                @relation(fields: [domainId, teamId], references: [id, teamId], onDelete: Restrict, onUpdate: Cascade)
   emailEvents        EmailEvent[]
   deliveryRecipients DeliveryRecipient[]
   dsnEmissions       DsnEmission[]

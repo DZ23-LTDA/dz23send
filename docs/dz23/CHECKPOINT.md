@@ -6518,6 +6518,18 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — CI verde para ARC-009 ApiKey tenant FK
+
+- **EVIDENCE:** GitHub Actions `Web Tests` run `51506628596` →
+  `completed / success`, para o commit `848334dca2cce0876ad718b6deb82468adc3f34c`:
+  https://github.com/DZ23-LTDA/dz23send/actions/runs/51506628596
+- O run passou pelo typecheck, matriz de autoridade, orçamento de recursos,
+  Trivy, build do MCP, build de produção e testes de integração. O run anterior
+  `51498622913` falhou no typecheck por `recipient.id` ausente no fixture; a
+  correção está no commit verificado acima.
+- **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
+  120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — ARC-009 protege ApiKey por tenant e domínio
 
 - **Correção:** `ApiKey.domain` agora usa foreign key composta por

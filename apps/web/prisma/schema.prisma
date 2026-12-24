@@ -191,6 +191,7 @@ model Team {
   mailAuthReports             MailAuthReport[]
   cumulatedMetrics            CumulatedMetrics[]
   apiIdempotencyRecords       ApiIdempotencyRecord[]
+  domainVerifications         DomainVerification[]
 }
 
 enum MailAuthReportType {
@@ -459,29 +460,40 @@ enum DomainStatus {
   TEMPORARY_FAILURE
 }
 
+enum DomainVerificationMethod {
+  DNS_TXT
+}
+
+enum DomainVerificationState {
+  PENDING
+  SUCCESS
+  FAILED
+  TEMPORARY_FAILURE
+}
+
 model Domain {
-  id                Int              @id @default(autoincrement())
-  name              String           @unique
+  id                Int                     @id @default(autoincrement())
+  name              String                  @unique
   teamId            Int
-  status            DomainStatus     @default(PENDING)
-  region            String           @default("us-east-1")
-  clickTracking     Boolean          @default(false)
-  openTracking      Boolean          @default(false)
+  status            DomainStatus            @default(PENDING)
+  region            String                  @default("us-east-1")
+  clickTracking     Boolean                 @default(false)
+  openTracking      Boolean                 @default(false)
   publicKey         String
   /// Public DNS token used by the DZ23-owned domain verification flow.
   /// Legacy SES domains keep this nullable and continue using SES verification.
   verificationToken String?
-  dkimSelector      String?          @default("usesend")
+  dkimSelector      String?                 @default("usesend")
   dkimStatus        String?
   spfDetails        String?
-  dmarcAdded        Boolean          @default(false)
+  dmarcAdded        Boolean                 @default(false)
   errorMessage      String?
   subdomain         String?
   sesTenantId       String?
-  isVerifying       Boolean          @default(false)
-  createdAt         DateTime         @default(now())
-  updatedAt         DateTime         @updatedAt
-  team              Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  isVerifying       Boolean                 @default(false)
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
+  team              Team                    @relation(fields: [teamId], references: [id], onDelete: Cascade)
   apiKeys           ApiKey[]
   dkimKeys          DkimKey[]
   mailAuthReports   MailAuthReport[]
@@ -490,10 +502,35 @@ model Domain {
   dailyEmailUsages  DailyEmailUsage[]
   quotaReservations EmailQuotaReservation[]
   cumulatedMetrics  CumulatedMetrics[]
+  verifications     DomainVerification[]
 
   // Supports composite foreign keys that keep tenant-owned records attached
   // to a domain from the same tenant.
   @@unique([id, teamId])
+}
+
+/// Durable, tenant-scoped domain verification lifecycle.
+/// The DNS challenge is stored only as a SHA-256 digest; the raw challenge is
+/// returned once by provisioning and is never persisted in this entity.
+model DomainVerification {
+  id             String                   @id @default(cuid())
+  teamId         Int
+  domainId       Int
+  method         DomainVerificationMethod @default(DNS_TXT)
+  version        Int                      @default(1)
+  tokenHash      String
+  tokenExpiresAt DateTime?
+  state          DomainVerificationState  @default(PENDING)
+  verifiedAt     DateTime?
+  lastCheckedAt  DateTime?
+  lastError      String?
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+  team           Team                     @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  domain         Domain                   @relation(fields: [domainId, teamId], references: [id, teamId], onDelete: Cascade)
+
+  @@unique([domainId, teamId, method, version])
+  @@index([teamId, domainId, state])
 }
 
 enum DkimKeyState {
@@ -631,24 +668,24 @@ model MxCutoverPlan {
 /// The raw message remains in the inbound spool; this row is the audit and
 /// idempotency boundary for the SMTP side effect.
 model ForwardingDelivery {
-  id               String                      @id @default(cuid())
-  messageId        String
-  teamId           Int
-  destinationId    String?
+  id                String                      @id @default(cuid())
+  messageId         String
+  teamId            Int
+  destinationId     String?
   destinationTeamId Int?
-  status           String                      @default("PENDING")
-  attempts         Int                         @default(0)
-  availableAt      DateTime                    @default(now())
-  lockedAt         DateTime?
-  leaseToken       String?
-  processedAt      DateTime?
-  transportId      String?
-  lastError        String?
-  createdAt        DateTime                    @default(now())
-  updatedAt        DateTime                    @updatedAt
-  team             Team                        @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  destination      ForwardingDestination?      @relation(fields: [destinationId, destinationTeamId], references: [id, teamId], onDelete: SetNull)
-  quotaReservation ForwardingQuotaReservation?
+  status            String                      @default("PENDING")
+  attempts          Int                         @default(0)
+  availableAt       DateTime                    @default(now())
+  lockedAt          DateTime?
+  leaseToken        String?
+  processedAt       DateTime?
+  transportId       String?
+  lastError         String?
+  createdAt         DateTime                    @default(now())
+  updatedAt         DateTime                    @updatedAt
+  team              Team                        @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  destination       ForwardingDestination?      @relation(fields: [destinationId, destinationTeamId], references: [id, teamId], onDelete: SetNull)
+  quotaReservation  ForwardingQuotaReservation?
 
   @@unique([messageId, destinationId])
   @@unique([id, teamId])
@@ -1044,9 +1081,9 @@ model DsnEmission {
   email               Email             @relation(fields: [emailId, teamId], references: [id, teamId], onDelete: Cascade)
   team                Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
+  @@unique([deliveryRecipientId, teamId])
   @@index([teamId, createdAt])
   @@index([emailId, attempt])
-  @@unique([deliveryRecipientId, teamId])
 }
 
 /// Durable submission intent. Redis/BullMQ is only an accelerator; this row
@@ -1276,9 +1313,9 @@ model EmailQuotaReservation {
   createdAt DateTime                    @default(now())
   updatedAt DateTime                    @updatedAt
 
-  email Email @relation(fields: [emailId, teamId], references: [id, teamId], onDelete: Cascade)
+  email  Email  @relation(fields: [emailId, teamId], references: [id, teamId], onDelete: Cascade)
   domain Domain @relation(fields: [domainId, teamId], references: [id, teamId], onDelete: Restrict, onUpdate: Cascade)
-  team  Team  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  team   Team   @relation(fields: [teamId], references: [id], onDelete: Cascade)
 
   @@unique([emailId, teamId])
   @@index([teamId, date, type, status])

@@ -66,6 +66,23 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         publicKey: "public-key",
       },
     });
+    const verification = await db.domainVerification.create({
+      data: {
+        teamId: team.id,
+        domainId: domain.id,
+        tokenHash: "arc009-domain-token-hash",
+      },
+    });
+    expect(verification.teamId).toBe(team.id);
+    await expect(
+      db.domainVerification.create({
+        data: {
+          teamId: team.id,
+          domainId: otherTeam.id,
+          tokenHash: "arc009-cross-tenant-domain-token-hash",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     await expectUniqueViolation(
       db.domain.create({
         data: {

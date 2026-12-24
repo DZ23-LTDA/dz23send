@@ -510,6 +510,16 @@ async function createDomainUnlocked(
           activatedAt: new Date(),
         },
       });
+      await tx.domainVerification.create({
+        data: {
+          teamId,
+          domainId: created.id,
+          method: "DNS_TXT",
+          version: 1,
+          tokenHash: ownedDkim.verificationTokenHash,
+          state: "PENDING",
+        },
+      });
     }
     return created;
   });

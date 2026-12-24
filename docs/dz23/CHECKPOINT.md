@@ -17,8 +17,11 @@
 - **Integração local:** o ambiente de teste não subiu porque a porta `54329`
   estava indisponível; containers de teste foram removidos com `test:infra:down`.
   A integração real permanece `NOT_VERIFIED` até o CI Linux executar a migration.
-- **Estado de publicação:** ainda não commitado nem publicado; CI remoto será
-  obrigatório antes de considerar a fatia concluída.
+- **Estado de publicação:** implementação publicada em `95afad0e` no branch
+  `dz23/main`.
+- **CI remoto:** GitHub Actions `Web Tests` run `51636740847` terminou
+  `completed/success`, com `45/45` gates aprovados, incluindo migration e
+  integração ARC-009 em Postgres.
 - **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`)
   e ETA **5–11 dias úteis adicionais**.
 

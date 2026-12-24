@@ -6539,6 +6539,26 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   promovido antes da evidência remota. Status oficial continua 16,67%.
 - **ETA:** 5–11 dias úteis adicionais.
 
+## 2026-12-24 — entrega inbound com fronteira composta por tenant
+
+- **Objetivo da fatia:** impedir que `InboundMailboxDelivery` associe uma
+  entrega durável à caixa de um tenant usando o `teamId` de outro tenant.
+- **Correção:** a entidade agora persiste `teamId` obrigatório e referencia
+  `Mailbox(id, teamId)` por FK composta. A migration
+  `20261224220000_inbound_delivery_tenant_fk` faz backfill fail-closed; o
+  serviço de entrega grava o tenant já validado na entrada.
+- **Regressão:** ARC-009 cria uma entrega válida e rejeita a mesma caixa com
+  `teamId` estrangeiro (`P2003`); o unitário inbound cobre a idempotência
+  existente.
+- **EVIDENCE local:** `prisma generate --no-engine` → exit 0;
+  `prisma validate` → exit 0; `pnpm -C apps/web typecheck` → exit 0;
+  unitário inbound → 1 arquivo/3 testes PASS; `git diff --check` → exit 0.
+- **ABSENCE:** ARC-009 local depende de banco/Redis de integração ausentes;
+  a prova completa será feita no CI Linux.
+- **Estado:** migration e regressão aguardam CI Linux; nenhum requisito foi
+  promovido antes da evidência remota. Status oficial continua 16,67%.
+- **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — gate obrigatório de revisão jurídica
 
 - **Decisão:** textos legais podem ser redigidos como rascunhos técnicos, mas

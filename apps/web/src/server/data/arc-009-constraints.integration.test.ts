@@ -206,6 +206,22 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         data: { mailboxId: mailbox.id, teamId: mailbox.teamId },
       }),
     );
+    await db.inboundMailboxDelivery.create({
+      data: {
+        mailboxId: mailbox.id,
+        teamId: mailbox.teamId,
+        messageId: "arc009-inbound-message",
+      },
+    });
+    await expect(
+      db.inboundMailboxDelivery.create({
+        data: {
+          mailboxId: mailbox.id,
+          teamId: otherMailbox.teamId,
+          messageId: "arc009-inbound-cross-tenant",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     await expect(
       db.mailboxQuota.findUnique({ where: { mailboxId: mailbox.id } }),
     ).resolves.toMatchObject({

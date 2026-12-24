@@ -813,12 +813,13 @@ model MailboxQuota {
 model InboundMailboxDelivery {
   id           String   @id @default(cuid())
   mailboxId    String
+  teamId       Int
   messageId    String
   storeEmailId String?  @unique
   status       String   @default("PENDING")
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
-  mailbox      Mailbox  @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  mailbox      Mailbox  @relation(fields: [mailboxId, teamId], references: [id, teamId], onDelete: Cascade)
 
   @@unique([mailboxId, messageId])
   @@index([status, updatedAt])

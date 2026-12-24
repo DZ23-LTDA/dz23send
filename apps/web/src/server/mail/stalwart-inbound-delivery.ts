@@ -70,6 +70,7 @@ export async function deliverInboundMailbox(
     },
     create: {
       mailboxId: mailbox.id,
+      teamId: input.teamId,
       messageId,
       status: "PENDING",
     },

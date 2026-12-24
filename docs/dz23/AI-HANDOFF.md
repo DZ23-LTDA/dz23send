@@ -13,9 +13,11 @@ com evidência suficiente para release.
 
 - Repositório: `https://github.com/DZ23-LTDA/dz23send`
 - Branch de trabalho/publicação: `main` (`dz23/main` local)
-- Último SHA publicado: `5fd5a690efb1f408fd0e7244cfde17895bf03b15`
+- Último SHA publicado: `2f03f5c221185ca83e14c699ef1cc30afe016644`
 - Diretório local: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\app`
-- Matriz oficial atual no repositório: `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
+- Matriz obrigatória de progresso: `docs/dz23/OWNER-SOURCE/MATRIZ-DZ23SEND-V7.csv`
+- Matriz MCP complementar: `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
+- Pacote de fontes do proprietário: `docs/dz23/OWNER-SOURCE/`
 - Checkpoint principal: `docs/dz23/CHECKPOINT.md`
 - Manifesto de evidências: `docs/dz23/EVIDENCE-MANIFEST.json`
 - Requisito legal: `docs/dz23/LEGAL-REVIEW-REQUIREMENTS.md`
@@ -28,6 +30,16 @@ ETA de engenharia restante: **5–11 dias úteis adicionais**, sujeita aos gates
 de integração, homologação, segurança, runtime de e-mail e revisão independente.
 Não aumentar o percentual por inferência: somente promover requisito quando a
 matriz e a evidência correspondente justificarem a mudança.
+
+## Pacote para troca de IA
+
+O diretório `docs/dz23/OWNER-SOURCE/` contém cópias versionadas dos quatro
+artefatos que definem o escopo desta execução: `GOAL-DZ23SEND-V6.txt`,
+`MATRIZ-DZ23SEND-V7.csv`, `OWNER-DECISIONS.md` e
+`PLANO-MESTRE-DZ23SEND-V7.md`. O agente sucessor deve comparar essas cópias
+com os arquivos-fonte locais do proprietário antes de alterar requisitos.
+O estado operacional e as evidências ficam neste repositório; não dependem do
+histórico desta conversa.
 
 ## Blocos concluídos com CI verde
 

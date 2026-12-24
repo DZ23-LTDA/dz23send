@@ -1,5 +1,25 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-24 — pacote de continuidade publicado
+
+- **Objetivo:** deixar no GitHub o conjunto mínimo necessário para outra IA
+  continuar o goal sem depender do histórico do chat.
+- **Artefatos publicados:** `docs/dz23/OWNER-SOURCE/` contém o GOAL V6, a
+  matriz obrigatória V7, as decisões do proprietário e o plano mestre V7;
+  `AI-HANDOFF.md`, `GOAL-EXECUTION-PLAN.md`, `CHECKPOINT.md` e o manifesto
+  registram o estado executado e os próximos gates.
+- **Matriz de progresso:** 120 requisitos da V7 — `20 PASS`, `79 PARTIAL` e
+  `21 NOT_TESTED`; a V8 de cinco linhas é complementar ao MCP.
+- **Status oficial:** `16,67%`; ETA **5–11 dias úteis adicionais**, sujeito a
+  integração, homologação, segurança, runtime de e-mail e revisão independente.
+- **Verificação:** a documentação anterior estava publicada no SHA
+  `2f03f5c221185ca83e14c699ef1cc30afe016644`, com CI `51684138752`
+  `completed/success`, 79/79 gates. Este novo bloco documental exige um novo
+  CI antes de ser tratado como publicado/verificado.
+- **Próximo passo exato:** acompanhar o novo CI documental; depois selecionar
+  a próxima lacuna implementável da matriz V7 e repetir migration, regressão,
+  CI verde, manifesto e checkpoint.
+
 ## Bloco 2026-12-24 — `Campaign` tenant-scoped para `Domain`
 
 - **TASK-ID:** `CAMPAIGN-DOMAIN-TENANT-FK`; `Campaign.domainId` agora usa a

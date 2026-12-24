@@ -29,18 +29,26 @@ significa projeto finalizado.
 
 ## Ordem de trabalho atual
 
-1. Fechar `Campaign → Domain` com FK composta e `RESTRICT`.
-2. Auditar demais relações escalares com IDs de tenant/domínio no núcleo de
-   envio, quota, webhooks, campanhas e mailbox.
-3. Completar MCP read-only tenant-scoped e seus testes de boundary.
-4. Completar envio/recebimento real e reconciliação, distinguindo fixture de
+1. Continuar a auditoria DAT-001 das relações escalares restantes, promovendo
+   somente vínculos com proprietário tenant/domain inequívoco e teste ARC-009.
+2. Completar MCP read-only tenant-scoped e seus testes de boundary, incluindo
+   catálogo, autorização e ausência de vazamento entre tenants.
+3. Completar envio/recebimento real e reconciliação, distinguindo fixture de
    runtime externo.
-5. Homologar webmail, IMAP/JMAP, busca, labels, drafts, responsividade e
+4. Homologar webmail, IMAP/JMAP, busca, labels, drafts, responsividade e
    acessibilidade.
-6. Executar revisão adversarial de segurança, multitenancy, LGPD técnica,
+5. Executar revisão adversarial de segurança, multitenancy, LGPD técnica,
    observabilidade, performance e operação.
-7. Solicitar/recolher revisão de advogado brasileiro para textos legais.
-8. Executar G4 e só então considerar release-ready.
+6. Solicitar/recolher revisão de advogado brasileiro para textos legais.
+7. Executar G4 e só então considerar release-ready.
+
+## Artefatos de continuidade publicados
+
+As fontes do proprietário usadas para esta execução estão versionadas em
+`docs/dz23/OWNER-SOURCE/`. O cálculo oficial usa as 120 linhas da matriz V7;
+a matriz V8 é um registro complementar específico do MCP e não substitui a
+matriz obrigatória. Para retomar o trabalho, confirmar branch, SHA, manifesto,
+CI do SHA e o último bloco de `docs/dz23/CHECKPOINT.md` antes de editar.
 
 ## Política de CI
 

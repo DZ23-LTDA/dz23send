@@ -96,6 +96,7 @@ async function ensurePendingPublicMailboxMessage(
     return tx.mailboxMessage.create({
       data: {
         mailboxId: input.mailboxId,
+        teamId,
         messageId: `pending-${randomUUID()}`,
         threadId: input.threadId,
         folder: MailboxFolder.SENT,
@@ -394,6 +395,7 @@ export async function createPublicMailboxDraft(
     const draft = await tx.mailboxMessage.create({
       data: {
         mailboxId: mailbox.id,
+        teamId,
         messageId: `draft-${randomUUID()}`,
         threadId: `thread-${randomUUID()}`,
         folder: MailboxFolder.DRAFTS,

@@ -1,5 +1,28 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco 2026-12-24 — `MailboxMessage` tenant-scoped no banco
+
+- **TASK-ID:** `MAILBOX-MESSAGE-TENANT-FK`; `MailboxMessage` passou a carregar
+  `teamId` e usa FK composta `(mailboxId, teamId) -> Mailbox(id, teamId)`.
+- **Migração:** criada
+  `apps/web/prisma/migrations/20261224240000_mailbox_message_tenant_fk/`; faz
+  backfill a partir da caixa, falha se encontrar limite inválido, torna o campo
+  obrigatório e substitui a FK simples sem alterar as chaves de idempotência
+  `messageId`, `storeEmailId` ou `sendKey`.
+- **Código atualizado:** criação de mensagens em mailbox autenticada, serviço
+  público, importação IMAP e sincronização Stalwart agora persiste o `teamId`;
+  fixtures de integração foram alinhadas. O ARC-009 ganhou uma tentativa
+  cross-tenant explícita que deve retornar `P2003`.
+- **Verificação local:** `prisma validate`, `typecheck`, Prettier nos arquivos
+  TypeScript afetados, `git diff --check` e manifesto de evidências passaram.
+  O manifesto foi regenerado e verificado com `55` artefatos.
+- **Integração local:** `3 arquivos / 23 testes` foram coletados como
+  `skipped`; não são PASS porque o ambiente não disponibilizou o Valkey em
+  `127.0.0.1:6380` (`ECONNREFUSED`). O bloqueio foi registrado, sem mascarar a
+  ausência como sucesso; CI remoto ainda é obrigatório.
+- **Status oficial permanece:** `16,67%` (`20 PASS / 79 PARTIAL / 21 NOT_TESTED`)
+  antes da confirmação dos gates remotos desta fatia.
+
 ## Bloco 2026-12-23 — consumidor MCP externo independente
 
 - **TASK-ID:** `M4-MCP-EXTERNAL-CONSUMER`; criado

@@ -847,6 +847,7 @@ model SearchIndexState {
 model MailboxMessage {
   id                     String                     @id @default(cuid())
   mailboxId              String
+  teamId                 Int
   messageId              String                     @unique
   sendKey                String?
   outboundEmailId        String?                    @unique
@@ -870,7 +871,7 @@ model MailboxMessage {
   sizeBytes              Int                        @default(0)
   createdAt              DateTime                   @default(now())
   updatedAt              DateTime                   @updatedAt
-  mailbox                Mailbox                    @relation(fields: [mailboxId], references: [id], onDelete: Cascade)
+  mailbox                Mailbox                    @relation(fields: [mailboxId, teamId], references: [id, teamId], onDelete: Cascade)
   storeEmailId           String?                    @unique
   storeMessageId         String?
   storeThreadId          String?

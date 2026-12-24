@@ -215,6 +215,7 @@ async function persistMessage(
     return tx.mailboxMessage.create({
       data: {
         mailboxId,
+        teamId,
         messageId: localMessageId,
         storeEmailId,
         storeMessageId: messageId,

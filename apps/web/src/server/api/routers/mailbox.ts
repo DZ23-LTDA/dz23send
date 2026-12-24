@@ -114,6 +114,7 @@ async function ensurePendingMailboxMessage(
       return await tx.mailboxMessage.create({
         data: {
           ...data,
+          teamId: mailbox.teamId,
           searchText: mailboxSearchText(data),
           messageId: `pending-${randomUUID()}`,
           folder: MailboxFolder.DRAFTS,
@@ -1009,7 +1010,7 @@ export const mailboxRouter = createTRPCRouter({
                 data: labels.map((label) => ({
                   messageId: message.id,
                   labelId: label.id,
-          mailboxId: input.mailboxId,
+                  mailboxId: input.mailboxId,
                 })),
                 skipDuplicates: true,
               }),
@@ -1817,6 +1818,7 @@ export const mailboxRouter = createTRPCRouter({
         return tx.mailboxMessage.create({
           data: {
             mailboxId: mailbox.id,
+            teamId: ctx.team.id,
             messageId: `draft-${randomUUID()}`,
             threadId: mailboxThreadId(),
             folder: MailboxFolder.DRAFTS,

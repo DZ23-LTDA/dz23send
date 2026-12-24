@@ -14,7 +14,11 @@ import { mailboxRouter } from "./mailbox";
 import { db } from "~/server/db";
 import { EmailQueueService } from "~/server/service/email-queue-service";
 import { stageMailOutbox } from "~/server/mail/mail-outbox";
-import { attachUserToTeam, createTeam, createUser } from "~/test/factories/core";
+import {
+  attachUserToTeam,
+  createTeam,
+  createUser,
+} from "~/test/factories/core";
 import {
   closeIntegrationConnections,
   integrationEnabled,
@@ -38,7 +42,10 @@ describeIntegration("webmail send policy convergence", () => {
     await resetRedis();
 
     const user = await createUser({ email: "webmail-owner@example.test" });
-    const team = await createTeam({ name: "Webmail convergence fixture", freePlanAllowed: true });
+    const team = await createTeam({
+      name: "Webmail convergence fixture",
+      freePlanAllowed: true,
+    });
     await attachUserToTeam(user.id, team.id);
     userId = user.id;
     teamId = team.id;
@@ -66,6 +73,7 @@ describeIntegration("webmail send policy convergence", () => {
     const draft = await db.mailboxMessage.create({
       data: {
         mailboxId,
+        teamId,
         messageId: "draft-webmail-convergence",
         threadId: "thread-webmail-convergence",
         folder: "DRAFTS",
@@ -80,7 +88,16 @@ describeIntegration("webmail send policy convergence", () => {
     draftId = draft.id;
 
     vi.spyOn(EmailQueueService, "queueEmail").mockImplementation(
-      async (emailId, queuedTeamId, region, transactional, unsubUrl, delay, content, inReplyToMessageId) => {
+      async (
+        emailId,
+        queuedTeamId,
+        region,
+        transactional,
+        unsubUrl,
+        delay,
+        content,
+        inReplyToMessageId,
+      ) => {
         await stageMailOutbox(db, {
           emailId,
           teamId: queuedTeamId,
@@ -93,7 +110,9 @@ describeIntegration("webmail send policy convergence", () => {
         });
       },
     );
-    mockAppendStalwartSentMessage.mockResolvedValue({ emailId: "store-webmail-email-1" });
+    mockAppendStalwartSentMessage.mockResolvedValue({
+      emailId: "store-webmail-email-1",
+    });
   });
 
   afterAll(async () => {
@@ -137,8 +156,12 @@ describeIntegration("webmail send policy convergence", () => {
       teamId,
       status: "PENDING",
     });
-    await expect(db.mailOutbox.count({ where: { emailId: email.id } })).resolves.toBe(1);
-    await expect(db.mailboxMessage.findUniqueOrThrow({ where: { id: draftId } })).resolves.toMatchObject({
+    await expect(
+      db.mailOutbox.count({ where: { emailId: email.id } }),
+    ).resolves.toBe(1);
+    await expect(
+      db.mailboxMessage.findUniqueOrThrow({ where: { id: draftId } }),
+    ).resolves.toMatchObject({
       folder: "SENT",
       outboundEmailId: email.id,
       storeEmailId: "store-webmail-email-1",

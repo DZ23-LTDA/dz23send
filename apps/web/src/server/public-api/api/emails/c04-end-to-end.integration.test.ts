@@ -280,6 +280,7 @@ describeIntegration("C04 SMTP/API/MTA convergence", () => {
     const draft = await db.mailboxMessage.create({
       data: {
         mailboxId,
+        teamId,
         messageId: "c04-webmail-draft",
         threadId: "c04-webmail-thread",
         folder: "DRAFTS",

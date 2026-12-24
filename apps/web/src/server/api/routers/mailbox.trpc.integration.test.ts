@@ -71,6 +71,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     const draft = await db.mailboxMessage.create({
       data: {
         mailboxId,
+        teamId,
         messageId: "draft-authenticated-retry",
         threadId: "thread-authenticated-retry",
         folder: "DRAFTS",
@@ -462,6 +463,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     const foreignMessage = await db.mailboxMessage.create({
       data: {
         mailboxId: foreignMailbox.id,
+        teamId: foreignTeam.id,
         messageId: "foreign-legal-hold-message",
         threadId: "foreign-legal-hold-thread",
         folder: "INBOX",
@@ -598,6 +600,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     const inRange = await db.mailboxMessage.create({
       data: {
         mailboxId,
+        teamId,
         messageId: "advanced-filter-in-range",
         threadId: "advanced-filter-in-range-thread",
         folder: "INBOX",
@@ -613,6 +616,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     await db.mailboxMessage.create({
       data: {
         mailboxId,
+        teamId,
         messageId: "advanced-filter-out-of-range",
         threadId: "advanced-filter-out-of-range-thread",
         folder: "INBOX",
@@ -628,6 +632,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     await db.mailboxMessage.create({
       data: {
         mailboxId,
+        teamId,
         messageId: "advanced-filter-other-sender",
         threadId: "advanced-filter-other-sender-thread",
         folder: "INBOX",
@@ -663,6 +668,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     await db.mailboxMessage.createMany({
       data: Array.from({ length: 10_000 }, (_, index) => ({
         mailboxId,
+        teamId,
         messageId: `search-budget-${index}`,
         threadId: `search-budget-thread-${index}`,
         folder: "INBOX" as const,

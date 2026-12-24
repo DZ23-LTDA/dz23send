@@ -120,7 +120,10 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       data: { teamId: otherTeam.id, email: "foreign-destination@example.test" },
     });
     const foreignAlias = await db.alias.create({
-      data: { teamId: otherTeam.id, address: "foreign-alias@arc009.example.test" },
+      data: {
+        teamId: otherTeam.id,
+        address: "foreign-alias@arc009.example.test",
+      },
     });
     await expect(
       db.aliasDestination.create({
@@ -251,6 +254,7 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     const message = await db.mailboxMessage.create({
       data: {
         mailboxId: mailbox.id,
+        teamId: mailbox.teamId,
         messageId: "arc009-mailbox-message",
         threadId: "arc009-thread",
         from: "sender@example.test",
@@ -260,10 +264,26 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         subject: "ARC-009 mailbox message",
       },
     });
+    await expect(
+      db.mailboxMessage.create({
+        data: {
+          mailboxId: mailbox.id,
+          teamId: otherMailbox.teamId,
+          messageId: "arc009-mailbox-message-cross-tenant",
+          threadId: "arc009-cross-tenant-thread",
+          from: "sender@example.test",
+          to: [mailbox.address],
+          cc: [],
+          bcc: [],
+          subject: "ARC-009 cross-tenant mailbox message",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     await expectUniqueViolation(
       db.mailboxMessage.create({
         data: {
           mailboxId: mailbox.id,
+          teamId: mailbox.teamId,
           messageId: message.messageId,
           threadId: "arc009-thread-duplicate",
           from: "sender@example.test",
@@ -356,7 +376,9 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       attempt: 1,
       dz23MessageId: "arc009-message-id",
     };
-    const recipient = await db.deliveryRecipient.create({ data: recipientData });
+    const recipient = await db.deliveryRecipient.create({
+      data: recipientData,
+    });
     await expectUniqueViolation(
       db.deliveryRecipient.create({ data: recipientData }),
     );

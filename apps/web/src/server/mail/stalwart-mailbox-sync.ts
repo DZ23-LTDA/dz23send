@@ -311,6 +311,7 @@ export async function syncStalwartMailbox(
         where: { storeEmailId: email.id },
         create: {
           mailboxId: mailbox.id,
+          teamId: mailbox.teamId,
           messageId: localId(`message:${email.id}`),
           storeEmailId: email.id,
           storeMessageId: email.messageId?.[0],
@@ -412,7 +413,12 @@ export async function syncConfiguredMailbox(
   await markSearchIndexRebuilding(searchIndexDb, teamId, mailboxId);
   try {
     const indexedMessageCount = await syncStalwartMailbox(db, mailbox);
-    await markSearchIndexReady(searchIndexDb, teamId, mailboxId, indexedMessageCount);
+    await markSearchIndexReady(
+      searchIndexDb,
+      teamId,
+      mailboxId,
+      indexedMessageCount,
+    );
     return indexedMessageCount;
   } catch (error) {
     await markSearchIndexFailed(searchIndexDb, teamId, mailboxId, error);

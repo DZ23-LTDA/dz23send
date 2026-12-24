@@ -50,6 +50,7 @@ describeIntegration("mailbox send reconciliation", () => {
     const message = await db.mailboxMessage.create({
       data: {
         mailboxId,
+        teamId,
         messageId: "pending-reconcile",
         sendKey: "draft:reconcile",
         outboundEmailId: email.id,

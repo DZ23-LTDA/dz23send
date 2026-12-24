@@ -208,6 +208,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const mailboxMessageA = await db.mailboxMessage.create({
       data: {
         mailboxId: mailboxA.id,
+        teamId: teamA.id,
         messageId: "mcp-mailbox-message-a",
         threadId: "mcp-mailbox-thread-a",
         folder: MailboxFolder.INBOX,
@@ -223,6 +224,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     await db.mailboxMessage.create({
       data: {
         mailboxId: mailboxB.id,
+        teamId: teamB.id,
         messageId: "mcp-mailbox-message-b",
         threadId: "mcp-mailbox-thread-b",
         folder: MailboxFolder.INBOX,
@@ -1854,6 +1856,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const message = await db.mailboxMessage.create({
       data: {
         mailboxId: mailbox.id,
+        teamId: team.id,
         messageId: "mcp-forward-quota-message",
         threadId: "mcp-forward-quota-thread",
         folder: MailboxFolder.INBOX,

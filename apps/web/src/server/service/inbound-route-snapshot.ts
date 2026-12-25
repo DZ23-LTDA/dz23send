@@ -186,6 +186,9 @@ export async function readInboundRouteSnapshot(
         teamId: true,
         address: true,
         enabled: true,
+        destinations: {
+          select: { destination: { select: { id: true, verifiedAt: true } } },
+        },
         routingRules: {
           where: { enabled: true, version: 1 },
           orderBy: { precedence: "asc" },

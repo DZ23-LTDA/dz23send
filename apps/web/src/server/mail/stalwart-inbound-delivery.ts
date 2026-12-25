@@ -83,6 +83,9 @@ export async function deliverInboundMailbox(
       storeEmailId: delivery.storeEmailId,
     };
   }
+  if (delivery.status === "REJECTED") {
+    return { status: "ALREADY_REJECTED" as const };
+  }
 
   let claimed = false;
   for (
@@ -160,6 +163,20 @@ export async function deliverInboundMailbox(
       },
       db,
     );
+
+    // A report-role message that fails the bounded parser or ownership checks
+    // must not be imported into the mailbox. Mark it terminally so retries do
+    // not loop forever or turn malformed input into retained mailbox content.
+    if (reportIngestion.status === "REJECTED") {
+      await db.inboundMailboxDelivery.update({
+        where: { mailboxId_messageId: { mailboxId: mailbox.id, messageId } },
+        data: { status: "REJECTED" },
+      });
+      return {
+        status: "REJECTED" as const,
+        reason: reportIngestion.reason,
+      };
+    }
 
     const existing = await client.findEmailByMessageId(
       accountId,

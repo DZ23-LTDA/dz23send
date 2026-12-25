@@ -1,5 +1,23 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — rejeição terminal de relatório inválido
+
+- **TASK-ID:** `C12-REPORT-REJECTION-BOUNDARY`.
+- **Implementado:** `deliverInboundMailbox` não importa mais na caixa um
+  relatório de `postmaster@`/`tlsrpt@` rejeitado pelo parser ou pela validação
+  de ownership. A entrega é marcada como `REJECTED` e uma repetição retorna
+  `ALREADY_REJECTED`, evitando armazenamento de conteúdo inválido e loop de
+  retry.
+- **Evidência local:** `stalwart-inbound-delivery.unit.test.ts` — **4/4 PASS**;
+  Prettier e `git diff --check` PASS. ESLint local ficou sem resposta sob a
+  sobrecarga do workspace e foi interrompido; o gate remoto permanece
+  obrigatório.
+- **Limite:** esta correção endurece uma subfatia de C12, mas não prova DSN,
+  DMARC/TLS-RPT, backscatter, loop e MX externo ponta a ponta; C12 permanece
+  `PARTIAL`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## 2026-12-25 — re-scan documental confirmado com CI verde
 
 - **TASK-ID:** `QUARANTINE-RESCAN-DOCUMENTATION-CHECKPOINT`.

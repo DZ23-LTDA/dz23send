@@ -1,5 +1,18 @@
 # DZ23SEND — AI Handoff Operacional
 
+## Checkpoint 2026-12-25 — boundary de rejeição de relatórios
+
+- A entrega JMAP agora trata uma rejeição de DMARC/TLS-RPT como estado
+  terminal: não importa o MIME inválido na caixa, persiste `REJECTED` e evita
+  reprocessamento infinito (`ALREADY_REJECTED`).
+- Evidência local: `stalwart-inbound-delivery.unit.test.ts`, **4/4 PASS**;
+  Prettier e `git diff --check` PASS. ESLint local não foi verificado porque o
+  processo ficou sem resposta; o CI remoto será o verificador definitivo.
+- C12 continua `PARTIAL`; a alteração não equivale a homologação externa nem
+  a conclusão do fluxo de sistema.
+- Percentual oficial: **16,67% (20/120 PASS, 79 PARTIAL, 21 NOT_TESTED)**.
+  ETA: **5–11 dias úteis adicionais**.
+
 ## Checkpoint 2026-12-25 — CI documental concluído
 
 - Commit publicado: `ceca3505`.

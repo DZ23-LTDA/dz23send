@@ -182,6 +182,60 @@ describe("inbound mailbox delivery", () => {
     expect(mockClient.uploadBlob).not.toHaveBeenCalled();
   });
 
+  it("rejects an invalid report without importing it or retrying forever", async () => {
+    const reportInput = {
+      ...input,
+      mailboxId: "report-mailbox-rejected",
+    };
+    mockDb.mailbox.findFirst.mockResolvedValue({
+      id: reportInput.mailboxId,
+      address: "postmaster@example.test",
+      storeAccountId: "account-7",
+      storeCredentialCiphertext: "ciphertext",
+    });
+    mockDecrypt.mockReturnValue("postmaster@example.test:password");
+    mockClient.session.mockResolvedValue({
+      primaryAccounts: { "urn:ietf:params:jmap:mail": "account-7" },
+    });
+    mockMethodResult.mockReturnValue({
+      list: [{ id: "inbox-7", role: "inbox" }],
+    });
+    mockReportIngestion.mockResolvedValue({
+      status: "REJECTED",
+      reason: "REPORT_MIME_INVALID",
+    });
+    mockDb.inboundMailboxDelivery.upsert
+      .mockResolvedValueOnce({ status: "PENDING", storeEmailId: null })
+      .mockResolvedValueOnce({ status: "REJECTED", storeEmailId: null });
+    mockDb.inboundMailboxDelivery.update.mockResolvedValue({});
+    mockDb.inboundMailboxDelivery.updateMany.mockResolvedValue({ count: 1 });
+
+    await expect(
+      deliverInboundMailbox(
+        mockDb as never,
+        reportInput,
+        "http://stalwart.test",
+      ),
+    ).resolves.toEqual({
+      status: "REJECTED",
+      reason: "REPORT_MIME_INVALID",
+    });
+    expect(mockClient.uploadBlob).not.toHaveBeenCalled();
+    expect(mockClient.importEmail).not.toHaveBeenCalled();
+    expect(mockDb.inboundMailboxDelivery.update).toHaveBeenCalledWith(
+      expect.objectContaining({ data: { status: "REJECTED" } }),
+    );
+
+    await expect(
+      deliverInboundMailbox(
+        mockDb as never,
+        reportInput,
+        "http://stalwart.test",
+      ),
+    ).resolves.toEqual({ status: "ALREADY_REJECTED" });
+    expect(mockReportIngestion).toHaveBeenCalledTimes(1);
+  });
+
   it("fails closed for an unprovisioned or oversized mailbox message", async () => {
     mockDb.mailbox.findFirst.mockResolvedValueOnce(null);
     await expect(deliverInboundMailbox(mockDb as never, input)).rejects.toThrow(

@@ -331,16 +331,18 @@ export class TeamService {
       });
     }
 
-    const updated = await db.teamUser.update({
-      where: {
-        teamId_userId: {
-          teamId,
-          userId: Number(userId),
+    const updated = await db.$transaction(async (tx) => {
+      const next = await tx.teamUser.update({
+        where: {
+          teamId_userId: {
+            teamId,
+            userId: Number(userId),
+          },
         },
-      },
-      data: {
-        role,
-      },
+        data: { role },
+      });
+      await tx.session.deleteMany({ where: { userId: Number(userId) } });
+      return next;
     });
     // Role updates might influence permissions; refresh cache to be safe
     await TeamService.invalidateTeamCache(teamId);
@@ -391,13 +393,17 @@ export class TeamService {
       });
     }
 
-    const deleted = await db.teamUser.delete({
-      where: {
-        teamId_userId: {
-          teamId,
-          userId: Number(userId),
+    const deleted = await db.$transaction(async (tx) => {
+      const removed = await tx.teamUser.delete({
+        where: {
+          teamId_userId: {
+            teamId,
+            userId: Number(userId),
+          },
         },
-      },
+      });
+      await tx.session.deleteMany({ where: { userId: Number(userId) } });
+      return removed;
     });
     await TeamService.invalidateTeamCache(teamId);
     return deleted;

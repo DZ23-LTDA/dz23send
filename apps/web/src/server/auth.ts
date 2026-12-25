@@ -16,6 +16,7 @@ import { sendSignUpEmail } from "~/server/mailer";
 import { env } from "~/env";
 import { db } from "~/server/db";
 import { isPlatformAdmin } from "~/server/platform-admin";
+export { revokeUserSessions } from "~/server/session-revocation";
 
 const GITHUB_OAUTH_ISSUER = "https://github.com/login/oauth";
 
@@ -35,15 +36,6 @@ export class SelfHostedRegistrationError extends Error {
     super("A team invitation is required to create an account");
     this.name = "SelfHostedRegistrationError";
   }
-}
-
-/**
- * Revoke every database-backed session for an identity after a security
- * boundary changes. Callers use this for identity and membership changes;
- * NextAuth will require a fresh magic-link/OAuth authentication afterwards.
- */
-export async function revokeUserSessions(userId: number) {
-  return db.session.deleteMany({ where: { userId } });
 }
 
 export async function canRegisterSelfHostedUser(

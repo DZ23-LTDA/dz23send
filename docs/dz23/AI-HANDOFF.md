@@ -1,5 +1,23 @@
 # DZ23SEND — AI Handoff Operacional
 
+## Checkpoint 2026-12-25 — re-scan autenticado com CI verde
+
+- Commit funcional: `4ac09b4e`; correção de lint/Turbo: `e51a3a49`;
+  manifesto publicado em `e33bc610`.
+- O control-plane chama o daemon por callback privado autenticado. O daemon
+  reexecuta a cadeia configurada na ordem SPF, DKIM, DMARC, Rspamd e AV.
+- `accept` persiste `RESCANNED`, `reject` persiste `REJECTED` e `quarantine`
+  mantém o item retido com motivo. Callback ausente, política não configurada,
+  timeout ou resposta inválida falham fechados.
+- Evidência local: inbound build PASS; **49 testes PASS** no inbound; **11/11
+  PASS** nas suítes web de quarentena/release/re-scan; manifesto **55 artefatos**.
+- GitHub Actions `Web Tests`: run `51716598038`, `completed/success`; typecheck,
+  lint, manifesto, governança, segurança, build, MCP, ARM64 e integração verdes.
+- Percentual oficial: **16,67% (20/120 PASS, 79 PARTIAL, 21 NOT_TESTED)**.
+  ETA: **5–11 dias úteis adicionais**. Permanecem pendentes homologação
+  operacional das políticas externas, UI/moderação, revisão independente e
+  demais requisitos parciais da matriz.
+
 ## Checkpoint 2026-12-25 — release de quarentena com CI verde
 
 - Ultimo commit funcional: `bba0e2b518145625b20b67b599a85dc6ab4ba82d`.

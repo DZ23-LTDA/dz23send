@@ -1,5 +1,28 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — re-scan autenticado com CI verde
+
+- **TASK-ID:** `QUARANTINE-RESCAN-POLICY-BOUNDARY`.
+- **Commits:** funcional `4ac09b4e`; correção de lint/Turbo `e51a3a49`;
+  manifesto `e33bc610`.
+- **Implementado:** callback control-plane → daemon com bearer privado;
+  execução da cadeia configurada SPF/DKIM/DMARC/Rspamd/AV; mapeamento de
+  `accept` para `RESCANNED`, `reject` para `REJECTED` e `quarantine` para
+  retenção com motivo. Ausência de política, callback, timeout ou resposta
+  inválida falha fechada.
+- **Evidência local:** inbound build PASS; **49 testes PASS** no inbound;
+  **11/11 PASS** nas suítes web de quarentena/release/re-scan; manifesto com
+  **55 artefatos verificados**.
+- **Evidência CI:** run `51716598038`, `completed/success`; typecheck, lint,
+  governança, segurança, build, MCP, ARM64, unit, tRPC, API e integração.
+- **Limite:** ainda falta homologação com motores externos configurados em
+  ambiente operacional, UI/job de moderação, revisão independente e outros
+  requisitos `PARTIAL`; não declarar o projeto finalizado.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** homologar o callback com Rspamd/AV reais e continuar os
+  requisitos MUST restantes sem regressão do CI verde.
+
 ## 2026-12-25 — release de quarentena tenant-scoped com CI verde
 
 - TASK-ID: `QUARANTINE-RELEASE-DELIVERY`.

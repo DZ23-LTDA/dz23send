@@ -86,7 +86,7 @@ describeIntegration("Stripe refund entitlement revocation", () => {
         where: {
           teamId_idempotencyKey: {
             teamId: team.id,
-            idempotencyKey: "billing:refund:stripe:evt_refund_integration",
+            idempotencyKey: "refund:stripe:evt_refund_integration",
           },
         },
       }),

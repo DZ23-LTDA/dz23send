@@ -44,6 +44,19 @@ matriz e a evidência correspondente justificarem a mudança.
 - O percentual oficial continua **16,67%** porque os requisitos ainda estão
   em `EXPAND` e não houve promoção adicional na matriz V7.
 
+## Checkpoint adicional — autoridade persistida de `QuarantineItem`
+
+- Commit funcional: `1c3410854505e390c1054c87c13dc6113807c3b4`;
+  correção de fixture tipada: `afa04fe92aa5433cdad2630946148759f67e83ec`.
+- `QuarantineItem` agora tem migration, FK tenant-scoped, unicidade por
+  `(teamId,messageId)`, ingestão autenticada do daemon inbound e armazenamento
+  do MIME no control-plane.
+- Serviço unitário: **3/3 PASS**; pacote inbound: **63/63 PASS**.
+- GitHub Actions `Web Tests`: run `51706824414`, `completed/success`.
+- **Limite:** release ainda não reentrega o MIME e re-scan ainda não executa
+  novamente a cadeia de política; por isso `ARC-009`/`FWD-001` permanecem
+  `PARTIAL`.
+
 ## Pacote para troca de IA
 
 O diretório `docs/dz23/OWNER-SOURCE/` contém cópias versionadas dos quatro
@@ -65,6 +78,9 @@ histórico desta conversa.
   preserva fallback explícito para `AliasDestination` durante o expand/contract.
   Regressão `inbound-route-snapshot.unit.test.ts`: 8/8; CI final `51702791966`,
   79/79 gates, `completed/success`.
+
+- `QuarantineItem`: autoridade persistida e ingestão do daemon implementadas
+  em expand/contract; release/re-scan efetivos ainda pendentes.
 
 - `DestinationVerification`: entidade tenant-scoped com backfill dos destinos
   legados, FK composta `(destinationId, teamId)`, unicidade por versão e

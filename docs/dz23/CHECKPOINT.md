@@ -1,5 +1,26 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — autoridade persistida de `QuarantineItem` com CI verde
+
+- **TASK-ID:** `QUARANTINE-ITEM-CONTROL-PLANE`.
+- **Commits:** funcional `1c3410854505e390c1054c87c13dc6113807c3b4`;
+  correção de mock `afa04fe92aa5433cdad2630946148759f67e83ec`.
+- **Implementado:** entidade `QuarantineItem`, migration, FK por tenant,
+  idempotência `(teamId,messageId)`, endpoint interno autenticado e callback
+  do daemon inbound para persistir o MIME no control-plane.
+- **Evidência local:** pacote inbound `63/63` testes; serviço de quarentena
+  `3/3`; Prisma validate PASS com DATABASE_URL de teste.
+- **Evidência CI:** run `51706824414`, `completed/success`, com typecheck,
+  lint, governança, segurança, build, MCP, ARM64, supply-chain, API e
+  integração completos.
+- **Limite:** release ainda não executa reentrega do MIME e re-scan ainda não
+  reexecuta as políticas; o requisito permanece `PARTIAL`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** implementar release com destino tenant-scoped e
+  re-scan através da cadeia de políticas, com idempotência, retry seguro,
+  testes positivos/negativos e CI verde.
+
 ## 2026-12-25 — read-path de inbound com fallback explícito e CI verde
 
 - **TASK-ID:** `INBOUND-ROUTE-RULE-READ-PATH`.

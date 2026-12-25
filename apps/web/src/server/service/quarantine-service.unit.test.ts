@@ -14,7 +14,7 @@ const input = {
   reason: "policy score",
 };
 
-function fakeDb() {
+function fakeDb(findFirstResult: object | null = { id: "q-1", teamId: 7 }) {
   const db = {
     quarantineItem: {
       upsert: vi.fn(async () => ({
@@ -22,7 +22,7 @@ function fakeDb() {
         ...input,
         status: "QUARANTINED",
       })),
-      findFirst: vi.fn(async () => ({ id: "q-1", teamId: 7 })),
+      findFirst: vi.fn(async () => findFirstResult),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
         id: "q-1",
         ...data,
@@ -57,8 +57,7 @@ describe("quarantine service", () => {
   });
 
   it("requires the requested tenant when transitioning an item", async () => {
-    const db = fakeDb();
-    db.quarantineItem.findFirst = vi.fn(async () => null);
+    const db = fakeDb(null);
     await expect(
       transitionQuarantineItem(db, 8, "q-1", "RELEASED"),
     ).rejects.toThrow("QUARANTINE_ITEM_NOT_FOUND");

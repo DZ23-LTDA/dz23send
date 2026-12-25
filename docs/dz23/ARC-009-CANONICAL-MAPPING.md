@@ -14,6 +14,7 @@ aceito quando o contrato e a responsabilidade forem equivalentes.
 | Organization | `Team` | `schema.prisma`, factories/core | IMPLEMENTED |
 | Membership/Role | `TeamUser` + `Role` | `schema.prisma`, testes de autorização | IMPLEMENTED |
 | DomainVerification | `DomainVerification` | digest SHA-256, FK `(domainId,teamId)`, migration e ARC-009 | IMPLEMENTED (EXPAND) |
+| DestinationVerification | `DestinationVerification` | backfill, versionamento e FK `(destinationId,teamId)` | IMPLEMENTED (EXPAND) |
 | Message | `Email` para envio; `MailboxMessage` para caixa | schema e integrações Send/Mailbox | IMPLEMENTED |
 | MessageRecipient | `DeliveryRecipient` | unique `(emailId,address,attempt)` | IMPLEMENTED |
 | DeliveryEvent | `EmailEvent` + `DeliveryRecipient` | eventos e reconciliação por destinatário | IMPLEMENTED |
@@ -37,12 +38,10 @@ implementação, autoridade e teste de integração antes da promoção:
    é um espelho de compatibilidade durante o expand/contract. A remoção do
    espelho e a migração de leitores de escrita permanecem pendentes; os
    leitores de consulta já usam a entidade nova.
-2. **DestinationVerification** — hoje o hash/expiração ficam em
-   `ForwardingDestination`; falta a entidade de ciclo de vida/revalidação.
-3. **RoutingRule** — hoje o encaminhamento é composto por `Alias`,
+2. **RoutingRule** — hoje o encaminhamento é composto por `Alias`,
    `AliasDestination` e serviços de forwarding; falta uma regra versionada com
    precedência e constraint explícita.
-4. **QuarantineItem** — hoje a quarentena inbound é durável em arquivo local
+3. **QuarantineItem** — hoje a quarentena inbound é durável em arquivo local
    atômico; falta decidir e implementar a autoridade persistida compatível com
    o modelo de tenant e com release/re-scan.
 

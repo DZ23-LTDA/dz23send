@@ -1,5 +1,31 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-24 — `DestinationVerification` tenant-scoped com CI verde
+
+- **TASK-ID:** `DESTINATION-VERIFICATION-ENTITY`; o ciclo de vida de
+  verificação de destinos de forwarding ganhou autoridade persistida própria,
+  sem retirar ainda as colunas legadas de `ForwardingDestination`.
+- **Arquivos:** `apps/web/prisma/schema.prisma`, migration
+  `20261224190000_destination_verification_entity/migration.sql`,
+  `apps/web/src/server/service/alias-service.ts` e regressão
+  `apps/web/src/server/data/arc-009-constraints.integration.test.ts`.
+- **Invariante:** cada registro pertence ao mesmo tenant e destino pela FK
+  composta `(destinationId, teamId)`; versões são únicas; destinos existentes
+  são backfilled como `PENDING` ou `SUCCESS`; novos destinos criam a primeira
+  verificação na mesma transação.
+- **Regressão:** criação válida passou; tentativa de registrar verificação do
+  destino do tenant B com `teamId` do tenant A foi rejeitada por `P2003`.
+- **Evidência CI:** GitHub Actions `Web Tests` run `51692653660`,
+  `completed/success`, com 79/79 gates; migration, typecheck, lint, unit,
+  tRPC, API, integração, build, MCP, ARM64 e supply-chain passaram.
+- **Limite:** `ARC-009` permanece `PARTIAL`: `RoutingRule`, `QuarantineItem`
+  e a fase contract para migrar os leitores dos espelhos legados ainda faltam.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** publicar o CI documental deste checkpoint e depois
+  avançar para `RoutingRule` versionada ou para o contract de
+  `DomainVerification`/`DestinationVerification`, com regressão e CI verde.
+
 ## 2026-12-24 — `DomainVerification` tenant-scoped com CI verde
 
 - **TASK-ID:** `DOMAIN-VERIFICATION-ENTITY`; a verificação de domínio ganhou

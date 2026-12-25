@@ -13,7 +13,7 @@ com evidência suficiente para release.
 
 - Repositório: `https://github.com/DZ23-LTDA/dz23send`
 - Branch de trabalho/publicação: `main` (`dz23/main` local)
-- Último SHA funcional publicado: `d03e98ef2c2cceed415fe733a2ca501abc5c2415`
+- Último SHA funcional publicado: `25c853a71a225df501386d2c1940e578fc298d89`
 - Diretório local: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\app`
 - Matriz obrigatória de progresso: `docs/dz23/OWNER-SOURCE/MATRIZ-DZ23SEND-V7.csv`
 - Matriz MCP complementar: `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
@@ -42,6 +42,12 @@ O estado operacional e as evidências ficam neste repositório; não dependem do
 histórico desta conversa.
 
 ## Blocos concluídos com CI verde
+
+- `DestinationVerification`: entidade tenant-scoped com backfill dos destinos
+  legados, FK composta `(destinationId, teamId)`, unicidade por versão e
+  criação atômica junto do destino. Migration
+  `20261224190000_destination_verification_entity`; CI `51692653660`, 79/79
+  gates. As colunas legadas permanecem durante expand/contract.
 
 - `DomainVerification`: entidade tenant-scoped com digest SHA-256 do desafio,
   FK composta `(domainId, teamId)`, backfill fail-closed dos domínios legados e

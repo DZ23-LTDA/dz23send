@@ -749,6 +749,15 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     const otherMailbox = await db.mailbox.create({
       data: { teamId: otherTeam.id, address: "quota@other.example.test" },
     });
+    await expect(
+      db.mailboxQuota.create({
+        data: {
+          mailboxId: mailbox.id,
+          teamId: otherTeam.id,
+          quotaBytes: 100n,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     await db.mailboxQuota.create({
       data: { mailboxId: mailbox.id, teamId: mailbox.teamId, quotaBytes: 100n },
     });
@@ -859,6 +868,87 @@ describeIntegration("ARC-009 canonical database constraints", () => {
           remoteAddress: item.remoteAddress,
           raw: item.raw,
           reason: item.reason,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+  });
+
+  it("rejects cross-tenant compound links in forwarding and mailbox projections", async () => {
+    await resetDatabase();
+    const team = await createTeam({ name: "ARC-009 Compound Team" });
+    const otherTeam = await createTeam({ name: "ARC-009 Compound Other Team" });
+
+    const foreignDestination = await db.forwardingDestination.create({
+      data: { teamId: otherTeam.id, email: "foreign@compound.example.test" },
+    });
+    await expect(
+      db.destinationVerification.create({
+        data: {
+          teamId: team.id,
+          destinationId: foreignDestination.id,
+          tokenHash: "compound-token-hash",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
+    const foreignAlias = await db.alias.create({
+      data: { teamId: otherTeam.id, address: "foreign-alias@compound.example.test" },
+    });
+    await expect(
+      db.routingRule.create({
+        data: {
+          teamId: team.id,
+          aliasId: foreignAlias.id,
+          destinationId: foreignDestination.id,
+          precedence: 1,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
+    const foreignMailbox = await db.mailbox.create({
+      data: { teamId: otherTeam.id, address: "foreign-mailbox@compound.example.test" },
+    });
+    await expect(
+      db.mailboxImportRun.create({
+        data: {
+          teamId: team.id,
+          mailboxId: foreignMailbox.id,
+          sourceFingerprint: "foreign-source",
+          sourceFolder: "INBOX",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+    await expect(
+      db.searchIndexState.create({
+        data: { teamId: team.id, mailboxId: foreignMailbox.id },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
+    const mailbox = await db.mailbox.create({
+      data: { teamId: team.id, address: "owner@compound.example.test" },
+    });
+    const message = await db.mailboxMessage.create({
+      data: {
+        teamId: team.id,
+        mailboxId: mailbox.id,
+        messageId: "compound-message",
+        threadId: "compound-thread",
+        from: "sender@compound.example.test",
+        to: [mailbox.address],
+        cc: [],
+        bcc: [],
+        subject: "compound tenant boundary",
+      },
+    });
+    const foreignLabel = await db.mailboxLabel.create({
+      data: { mailboxId: foreignMailbox.id, name: "Foreign" },
+    });
+    await expect(
+      db.mailboxMessageLabel.create({
+        data: {
+          messageId: message.id,
+          labelId: foreignLabel.id,
+          mailboxId: mailbox.id,
         },
       }),
     ).rejects.toMatchObject({ code: "P2003" });

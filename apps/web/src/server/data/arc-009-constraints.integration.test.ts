@@ -1219,15 +1219,22 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       }),
     );
 
-    await db.teamModuleEntitlement.create({
-      data: { teamId: team.id, module: ProductModule.MAILBOX, enabled: true },
-    });
-    await db.teamModuleEntitlement.create({
-      data: {
-        teamId: otherTeam.id,
-        module: ProductModule.MAILBOX,
-        enabled: true,
+    // createTeam seeds one entitlement per module; update the canonical row
+    // before asserting that a second row is rejected by the composite key.
+    await db.teamModuleEntitlement.update({
+      where: {
+        teamId_module: { teamId: team.id, module: ProductModule.MAILBOX },
       },
+      data: { enabled: true },
+    });
+    await db.teamModuleEntitlement.update({
+      where: {
+        teamId_module: {
+          teamId: otherTeam.id,
+          module: ProductModule.MAILBOX,
+        },
+      },
+      data: { enabled: true },
     });
     await expectUniqueViolation(
       db.teamModuleEntitlement.create({

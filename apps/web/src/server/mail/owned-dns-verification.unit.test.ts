@@ -5,7 +5,7 @@ const config = {
   domain: "example.test",
   verificationToken: "token-123",
   dkimSelector: "dz23",
-  dkimPublicKey: "PUBLICKEY",
+  dkimPublicKey: "PUBLICKEY0123456",
   mxHostname: "mail.example.test",
   spfInclude: "unused.example.test",
   spfValue: "v=spf1 a:mail.example.test mx ~all",
@@ -30,7 +30,9 @@ describe("owned DNS verification", () => {
           ["dz23-domain-verification=", "token-123"],
           ["v=spf1 a:mail.example.test mx ~all"],
         ],
-        "dz23._domainkey.example.test": [["v=DKIM1; k=rsa; p=PUBLICKEY"]],
+        "dz23._domainkey.example.test": [[
+          "v=DKIM1; k=rsa; p=PUBLICKEY0123456",
+        ]],
         "_dmarc.example.test": [["v=DMARC1; p=none; pct=100"]],
         "_smtp._tls.example.test": [
           ["v=TLSRPTv1; rua=mailto:tlsrpt@example.test"],
@@ -48,7 +50,9 @@ describe("owned DNS verification", () => {
       resolverFor(
         {
           "example.test": [["dz23-domain-verification=wrong"]],
-          "dz23._domainkey.example.test": [["v=DKIM1; k=rsa; p=PUBLICKEY"]],
+          "dz23._domainkey.example.test": [[
+            "v=DKIM1; k=rsa; p=PUBLICKEY0123456",
+          ]],
         },
         [],
       ),

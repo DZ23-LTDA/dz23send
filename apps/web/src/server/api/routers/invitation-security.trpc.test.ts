@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockDb, mockCheckTeamMemberLimit } = vi.hoisted(() => ({
+const { mockDb, mockCheckTeamMemberLimit, mockRevokeUserSessions } = vi.hoisted(() => ({
   mockCheckTeamMemberLimit: vi.fn(),
+  mockRevokeUserSessions: vi.fn(),
   mockDb: {
     teamInvite: {
       findFirst: vi.fn(),
@@ -30,6 +31,7 @@ vi.mock("~/server/service/plan-limit-lock", () => ({
 
 vi.mock("~/server/auth", () => ({
   getServerAuthSession: vi.fn(),
+  revokeUserSessions: mockRevokeUserSessions,
 }));
 
 import { createCallerFactory } from "~/server/api/trpc";
@@ -68,6 +70,8 @@ describe("invitationRouter is bound to the invited email", () => {
     mockDb.$transaction.mockResolvedValue([]);
     mockCheckTeamMemberLimit.mockReset();
     mockCheckTeamMemberLimit.mockResolvedValue({ isLimitReached: false });
+    mockRevokeUserSessions.mockReset();
+    mockRevokeUserSessions.mockResolvedValue(undefined);
   });
 
   it("does not let anyone join a team that is at its member limit", async () => {
@@ -130,6 +134,7 @@ describe("invitationRouter is bound to the invited email", () => {
       where: { id: "inv_1" },
     });
     expect(mockDb.$transaction).toHaveBeenCalledTimes(1);
+    expect(mockRevokeUserSessions).toHaveBeenCalledWith(7);
   });
 
   it("only lists invites for the signed-in email, even with an invite id", async () => {

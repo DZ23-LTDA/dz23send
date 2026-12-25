@@ -743,7 +743,7 @@ export function isStructurallyValidDsn(
   return /^(?:Reporting-MTA|Final-Recipient)\s*:/im.test(raw);
 }
 
-function inboundMessageId(
+export function inboundMessageId(
   raw: string,
   tenantId: number,
   recipient: string,

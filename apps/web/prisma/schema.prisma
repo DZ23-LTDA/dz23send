@@ -137,6 +137,13 @@ enum ProductModule {
   MAILBOX
 }
 
+enum QuarantineStatus {
+  QUARANTINED
+  RELEASED
+  RESCANNED
+  REJECTED
+}
+
 model Team {
   id                          Int                          @id @default(autoincrement())
   name                        String
@@ -194,6 +201,7 @@ model Team {
   domainVerifications         DomainVerification[]
   destinationVerifications    DestinationVerification[]
   routingRules                RoutingRule[]
+  quarantineItems             QuarantineItem[]
 }
 
 enum MailAuthReportType {
@@ -931,6 +939,30 @@ model InboundMailboxDelivery {
 
   @@unique([mailboxId, messageId])
   @@index([status, updatedAt])
+}
+
+/// Tenant-scoped authority for inbound messages held for manual review.
+/// The raw MIME is retained here so release/re-scan does not depend on a local
+/// daemon filesystem surviving a restart or moving between replicas.
+model QuarantineItem {
+  id            String           @id @default(cuid())
+  teamId        Int
+  messageId     String
+  recipient     String
+  remoteAddress String
+  mailFrom      String?
+  raw           String           @db.Text
+  reason        String
+  status        QuarantineStatus @default(QUARANTINED)
+  releasedAt    DateTime?
+  rescannedAt   DateTime?
+  lastError     String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+  team          Team             @relation(fields: [teamId], references: [id], onDelete: Cascade)
+
+  @@unique([teamId, messageId])
+  @@index([teamId, status, createdAt])
 }
 
 /// Durable state for the local mailbox search projection. The projection is

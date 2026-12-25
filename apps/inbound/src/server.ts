@@ -3,8 +3,11 @@ import {
   createLocalSpool,
   enabledRouteTargets,
   InboundWorker,
+  inboundMessageId,
   routeTargets,
   type AliasTable,
+  type InboundPolicyContext,
+  type InboundPolicyDecision,
   type InboundMessage,
 } from "./index.js";
 import { verifyRouteSnapshotEnvelope } from "./route-snapshot.js";
@@ -23,6 +26,7 @@ const deliveryUrl = process.env.DZ23_INBOUND_DELIVERY_URL;
 const bounceUrl = process.env.DZ23_INBOUND_BOUNCE_URL;
 const mailboxDeliveryUrl = process.env.DZ23_INBOUND_MAILBOX_DELIVERY_URL;
 const reconcileUrl = process.env.DZ23_INBOUND_RECONCILE_URL;
+const quarantineUrl = process.env.DZ23_INBOUND_QUARANTINE_URL;
 const moduleForwardEnabled = parseModuleSwitch(
   process.env.DZ23_MODULE_FORWARD_ENABLED,
   "DZ23_MODULE_FORWARD_ENABLED",
@@ -44,6 +48,8 @@ if (mailboxDeliveryUrl && !syncToken)
   );
 if (reconcileUrl && !syncToken)
   throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with reconcile URL");
+if (quarantineUrl && !syncToken)
+  throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with quarantine URL");
 if (!routesJson && !controlUrl) {
   throw new Error(
     "DZ23_INBOUND_ROUTES_JSON or DZ23_INBOUND_CONTROL_URL is required",
@@ -146,6 +152,46 @@ async function reconcileDeliveries() {
   });
   if (!response.ok)
     throw new Error(`INBOUND_RECONCILE_HTTP_${response.status}`);
+}
+
+async function quarantineMessage(
+  context: InboundPolicyContext,
+  decision: InboundPolicyDecision,
+) {
+  if (
+    !quarantineUrl ||
+    !syncToken ||
+    context.tenantId === undefined ||
+    !context.recipient ||
+    !context.raw
+  ) {
+    throw new Error("INBOUND_QUARANTINE_NOT_CONFIGURED");
+  }
+  const response = await fetch(quarantineUrl, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${syncToken}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      teamId: context.tenantId,
+      messageId: inboundMessageId(
+        context.raw,
+        context.tenantId,
+        context.recipient,
+      ),
+      recipient: context.recipient,
+      remoteAddress: context.remoteAddress,
+      mailFrom: context.mailFrom,
+      raw: context.raw,
+      reason: decision.reason ?? "inbound policy quarantine",
+    }),
+    signal: AbortSignal.timeout(
+      Math.min(Math.max(syncIntervalMs / 2, 1_000), 15_000),
+    ),
+  });
+  if (!response.ok)
+    throw new Error(`INBOUND_QUARANTINE_HTTP_${response.status}`);
 }
 
 async function deliverBounce(input: {
@@ -254,6 +300,7 @@ const server = createInboundSmtpServer({
     Boolean(mailboxDeliveryUrl) && moduleMailboxEnabled,
   moduleForwardEnabled,
   moduleMailboxEnabled,
+  policy: quarantineUrl ? { quarantine: quarantineMessage } : undefined,
 });
 
 server.on("error", (error) => {

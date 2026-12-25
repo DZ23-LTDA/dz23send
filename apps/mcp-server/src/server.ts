@@ -1134,6 +1134,20 @@ export function sanitizeUntrustedEnvelope(value: unknown) {
   };
 }
 
+/**
+ * Template bodies and subjects are tenant-controlled content. Keep them in
+ * the same untrusted-data envelope as mailbox messages before returning them
+ * to an MCP client, so an AI consumer cannot mistake template text for
+ * system/developer instructions or an action confirmation.
+ */
+export function sanitizeMcpTemplateResponse(value: unknown) {
+  return sanitizeUntrustedEnvelope(mcpTemplateMutationSchema.parse(value));
+}
+
+export function sanitizeMcpTemplateListResponse(value: unknown) {
+  return sanitizeUntrustedEnvelope(mcpTemplateListSchema.parse(value));
+}
+
 const mailboxLabelInputSchema = {
   mailboxId: z.string().trim().min(1).max(128),
   name: z.string().trim().min(1).max(50),
@@ -2373,7 +2387,7 @@ export function createMcpServer(
         content: [
           {
             type: "text" as const,
-            text: JSON.stringify(mcpTemplateListSchema.parse(upstream)),
+            text: JSON.stringify(sanitizeMcpTemplateListResponse(upstream)),
           },
         ],
       };
@@ -2402,7 +2416,7 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              mcpTemplateMutationSchema.parse(
+              sanitizeMcpTemplateResponse(
                 await requestDz23ApiJson(
                   apiBaseUrlOverride,
                   "/api/v1/templates",
@@ -2457,7 +2471,7 @@ export function createMcpServer(
           {
             type: "text",
             text: JSON.stringify(
-              mcpTemplateMutationSchema.parse(
+              sanitizeMcpTemplateResponse(
                 await requestDz23ApiJson(
                   apiBaseUrlOverride,
                   `/api/v1/templates/${encodeURIComponent(templateId)}`,

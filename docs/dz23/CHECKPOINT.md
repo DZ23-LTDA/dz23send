@@ -1,5 +1,34 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-24 — `DomainVerification` tenant-scoped com CI verde
+
+- **TASK-ID:** `DOMAIN-VERIFICATION-ENTITY`; a verificação de domínio ganhou
+  autoridade persistida própria, sem remover ainda o campo legado durante o
+  expand/contract.
+- **Arquivos:** `apps/web/prisma/schema.prisma`, migration
+  `20261224180000_domain_verification_entity/migration.sql`,
+  `apps/web/src/server/mail/owned-domain-provisioning.ts`,
+  `apps/web/src/server/service/domain-service.ts` e regressão
+  `apps/web/src/server/data/arc-009-constraints.integration.test.ts`.
+- **Invariante:** `DomainVerification` pertence ao mesmo `teamId` e
+  `(domainId, teamId)` por FK composta; o desafio novo é persistido somente
+  como digest SHA-256. O backfill legado usa `pgcrypto` e falha se encontrar
+  órfão ou mismatch cross-tenant.
+- **Regressão:** criação válida no tenant A passou; tentativa de associar a
+  verificação ao domínio do tenant B foi rejeitada por `P2003`.
+- **Evidência CI:** GitHub Actions `Web Tests` run `51689841283`,
+  `completed/success`, com 79/79 gates; typecheck, lint, Prisma Client,
+  migration, unit, tRPC, API, integração, build, MCP, ARM64 e supply-chain
+  concluídos com sucesso.
+- **Limite:** `ARC-009` ainda permanece `PARTIAL`: faltam
+  `DestinationVerification`, `RoutingRule`, `QuarantineItem` e a fase
+  contract para retirar os leitores do campo legado de `Domain`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** acompanhar o CI documental após este registro e,
+  em seguida, concluir o contract/read-path de DomainVerification ou atacar a
+  próxima lacuna canônica com migration, boundary test e CI verde.
+
 ## 2026-12-24 — pacote de continuidade publicado
 
 - **Objetivo:** deixar no GitHub o conjunto mínimo necessário para outra IA

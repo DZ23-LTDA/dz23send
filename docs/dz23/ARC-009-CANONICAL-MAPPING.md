@@ -13,6 +13,7 @@ aceito quando o contrato e a responsabilidade forem equivalentes.
 |---|---|---|---|
 | Organization | `Team` | `schema.prisma`, factories/core | IMPLEMENTED |
 | Membership/Role | `TeamUser` + `Role` | `schema.prisma`, testes de autorização | IMPLEMENTED |
+| DomainVerification | `DomainVerification` | digest SHA-256, FK `(domainId,teamId)`, migration e ARC-009 | IMPLEMENTED (EXPAND) |
 | Message | `Email` para envio; `MailboxMessage` para caixa | schema e integrações Send/Mailbox | IMPLEMENTED |
 | MessageRecipient | `DeliveryRecipient` | unique `(emailId,address,attempt)` | IMPLEMENTED |
 | DeliveryEvent | `EmailEvent` + `DeliveryRecipient` | eventos e reconciliação por destinatário | IMPLEMENTED |
@@ -31,20 +32,17 @@ aceito quando o contrato e a responsabilidade forem equivalentes.
 Estas não serão mascaradas por aliases ou documentação. Cada uma precisa de
 implementação, autoridade e teste de integração antes da promoção:
 
-1. **DomainVerification** — hoje o estado/token ainda vive em colunas de
-   `Domain`; falta uma entidade de verificação com ciclo de vida e token
-   persistido somente em forma segura.
-2. **MailboxQuota** — `MailboxQuota` agora existe em migration própria, é
+1. **MailboxQuota** — `MailboxQuota` agora existe em migration própria, é
    criado no provisionamento e tem unique por caixa; `Mailbox.quotaBytes` ainda
    é um espelho de compatibilidade durante o expand/contract. A remoção do
    espelho e a migração de leitores de escrita permanecem pendentes; os
    leitores de consulta já usam a entidade nova.
-3. **DestinationVerification** — hoje o hash/expiração ficam em
+2. **DestinationVerification** — hoje o hash/expiração ficam em
    `ForwardingDestination`; falta a entidade de ciclo de vida/revalidação.
-4. **RoutingRule** — hoje o encaminhamento é composto por `Alias`,
+3. **RoutingRule** — hoje o encaminhamento é composto por `Alias`,
    `AliasDestination` e serviços de forwarding; falta uma regra versionada com
    precedência e constraint explícita.
-5. **QuarantineItem** — hoje a quarentena inbound é durável em arquivo local
+4. **QuarantineItem** — hoje a quarentena inbound é durável em arquivo local
    atômico; falta decidir e implementar a autoridade persistida compatível com
    o modelo de tenant e com release/re-scan.
 

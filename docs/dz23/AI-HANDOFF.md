@@ -13,7 +13,7 @@ com evidência suficiente para release.
 
 - Repositório: `https://github.com/DZ23-LTDA/dz23send`
 - Branch de trabalho/publicação: `main` (`dz23/main` local)
-- Último SHA publicado: `2f03f5c221185ca83e14c699ef1cc30afe016644`
+- Último SHA funcional publicado: `d03e98ef2c2cceed415fe733a2ca501abc5c2415`
 - Diretório local: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\app`
 - Matriz obrigatória de progresso: `docs/dz23/OWNER-SOURCE/MATRIZ-DZ23SEND-V7.csv`
 - Matriz MCP complementar: `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
@@ -42,6 +42,13 @@ O estado operacional e as evidências ficam neste repositório; não dependem do
 histórico desta conversa.
 
 ## Blocos concluídos com CI verde
+
+- `DomainVerification`: entidade tenant-scoped com digest SHA-256 do desafio,
+  FK composta `(domainId, teamId)`, backfill fail-closed dos domínios legados e
+  regressão ARC-009 positiva/cross-tenant. Migration
+  `20261224180000_domain_verification_entity`; CI `51689841283`, 79/79 gates.
+  O contrato ainda está em expand/contract: a coluna legada de `Domain` foi
+  preservada até os leitores de DNS migrarem para a entidade nova.
 
 - `Email → Domain`: FK composta tenant-scoped, migração
   `20261224280000_email_domain_tenant_fk`, CI `51642394599`, 45/45.

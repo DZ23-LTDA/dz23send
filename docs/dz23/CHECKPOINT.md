@@ -179,6 +179,32 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-25 — isolamento composto e egress verificável
+
+- **TASK-ID:** `DAT-001-COMPOUND-TENANT-BOUNDARIES` / `F0-S6-EGRESS-PROBE`
+- **SHA:** `de5d667a97fabea4104fd99bf2b880763308ac4b`.
+- **Implementação:** ARC-009 ganhou regressões Postgres para rejeitar vínculos
+  cross-tenant em `DestinationVerification`, `RoutingRule`,
+  `MailboxImportRun`, `SearchIndexState` e `MailboxMessageLabel`. O harness de
+  Stalwart passou a semear a mesma caixa usada pelo probe, persistir a
+  identidade/credencial cifrada do store no fixture e preencher os campos
+  tenant-scoped obrigatórios. O CI passou a executar o probe Docker de
+  segmentação de egress com timeout, diagnóstico e falha fechada.
+- **EVIDENCE local:** scripts JavaScript parseados; scripts PowerShell
+  parseados; `git diff --check`; `pnpm egress:verify` e `pnpm topology:verify`
+  aprovados; probe Docker completo exit code 0 com MTA→MX TCP/25 permitido,
+  Web→MX bloqueado, Web→internet bloqueada e redes internas separadas.
+- **EVIDENCE CI:** Web Tests run `51772173010` / #1480 terminou
+  `completed/success`, com **81/81 etapas** aprovadas, incluindo o novo gate
+  `Verify Docker egress segmentation`, builds, MCP, testes unitários, tRPC,
+  API e integração.
+- **Limite:** o E2E webmail→Stalwart não foi promovido a PASS nesta fatia; a
+  execução local foi interrompida antes de um resultado completo. O probe
+  local não prova nftables, firewall de produção, Oracle, TCP/25 público,
+  DNS/PTR ou Inbox externo. C01/F0-S6/C07/DAT-001 continuam `PARTIAL`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Evidência CI — `QuarantineItem` ARC-009
 
 - **Commit:** `2b23803e75af6b237b074d33f89381baab0e053c`

@@ -7921,6 +7921,32 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
 - **Próximo passo exato:** continuar a próxima fatia obrigatória da matriz,
   preservando o gate de publicar somente após CI verde.
 
+## Bloco 2026-12-25 — SEC-004 MFA administrativo e correção de CI
+
+- **TASK-ID:** `SEC-004-ADMIN-MFA`
+- **SHA final:** `55d383526751fc5eaad78b2042ea8e3e719441d7d` em `main`.
+- **Implementação:** enrollment/confirm/verify TOTP RFC 6238; segredo cifrado
+  com AES-256-GCM; recovery codes com hash salgado e consumo único; cookie
+  HttpOnly, SameSite Strict, vinculado ao usuário e ao token de sessão; todos
+  os `adminProcedure` de produção exigem MFA; tentativas são limitadas por
+  Redis e falham fechado quando o limitador está indisponível.
+- **Evidência:** `admin-mfa.unit.test.ts` cobre código RFC 6238, tamper
+  rejection, recovery code de uso único e vínculo de sessão/expiração. Web
+  Tests #1499 / run `51815754024` terminou `success`, com typecheck, lint,
+  manifesto, gates de segurança/supply-chain, builds, MCP, unit, tRPC, API e
+  integração aprovados.
+- **Correção de CI:** o primeiro commit falhou apenas porque
+  `ADMIN_MFA_REQUIRED` não estava declarado no `turbo.json`; o commit seguinte
+  corrigiu o contrato de ambiente e ficou verde.
+- **Limite:** SEC-004 continua `PARTIAL`: falta homologação operacional do
+  enrollment/recovery no ambiente implantado e interface administrativa; o
+  CI verde não é prova de produção. Os gates externos continuam pendentes.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**, condicionada às
+  dependências externas já registradas.
+- **Próximo passo exato:** avançar a próxima fatia obrigatória mantendo o
+  requisito de novo push somente com CI verde.
+
 ## Bloco 2026-12-25 — C13 sender-domain authentication boundary
 
 - **TASK-ID:** `C13-SENDER-DOMAIN-AUTH`

@@ -1,5 +1,25 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — release de quarentena tenant-scoped com CI verde
+
+- TASK-ID: `QUARANTINE-RELEASE-DELIVERY`.
+- Commits: funcional `bba0e2b518145625b20b67b599a85dc6ab4ba82d`;
+  evidencia `f6096b23f1b4a8d869100760dc98af0bbbfed8ba`.
+- Implementado endpoint interno autenticado de release, entrega idempotente
+  em mailbox propria ou forwarding verificado, preferencia por `RoutingRule`
+  ativa e fallback legado somente sem regra ativa.
+- Evidencia local: **3 arquivos / 11 testes / 11 PASS**; manifesto **1 registro
+  / 55 artefatos verificados**.
+- Evidencia CI: run `51711775432`, `completed/success`; typecheck, lint,
+  governanca, seguranca, build, MCP, ARM64, API e integracao completos.
+- Limite: re-scan ainda nao executa cadeia real de politicas; nao marcar
+  `RESCANNED` por mera transicao de estado. `ARC-009`/`FWD-001` permanecem
+  `PARTIAL`.
+- Progresso oficial: **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
+  ETA: **5–11 dias uteis adicionais**.
+- Proximo passo: contrato autenticado de re-scan entre control-plane e daemon,
+  com resultado `accept/reject/quarantine` e persistencia somente apos execucao.
+
 ## 2026-12-25 — autoridade persistida de `QuarantineItem` com CI verde
 
 - **TASK-ID:** `QUARANTINE-ITEM-CONTROL-PLANE`.

@@ -1,5 +1,22 @@
 # DZ23SEND — AI Handoff Operacional
 
+## Checkpoint 2026-12-25 — release de quarentena com CI verde
+
+- Ultimo commit funcional: `bba0e2b518145625b20b67b599a85dc6ab4ba82d`.
+- Ultimo checkpoint documental: `f6096b23f1b4a8d869100760dc98af0bbbfed8ba`.
+- O endpoint interno autenticado de release busca sempre por `(id, teamId)`;
+  entrega em mailbox tenant-scoped ou em destinos verificados do alias;
+  prefere `RoutingRule` ativa; e só persiste `RELEASED` depois dos efeitos.
+- Regressao local: **3 arquivos / 11 testes / 11 PASS**.
+- GitHub Actions `Web Tests`: run `51711775432`, `completed/success`; typecheck,
+  lint, manifesto, governanca, seguranca, build, MCP, ARM64, API e integracao
+  passaram.
+- O percentual oficial permanece **16,67% (20/120 PASS, 79 PARTIAL,
+  21 NOT_TESTED)**. O re-scan ainda nao executa uma cadeia real de politicas;
+  `ARC-009`/`FWD-001` permanecem `PARTIAL`.
+- ETA: **5–11 dias uteis adicionais**. Proximo passo: contrato autenticado de
+  re-scan entre control-plane e daemon, com resultado `accept/reject/quarantine`.
+
 ## Objetivo
 
 Entregar o DZ23SEND como um produto comercial de e-mail completo, limpo,

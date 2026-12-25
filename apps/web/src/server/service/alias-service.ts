@@ -95,14 +95,26 @@ export async function createForwardingDestination(
   const verificationTokenExpiresAt = new Date(
     Date.now() + FORWARDING_TOKEN_TTL_MS,
   );
-  const destination = await db.forwardingDestination.create({
-    data: {
-      teamId,
-      email: normalizeAddress(email),
-      verificationTokenHash: await createSecureHash(verificationToken),
-      verificationTokenExpiresAt,
-    },
-    select: { id: true, email: true, verifiedAt: true, createdAt: true },
+  const verificationTokenHash = await createSecureHash(verificationToken);
+  const destination = await db.$transaction(async (tx) => {
+    const created = await tx.forwardingDestination.create({
+      data: {
+        teamId,
+        email: normalizeAddress(email),
+        verificationTokenHash,
+        verificationTokenExpiresAt,
+      },
+      select: { id: true, email: true, verifiedAt: true, createdAt: true },
+    });
+    await tx.destinationVerification.create({
+      data: {
+        teamId,
+        destinationId: created.id,
+        tokenHash: verificationTokenHash,
+        tokenExpiresAt: verificationTokenExpiresAt,
+      },
+    });
+    return created;
   });
   await sendForwardingDestinationVerificationEmail({
     destinationId: destination.id,

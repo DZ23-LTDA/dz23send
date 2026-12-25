@@ -250,6 +250,13 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     const destination = await db.forwardingDestination.create({
       data: { teamId: team.id, email: "destination@example.test" },
     });
+    await db.destinationVerification.create({
+      data: {
+        teamId: team.id,
+        destinationId: destination.id,
+        tokenHash: "arc009-destination-token-hash",
+      },
+    });
     await expectUniqueViolation(
       db.forwardingDestination.create({
         data: { teamId: team.id, email: "destination@example.test" },
@@ -268,6 +275,15 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     const foreignDestination = await db.forwardingDestination.create({
       data: { teamId: otherTeam.id, email: "foreign-destination@example.test" },
     });
+    await expect(
+      db.destinationVerification.create({
+        data: {
+          teamId: team.id,
+          destinationId: foreignDestination.id,
+          tokenHash: "arc009-cross-tenant-destination-token-hash",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     const foreignAlias = await db.alias.create({
       data: {
         teamId: otherTeam.id,

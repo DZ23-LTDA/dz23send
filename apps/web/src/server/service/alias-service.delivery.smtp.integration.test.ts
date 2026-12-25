@@ -2,9 +2,16 @@ import { createServer } from "node:net";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const destinationCreate = vi.hoisted(() => vi.fn());
+const destinationVerificationCreate = vi.hoisted(() => vi.fn());
 
 vi.mock("~/server/db", () => ({
-  db: { forwardingDestination: { create: destinationCreate } },
+  db: {
+    $transaction: async (callback: (tx: unknown) => unknown) =>
+      callback({
+        forwardingDestination: { create: destinationCreate },
+        destinationVerification: { create: destinationVerificationCreate },
+      }),
+  },
 }));
 vi.mock("~/server/crypto", () => ({
   createSecureHash: vi.fn().mockResolvedValue("hash-only-fixture"),

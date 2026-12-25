@@ -1,9 +1,15 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const create = vi.fn();
+const destinationVerificationCreate = vi.fn();
 const sendOwnedSmtpEmail = vi.fn();
 
-vi.mock("~/server/db", () => ({ db: { forwardingDestination: { create } } }));
+vi.mock("~/server/db", () => ({
+  db: {
+    $transaction: async (callback: (tx: unknown) => unknown) =>
+      callback({ forwardingDestination: { create }, destinationVerification: { create: destinationVerificationCreate } }),
+  },
+}));
 vi.mock("~/server/crypto", () => ({ createSecureHash: vi.fn().mockResolvedValue("hash") }));
 vi.mock("~/server/mail/owned-smtp", () => ({ sendOwnedSmtpEmail }));
 vi.mock("~/env", () => ({

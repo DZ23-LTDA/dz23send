@@ -192,6 +192,7 @@ model Team {
   cumulatedMetrics            CumulatedMetrics[]
   apiIdempotencyRecords       ApiIdempotencyRecord[]
   domainVerifications         DomainVerification[]
+  destinationVerifications    DestinationVerification[]
 }
 
 enum MailAuthReportType {
@@ -598,10 +599,39 @@ model ForwardingDestination {
   team                       Team                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
   aliases                    AliasDestination[]
   forwardingDeliveries       ForwardingDelivery[]
+  verifications              DestinationVerification[]
 
   @@unique([teamId, email])
   @@unique([id, teamId])
   @@index([teamId, verifiedAt])
+}
+
+enum DestinationVerificationState {
+  PENDING
+  SUCCESS
+  FAILED
+  TEMPORARY_FAILURE
+}
+
+/// Durable lifecycle for forwarding-destination verification. Existing
+/// destination columns remain during expand/contract.
+model DestinationVerification {
+  id             String                       @id @default(cuid())
+  teamId         Int
+  destinationId  String
+  version        Int                          @default(1)
+  tokenHash      String?
+  tokenExpiresAt DateTime?
+  state          DestinationVerificationState @default(PENDING)
+  verifiedAt     DateTime?
+  lastError      String?
+  createdAt      DateTime                     @default(now())
+  updatedAt      DateTime                     @updatedAt
+  team           Team                         @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  destination    ForwardingDestination       @relation(fields: [destinationId, teamId], references: [id, teamId], onDelete: Cascade)
+
+  @@unique([destinationId, teamId, version])
+  @@index([teamId, destinationId, state])
 }
 
 model Alias {

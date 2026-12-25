@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 const { create, sendOwnedSmtpEmail } = vi.hoisted(() => ({
   create: vi.fn(),
+  destinationVerificationCreate: vi.fn(),
   sendOwnedSmtpEmail: vi.fn(),
 }));
 
@@ -13,7 +14,13 @@ vi.mock("~/env", () => ({
   },
 }));
 vi.mock("~/server/db", () => ({
-  db: { forwardingDestination: { create } },
+  db: {
+    $transaction: async (callback: (tx: unknown) => unknown) =>
+      callback({
+        forwardingDestination: { create },
+        destinationVerification: { create: vi.fn() },
+      }),
+  },
 }));
 vi.mock("~/server/mail/owned-smtp", () => ({ sendOwnedSmtpEmail }));
 

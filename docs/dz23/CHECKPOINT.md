@@ -8025,3 +8025,24 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** gerar/verificar o manifesto, rodar gates locais,
   publicar somente após Web Tests verde e então retomar a próxima fatia.
+## Bloco 2026-12-25 — SEC-005 evento seguro e CI verde
+
+- **Branch/SHA:** `main` / `a8bd63ac5cce60578c806c2239de4438bff685f6`.
+- **Escopo:** lockout distribuído de SMTP AUTH e manifesto de evidências.
+- **Código:** lockout recusado em Redis emite somente fingerprint SHA-256 e
+  duração; não registra IP, usuário ou segredo.
+- **Testes locais:** `pnpm --filter web exec vitest run -c
+  vitest.unit.config.ts src/server/smtp-auth-rate-limit.unit.test.ts` →
+  **3/3 PASS**, exit 0; `pnpm evidence:manifest verify` → **1 registro / 58
+  artefatos PASS**, exit 0.
+- **CI:** Web Tests #1508 / run `51828412946` → `completed/success` em 9m03s,
+  com typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, unit,
+  tRPC, API e integração.
+- **Falha corrigida:** #1507 falhou somente por `EVIDENCE_MANIFEST_STALE_COMMIT`;
+  o manifesto foi regenerado no commit documental seguinte.
+- **Estado:** SEC-005 segue `PARTIAL`; fail2ban/CrowdSec, tarpit, alertas
+  externos, brute force público e Oracle/produção continuam não verificados.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** auditar a próxima lacuna de segurança local, sem publicar
+  qualquer commit novo antes de confirmar CI verde.

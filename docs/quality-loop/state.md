@@ -513,6 +513,22 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - Falha do Redis no caminho de autenticação retorna 503 fail-closed; tentativa bloqueada retorna 429 com `Retry-After`. A origem e o usuário não aparecem na chave Redis nem na resposta.
 - Evidência local: limiter distribuído `3/3` testes, SMTP `3 arquivos/8 testes`, build SMTP CJS/DTS exit 0, typecheck web exit 0 e ESLint direcionado exit 0. O ensaio de integração do lockout fica coberto no CI com Postgres/Redis.
 - SEC-005 promovido de `NOT_TESTED` para `PARTIAL`; fail2ban/CrowdSec, tarpit específico de SMTP AUTH, alertas operacionais, brute force em portas públicas e homologação Oracle continuam pendentes.
+
+### Bloco 2026-12-25 — SEC-005: evento seguro de lockout SMTP
+
+- `apps/web/src/server/smtp-auth-rate-limit.ts` agora emite o evento
+  estruturado `SMTP AUTH lockout enforced` quando Redis recusa a tentativa.
+  O evento contém apenas o fingerprint SHA-256 de origem/usuário e a duração
+  do lockout; IP, usuário e segredo não são registrados.
+- `smtp-auth-rate-limit.unit.test.ts` passou **3/3** testes, incluindo a
+  asserção adversarial de ausência dos valores sensíveis no log. O manifesto
+  local passou com **1 registro / 58 artefatos**.
+- Web Tests #1507 falhou no gate de manifesto stale; o manifesto foi
+  regenerado e publicado em `a8bd63ac`. Web Tests #1508 / run
+  `51828412946` concluiu `success` em 9m03s com todos os gates e integração.
+- SEC-005 permanece `PARTIAL`: falta ligar o evento a alertas operacionais
+  reais e validar fail2ban/CrowdSec, tarpit/dicionário, brute force público e
+  Oracle/produção.
 - CI do commit `c579ccb`: GitHub Actions push `49961608905` e Pull Request `49961615187` concluíram `success`; typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, migrations, unitários, tRPC, API e integração passaram. O aviso de depreciação Node.js 20 pertence às actions existentes e não falhou o workflow.
 
 ### Bloco 2026-12-17 — SEC-004: OAuth externo opt-in

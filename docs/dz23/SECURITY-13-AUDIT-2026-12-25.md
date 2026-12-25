@@ -60,6 +60,21 @@ Este documento registra a auditoria solicitada antes de uma eventual release. `P
   Testes cobrem normalização, rejeição de identidade inválida e limite 429;
   a execução completa terminou `success`.
 
+- Web Tests #1508 / run `51828412946`, commit `a8bd63ac`: o limiter de SMTP
+  passou a emitir evento estruturado de lockout usando somente fingerprint
+  SHA-256 da origem/usuário e a duração da janela. O teste `smtp-auth-rate-
+  limit.unit.test.ts` confirmou o bloqueio e comprovou que IP e usuário não
+  aparecem no evento; a execução remota terminou `success` após typecheck,
+  lint, manifesto, supply-chain, ARM64, MCP, build, unit, tRPC, API e
+  integração.
+- O #1507 / run `51827822416` falhou antes dos testes por manifesto stale
+  (`EVIDENCE_MANIFEST_STALE_COMMIT`); o manifesto foi regenerado no commit
+  `a8bd63ac` e o #1508 confirmou a correção. O histórico vermelho permanece
+  registrado, sem ser tratado como PASS.
+- SEC-005 continua `PARTIAL`: o evento estruturado é evidência local de
+  observabilidade, não prova de alerta externo, fail2ban/CrowdSec, tarpit de
+  dicionário, brute force em portas públicas ou homologação Oracle.
+
 ## Regra de release
 
 Os itens 1, 3, 5, 6, 8, 10, 11, 12 e 13 continuam impedindo uma declaração 10/10 por dependerem de integração, homologação ou evidência externa. Não há autorização para promover esses itens a PASS por inspeção estática.

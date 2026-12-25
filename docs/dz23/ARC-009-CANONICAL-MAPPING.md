@@ -39,11 +39,12 @@ implementação, autoridade e teste de integração antes da promoção:
    escritores de produção usam `MailboxQuota`, e o caminho de reserva cria a
    linha canônica com default quando necessário. Falta executar a migration em
    Postgres limpo no CI antes de considerar a evidência integrada completa.
-1. **QuarantineItem** — a quarentena inbound já é recebida pelo endpoint
-   interno e persistida no `QuarantineItem` tenant-scoped, mas o daemon ainda
-   contém um adaptador de arquivo local usado por testes. Falta retirar ou
-   isolar explicitamente esse caminho e executar um ensaio real de reinício,
-   release e re-scan para fechar a autoridade operacional.
+1. **QuarantineItem** — a quarentena inbound é recebida pelo endpoint interno
+   e persistida no `QuarantineItem` tenant-scoped; o ARC-009 agora cobre
+   idempotência por `(teamId,messageId)` e rejeição de team órfão. O adaptador
+   JSON restante está explicitamente marcado como test-support e não é ligado
+   ao daemon de produção. Falta o ensaio real de reinício, release e re-scan
+   para fechar a autoridade operacional.
 
 ## Regra de promoção
 

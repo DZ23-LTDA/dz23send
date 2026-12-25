@@ -1,3 +1,11 @@
+/**
+ * Test-support fixture only.
+ *
+ * Production inbound quarantine is persisted through the authenticated web
+ * control-plane endpoint into the tenant-scoped Prisma QuarantineItem entity.
+ * This local JSON implementation is retained solely for isolated inbound
+ * policy tests and must not be wired into the production server path.
+ */
 import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";

@@ -810,6 +810,60 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     });
   });
 
+  it("keeps quarantine records tenant-owned and idempotent", async () => {
+    await resetDatabase();
+    const team = await createTeam({ name: "ARC-009 Quarantine Team" });
+    const otherTeam = await createTeam({ name: "ARC-009 Quarantine Other Team" });
+
+    const item = await db.quarantineItem.create({
+      data: {
+        teamId: team.id,
+        messageId: "arc009-quarantine-message",
+        recipient: "review@arc009.example.test",
+        remoteAddress: "192.0.2.10",
+        mailFrom: "sender@example.test",
+        raw: "Subject: quarantined\r\n\r\nbody",
+        reason: "ARC-009 fixture review",
+      },
+    });
+    await expect(
+      db.quarantineItem.create({
+        data: {
+          teamId: team.id,
+          messageId: item.messageId,
+          recipient: item.recipient,
+          remoteAddress: item.remoteAddress,
+          raw: item.raw,
+          reason: item.reason,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2002" });
+    await expect(
+      db.quarantineItem.create({
+        data: {
+          teamId: otherTeam.id,
+          messageId: item.messageId,
+          recipient: item.recipient,
+          remoteAddress: item.remoteAddress,
+          raw: item.raw,
+          reason: item.reason,
+        },
+      }),
+    ).resolves.toMatchObject({ teamId: otherTeam.id });
+    await expect(
+      db.quarantineItem.create({
+        data: {
+          teamId: 999_999_999,
+          messageId: "arc009-quarantine-orphan",
+          recipient: item.recipient,
+          remoteAddress: item.remoteAddress,
+          raw: item.raw,
+          reason: item.reason,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+  });
+
   it("keeps audit sequence unique per tenant", async () => {
     await resetDatabase();
     const team = await createTeam({ name: "ARC-009 Audit Team" });

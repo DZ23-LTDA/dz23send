@@ -7775,3 +7775,22 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
   teste; não é considerado entrega verde. O percentual oficial continua
   **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED)** e a ETA **5–11 dias úteis**.
 
+## Bloco 2026-12-25 — autoridade explícita de `QuarantineItem`
+
+- **TASK-ID:** `DAT-001-QUARANTINE-OWNERSHIP`
+- **EVIDENCE:** Web Tests run `51763372150` / #1474 terminou `completed/success`
+  com 79/79 etapas, incluindo migrations e integração Postgres do contrato de
+  `MailboxQuota`.
+- **Implementação local:** o adaptador JSON de quarentena foi documentado como
+  `test-support` somente; o caminho de produção continua sendo o endpoint interno
+  autenticado que grava `QuarantineItem` no Postgres. ARC-009 ganhou cobertura
+  para unique `(teamId,messageId)`, compartilhamento legítimo do mesmo
+  `messageId` entre tenants distintos e rejeição de team inexistente.
+- **Verificação local:** typecheck web e TypeScript do inbound passaram; ESLint
+  web direcionado passou. O pacote inbound não expõe binário `eslint` próprio;
+  o lint global do CI é a verificação autoritativa.
+- **Limite:** ainda falta o ensaio operacional de reinício, release e re-scan
+  da quarentena; ARC-009/DAT-001 permanecem `PARTIAL`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+

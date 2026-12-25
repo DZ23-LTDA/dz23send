@@ -998,6 +998,24 @@ com exit `0`. Detalhes sanitizados em
 Oracle, DNS/MX externo, cliente de IA externo, produção ou revisão
 independente; o percentual oficial permanece `10,83%`.
 
+### MCP — leitura de logs de entrega de webhooks — 2026-12-25
+
+`IMPLEMENTATION`: o módulo SEND agora expõe `GET /v1/webhook-calls` e
+`GET /v1/webhook-calls/{callId}`. O MCP publica as ferramentas read-only
+`list_webhook_calls` e `get_webhook_call`. O serviço aplica `teamId` e, quando
+presente, a restrição de `domainId` da chave; a resposta não inclui payload nem
+corpo de resposta do webhook.
+
+`EVIDENCE/LOCAL`: `pnpm --filter @dz23/mcp-server test` -> `5` arquivos / `42`
+testes aprovados; `mcp-capabilities.unit.test.ts` -> `13` testes aprovados;
+`pnpm --filter @dz23/mcp-server exec tsc --noEmit --pretty false` e
+`git diff --check` terminaram com exit `0`.
+
+`LIMIT`: a consulta foi verificada no contrato e no isolamento de ferramentas,
+mas a entrega real depende de webhook, DNS, Oracle e provedor externo; não há
+homologação de produção nem revisão independente neste checkpoint. O percentual
+oficial permanece `16,67%`.
+
 ### MCP — configuração operacional para consumidores externos — 2026-12-23
 
 `IMPLEMENTATION/EVIDENCE`: foi adicionada a referência operacional

@@ -7712,3 +7712,26 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
   o Web Tests completo e corrigir qualquer falha antes de iniciar a próxima
   fatia funcional.
 
+## Bloco 2026-12-25 — MCP de logs de entrega de webhooks
+
+- **TASK-ID:** `MCP-WEBHOOK-CALLS-READ`
+- **Branch/SHA antes do commit:** `main` / `6e4c338dc2098926a63ffd830dda5ac720acdf1e`
+- **Objetivo:** permitir que uma IA leia tentativas de entrega de webhooks com
+  escopo do tenant, sem expor payload nem corpo da resposta HTTP.
+- **Implementação:** adicionadas as rotas públicas `GET /v1/webhook-calls` e
+  `GET /v1/webhook-calls/{callId}`, as ferramentas read-only
+  `list_webhook_calls` e `get_webhook_call`, e a classificação SEND no limite
+  MCP. A chave restrita a domínio é aplicada no serviço e as respostas são
+  sanitizadas para metadados de entrega.
+- **Testes locais:** MCP server `5` arquivos / `42` testes aprovados; fronteira
+  pública MCP `13` testes aprovados; typecheck do pacote MCP aprovado;
+  `git diff --check` aprovado. O typecheck/lint global do app web não retornou
+  dentro do limite local e não foi declarado PASS.
+- **Limite:** ainda não há evidência de entrega real de webhook em Oracle/DNS,
+  revisão independente, produção ou cliente externo de IA. O bloco não promove
+  requisito da matriz automaticamente.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar o manifesto, commit/push, aguardar o Web
+  Tests completo e corrigir qualquer falha antes da próxima fatia.
+

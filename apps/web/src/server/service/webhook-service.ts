@@ -591,6 +591,7 @@ export class WebhookService {
   public static async listWebhookCalls(params: {
     teamId: number;
     webhookId?: string;
+    domainId?: number | null;
     status?: WebhookCallStatus;
     limit: number;
     cursor?: string;
@@ -600,6 +601,10 @@ export class WebhookService {
         teamId: params.teamId,
         webhookId: params.webhookId,
         status: params.status,
+        webhook:
+          params.domainId == null
+            ? undefined
+            : { domainIds: { has: params.domainId } },
       },
       orderBy: { createdAt: "desc" },
       take: params.limit + 1,
@@ -618,13 +623,18 @@ export class WebhookService {
     };
   }
 
-  public static async getWebhookCall(params: { id: string; teamId: number }) {
+  public static async getWebhookCall(params: {
+    id: string;
+    teamId: number;
+    domainId?: number | null;
+  }) {
     const call = await db.webhookCall.findFirst({
       where: { id: params.id, teamId: params.teamId },
       include: {
         webhook: {
           select: {
             apiVersion: true,
+            domainIds: true,
           },
         },
       },
@@ -636,6 +646,8 @@ export class WebhookService {
         message: "Webhook call not found",
       });
     }
+
+    WebhookService.assertWebhookScope(call.webhook.domainIds, params.domainId);
 
     return call;
   }

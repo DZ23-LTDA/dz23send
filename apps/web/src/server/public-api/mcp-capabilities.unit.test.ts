@@ -57,6 +57,8 @@ describe("MCP capability boundary", () => {
     ["/api/v1/api-keys", ProductModule.SEND],
     ["/api/v1/api-keys/key-1", ProductModule.SEND],
     ["/api/v1/analytics/email-time-series", ProductModule.SEND],
+    ["/api/v1/webhook-calls", ProductModule.SEND],
+    ["/api/v1/webhook-calls/call-1", ProductModule.SEND],
     ["/api/v1/forwarding/destinations", ProductModule.FORWARD],
     ["/api/v1/mailboxes/mailbox-1/messages", ProductModule.MAILBOX],
   ])("maps %s to %s", (path, module) => {

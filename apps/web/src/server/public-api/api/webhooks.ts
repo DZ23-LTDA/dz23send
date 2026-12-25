@@ -1,5 +1,9 @@
 import { createRoute, z } from "@hono/zod-openapi";
-import { ApiPermission, WebhookStatus } from "@prisma/client";
+import {
+  ApiPermission,
+  WebhookCallStatus,
+  WebhookStatus,
+} from "@prisma/client";
 import { WebhookEvents } from "@usesend/lib/src/webhook/webhook-events";
 
 import { db } from "~/server/db";
@@ -28,6 +32,50 @@ const webhookResponse = z.object({
 const webhookWithSecretResponse = webhookResponse.extend({
   secret: z.string(),
 });
+const webhookCallResponse = z.object({
+  id: z.string(),
+  webhookId: z.string(),
+  eventId: z.string().nullable(),
+  type: z.string(),
+  status: z.nativeEnum(WebhookCallStatus),
+  attempt: z.number().int(),
+  nextAttemptAt: z.union([z.string(), z.date()]).nullable(),
+  lastError: z.string().nullable(),
+  responseStatus: z.number().int().nullable(),
+  responseTimeMs: z.number().int().nullable(),
+  createdAt: z.union([z.string(), z.date()]),
+  updatedAt: z.union([z.string(), z.date()]),
+});
+
+function safeWebhookCall(call: {
+  id: string;
+  webhookId: string;
+  eventId: string | null;
+  type: string;
+  status: WebhookCallStatus;
+  attempt: number;
+  nextAttemptAt: Date | null;
+  lastError: string | null;
+  responseStatus: number | null;
+  responseTimeMs: number | null;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  return {
+    id: call.id,
+    webhookId: call.webhookId,
+    eventId: call.eventId,
+    type: call.type,
+    status: call.status,
+    attempt: call.attempt,
+    nextAttemptAt: call.nextAttemptAt,
+    lastError: call.lastError,
+    responseStatus: call.responseStatus,
+    responseTimeMs: call.responseTimeMs,
+    createdAt: call.createdAt,
+    updatedAt: call.updatedAt,
+  };
+}
 
 function safeWebhook(webhook: {
   id: string;
@@ -183,6 +231,44 @@ const deleteRoute = createRoute({
     },
   },
 });
+const listCallsRoute = createRoute({
+  method: "get",
+  path: "/v1/webhook-calls",
+  request: {
+    query: z.object({
+      webhookId: z.string().min(1).max(128).optional(),
+      status: z.nativeEnum(WebhookCallStatus).optional(),
+      limit: z.coerce.number().int().min(1).max(100).default(20),
+      cursor: z.string().min(1).max(128).optional(),
+    }),
+  },
+  responses: {
+    200: {
+      content: {
+        "application/json": {
+          schema: z.object({
+            items: z.array(webhookCallResponse),
+            nextCursor: z.string().nullable(),
+          }),
+        },
+      },
+      description:
+        "List tenant-scoped webhook delivery attempts without payloads",
+    },
+  },
+});
+const getCallRoute = createRoute({
+  method: "get",
+  path: "/v1/webhook-calls/{callId}",
+  request: { params: z.object({ callId: z.string().min(1).max(128) }) },
+  responses: {
+    200: {
+      content: { "application/json": { schema: webhookCallResponse } },
+      description:
+        "Get a tenant-scoped webhook delivery attempt without payloads",
+    },
+  },
+});
 
 export default function registerWebhookRoutes(app: PublicAPIApp) {
   app.openapi(listRoute, async (c) =>
@@ -206,6 +292,26 @@ export default function registerWebhookRoutes(app: PublicAPIApp) {
       ),
     ),
   );
+  app.openapi(listCallsRoute, async (c) => {
+    const query = c.req.valid("query");
+    const result = await WebhookService.listWebhookCalls({
+      teamId: c.var.team.id,
+      domainId: c.var.team.apiKey.domainId,
+      ...query,
+    });
+    return c.json({
+      items: result.items.map(safeWebhookCall),
+      nextCursor: result.nextCursor,
+    });
+  });
+  app.openapi(getCallRoute, async (c) => {
+    const call = await WebhookService.getWebhookCall({
+      id: c.req.valid("param").callId,
+      teamId: c.var.team.id,
+      domainId: c.var.team.apiKey.domainId,
+    });
+    return c.json(safeWebhookCall(call));
+  });
   app.openapi(createRouteDefinition, async (c) => {
     const team = c.var.team;
     const body = c.req.valid("json");

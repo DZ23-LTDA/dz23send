@@ -788,6 +788,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "get_mailbox_message",
         "get_usage",
         "get_webhook",
+        "get_webhook_call",
         "inspect_mx_cutover_plan",
         "list_api_keys",
         "list_domains",
@@ -801,6 +802,7 @@ describe("DZ23 MCP protocol and tenant isolation", () => {
         "list_mx_cutover_plans",
         "list_suppressions",
         "list_templates",
+        "list_webhook_calls",
         "list_webhooks",
       ]);
 

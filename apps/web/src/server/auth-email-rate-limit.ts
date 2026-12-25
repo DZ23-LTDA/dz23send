@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { logger } from "~/server/logger/log";
 import { getRedis, redisKey } from "~/server/redis";
 
@@ -41,7 +43,7 @@ export function getClientIp(req: Request): string | null {
         const parts = raw.split(":");
         ip =
           parts.length === 2 && /^\d+(?:\.\d+){3}$/.test(parts[0] ?? "")
-            ? parts[0] ?? ""
+            ? (parts[0] ?? "")
             : raw;
       }
     }
@@ -75,6 +77,46 @@ export async function enforceEmailSignInIpRateLimit(
     }
   } catch (error) {
     logger.error({ err: error }, "Auth email rate limit failed");
+    return unavailableResponse();
+  }
+
+  return null;
+}
+
+/** Enforces both network and identity limits without storing the raw e-mail. */
+export async function enforceEmailSignInRateLimit(
+  req: Request,
+  email: string,
+  limit: number,
+): Promise<Response | null> {
+  const ipLimited = await enforceEmailSignInIpRateLimit(req, limit);
+  if (ipLimited) return ipLimited;
+
+  const normalizedEmail = email.trim().toLowerCase();
+  if (!normalizedEmail || !normalizedEmail.includes("@")) {
+    return Response.json(
+      { error: { code: "INVALID_REQUEST", message: "Valid e-mail required" } },
+      { status: 400 },
+    );
+  }
+
+  const identityHash = createHash("sha256")
+    .update(normalizedEmail)
+    .digest("hex");
+  try {
+    const redis = getRedis();
+    const key = redisKey(`auth-email-rl:${identityHash}`);
+    const count = await redis.incr(key);
+    if (count === 1) await redis.expire(key, WINDOW_SECONDS);
+    if (count > limit) {
+      logger.warn("Auth email identity rate limit exceeded");
+      return Response.json(
+        { error: { code: "RATE_LIMITED", message: "Too many requests" } },
+        { status: 429 },
+      );
+    }
+  } catch (error) {
+    logger.error({ err: error }, "Auth email identity rate limit failed");
     return unavailableResponse();
   }
 

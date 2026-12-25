@@ -2,7 +2,7 @@ import NextAuth from "next-auth";
 
 import { authOptions } from "~/server/auth";
 import { env } from "~/env";
-import { enforceEmailSignInIpRateLimit } from "~/server/auth-email-rate-limit";
+import { enforceEmailSignInRateLimit } from "~/server/auth-email-rate-limit";
 import {
   handleEmailSignInCallback,
   isEmailCallbackRoute,
@@ -47,8 +47,10 @@ export async function POST(req: Request, ctx: any) {
   if (env.AUTH_EMAIL_RATE_LIMIT > 0) {
     const url = new URL(req.url);
     if (url.pathname.endsWith("/signin/email")) {
-      const limited = await enforceEmailSignInIpRateLimit(
+      const email = await getRequestEmail(req);
+      const limited = await enforceEmailSignInRateLimit(
         req,
+        email ?? "",
         env.AUTH_EMAIL_RATE_LIMIT,
       );
       if (limited) return limited;

@@ -12,6 +12,7 @@ vi.mock("~/server/redis", () => ({
 vi.mock("~/server/logger/log", () => ({ logger: mockLogger }));
 
 import {
+  enforceEmailSignInRateLimit,
   enforceEmailSignInIpRateLimit,
   getClientIp,
 } from "./auth-email-rate-limit";
@@ -61,5 +62,37 @@ describe("auth email IP rate limit", () => {
       5,
     );
     expect(response?.status).toBe(429);
+  });
+
+  it("limits the normalized email identity without putting the address in the key", async () => {
+    mockRedis.incr.mockResolvedValueOnce(1).mockResolvedValueOnce(6);
+    mockRedis.expire.mockResolvedValue(1);
+
+    const response = await enforceEmailSignInRateLimit(
+      new Request("http://localhost", {
+        headers: { "x-real-ip": "198.51.100.10" },
+      }),
+      " Admin@Example.Test ",
+      5,
+    );
+
+    expect(response?.status).toBe(429);
+    const identityKey = mockRedis.incr.mock.calls[1]?.[0] as string;
+    expect(identityKey).toMatch(/^auth-email-rl:[a-f0-9]{64}$/);
+    expect(identityKey).not.toContain("admin");
+  });
+
+  it("rejects an invalid identity before creating an identity limiter key", async () => {
+    mockRedis.incr.mockResolvedValue(1);
+    const response = await enforceEmailSignInRateLimit(
+      new Request("http://localhost", {
+        headers: { "x-real-ip": "198.51.100.10" },
+      }),
+      "not-an-email",
+      5,
+    );
+
+    expect(response?.status).toBe(400);
+    expect(mockRedis.incr).toHaveBeenCalledTimes(1);
   });
 });

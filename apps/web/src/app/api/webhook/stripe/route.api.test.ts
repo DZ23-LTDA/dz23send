@@ -193,6 +193,7 @@ describe("stripe webhook route", () => {
     expect(response.status).toBe(200);
     expect(syncStripeData).toHaveBeenCalledWith("cus_test", undefined, {
       refunded: true,
+      revoked: true,
       refund: {
         refundId: "evt_refunded",
         sourceId: "ch_refunded",

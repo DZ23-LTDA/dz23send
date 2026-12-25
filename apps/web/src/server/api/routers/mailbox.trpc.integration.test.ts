@@ -503,6 +503,69 @@ describeIntegration("mailbox authenticated send retry", () => {
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 
+  it("hides soft-deleted messages from list, detail, thread, and export", async () => {
+    const deleted = await db.mailboxMessage.create({
+      data: {
+        mailboxId,
+        teamId,
+        messageId: "soft-deleted-message",
+        threadId: "soft-deleted-thread",
+        folder: "TRASH",
+        deletedAt: new Date(),
+        from: "sender@example.test",
+        to: ["owner@example.test"],
+        cc: [],
+        bcc: [],
+        subject: "Should never be returned",
+        text: "private deleted content",
+      },
+    });
+
+    await expect(
+      caller().messages({
+        mailboxId,
+        folder: "TRASH",
+        page: 1,
+        limit: 25,
+      }),
+    ).resolves.toMatchObject({ data: [], count: 0 });
+    await expect(
+      caller().message({ mailboxId, messageId: deleted.id }),
+    ).resolves.toBeNull();
+    await expect(
+      caller().thread({ mailboxId, threadId: deleted.threadId }),
+    ).resolves.toEqual([]);
+    await expect(
+      caller().exportMessages({ mailboxId, format: "eml", folder: "TRASH" }),
+    ).resolves.toMatchObject({ messageCount: 0, content: "" });
+
+    const foreignTeam = await createTeam({ name: "Foreign Deleted Team" });
+    const foreignMailbox = await db.mailbox.create({
+      data: { teamId: foreignTeam.id, address: "foreign-deleted@example.test" },
+    });
+    const foreignMessage = await db.mailboxMessage.create({
+      data: {
+        mailboxId: foreignMailbox.id,
+        teamId: foreignTeam.id,
+        messageId: "foreign-active-message",
+        threadId: "foreign-active-thread",
+        folder: "INBOX",
+        from: foreignMailbox.address,
+        to: ["recipient@example.test"],
+        cc: [],
+        bcc: [],
+        subject: "Foreign tenant message",
+        text: "must not cross tenant boundary",
+      },
+    });
+    await expect(
+      caller().message({
+        mailboxId: foreignMailbox.id,
+        messageId: foreignMessage.id,
+      }),
+    ).resolves.toBeNull();
+  });
+
   it("searches the mailbox projection without accents and across simple plurals", async () => {
     await db.mailboxMessage.update({
       where: { id: draftId },

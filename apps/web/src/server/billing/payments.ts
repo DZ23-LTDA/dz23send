@@ -9,7 +9,10 @@ import { resolveEnabledModules } from "./module-entitlements";
 import { getCurrentCatalog } from "./plan-catalog";
 import { deriveBillingLifecycle } from "./billing-lifecycle";
 import { appendAuditLog } from "../service/audit-log";
-import { recordBillingConfirmation, recordBillingRefund } from "./billing-ledger";
+import {
+  recordBillingConfirmation,
+  recordBillingRefund,
+} from "./billing-ledger";
 
 export function getStripe() {
   if (!env.STRIPE_SECRET_KEY) {
@@ -173,6 +176,7 @@ export type StripeBillingEvent = {
 export type StripeSyncOptions = {
   now?: Date;
   refunded?: boolean;
+  revoked?: boolean;
   refund?: {
     refundId: string;
     sourceId: string;
@@ -208,6 +212,9 @@ export async function syncStripeData(
   const subscription = subscriptions.data[0];
 
   if (!subscription) {
+    if (options.refunded || options.revoked) {
+      await revokeTeamBillingAccess(team.id, options, customerId);
+    }
     return;
   }
 
@@ -230,8 +237,21 @@ export async function syncStripeData(
     now: options.now,
     refunded: options.refunded,
   });
-  const isEntitled = lifecycle.entitled;
-  const isNowPaid = subscription.status === "active" && nextPlan !== "FREE";
+  const previousSubscription = await db.subscription.findUnique({
+    where: { id: subscription.id },
+    select: {
+      status: true,
+      priceIds: true,
+      currentPeriodEnd: true,
+      revokedAt: true,
+      revocationReason: true,
+    },
+  });
+  const isRevoked =
+    Boolean(previousSubscription?.revokedAt) || Boolean(options.revoked);
+  const isEntitled = lifecycle.entitled && !isRevoked;
+  const isNowPaid =
+    subscription.status === "active" && nextPlan !== "FREE" && !isRevoked;
   const currentCatalog = await getCurrentCatalog();
   const shouldSendSubscriptionConfirmation = !wasPaid && isNowPaid;
   const modulePrices = {
@@ -245,10 +265,6 @@ export async function syncStripeData(
     modulePrices,
   );
 
-  const previousSubscription = await db.subscription.findUnique({
-    where: { id: subscription.id },
-    select: { status: true, priceIds: true, currentPeriodEnd: true },
-  });
   const nextPeriodEnd = new Date(primaryItem.current_period_end * 1000);
   const renewed = Boolean(
     previousSubscription?.currentPeriodEnd &&
@@ -278,6 +294,18 @@ export async function syncStripeData(
           : null,
         paymentMethod: JSON.stringify(subscription.default_payment_method),
         teamId: team.id,
+        revokedAt:
+          previousSubscription?.revokedAt ??
+          (options.refunded || options.revoked
+            ? (options.now ?? new Date())
+            : null),
+        revocationReason:
+          previousSubscription?.revocationReason ??
+          (options.refunded
+            ? "STRIPE_REFUND"
+            : options.revoked
+              ? "STRIPE_SUBSCRIPTION_DELETED"
+              : null),
       },
       create: {
         id: subscription.id,
@@ -292,6 +320,15 @@ export async function syncStripeData(
         paymentMethod: JSON.stringify(subscription.default_payment_method),
         teamId: team.id,
         catalogVersionId: currentCatalog?.id,
+        revokedAt:
+          options.refunded || options.revoked
+            ? (options.now ?? new Date())
+            : null,
+        revocationReason: options.refunded
+          ? "STRIPE_REFUND"
+          : options.revoked
+            ? "STRIPE_SUBSCRIPTION_DELETED"
+            : null,
       },
     });
 
@@ -354,9 +391,11 @@ export async function syncStripeData(
         teamId: team.id,
         action: options.refunded
           ? "STRIPE_BILLING_REFUNDED"
-          : renewed
-            ? "STRIPE_BILLING_RENEWED"
-            : `STRIPE_BILLING_${lifecycle.phase}`,
+          : options.revoked
+            ? "STRIPE_BILLING_SUBSCRIPTION_REVOKED"
+            : renewed
+              ? "STRIPE_BILLING_RENEWED"
+              : `STRIPE_BILLING_${lifecycle.phase}`,
         resourceType: "Subscription",
         resourceId: subscription.id,
         createdAt: options.now ?? new Date(),
@@ -393,4 +432,54 @@ export async function syncStripeData(
       );
     }
   }
+}
+
+async function revokeTeamBillingAccess(
+  teamId: number,
+  options: StripeSyncOptions,
+  customerId: string,
+) {
+  const now = options.now ?? new Date();
+  const reason = options.refunded
+    ? "STRIPE_REFUND"
+    : "STRIPE_SUBSCRIPTION_DELETED";
+
+  await db.$transaction(async (tx) => {
+    await tx.team.update({
+      where: { id: teamId },
+      data: { plan: "FREE", isActive: false },
+    });
+    await tx.teamModuleEntitlement.updateMany({
+      where: { teamId },
+      data: { enabled: false },
+    });
+    await tx.subscription.updateMany({
+      where: { teamId, revokedAt: null },
+      data: { status: "canceled", revokedAt: now, revocationReason: reason },
+    });
+    await appendAuditLog(tx, {
+      teamId,
+      action: reason,
+      resourceType: "Team",
+      resourceId: String(teamId),
+      createdAt: now,
+      after: { plan: "FREE", entitled: false, reason },
+      details: { customerId },
+    });
+    if (options.refund) {
+      await recordBillingRefund(tx, {
+        teamId,
+        source: "STRIPE",
+        sourceId: options.refund.sourceId,
+        refundId: options.refund.refundId,
+        amountCents: options.refund.amountCents,
+        currency: options.refund.currency,
+        metadata: {
+          eventId: options.refund.refundId,
+          chargeId: options.refund.sourceId,
+        },
+      });
+    }
+  });
+  await TeamService.refreshTeamCache(teamId);
 }

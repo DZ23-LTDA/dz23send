@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DomainStatus, type Domain } from "@prisma/client";
+import { env } from "~/env";
 
 const {
   mockDb,
@@ -98,6 +99,7 @@ import {
   DOMAIN_VERIFIED_RECHECK_MS,
   isDomainVerificationDue,
   refreshDomainVerification,
+  assertSenderDomainAuthenticationReady,
   validateApiKeyDomainAccess,
   validateDomainFromEmail,
 } from "~/server/service/domain-service";
@@ -548,6 +550,59 @@ describe("domain-service", () => {
           apiKey,
         ),
       ).rejects.toThrow("Domain: a-corp.test of from email is wrong");
+    });
+  });
+
+  describe("owned SMTP sender authentication", () => {
+    const ownedSmtpDomain = createDomain({
+      name: "owned.example.test",
+      status: DomainStatus.SUCCESS,
+      verificationToken: "verification-token",
+      dkimSelector: "dz23",
+      spfDetails: DomainStatus.SUCCESS,
+      dkimStatus: DomainStatus.SUCCESS,
+      dmarcAdded: true,
+    });
+
+    beforeEach(() => {
+      (env as { DZ23_MAIL_TRANSPORT?: string }).DZ23_MAIL_TRANSPORT = "smtp";
+    });
+
+    afterEach(() => {
+      (env as { DZ23_MAIL_TRANSPORT?: string }).DZ23_MAIL_TRANSPORT = undefined;
+    });
+
+    it("accepts only when SPF, DKIM and DMARC are all current", () => {
+      expect(() =>
+        assertSenderDomainAuthenticationReady(ownedSmtpDomain),
+      ).not.toThrow();
+    });
+
+    it.each([
+      ["SPF", { spfDetails: DomainStatus.PENDING }],
+      ["DKIM", { dkimStatus: DomainStatus.PENDING }],
+      ["DMARC", { dmarcAdded: false }],
+    ] as const)("blocks sending when %s is not verified", (control, change) => {
+      expect(() =>
+        assertSenderDomainAuthenticationReady({
+          ...ownedSmtpDomain,
+          ...change,
+        }),
+      ).toThrow(`until ${control} DNS authentication is verified`);
+    });
+
+    it("blocks a spoofed origin even when the display name contains a trusted address", async () => {
+      mockDb.domain.findFirst.mockResolvedValue(ownedSmtpDomain);
+
+      await expect(
+        validateDomainFromEmail(
+          "Trusted <attacker@other.example.test>",
+          ownedSmtpDomain.teamId,
+        ),
+      ).rejects.toThrow("of from email is wrong");
+      expect(mockDb.domain.findFirst).toHaveBeenCalledWith({
+        where: { name: "other.example.test", teamId: ownedSmtpDomain.teamId },
+      });
     });
   });
 });

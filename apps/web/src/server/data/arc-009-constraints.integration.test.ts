@@ -1,5 +1,11 @@
 import { afterAll, describe, expect, it } from "vitest";
-import { ApiPermission, Role, SuppressionReason } from "@prisma/client";
+import {
+  ApiPermission,
+  Plan,
+  ProductModule,
+  Role,
+  SuppressionReason,
+} from "@prisma/client";
 import { db } from "~/server/db";
 import {
   attachUserToTeam,
@@ -13,7 +19,9 @@ import {
 } from "~/test/integration/helpers";
 import { reserveMailboxQuota } from "~/server/service/mailbox-quota-service";
 
-const describeIntegration = integrationEnabled ? describe : describe.skip;
+const describeIntegration = integrationEnabled
+  ? describe.sequential
+  : describe.skip;
 
 async function expectUniqueViolation(operation: Promise<unknown>) {
   await expect(operation).rejects.toMatchObject({ code: "P2002" });
@@ -822,7 +830,9 @@ describeIntegration("ARC-009 canonical database constraints", () => {
   it("keeps quarantine records tenant-owned and idempotent", async () => {
     await resetDatabase();
     const team = await createTeam({ name: "ARC-009 Quarantine Team" });
-    const otherTeam = await createTeam({ name: "ARC-009 Quarantine Other Team" });
+    const otherTeam = await createTeam({
+      name: "ARC-009 Quarantine Other Team",
+    });
 
     const item = await db.quarantineItem.create({
       data: {
@@ -892,7 +902,10 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     ).rejects.toMatchObject({ code: "P2003" });
 
     const foreignAlias = await db.alias.create({
-      data: { teamId: otherTeam.id, address: "foreign-alias@compound.example.test" },
+      data: {
+        teamId: otherTeam.id,
+        address: "foreign-alias@compound.example.test",
+      },
     });
     await expect(
       db.routingRule.create({
@@ -906,7 +919,10 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     ).rejects.toMatchObject({ code: "P2003" });
 
     const foreignMailbox = await db.mailbox.create({
-      data: { teamId: otherTeam.id, address: "foreign-mailbox@compound.example.test" },
+      data: {
+        teamId: otherTeam.id,
+        address: "foreign-mailbox@compound.example.test",
+      },
     });
     await expect(
       db.mailboxImportRun.create({
@@ -1166,6 +1182,178 @@ describeIntegration("ARC-009 canonical database constraints", () => {
           eventId: "arc009-cross-tenant-webhook-event",
           type: "email.sent",
           payload: "{}",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+  });
+
+  it("enforces commercial catalog, entitlement, payment, and usage boundaries", async () => {
+    await resetDatabase();
+    const team = await createTeam({ name: "ARC-009 Billing Team" });
+    const otherTeam = await createTeam({ name: "ARC-009 Billing Other Team" });
+    const catalog = await db.planCatalogVersion.create({
+      data: {
+        version: 9009,
+        effectiveFrom: new Date("2026-12-25T00:00:00.000Z"),
+        entries: {
+          create: {
+            plan: Plan.BASIC,
+            stripePriceId: "price_arc009_basic",
+            monthlyPriceCents: 1900,
+            includedUnits: 1000,
+            unitPriceCents: 2,
+          },
+        },
+      },
+    });
+    await expectUniqueViolation(
+      db.planCatalogEntry.create({
+        data: {
+          catalogVersionId: catalog.id,
+          plan: Plan.BASIC,
+          stripePriceId: "price_arc009_duplicate",
+          monthlyPriceCents: 2000,
+          includedUnits: 1000,
+          unitPriceCents: 2,
+        },
+      }),
+    );
+
+    await db.teamModuleEntitlement.create({
+      data: { teamId: team.id, module: ProductModule.MAILBOX, enabled: true },
+    });
+    await db.teamModuleEntitlement.create({
+      data: {
+        teamId: otherTeam.id,
+        module: ProductModule.MAILBOX,
+        enabled: true,
+      },
+    });
+    await expectUniqueViolation(
+      db.teamModuleEntitlement.create({
+        data: {
+          teamId: team.id,
+          module: ProductModule.MAILBOX,
+          enabled: false,
+        },
+      }),
+    );
+    await expect(
+      db.teamModuleEntitlement.create({
+        data: {
+          teamId: 999_999_999,
+          module: ProductModule.SEND,
+          enabled: true,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
+    await db.subscription.create({
+      data: {
+        id: "arc009-subscription",
+        teamId: team.id,
+        status: "active",
+        priceId: "price_arc009_basic",
+        priceIds: ["price_arc009_basic"],
+        catalogVersionId: catalog.id,
+      },
+    });
+    await expect(
+      db.subscription.create({
+        data: {
+          id: "arc009-invalid-team-subscription",
+          teamId: 999_999_999,
+          status: "active",
+          priceId: "price_arc009_basic",
+          priceIds: ["price_arc009_basic"],
+          catalogVersionId: catalog.id,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+    await expect(
+      db.subscription.create({
+        data: {
+          id: "arc009-invalid-catalog-subscription",
+          teamId: team.id,
+          status: "active",
+          priceId: "price_arc009_basic",
+          priceIds: ["price_arc009_basic"],
+          catalogVersionId: "missing-catalog",
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
+    await db.manualPayment.create({
+      data: {
+        teamId: team.id,
+        reference: "arc009-manual-payment",
+        amountCents: 1900,
+        plan: Plan.BASIC,
+        modules: [ProductModule.SEND, ProductModule.MAILBOX],
+        periodStart: new Date("2026-12-25T00:00:00.000Z"),
+        periodEnd: new Date("2027-01-25T00:00:00.000Z"),
+      },
+    });
+    await expectUniqueViolation(
+      db.manualPayment.create({
+        data: {
+          teamId: otherTeam.id,
+          reference: "arc009-manual-payment",
+          amountCents: 1900,
+          plan: Plan.BASIC,
+          modules: [ProductModule.SEND],
+          periodStart: new Date("2026-12-25T00:00:00.000Z"),
+          periodEnd: new Date("2027-01-25T00:00:00.000Z"),
+        },
+      }),
+    );
+    await expect(
+      db.manualPayment.create({
+        data: {
+          teamId: 999_999_999,
+          reference: "arc009-invalid-manual-payment",
+          amountCents: 1900,
+          plan: Plan.BASIC,
+          modules: [ProductModule.SEND],
+          periodStart: new Date("2026-12-25T00:00:00.000Z"),
+          periodEnd: new Date("2027-01-25T00:00:00.000Z"),
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
+
+    await db.usageEvent.create({
+      data: {
+        teamId: team.id,
+        idempotencyKey: "arc009-usage-key",
+        operation: "send",
+        units: 1,
+      },
+    });
+    await expectUniqueViolation(
+      db.usageEvent.create({
+        data: {
+          teamId: team.id,
+          idempotencyKey: "arc009-usage-key",
+          operation: "send",
+          units: 2,
+        },
+      }),
+    );
+    await db.usageEvent.create({
+      data: {
+        teamId: otherTeam.id,
+        idempotencyKey: "arc009-usage-key",
+        operation: "send",
+        units: 1,
+      },
+    });
+    await expect(
+      db.usageEvent.create({
+        data: {
+          teamId: 999_999_999,
+          idempotencyKey: "arc009-invalid-usage",
+          operation: "send",
+          units: 1,
         },
       }),
     ).rejects.toMatchObject({ code: "P2003" });

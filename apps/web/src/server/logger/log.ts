@@ -2,6 +2,7 @@
 import pino from "pino";
 import pinoPretty from "pino-pretty";
 import { AsyncLocalStorage } from "node:async_hooks";
+import { sanitizeError } from "~/server/observability/safe-error";
 
 const isDev = process.env.NODE_ENV !== "production";
 
@@ -39,7 +40,15 @@ export const loggerOptions: pino.LoggerOptions = {
   redact: [
     ...sensitiveFields.flatMap((key) => [key, `*.${key}`]),
     "req.headers.authorization",
+    "password",
+    "secret",
+    "token",
+    "cookie",
+    "session",
+    "privateKey",
+    "secretHash",
   ],
+  serializers: { err: sanitizeError, error: sanitizeError },
 };
 
 export const rootLogger = pino(
@@ -50,7 +59,7 @@ export const rootLogger = pino(
         translateTime: "SYS:yyyy-mm-dd HH:MM:ss.l",
         ignore: "pid,hostname",
       })
-    : undefined
+    : undefined,
 );
 
 // Helper function to get the current logger
@@ -90,7 +99,7 @@ export const logger = new Proxy(
 
       return value;
     },
-  }
+  },
 );
 
 export function withLogger<T>(child: pino.Logger, fn: () => Promise<T> | T) {

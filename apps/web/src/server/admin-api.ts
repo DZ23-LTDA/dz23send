@@ -4,6 +4,7 @@ import { ZodError as Zod4Error } from "zod4";
 import { env } from "~/env";
 import { logger } from "~/server/logger/log";
 import { isAdminAuthorized } from "~/server/admin-auth";
+import { safeErrorDetails } from "~/server/observability/safe-error";
 
 /**
  * The internal admin API: routes under /api/admin, used by our own tools (HQ,
@@ -65,15 +66,6 @@ async function readJsonBody(req: Request, maxBytes: number) {
 }
 
 /** Only an error's name and code: messages can contain request data. */
-function safeErrorDetails(error: unknown) {
-  if (!(error instanceof Error)) return { name: typeof error };
-  const { code } = error as { code?: unknown };
-  return {
-    name: error.name,
-    code: typeof code === "string" ? code : undefined,
-  };
-}
-
 /**
  * Wraps a route handler: answers 404 unless ADMIN_API_TOKEN is set, 401
  * without the token, and reads a JSON body only once the request is

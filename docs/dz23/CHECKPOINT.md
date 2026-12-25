@@ -7776,6 +7776,7 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** selecionar a próxima lacuna implementável de DAT-001 ou
   outro requisito parcial da matriz V7.
+
 ## Bloco 2026-12-25 — TST-001 bootstrap e teardown verificáveis
 
 - **TASK-ID:** `TST-001-HARNESS`
@@ -7896,7 +7897,7 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
   lint, manifesto, gates de segurança/supply-chain, smoke ARM64, build,
   unitários e integração foram executados pelo CI. Localmente, os 3 testes
   afetados passaram `12/12`, o manifesto passou `55` artefatos e `git diff
-  --check` passou.
+--check` passou.
 - **Limite:** a quarentena ainda não é promovida a `PASS`; continuam pendentes
   homologação operacional completa, Oracle/DNS, entrega externa e revisão
   independente. Não há evidência de E2E Stalwart real neste bloco.
@@ -7905,3 +7906,24 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
 - **Próximo passo exato:** continuar a próxima fatia obrigatória da matriz,
   preservando o gate de publicar somente após CI verde.
 
+## Bloco 2026-12-25 — C13 sender-domain authentication boundary
+
+- **TASK-ID:** `C13-SENDER-DOMAIN-AUTH`
+- **Branch/SHA antes do commit:** `main` / `531bd2d295a80448d48bb664b81b6dda39fc7b07`.
+- **Escopo:** somente origem de remetente, SPF, DKIM, DMARC e validação de
+  domínio de envio. Login, sessões e billing não foram alterados.
+- **Correção:** `validateDomainFromEmail` agora exige origem exata do mailbox
+  analisado e, no SMTP próprio DZ23, bloqueia o envio até SPF, DKIM e DMARC
+  estarem confirmados individualmente. A decisão é fail-closed.
+- **EVIDENCE:** `pnpm --filter web exec vitest run -c vitest.unit.config.ts
+src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
+  exit code 0. Os testes negativos cobrem SPF pendente, DKIM pendente, DMARC
+  ausente e display-name spoofing.
+- **Artefato:** `docs/dz23/C13-SENDER-DOMAIN-AUTH-EVIDENCE-2026-12-25.md`.
+- **Limite:** C13 permanece `PARTIAL`; não há prova neste bloco de DNS público,
+  PTR/porta 25, seed tests em provedores externos, reputação, inbox placement
+  ou rollout operacional de DMARC.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** gerar/verificar o manifesto, rodar gates locais,
+  publicar somente após Web Tests verde e então retomar a próxima fatia.

@@ -4,6 +4,7 @@ import { z } from "zod/v3";
 import { createTRPCRouter, protectedProcedure } from "~/server/api/trpc";
 import { LimitService } from "~/server/service/limit-service";
 import { withPlanLimitLock } from "~/server/service/plan-limit-lock";
+import { revokeUserSessions } from "~/server/auth";
 
 /**
  * Invites belong to the email address they were sent to. Only a signed-in user
@@ -103,6 +104,7 @@ export const invitationRouter = createTRPCRouter({
             },
           }),
         ]);
+        await revokeUserSessions(ctx.session.user.id);
       });
       // No need to invalidate cache here again
 

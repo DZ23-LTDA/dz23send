@@ -140,6 +140,7 @@ export async function POST(req: Request) {
         }
         await syncStripeData(customerId, undefined, {
           refunded: true,
+          revoked: true,
           refund: {
             refundId: event.id,
             sourceId: refund.id,
@@ -148,9 +149,17 @@ export async function POST(req: Request) {
           },
         });
       } else if (billingEvent) {
-        await syncStripeData(customerId, billingEvent);
+        if (event.type === "customer.subscription.deleted") {
+          await syncStripeData(customerId, billingEvent, { revoked: true });
+        } else {
+          await syncStripeData(customerId, billingEvent);
+        }
       } else {
-        await syncStripeData(customerId);
+        if (event.type === "customer.subscription.deleted") {
+          await syncStripeData(customerId, undefined, { revoked: true });
+        } else {
+          await syncStripeData(customerId);
+        }
       }
       await completeStripeEvent(event.id);
     } catch (error) {

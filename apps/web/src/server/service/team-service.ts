@@ -197,8 +197,19 @@ export class TeamService {
       where: {
         teamId,
       },
-      include: {
-        user: true,
+      select: {
+        teamId: true,
+        userId: true,
+        role: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            image: true,
+            createdAt: true,
+          },
+        },
       },
     });
   }

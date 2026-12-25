@@ -29,6 +29,8 @@ export const DOMAIN_UNVERIFIED_RECHECK_MS = 6 * 60 * 60 * 1000;
 export const DOMAIN_VERIFIED_RECHECK_MS = 30 * 24 * 60 * 60 * 1000;
 const VERIFIED_DOMAIN_STATUSES = new Set<DomainStatus>([DomainStatus.SUCCESS]);
 
+const OWNED_DNS_READY_STATUSES = new Set<DomainStatus>([DomainStatus.SUCCESS]);
+
 type DomainVerificationState = {
   hasEverVerified: boolean;
   lastCheckedAt: Date | null;
@@ -57,6 +59,54 @@ function parseDomainStatus(status?: string | null): DomainStatus {
   }
 
   return DomainStatus.NOT_STARTED;
+}
+
+/**
+ * Owned SMTP is allowed to originate mail only after the sender domain has
+ * current evidence for all three authentication controls.  `Domain.status`
+ * alone is not sufficient because it is a legacy aggregate and can remain
+ * successful while an individual DNS record has drifted.
+ */
+function isOwnedSmtpDomain(
+  domain: Pick<Domain, "verificationToken" | "dkimSelector">,
+) {
+  return (
+    env.DZ23_MAIL_TRANSPORT === "smtp" &&
+    (domain.verificationToken != null || domain.dkimSelector === "dz23")
+  );
+}
+
+export function assertSenderDomainAuthenticationReady(
+  domain: Pick<
+    Domain,
+    | "name"
+    | "status"
+    | "verificationToken"
+    | "dkimSelector"
+    | "spfDetails"
+    | "dkimStatus"
+    | "dmarcAdded"
+  >,
+) {
+  if (!isOwnedSmtpDomain(domain)) return;
+
+  const missing: string[] = [];
+  if (!OWNED_DNS_READY_STATUSES.has(parseDomainStatus(domain.spfDetails))) {
+    missing.push("SPF");
+  }
+  if (!OWNED_DNS_READY_STATUSES.has(parseDomainStatus(domain.dkimStatus))) {
+    missing.push("DKIM");
+  }
+  if (!domain.dmarcAdded) missing.push("DMARC");
+
+  if (missing.length > 0) {
+    throw new UnsendApiError({
+      code: "BAD_REQUEST",
+      message: `Domain: ${domain.name} cannot send until ${missing.join(
+        ", ",
+      )} DNS authentication is verified`,
+    });
+  }
 }
 
 function buildDnsRecords(domain: Domain): DomainDnsRecord[] {
@@ -365,9 +415,10 @@ export async function validateDomainFromEmail(
   teamId: number,
   client: DomainDbClient = db,
 ) {
-  const fromDomain = parseFromAddress(email)?.domain;
+  const parsedFrom = parseFromAddress(email);
+  const fromDomain = parsedFrom?.domain.trim().toLowerCase();
 
-  if (!fromDomain) {
+  if (!parsedFrom || !fromDomain) {
     throw new UnsendApiError({
       code: "BAD_REQUEST",
       message: "From email is invalid",
@@ -391,6 +442,17 @@ export async function validateDomainFromEmail(
       message: `Domain: ${fromDomain} is not verified`,
     });
   }
+
+  // The exact parsed address is the origin that will be placed on the wire;
+  // do not authorize based on display-name text or a caller-supplied domain.
+  if (parsedFrom.address.split("@").at(-1)?.toLowerCase() !== domain.name) {
+    throw new UnsendApiError({
+      code: "BAD_REQUEST",
+      message: `Domain: ${fromDomain} of from email is wrong. Use the domain verified by DZ23`,
+    });
+  }
+
+  assertSenderDomainAuthenticationReady(domain);
 
   return domain;
 }
@@ -762,7 +824,9 @@ export async function deleteDomain(id: number) {
     where: { domainId: id, teamId: domain.teamId },
     select: { id: true },
   });
-  const restrictedApiKeyIds = restrictedApiKeys.map(({ id: apiKeyId }) => apiKeyId);
+  const restrictedApiKeyIds = restrictedApiKeys.map(
+    ({ id: apiKeyId }) => apiKeyId,
+  );
 
   // API keys restricted to this domain must not become unrestricted team keys.
   // Revoke them together with the domain; email history is detached explicitly

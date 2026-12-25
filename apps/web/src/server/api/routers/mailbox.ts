@@ -68,6 +68,7 @@ function mailboxThreadId() {
 const folder = z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX);
 const mailboxProcedure = teamModuleProcedure(ProductModule.MAILBOX);
 const mailboxAdminProcedure = teamModuleAdminProcedure(ProductModule.MAILBOX);
+const activeMailboxMessage = { deletedAt: null } as const;
 // Sending from a mailbox is both a MAILBOX and SEND operation. Enforce the
 // second entitlement before attachments, Email, or MailOutbox are touched.
 const mailboxSendProcedure = mailboxProcedure.use(async ({ ctx, next }) => {
@@ -262,6 +263,7 @@ export const mailboxRouter = createTRPCRouter({
       const messages = await ctx.db.mailboxMessage.findMany({
         where: {
           mailboxId: mailbox.id,
+          ...activeMailboxMessage,
           ...(input.folder ? { folder: input.folder } : {}),
         },
         select: {
@@ -435,7 +437,9 @@ export const mailboxRouter = createTRPCRouter({
                   after: {
                     address: mailbox.address,
                     displayName: mailbox.displayName,
-                    quotaBytes: (mailbox.quota?.quotaBytes ?? quotaBytes).toString(),
+                    quotaBytes: (
+                      mailbox.quota?.quotaBytes ?? quotaBytes
+                    ).toString(),
                   },
                   details: { reason: "admin_request" },
                 });
@@ -821,6 +825,7 @@ export const mailboxRouter = createTRPCRouter({
         : {};
       const where = {
         mailboxId: mailbox.id,
+        ...activeMailboxMessage,
         folder: input.folder,
         ...(input.isRead === undefined ? {} : { isRead: input.isRead }),
         ...(input.isStarred === undefined
@@ -877,6 +882,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
         select: {
@@ -926,6 +932,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
         select: { id: true, legalHold: true },
@@ -971,6 +978,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
         select: { id: true },
@@ -1026,6 +1034,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           mailboxId: input.mailboxId,
           threadId: input.threadId,
+          ...activeMailboxMessage,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
         select: {
@@ -1065,6 +1074,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
         select: { id: true },
@@ -1112,6 +1122,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           folder: MailboxFolder.DRAFTS,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
@@ -1174,6 +1185,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           folder: MailboxFolder.DRAFTS,
           outboundEmailId: null,
           mailbox: { teamId: ctx.team.id, enabled: true },
@@ -1223,6 +1235,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           folder: MailboxFolder.DRAFTS,
           outboundEmailId: null,
           mailbox: { teamId: ctx.team.id, enabled: true },
@@ -1278,6 +1291,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           folder: MailboxFolder.DRAFTS,
           outboundEmailId: null,
           mailbox: { teamId: ctx.team.id, enabled: true },
@@ -1338,6 +1352,7 @@ export const mailboxRouter = createTRPCRouter({
           messageId: input.messageId,
           message: {
             mailboxId: input.mailboxId,
+            ...activeMailboxMessage,
             mailbox: { teamId: ctx.team.id, enabled: true },
           },
         },
@@ -1364,6 +1379,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           folder: MailboxFolder.DRAFTS,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
@@ -1463,6 +1479,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
         select: {
@@ -1554,6 +1571,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
         select: {
@@ -1654,6 +1672,7 @@ export const mailboxRouter = createTRPCRouter({
         where: {
           id: input.messageId,
           mailboxId: input.mailboxId,
+          ...activeMailboxMessage,
           mailbox: { teamId: ctx.team.id, enabled: true },
         },
         select: {

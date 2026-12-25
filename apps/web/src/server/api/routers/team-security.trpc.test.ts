@@ -137,4 +137,57 @@ describe("teamRouter.resendTeamInvite authorization", () => {
 
     expect(mockDb.teamInvite.findFirst).not.toHaveBeenCalled();
   });
+
+  it("allows only tenant admins to list an explicit user DTO", async () => {
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 1,
+        userId: 1,
+        role: "ADMIN",
+        user: {
+          id: 1,
+          name: "Admin",
+          email: "admin@example.com",
+          image: null,
+          createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        },
+      },
+    ]);
+
+    await expect(createCaller(getContext()).getTeamUsers()).resolves.toEqual([
+      expect.objectContaining({ userId: 1, role: "ADMIN" }),
+    ]);
+    expect(mockDb.teamUser.findMany).toHaveBeenCalledWith({
+      where: { teamId: 1 },
+      select: {
+        teamId: true,
+        userId: true,
+        role: true,
+        user: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            image: true,
+            createdAt: true,
+          },
+        },
+      },
+    });
+
+    mockDb.teamUser.findUnique.mockResolvedValue({
+      teamId: 1,
+      userId: 1,
+      role: "MEMBER",
+      team: { id: 1, name: "Team One" },
+    });
+    mockDb.teamUser.findMany.mockClear();
+
+    await expect(
+      createCaller(getContext()).getTeamUsers(),
+    ).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    expect(mockDb.teamUser.findMany).not.toHaveBeenCalled();
+  });
 });

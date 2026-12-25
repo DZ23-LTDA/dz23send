@@ -2,6 +2,7 @@
   "name": "usesend",
   "private": true,
   "scripts": {
+    "security:secrets": "node scripts/verify-secret-hygiene.mjs",
     "build": "turbo build",
     "build:editor": "turbo build --filter=@usesend/email-editor",
     "build:web": "turbo build --filter=@usesend/email-editor  --filter=web ",

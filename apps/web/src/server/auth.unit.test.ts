@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => {
   const userFindUnique = vi.fn();
   const userFindFirst = vi.fn();
   const inviteFindFirst = vi.fn();
+  const sessionDeleteMany = vi.fn();
   const transactionUserFindFirst = vi.fn();
   const transactionInviteFindFirst = vi.fn();
   const transactionUserCreate = vi.fn();
@@ -41,6 +42,7 @@ const mocks = vi.hoisted(() => {
     userFindUnique,
     userFindFirst,
     inviteFindFirst,
+    sessionDeleteMany,
     transactionUserFindFirst,
     transactionInviteFindFirst,
     transactionUserCreate,
@@ -80,6 +82,9 @@ vi.mock("~/server/db", () => ({
     },
     teamInvite: {
       findFirst: mocks.inviteFindFirst,
+    },
+    session: {
+      deleteMany: mocks.sessionDeleteMany,
     },
     $transaction: mocks.transaction,
   },
@@ -159,6 +164,16 @@ describe("authOptions", () => {
     const providers = getProviders();
 
     expect(providers.map((provider) => provider.id)).toEqual(["email"]);
+  });
+
+  it("revokes all database sessions for a user after a security change", async () => {
+    const { revokeUserSessions } = await import("~/server/auth");
+
+    await revokeUserSessions(42);
+
+    expect(mocks.sessionDeleteMany).toHaveBeenCalledWith({
+      where: { userId: 42 },
+    });
   });
 
   describe("self-hosted registration policy", () => {

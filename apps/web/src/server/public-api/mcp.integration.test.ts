@@ -1375,7 +1375,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const templatePayload = parseMcpToolPayload(createdTemplate) as {
       id?: string;
     };
-    expect(templatePayload.id).toBeTruthy();
+    if (!templatePayload.id) throw new Error("MCP template id missing");
     const templateId = templatePayload.id!;
     const replayedTemplate = await callTool(
       mcpUrl,
@@ -1502,7 +1502,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       id?: string;
       secret?: string;
     };
-    expect(webhookPayload.id).toBeTruthy();
+    if (!webhookPayload.id) throw new Error("MCP webhook id missing");
     expect(webhookPayload.secret).toMatch(/^whsec_/);
     const webhookId = webhookPayload.id!;
     const listedWebhooksA = await callTool(mcpUrl, readA, 512, "list_webhooks");
@@ -1697,7 +1697,14 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const emailId = resultText
       ? (JSON.parse(resultText) as { emailId?: string }).emailId
       : undefined;
-    expect(emailId, JSON.stringify(result)).toBeTruthy();
+    if (!emailId)
+      throw new Error(
+        `MCP API-key send email id missing: ${JSON.stringify({
+          keys: Object.keys(result),
+          hasResult: Object.hasOwn(result, "result"),
+          hasError: Object.hasOwn(result, "error"),
+        })}`,
+      );
 
     let email = await db.email.findUnique({
       where: { id: emailId },

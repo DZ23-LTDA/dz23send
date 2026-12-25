@@ -178,6 +178,20 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
   reexecuta as políticas; o requisito permanece `PARTIAL`.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
+## Evidência CI — `QuarantineItem` ARC-009
+
+- **Commit:** `2b23803e75af6b237b074d33f89381baab0e053c`
+- **EVIDENCE:** Web Tests run `51765661834` / #1475 terminou
+  `completed/success` com 79/79 etapas. Typecheck, lint, migrations, unit,
+  API, integração, build de produção, ARM64 e supply-chain passaram.
+- **Resultado:** a nova regressão ARC-009 de quarentena foi executada em
+  Postgres real; a autoridade tenant-scoped e a unicidade por tenant/message
+  foram verificadas. O adaptador JSON continua marcado como test-support e não
+  é usado pelo daemon de produção.
+- **Limite:** a promoção de DAT-001/ARC-009 permanece bloqueada por outras
+  entidades canônicas, ensaio operacional de release/re-scan e homologação
+  completa. Percentual oficial: **16,67%**; ETA: **5–11 dias úteis**.
 - **Próximo passo exato:** implementar release com destino tenant-scoped e
   re-scan através da cadeia de políticas, com idempotência, retry seguro,
   testes positivos/negativos e CI verde.

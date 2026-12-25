@@ -1232,7 +1232,12 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       error: { message: "MCP_READ API keys are read-only" },
     });
 
-    await db.apiKey.delete({ where: { clientId: revokedKey.split("_")[1] } });
+    const revokedClientId = revokedKey.split("_")[1];
+    expect(revokedClientId).toBeTruthy();
+    await db.apiKey.delete({ where: { clientId: revokedClientId! } });
+    await expect(
+      db.apiKey.findUnique({ where: { clientId: revokedClientId! } }),
+    ).resolves.toBeNull();
     const revokedInitialization = await mcpRequest(
       mcpUrl,
       revokedKey,
@@ -1244,7 +1249,14 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         clientInfo: { name: "dz23-web-mcp-integration", version: "0.1.0" },
       },
     );
-    expect(revokedInitialization.result).toBeUndefined();
+    expect(
+      revokedInitialization.result,
+      JSON.stringify({
+        keys: Object.keys(revokedInitialization),
+        hasResult: Object.hasOwn(revokedInitialization, "result"),
+        hasError: Object.hasOwn(revokedInitialization, "error"),
+      }),
+    ).toBeUndefined();
 
     expect(domainA.teamId).toBe(teamA.id);
   });

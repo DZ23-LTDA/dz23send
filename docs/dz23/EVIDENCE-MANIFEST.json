@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "2b23803e75af6b237b074d33f89381baab0e053c",
+      "commit": "c151a366ce684c60a37c694492a96092a733fd7a",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-25T09:57:25.271Z",
-    "finished_at": "2026-12-25T09:57:25.271Z",
+    "started_at": "2026-12-25T10:04:42.717Z",
+    "finished_at": "2026-12-25T10:04:42.717Z",
     "status": "PASS",
     "evidence": [
       {
@@ -83,7 +83,7 @@
         "id": "EVID-TST006-e9d34e5eb322",
         "type": "sanitized-artifact",
         "path": "docker/mail-own/probe-resource-budget.ps1",
-        "sha256": "c7a43726f6ada1c1b21206c993b10f97b915b1c05dec741f3fb7889c57e91321",
+        "sha256": "bd5eb1f0586ba35a88067748e756f04479e4c47e52b4b2b515bc0eaf91726a99",
         "sanitized": true
       },
       {

@@ -667,7 +667,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const destinationId = createdDestinationText
       ? (JSON.parse(createdDestinationText) as { id?: string }).id
       : undefined;
-    expect(destinationId).toBeTruthy();
+    if (!destinationId) throw new Error("MCP forwarding destination id missing");
     const replayedDestination = await callTool(
       mcpUrl,
       mcpWriteKey,
@@ -870,7 +870,8 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const createdMailboxDraftPayload = createdMailboxDraftText
       ? (JSON.parse(createdMailboxDraftText) as { id?: string })
       : {};
-    expect(createdMailboxDraftPayload.id).toBeTruthy();
+    if (!createdMailboxDraftPayload.id)
+      throw new Error("MCP mailbox draft id missing");
     const draftId = createdMailboxDraftPayload.id!;
     const updatedMailboxDraft = await callTool(
       mcpUrl,
@@ -940,7 +941,7 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const sendDraftPayload = sendDraftText
       ? (JSON.parse(sendDraftText) as { id?: string })
       : {};
-    expect(sendDraftPayload.id).toBeTruthy();
+    if (!sendDraftPayload.id) throw new Error("MCP sent draft id missing");
     const sentDraft = await callTool(
       mcpUrl,
       mcpWriteKey,
@@ -1158,7 +1159,14 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const replayedEmailId = replayedEmailText
       ? (JSON.parse(replayedEmailText) as { emailId?: string }).emailId
       : undefined;
-    expect(sentEmailId, JSON.stringify(sentEmail)).toBeTruthy();
+    if (!sentEmailId)
+      throw new Error(
+        `MCP sent email id missing: ${JSON.stringify({
+          keys: Object.keys(sentEmail),
+          hasResult: Object.hasOwn(sentEmail, "result"),
+          hasError: Object.hasOwn(sentEmail, "error"),
+        })}`,
+      );
     expect(replayedEmailId).toBe(sentEmailId);
     await expect(
       db.email.count({

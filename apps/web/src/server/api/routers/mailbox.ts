@@ -412,7 +412,6 @@ export const mailboxRouter = createTRPCRouter({
                     teamId: ctx.team.id,
                     address,
                     displayName: input.displayName,
-                    quotaBytes,
                     quota: { create: { quotaBytes } },
                     storeAccountId: storeAccount.accountId,
                     storeCredentialCiphertext: encryptMailboxCredential(
@@ -424,7 +423,7 @@ export const mailboxRouter = createTRPCRouter({
                     id: true,
                     address: true,
                     displayName: true,
-                    quotaBytes: true,
+                    quota: { select: { quotaBytes: true } },
                   },
                 });
                 await appendAuditLog(tx, {
@@ -436,7 +435,7 @@ export const mailboxRouter = createTRPCRouter({
                   after: {
                     address: mailbox.address,
                     displayName: mailbox.displayName,
-                    quotaBytes: quotaBytes.toString(),
+                    quotaBytes: (mailbox.quota?.quotaBytes ?? quotaBytes).toString(),
                   },
                   details: { reason: "admin_request" },
                 });
@@ -464,7 +463,6 @@ export const mailboxRouter = createTRPCRouter({
             teamId: ctx.team.id,
             address,
             displayName: input.displayName,
-            quotaBytes,
             quota: { create: { quotaBytes } },
           },
           select: {
@@ -544,10 +542,6 @@ export const mailboxRouter = createTRPCRouter({
             message: "Mailbox quota changed or is below current usage",
           });
         }
-        await tx.mailbox.update({
-          where: { id: mailbox.id },
-          data: { quotaBytes: input.quotaBytes },
-        });
         await appendAuditLog(tx, {
           teamId: ctx.team.id,
           actorUserId: ctx.session.user.id,
@@ -692,7 +686,7 @@ export const mailboxRouter = createTRPCRouter({
               id: true,
               address: true,
               displayName: true,
-              quotaBytes: true,
+              quota: { select: { quotaBytes: true } },
             },
           });
           await appendAuditLog(tx, {

@@ -7735,3 +7735,26 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
 - **Próximo passo exato:** regenerar o manifesto, commit/push, aguardar o Web
   Tests completo e corrigir qualquer falha antes da próxima fatia.
 
+## Bloco 2026-12-25 — contrato canônico de `MailboxQuota`
+
+- **TASK-ID:** `DAT-001-MAILBOX-QUOTA-CONTRACT`
+- **Branch/SHA antes do commit:** `main` / `f8583d58fa2cc08b1628400c9a73e3aafe20cb64`
+- **Objetivo:** remover a duplicação de estado entre `Mailbox.quotaBytes` e a
+  entidade tenant-scoped `MailboxQuota`.
+- **Implementação:** nova migration
+  `20261225130000_mailbox_quota_contract` preenche linhas ausentes e remove a
+  coluna espelho; criação, alteração, restauração e reserva usam somente
+  `MailboxQuota`; a reserva cria a linha canônica com o default quando uma
+  mailbox antiga não possui quota.
+- **Regressão:** ARC-009 ganhou um caso de mailbox sem quota que reserva bytes e
+  verifica a linha canônica; testes de provisionamento/quota passaram `3/3`,
+  typecheck web passou, Prisma validate/generate passaram, ESLint focado passou
+  e `git diff --check` passou.
+- **Limite:** a migration ainda precisa ser aplicada em Postgres limpo pelo CI;
+  `MailboxQuota` não é promovido a PASS antes dessa evidência. A lacuna de
+  `QuarantineItem` e a homologação completa DAT-001 continuam abertas.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** manifesto, commit/push e Web Tests; em caso verde,
+  continuar a auditoria de `QuarantineItem`/ARC-009.
+

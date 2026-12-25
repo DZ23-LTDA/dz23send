@@ -22,8 +22,8 @@ async function ensureMailboxQuotaRow(
   input: { teamId: number; mailboxId: string },
 ) {
   await tx.$executeRaw`
-    INSERT INTO "MailboxQuota" ("id", "mailboxId", "teamId", "quotaBytes", "usedBytes", "createdAt", "updatedAt")
-    SELECT ${`c${randomUUID().replaceAll("-", "")}`}, mailbox."id", mailbox."teamId", mailbox."quotaBytes", 0::BIGINT,
+    INSERT INTO "MailboxQuota" ("id", "mailboxId", "teamId", "usedBytes", "createdAt", "updatedAt")
+    SELECT ${`c${randomUUID().replaceAll("-", "")}`}, mailbox."id", mailbox."teamId", 0::BIGINT,
            CURRENT_TIMESTAMP, CURRENT_TIMESTAMP
     FROM "Mailbox" AS mailbox
     WHERE mailbox."id" = ${input.mailboxId}
@@ -44,8 +44,8 @@ export async function reserveMailboxQuota(
   }
   if (input.bytes === 0) return;
 
-  // Expand-phase compatibility: older/directly-created mailboxes may not have
-  // a quota row yet. Backfill from the legacy mirror inside the same transaction.
+  // Directly-created mailboxes may not have a quota row yet. Create the
+  // canonical row inside the same transaction before reserving bytes.
   await ensureMailboxQuotaRow(tx, input);
 
   const updated = await tx.$executeRaw`

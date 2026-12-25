@@ -597,15 +597,15 @@ model ApiKey {
 }
 
 model ForwardingDestination {
-  id                         String               @id @default(cuid())
+  id                         String                    @id @default(cuid())
   teamId                     Int
   email                      String
   verificationTokenHash      String?
   verificationTokenExpiresAt DateTime?
   verifiedAt                 DateTime?
-  createdAt                  DateTime             @default(now())
-  updatedAt                  DateTime             @updatedAt
-  team                       Team                 @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  createdAt                  DateTime                  @default(now())
+  updatedAt                  DateTime                  @updatedAt
+  team                       Team                      @relation(fields: [teamId], references: [id], onDelete: Cascade)
   aliases                    AliasDestination[]
   forwardingDeliveries       ForwardingDelivery[]
   verifications              DestinationVerification[]
@@ -638,7 +638,7 @@ model DestinationVerification {
   createdAt      DateTime                     @default(now())
   updatedAt      DateTime                     @updatedAt
   team           Team                         @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  destination    ForwardingDestination       @relation(fields: [destinationId, teamId], references: [id, teamId], onDelete: Cascade)
+  destination    ForwardingDestination        @relation(fields: [destinationId, teamId], references: [id, teamId], onDelete: Cascade)
 
   @@unique([destinationId, teamId, version])
   @@index([teamId, destinationId, state])
@@ -679,18 +679,18 @@ enum RoutingRuleAction {
 /// destination links remain during expand/contract and are kept in sync for
 /// new provisioning paths.
 model RoutingRule {
-  id            String            @id @default(cuid())
+  id            String                @id @default(cuid())
   teamId        Int
   aliasId       String
   destinationId String
-  version       Int               @default(1)
+  version       Int                   @default(1)
   precedence    Int
-  action        RoutingRuleAction @default(FORWARD)
-  enabled       Boolean           @default(true)
-  createdAt     DateTime          @default(now())
-  updatedAt     DateTime          @updatedAt
-  team          Team              @relation(fields: [teamId], references: [id], onDelete: Cascade)
-  alias         Alias             @relation(fields: [aliasId, teamId], references: [id, teamId], onDelete: Cascade)
+  action        RoutingRuleAction     @default(FORWARD)
+  enabled       Boolean               @default(true)
+  createdAt     DateTime              @default(now())
+  updatedAt     DateTime              @updatedAt
+  team          Team                  @relation(fields: [teamId], references: [id], onDelete: Cascade)
+  alias         Alias                 @relation(fields: [aliasId, teamId], references: [id, teamId], onDelete: Cascade)
   destination   ForwardingDestination @relation(fields: [destinationId, teamId], references: [id, teamId], onDelete: Cascade)
 
   @@unique([aliasId, teamId, version, precedence])
@@ -865,7 +865,6 @@ model Mailbox {
   teamId                    Int
   address                   String
   displayName               String?
-  quotaBytes                BigInt                   @default(1073741824)
   enabled                   Boolean                  @default(true)
   storeAccountId            String?
   storeCredentialCiphertext String?
@@ -908,9 +907,8 @@ model MailboxImportRun {
   @@index([mailboxId, status])
 }
 
-/// Canonical per-mailbox storage quota. `Mailbox.quotaBytes` remains a
-/// compatibility mirror during the expand/contract migration and must not be
-/// changed independently by new write paths.
+/// Canonical per-mailbox storage quota. Quota state is not duplicated on
+/// Mailbox; all readers and writers use this tenant-scoped entity.
 model MailboxQuota {
   id         String   @id @default(cuid())
   mailboxId  String   @unique

@@ -91,7 +91,7 @@ describe.skipIf(!enabled)("Stalwart JMAP runtime", () => {
             data: {
               teamId: 2147483647,
               address,
-              quotaBytes: BigInt(1024 * 1024),
+              quota: { create: { quotaBytes: BigInt(1024 * 1024) } },
             },
           }),
       }),

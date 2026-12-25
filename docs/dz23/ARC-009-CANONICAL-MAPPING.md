@@ -34,14 +34,16 @@ aceito quando o contrato e a responsabilidade forem equivalentes.
 Estas não serão mascaradas por aliases ou documentação. Cada uma precisa de
 implementação, autoridade e teste de integração antes da promoção:
 
-1. **MailboxQuota** — `MailboxQuota` agora existe em migration própria, é
-   criado no provisionamento e tem unique por caixa; `Mailbox.quotaBytes` ainda
-   é um espelho de compatibilidade durante o expand/contract. A remoção do
-   espelho e a migração de leitores de escrita permanecem pendentes; os
-   leitores de consulta já usam a entidade nova.
-1. **QuarantineItem** — hoje a quarentena inbound é durável em arquivo local
-   atômico; falta decidir e implementar a autoridade persistida compatível com
-   o modelo de tenant e com release/re-scan.
+1. **MailboxQuota** — o contrato de remoção do espelho `Mailbox.quotaBytes` foi
+   implementado em `20261225130000_mailbox_quota_contract`; os leitores e
+   escritores de produção usam `MailboxQuota`, e o caminho de reserva cria a
+   linha canônica com default quando necessário. Falta executar a migration em
+   Postgres limpo no CI antes de considerar a evidência integrada completa.
+1. **QuarantineItem** — a quarentena inbound já é recebida pelo endpoint
+   interno e persistida no `QuarantineItem` tenant-scoped, mas o daemon ainda
+   contém um adaptador de arquivo local usado por testes. Falta retirar ou
+   isolar explicitamente esse caminho e executar um ensaio real de reinício,
+   release e re-scan para fechar a autoridade operacional.
 
 ## Regra de promoção
 

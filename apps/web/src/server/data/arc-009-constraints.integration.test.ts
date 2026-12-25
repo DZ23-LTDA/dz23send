@@ -360,11 +360,9 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     const mailbox = await db.mailbox.create({
       data: { teamId: team.id, address: "mailbox@arc009.example.test" },
     });
-    expect(mailbox.quotaBytes).toBe(1_073_741_824n);
     const otherMailbox = await db.mailbox.create({
       data: { teamId: otherTeam.id, address: mailbox.address },
     });
-    expect(otherMailbox.quotaBytes).toBe(1_073_741_824n);
     expect(otherMailbox.teamId).not.toBe(mailbox.teamId);
     await db.mailboxImportRun.create({
       data: {
@@ -794,6 +792,22 @@ describeIntegration("ARC-009 canonical database constraints", () => {
     await expect(
       db.mailboxQuota.findUnique({ where: { mailboxId: otherMailbox.id } }),
     ).resolves.toMatchObject({ usedBytes: 0n });
+
+    const lazyMailbox = await db.mailbox.create({
+      data: { teamId: team.id, address: "lazy-quota@arc009.example.test" },
+    });
+    await reserveMailboxQuota(db, {
+      teamId: team.id,
+      mailboxId: lazyMailbox.id,
+      bytes: 1024,
+    });
+    await expect(
+      db.mailboxQuota.findUnique({ where: { mailboxId: lazyMailbox.id } }),
+    ).resolves.toMatchObject({
+      quotaBytes: 1_073_741_824n,
+      usedBytes: 1024n,
+      teamId: team.id,
+    });
   });
 
   it("keeps audit sequence unique per tenant", async () => {

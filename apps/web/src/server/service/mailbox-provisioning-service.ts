@@ -33,7 +33,6 @@ export async function createMailboxForTeam(input: {
           teamId: input.teamId,
           address,
           displayName,
-          quotaBytes: MAILBOX_QUOTA_BYTES,
           quota: { create: { quotaBytes: MAILBOX_QUOTA_BYTES } },
           ...(storeAccount
             ? {

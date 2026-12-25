@@ -38,13 +38,9 @@ describeIntegration("Stripe refund entitlement revocation", () => {
         currentPeriodEnd: new Date("2027-01-01T00:00:00.000Z"),
       },
     });
-    await db.teamModuleEntitlement.createMany({
-      data: Object.values(ProductModule).map((module) => ({
-        teamId: team.id,
-        module,
-        enabled: true,
-        stripePriceId: `price_${module.toLowerCase()}`,
-      })),
+    await db.teamModuleEntitlement.updateMany({
+      where: { teamId: team.id },
+      data: { enabled: true, stripePriceId: "price_seeded" },
     });
 
     const refundedAt = new Date("2026-12-25T20:00:00.000Z");

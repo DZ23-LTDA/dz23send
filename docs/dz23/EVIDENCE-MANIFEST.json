@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "0a96aa47388a69457fb4a82c1d7a50b465376e9b",
+      "commit": "5de2067742768f901ec7cddf9233fcc01e183447",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-25T19:49:44.262Z",
-    "finished_at": "2026-12-25T19:49:44.262Z",
+    "started_at": "2026-12-25T20:02:42.834Z",
+    "finished_at": "2026-12-25T20:02:42.834Z",
     "status": "PASS",
     "evidence": [
       {

@@ -29,11 +29,15 @@ run -c vitest.unit.config.ts
 src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
   PASS**. O teste usa `node:dns/promises.Resolver` apontando para
   `127.0.0.1:10553`, não um resolver mockado.
+- **Evidência de drift:** a zona foi alterada controladamente de MX priority
+  `10` para `20`, o CoreDNS foi reiniciado e o teste de drift retornou **1/1
+  PASS**, confirmando `verified=false` e drift `MISSING`; a zona foi restaurada
+  para priority `10` antes da limpeza.
 - **Artefatos:** `docs/dz23/dns-fixture/README.md`, `Corefile` e
   `db.example.test`.
-- **Limite:** SEND-003 continua `PARTIAL` até registrar drift após alteração
-  observada da zona, gerar transcript/log sanitizado com hash e obter revisão
-  independente; esta evidência não representa DNS público/Oracle.
+- **Limite:** SEND-003 continua `PARTIAL` até gerar transcript/log sanitizado
+  com hash e obter revisão independente; esta evidência não representa DNS
+  público/Oracle.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
   **ETA:** **5–11 dias úteis adicionais**.
 

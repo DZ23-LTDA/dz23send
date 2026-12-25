@@ -1375,7 +1375,27 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const templatePayload = parseMcpToolPayload(createdTemplate) as {
       id?: string;
     };
-    if (!templatePayload.id) throw new Error("MCP template id missing");
+    if (!templatePayload.id) {
+      const createdTemplateResult = createdTemplate as {
+        result?: { content?: Array<{ type?: string; text?: string }>; isError?: boolean };
+        error?: unknown;
+      };
+      throw new Error(
+        `MCP template id missing: ${JSON.stringify({
+          payloadKeys: Object.keys(templatePayload),
+          responseKeys: Object.keys(createdTemplate),
+          hasResult: Object.hasOwn(createdTemplate, "result"),
+          hasError: Object.hasOwn(createdTemplate, "error"),
+          isError: createdTemplateResult.result?.isError ?? false,
+          contentTypes: createdTemplateResult.result?.content?.map(
+            (content) => content.type,
+          ),
+          textLengths: createdTemplateResult.result?.content?.map(
+            (content) => content.text?.length ?? 0,
+          ),
+        })}`,
+      );
+    }
     const templateId = templatePayload.id!;
     const replayedTemplate = await callTool(
       mcpUrl,

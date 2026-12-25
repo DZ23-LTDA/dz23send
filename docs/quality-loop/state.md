@@ -846,3 +846,15 @@ temporário root-only com `CAP_CHOWN` e `CAP_DAC_OVERRIDE` prepara ownership
 chave 0644 legível no Rspamd e health inicial healthy. O smoke
 `dz23-rspamd-arc-restart` confirmou health healthy e a chave presente após
 restart; teardown limpo. Nenhuma mudança foi commitada ou enviada.
+
+### Atualização 2026-12-25 — SEC-011: refund e entitlement MCP
+
+Web Tests #1520 / run `51845657732`, no SHA `45e6a7f6`, terminou
+`completed/success` depois de a integração `stripe-refund.integration.test.ts`
+passar também pela asserção de todos os `ProductModule` sem entitlement após o
+refund. O run aprovou typecheck, lint, manifesto, supply-chain, ARM64, MCP,
+build, unitários, tRPC, API e integração. A falha anterior #1519 foi de lint
+por identificador reservado e foi corrigida renomeando `module` para
+`productModule`; não houve desativação de gate. SEC-011 segue `PARTIAL`: a
+revogação durável foi verificada em banco real, mas Stripe live, assinatura e
+replay externos e reconciliação ainda não foram homologados.

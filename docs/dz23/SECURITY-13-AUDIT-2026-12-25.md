@@ -22,7 +22,7 @@ Este documento registra a auditoria solicitada antes de uma eventual release. `P
 | 8   | Regras críticas já eram server-side; cópia de frontend é inerentemente pública.                                                    | Validações permanecem nos routers/serviços; MCP e API têm rate limit. Não foi introduzido segredo no frontend. WAF/CDN externo não está no escopo local.                      | Testes de autorização tRPC/MCP e limites existentes passam; WAF/copy-resistance externo não verificado.                                                                | PARTIAL                        |
 | 9   | Logs e respostas de erro tinham risco de carregar campos sensíveis em estruturas arbitrárias.                                      | Sanitização recursiva, redaction Pino e stack somente fora de produção; admin API usa `safeErrorDetails`.                                                                     | `safe-error.unit.test.ts` e `log.unit.test.ts` passam sem senha, bearer, conteúdo ou stack de produção.                                                                | PASS local                     |
 | 10  | Não foi encontrado endpoint de trial comercial comprovado para integrar antifraude.                                                | Política server-side isolada criada: identidade verificada, domínio descartável, fingerprint HMAC, reuso e rate limit Redis são rejeitados.                                   | `trial-policy.unit.test.ts` cobre identidade não verificada, reuso, sinais ausentes e excesso. Integração em fluxo comercial não verificada porque o fluxo não existe. | PARTIAL / NOT_VERIFIED         |
-| 11  | Refund/cancelamento não persistia revogação durável e poderia permitir reativação tardia.                                          | `Subscription.revokedAt/revocationReason`, migração expand-only, revogação de Team/entitlements/subscription e eventos Stripe idempotentes.                                   | `route.api.test.ts` + `payments.unit.test.ts`: 10 testes passam; teste integrado pós-refund com banco real ainda não executado.                                        | PARTIAL                        |
+| 11  | Refund/cancelamento não persistia revogação durável e poderia permitir reativação tardia.                                          | `Subscription.revokedAt/revocationReason`, migração expand-only, revogação de Team/entitlements/subscription e eventos Stripe idempotentes.                                   | `route.api.test.ts` + `payments.unit.test.ts`: 10 testes passam; `stripe-refund.integration.test.ts` no CI usa banco real e confirma Team/subscription/módulos/ledger/outbox/auditoria; gateway Stripe live ainda não homologado. | PARTIAL                        |
 | 12  | MCP consultava permissão, mas o catálogo não falhava fechado integralmente por entitlement de módulo.                              | Capacidades e ferramentas são revalidadas pelo servidor; módulo/licença local do cliente não concede acesso.                                                                  | Suite MCP 47/47 cobre módulo sem entitlement, ferramenta desconhecida e permission boundary. Ciclo real de revogação de assinatura ainda não integrado.                | PARTIAL                        |
 | 13  | `Domain.status=SUCCESS` agregado não garantia SPF, DKIM, DMARC atuais nem origem exata.                                            | `assertSenderDomainAuthenticationReady()` exige SPF/DKIM/DMARC no SMTP próprio e valida o domínio exato do From.                                                              | `domain-service.unit.test.ts` + `owned-dns-records.unit.test.ts`: 31 testes passam; DNS público, PTR e entregabilidade externa não verificados.                        | PARTIAL                        |
 
@@ -105,6 +105,16 @@ Este documento registra a auditoria solicitada antes de uma eventual release. `P
   `stripe-refund.integration.test.ts`. O teste confirmou revogação durável da
   equipe, assinatura e módulos, além de ledger, outbox e auditoria. O item 11
   permanece `PARTIAL` por ausência de homologação com gateway Stripe live.
+- Web Tests #1519 / run `51844979386`, commit `1f3b9290`: falhou no lint por
+  usar o identificador reservado `module` na asserção de entitlement MCP; a
+  falha foi reproduzida e corrigida em `45e6a7f6`, renomeando-o para
+  `productModule`.
+- Web Tests #1520 / run `51845657732`, commit `45e6a7f6`: terminou
+  `completed/success`. O workflow confirmou typecheck, lint, manifesto,
+  supply-chain, ARM64, MCP, build, unit, tRPC, API e integração, incluindo a
+  asserção de que todos os módulos MCP ficam sem entitlement após o refund.
+  O item 11 permanece `PARTIAL` porque a homologação com gateway Stripe live
+  e a reconciliação externa ainda não foram executadas.
 
 ## Regra de release
 

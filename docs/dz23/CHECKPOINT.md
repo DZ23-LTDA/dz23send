@@ -8110,3 +8110,23 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** seguir para a próxima lacuna obrigatória de segurança,
   preservando teste de falha e CI verde.
+
+## Bloco 2026-12-25 — SEC-011: entitlement MCP revogado após refund
+
+- **Branch/SHA:** `main` / `45e6a7f6`.
+- **Correção:** a integração Stripe de refund também percorre todos os
+  `ProductModule` e confirma que `hasModuleEntitlement` retorna falso após a
+  revogação; a asserção usa `productModule` para satisfazer o lint estrito.
+- **Falha intermediária registrada:** Web Tests #1519 / run `51844979386`
+  falhou no lint pelo identificador reservado `module`; a correção foi feita
+  em `45e6a7f6` e não ocultou nem desabilitou o gate.
+- **CI:** Web Tests #1520 / run `51845657732` → `completed/success`, com os
+  gates de typecheck, lint, manifesto, supply-chain, ARM64, MCP, build,
+  unitários, tRPC, API e integração aprovados.
+- **Estado:** SEC-011 permanece `PARTIAL`; o CI comprova a revogação no banco
+  real e o bloqueio de todos os módulos MCP, mas não substitui a homologação
+  do gateway Stripe live, assinatura/replay externo e reconciliação.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** atacar a próxima lacuna obrigatória com teste negativo,
+  evidência e novo CI verde.

@@ -1,5 +1,20 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — CI #1495 verde após correção de integração
+
+- **SHA:** `0d1c8e10`.
+- **EVIDENCE:** GitHub Actions Web Tests run `51807353884` terminou
+  `completed/success`; typecheck, lint, manifesto, supply-chain, ARM64, MCP,
+  builds, unit, tRPC, API e integração passaram.
+- **Correções desta sequência:** o teste tRPC passou a mockar e verificar a
+  revogação de sessões após aceitar convite; o teste ARC-009 passou a respeitar
+  os entitlements já semeados por `createTeam`; o manifesto foi regenerado para
+  cada SHA publicado.
+- **Limite:** CI verde não homologa Oracle, DNS público/PTR/TCP25, Inbox de
+  provedores externos, Stripe live, WAF, revisão jurídica ou aprovação do dono.
+- **Estado:** `PARTIAL`; o projeto continua ativo e não está liberado como
+  `VERIFIED_COMPLETE`/10-10.
+
 ## 2026-12-25 — gate CI do harness TST-001
 
 - **TASK-ID:** `TST-001-CI-HARNESS-GATE`.

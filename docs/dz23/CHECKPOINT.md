@@ -1,5 +1,24 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — read-path de inbound com fallback explícito e CI verde
+
+- **TASK-ID:** `INBOUND-ROUTE-RULE-READ-PATH`.
+- **Commit:** `f60f6697091e51112fce779fe9d26324ca51a95d`.
+- O snapshot consulta `RoutingRule` ativo, versão 1, em precedência
+  determinística. Quando a relação está vazia durante o expand/contract,
+  usa `AliasDestination` como fallback de compatibilidade; não há fallback
+  quando existem regras ativas.
+- **Regressão local:** `inbound-route-snapshot.unit.test.ts`, 8/8 PASS;
+  Prettier, manifesto e `git diff --check` PASS.
+- **Evidência remota:** GitHub Actions `Web Tests` run `51702791966`,
+  `completed/success`, pipeline completo verde, incluindo typecheck, lint,
+  build, MCP, ARM64, supply-chain, API e integração.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** atacar `QuarantineItem` persistida com boundary
+  real entre o daemon inbound e o control-plane, ou outro requisito MUST da
+  matriz, sem declarar ARC-009 concluído enquanto esse contrato faltar.
+
 ## 2026-12-24 — `RoutingRule` versionada com CI verde
 
 - **TASK-ID:** `ROUTING-RULE-ENTITY`; o encaminhamento ganhou uma entidade de

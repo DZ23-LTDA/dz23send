@@ -13,7 +13,7 @@ com evidência suficiente para release.
 
 - Repositório: `https://github.com/DZ23-LTDA/dz23send`
 - Branch de trabalho/publicação: `main` (`dz23/main` local)
-- Último SHA funcional publicado: `8fd2501f4b9a15d0785e2529f87452790c8d19ab`
+- Último SHA funcional publicado: `f60f6697091e51112fce779fe9d26324ca51a95d`
 - Diretório local: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\app`
 - Matriz obrigatória de progresso: `docs/dz23/OWNER-SOURCE/MATRIZ-DZ23SEND-V7.csv`
 - Matriz MCP complementar: `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
@@ -31,6 +31,19 @@ de integração, homologação, segurança, runtime de e-mail e revisão indepen
 Não aumentar o percentual por inferência: somente promover requisito quando a
 matriz e a evidência correspondente justificarem a mudança.
 
+## Checkpoint mais recente — fallback de rotas com CI verde
+
+- Commit: `f60f6697091e51112fce779fe9d26324ca51a95d`.
+- `RoutingRule` é preferencial quando há regras ativas; fixtures ou dados
+  legados sem regra ativa usam `AliasDestination` como fallback de transição.
+- Regressão unitária local: **8/8 PASS**.
+- Manifesto: **1 registro / 55 artefatos verificados**.
+- GitHub Actions `Web Tests`: run `51702791966`, `completed/success`.
+- O CI completo passou por typecheck, lint, governança, segurança, build,
+  MCP, ARM64, supply-chain, API e integração.
+- O percentual oficial continua **16,67%** porque os requisitos ainda estão
+  em `EXPAND` e não houve promoção adicional na matriz V7.
+
 ## Pacote para troca de IA
 
 O diretório `docs/dz23/OWNER-SOURCE/` contém cópias versionadas dos quatro
@@ -47,6 +60,11 @@ histórico desta conversa.
   backfill de `AliasDestination`, constraints compostas de tenant/alias/
   destino e criação transacional para novos aliases. Migration
   `20261224200000_routing_rule_entity`; CI `51695480177`, 79/79 gates.
+
+- Read-path de inbound: snapshot usa `RoutingRule` quando há regras ativas e
+  preserva fallback explícito para `AliasDestination` durante o expand/contract.
+  Regressão `inbound-route-snapshot.unit.test.ts`: 8/8; CI final `51702791966`,
+  79/79 gates, `completed/success`.
 
 - `DestinationVerification`: entidade tenant-scoped com backfill dos destinos
   legados, FK composta `(destinationId, teamId)`, unicidade por versão e

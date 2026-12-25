@@ -75,6 +75,16 @@ Este documento registra a auditoria solicitada antes de uma eventual release. `P
   observabilidade, não prova de alerta externo, fail2ban/CrowdSec, tarpit de
   dicionário, brute force em portas públicas ou homologação Oracle.
 
+- Web Tests #1511 / run `51832665371`, commit `a1aff417`: mudanças de papel e
+  remoção de membro passaram a atualizar a associação e apagar as sessões
+  persistidas do usuário na mesma transação. O teste dedicado de revogação
+  confirmou `deleteMany({ where: { userId } })`; o workflow completo terminou
+  `success` em 7m56s, incluindo typecheck, lint, manifesto, supply-chain,
+  ARM64, MCP, build, unit, tRPC, API e integração.
+- O item 3 continua `PARTIAL`: a revogação de permissões está implementada e
+  verificada, mas o produto não possui fluxo de troca de senha e o fluxo de
+  troca de e-mail ainda não foi homologado.
+
 ## Regra de release
 
 Os itens 1, 3, 5, 6, 8, 10, 11, 12 e 13 continuam impedindo uma declaração 10/10 por dependerem de integração, homologação ou evidência externa. Não há autorização para promover esses itens a PASS por inspeção estática.

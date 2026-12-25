@@ -529,6 +529,20 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
 - SEC-005 permanece `PARTIAL`: falta ligar o evento a alertas operacionais
   reais e validar fail2ban/CrowdSec, tarpit/dicionário, brute force público e
   Oracle/produção.
+
+### Bloco 2026-12-25 — SEC-003: revogação atômica em mudanças de associação
+
+- `TeamService.updateTeamUserRole` e `TeamService.deleteTeamUser` agora
+  executam a alteração de associação e `session.deleteMany` dentro da mesma
+  transação Prisma. Uma mudança de permissão não deixa sessão antiga ativa
+  nem fica parcialmente aplicada se a revogação falhar.
+- O helper centralizado está em `apps/web/src/server/session-revocation.ts`;
+  o teste dedicado passou **1/1** e a suíte auth relacionada passou **19/19**.
+- Web Tests #1511 / run `51832665371`, SHA `a1aff417`, concluiu
+  `completed/success` em 7m56s com todos os gates e integração.
+- SEC-003 segue `PARTIAL`: não existe fluxo de senha no produto e troca de
+  e-mail ainda não foi homologada; a parte de mudança de permissões está
+  verificada.
 - CI do commit `c579ccb`: GitHub Actions push `49961608905` e Pull Request `49961615187` concluíram `success`; typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, migrations, unitários, tRPC, API e integração passaram. O aviso de depreciação Node.js 20 pertence às actions existentes e não falhou o workflow.
 
 ### Bloco 2026-12-17 — SEC-004: OAuth externo opt-in

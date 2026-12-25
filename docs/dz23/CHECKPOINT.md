@@ -8046,3 +8046,22 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** auditar a próxima lacuna de segurança local, sem publicar
   qualquer commit novo antes de confirmar CI verde.
+
+## Bloco 2026-12-25 — SEC-003 revogação atômica de sessões
+
+- **Branch/SHA:** `main` / `a1aff4171074e6988f3a3ab6c59fb1401460809d`.
+- **Correção:** alteração de papel e remoção de membro atualizam a associação
+  e revogam todas as sessões persistidas do usuário na mesma transação.
+- **Testes locais:** helper de revogação **1/1 PASS**; suíte auth relacionada
+  **19/19 PASS**; Prettier e `git diff --check` PASS. Typecheck/ESLint local
+  ficaram sem saída no ambiente e não foram declarados PASS.
+- **CI:** Web Tests #1511 / run `51832665371` → `completed/success` em 7m56s,
+  com typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, unit,
+  tRPC, API e integração.
+- **Estado:** SEC-003 permanece `PARTIAL` por ausência de fluxo de senha e
+  homologação da troca de e-mail; a revogação por mudança de permissões está
+  verificada.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** seguir para a próxima lacuna obrigatória e só publicar
+  novo código com manifesto e CI correspondentes.

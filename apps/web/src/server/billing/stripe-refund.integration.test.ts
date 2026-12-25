@@ -10,6 +10,7 @@ import {
 } from "~/test/integration/helpers";
 
 import { revokeTeamBillingAccess } from "./payments";
+import { hasModuleEntitlement } from "./module-entitlements";
 
 const describeIntegration = integrationEnabled ? describe : describe.skip;
 
@@ -81,6 +82,9 @@ describeIntegration("Stripe refund entitlement revocation", () => {
         ),
       ),
     );
+    for (const module of Object.values(ProductModule)) {
+      await expect(hasModuleEntitlement(team.id, module)).resolves.toBe(false);
+    }
     await expect(
       db.billingLedgerEntry.findUnique({
         where: {

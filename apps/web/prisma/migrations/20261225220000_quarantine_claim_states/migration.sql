@@ -1,0 +1,2 @@
+ALTER TYPE "QuarantineStatus" ADD VALUE 'RELEASING';
+ALTER TYPE "QuarantineStatus" ADD VALUE 'RESCANNING';

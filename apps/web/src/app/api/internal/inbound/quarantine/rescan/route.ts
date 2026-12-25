@@ -54,7 +54,9 @@ export async function POST(request: Request) {
         ? 404
         : message.startsWith("INVALID_")
           ? 400
-          : message === "QUARANTINE_ITEM_NOT_RESCANNABLE"
+          : message === "QUARANTINE_ITEM_NOT_RESCANNABLE" ||
+              message === "QUARANTINE_ITEM_BUSY" ||
+              message === "QUARANTINE_ITEM_NOT_RETRYABLE"
             ? 409
             : message === "QUARANTINE_RESCAN_NOT_CONFIGURED"
               ? 503

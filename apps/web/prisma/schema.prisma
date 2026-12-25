@@ -139,6 +139,8 @@ enum ProductModule {
 
 enum QuarantineStatus {
   QUARANTINED
+  RELEASING
+  RESCANNING
   RELEASED
   RESCANNED
   REJECTED

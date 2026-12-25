@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  claimQuarantineItem,
   createQuarantineItem,
   transitionQuarantineItem,
 } from "./quarantine-service";
@@ -23,6 +24,7 @@ function fakeDb(findFirstResult: object | null = { id: "q-1", teamId: 7 }) {
         status: "QUARANTINED",
       })),
       findFirst: vi.fn(async () => findFirstResult),
+      updateMany: vi.fn(async () => ({ count: 1 })),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
         id: "q-1",
         ...data,
@@ -62,5 +64,22 @@ describe("quarantine service", () => {
       transitionQuarantineItem(db, 8, "q-1", "RELEASED"),
     ).rejects.toThrow("QUARANTINE_ITEM_NOT_FOUND");
     expect(db.quarantineItem.update).not.toHaveBeenCalled();
+  });
+
+  it("does not run a second quarantine side effect while a claim is active", async () => {
+    const db = {
+      quarantineItem: {
+        updateMany: vi.fn(async () => ({ count: 0 })),
+        findFirst: vi.fn(async () => ({
+          id: "q-1",
+          teamId: 7,
+          status: "RELEASING",
+        })),
+      },
+    } as never;
+
+    await expect(
+      claimQuarantineItem(db, 7, "q-1", "RELEASING"),
+    ).rejects.toThrow("QUARANTINE_ITEM_BUSY");
   });
 });

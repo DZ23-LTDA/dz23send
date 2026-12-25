@@ -21,10 +21,17 @@ vi.mock("~/env", () => ({ env: state }));
 import { rescanQuarantineItem } from "./quarantine-service";
 
 function fakeDb() {
-  const item = { ...state.item };
+  let item = { ...state.item };
   return {
     quarantineItem: {
       findFirst: vi.fn(async () => item),
+      updateMany: vi.fn(
+        async ({ where, data }: { where: { status?: string }; data: Record<string, unknown> }) => {
+          if (where.status && item.status !== where.status) return { count: 0 };
+          item = { ...item, ...data };
+          return { count: 1 };
+        },
+      ),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
         ...item,
         ...data,
@@ -85,9 +92,11 @@ describe("quarantine re-scan boundary", () => {
 
   it("fails closed when the callback is not configured", async () => {
     state.DZ23_INBOUND_QUARANTINE_RESCAN_URL = undefined as unknown as string;
+    const db = fakeDb();
 
-    await expect(rescanQuarantineItem(fakeDb(), 7, "q-1")).rejects.toThrow(
+    await expect(rescanQuarantineItem(db, 7, "q-1")).rejects.toThrow(
       "QUARANTINE_RESCAN_NOT_CONFIGURED",
     );
+    expect(db.quarantineItem.updateMany).not.toHaveBeenCalled();
   });
 });

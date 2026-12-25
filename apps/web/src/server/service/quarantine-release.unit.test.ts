@@ -46,14 +46,30 @@ import { deliverForwardingMessage } from "~/server/service/forwarding-delivery";
 import { releaseQuarantineItem } from "./quarantine-release";
 
 function fakeDb(overrides: Record<string, unknown> = {}) {
-  const item = { ...state.item };
+  let item = { ...state.item };
+  const quarantineItem = {
+    findFirst: vi.fn(async () => item),
+    updateMany: vi.fn(
+      async ({
+        where,
+        data,
+      }: {
+        where: { status?: string };
+        data: Record<string, unknown>;
+      }) => {
+        if (where.status && item.status !== where.status) return { count: 0 };
+        item = { ...item, ...data };
+        return { count: 1 };
+      },
+    ),
+    update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
+      item = { ...item, ...data };
+      return item;
+    }),
+  };
   return {
     quarantineItem: {
-      findFirst: vi.fn(async () => item),
-      update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => ({
-        ...item,
-        ...data,
-      })),
+      ...quarantineItem,
     },
     mailbox: { findFirst: vi.fn(async () => null) },
     forwardingDestination: {

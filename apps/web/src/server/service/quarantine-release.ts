@@ -7,7 +7,10 @@ import {
   type ForwardingDeliveryResult,
 } from "~/server/service/forwarding-delivery";
 import { resolveAliasForwarding } from "~/server/service/alias-service";
-import { transitionQuarantineItem } from "~/server/service/quarantine-service";
+import {
+  claimQuarantineItem,
+  transitionQuarantineItem,
+} from "~/server/service/quarantine-service";
 
 const FORWARDING_ROUTE_HEADER = "X-DZ23-Forwarding-Route";
 
@@ -70,8 +73,9 @@ export async function releaseQuarantineItem(
   if (item.status !== "QUARANTINED") {
     throw new Error("QUARANTINE_ITEM_NOT_RELEASEABLE");
   }
+  const claimed = await claimQuarantineItem(db, teamId, id, "RELEASING");
 
-  const recipient = normalizeAddress(item.recipient);
+  const recipient = normalizeAddress(claimed.recipient);
   const mailbox = await db.mailbox.findFirst({
     where: { teamId, address: recipient, enabled: true },
     select: { id: true },
@@ -80,20 +84,21 @@ export async function releaseQuarantineItem(
     const effect = await deliverInboundMailbox(db, {
       teamId,
       mailboxId: mailbox.id,
-      messageId: item.messageId,
-      raw: item.raw,
+      messageId: claimed.messageId,
+      raw: claimed.raw,
     });
     const released = await transitionQuarantineItem(
       db,
       teamId,
-      item.id,
+      claimed.id,
       "RELEASED",
+      "RELEASING",
     );
     return { item: released, delivery: "MAILBOX", effects: [effect] };
   }
 
   const route = await resolveAliasForwarding(teamId, recipient, {
-    messageId: item.messageId,
+    messageId: claimed.messageId,
     secret: env.DZ23_FORWARDING_ROUTE_SECRET ?? "",
   });
   const destinations = await db.forwardingDestination.findMany({
@@ -119,20 +124,20 @@ export async function releaseQuarantineItem(
     const destination = destinationByAddress.get(normalizeAddress(address));
     if (!destination) throw new Error("FORWARDING_DESTINATION_NOT_VERIFIED");
     const raw = isOwnedForwardingAddress(destination.email)
-      ? withForwardingRouteHeader(item.raw, route.routeToken)
-      : item.raw;
+      ? withForwardingRouteHeader(claimed.raw, route.routeToken)
+      : claimed.raw;
     effects.push(
       await deliverForwardingMessage(
         db,
         {
           teamId,
-          messageId: item.messageId,
+          messageId: claimed.messageId,
           destinationId: destination.id,
           raw,
-          mailFrom: item.mailFrom ?? undefined,
+          mailFrom: claimed.mailFrom ?? undefined,
           routeToken: route.routeToken,
           routingHistory: route.routingHistory,
-          routeContextMessageId: item.messageId,
+          routeContextMessageId: claimed.messageId,
           routeSecret: env.DZ23_FORWARDING_ROUTE_SECRET,
         },
         sendOwnedSmtpRawEmail,
@@ -142,8 +147,9 @@ export async function releaseQuarantineItem(
   const released = await transitionQuarantineItem(
     db,
     teamId,
-    item.id,
+    claimed.id,
     "RELEASED",
+    "RELEASING",
   );
   return { item: released, delivery: "FORWARDING", effects };
 }

@@ -56,6 +56,8 @@ export async function POST(request: Request) {
         : message.startsWith("INVALID_")
           ? 400
           : message === "QUARANTINE_ITEM_NOT_RELEASEABLE" ||
+              message === "QUARANTINE_ITEM_BUSY" ||
+              message === "QUARANTINE_ITEM_NOT_RETRYABLE" ||
               message === "FORWARDING_DESTINATION_NOT_VERIFIED"
             ? 409
             : 502;

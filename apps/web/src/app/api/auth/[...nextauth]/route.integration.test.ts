@@ -63,7 +63,7 @@ describeIntegration("NextAuth email verification boundary", () => {
     const arbitraryEmail = "unverified@example.test";
     const { POST } = await import("./route");
 
-    const response = await POST(
+    await POST(
       new NextRequest("http://localhost/api/auth/signin/email", {
         method: "POST",
         headers: { "content-type": "application/x-www-form-urlencoded" },

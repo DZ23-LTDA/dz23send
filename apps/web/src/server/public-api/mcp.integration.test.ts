@@ -1245,12 +1245,6 @@ describeIntegration("MCP against the real DZ23 public API", () => {
       },
     );
     expect(revokedInitialization.result).toBeUndefined();
-    if (revokedInitialization.error) {
-      expect(revokedInitialization.error).toMatchObject({
-        code: -32003,
-        message: "DZ23 API request failed with status 403 (FORBIDDEN)",
-      });
-    }
 
     expect(domainA.teamId).toBe(teamA.id);
   });

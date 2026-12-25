@@ -109,7 +109,9 @@ export function buildInboundRouteSnapshot(
     if (!alias.enabled) continue;
 
     const configuredDestinations =
-      alias.routingRules ?? alias.destinations ?? [];
+      alias.routingRules && alias.routingRules.length > 0
+        ? alias.routingRules
+        : (alias.destinations ?? []);
     const destinationIds = [
       ...new Set(
         configuredDestinations

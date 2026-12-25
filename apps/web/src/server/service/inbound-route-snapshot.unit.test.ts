@@ -97,6 +97,24 @@ describe("inbound route snapshot", () => {
     });
   });
 
+  it("falls back to legacy destinations when no routing rule exists", () => {
+    expect(
+      buildInboundRouteSnapshot([
+        {
+          teamId: 7,
+          address: "legacy@example.test",
+          enabled: true,
+          destinations: [destination("legacy")],
+          routingRules: [],
+        },
+      ]),
+    ).toEqual({
+      tenants: {
+        "7": { aliases: { "legacy@example.test": ["legacy"] } },
+      },
+    });
+  });
+
   it("projects an active mailbox alongside an alias on the same address", () => {
     expect(
       buildInboundRouteSnapshot(

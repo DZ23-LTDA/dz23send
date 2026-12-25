@@ -96,6 +96,16 @@ Este documento registra a auditoria solicitada antes de uma eventual release. `P
   ARM64, MCP, build, unit, tRPC, API e integração. O CI confirma o registro
   documental; SEC-003 continua `PARTIAL` pelas lacunas de senha/e-mail.
 
+- Web Tests #1515 / run `51839283461`, commit `5de20677`: falhou no teste de
+  integração Stripe porque o fixture inseria entitlements já criadas por
+  `createTeam()` (`P2002`). A falha foi reproduzida, corrigida em `b90c9cdb` e
+  não foi tratada como PASS.
+- Web Tests #1517 / run `51842182413`, commit `fe9ddf16`: terminou
+  `completed/success` com todos os gates, incluindo a integração real
+  `stripe-refund.integration.test.ts`. O teste confirmou revogação durável da
+  equipe, assinatura e módulos, além de ledger, outbox e auditoria. O item 11
+  permanece `PARTIAL` por ausência de homologação com gateway Stripe live.
+
 ## Regra de release
 
 Os itens 1, 3, 5, 6, 8, 10, 11, 12 e 13 continuam impedindo uma declaração 10/10 por dependerem de integração, homologação ou evidência externa. Não há autorização para promover esses itens a PASS por inspeção estática.

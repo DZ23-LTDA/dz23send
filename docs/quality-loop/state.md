@@ -555,6 +555,14 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
   confirmou o registro documental do SEC-003; nenhuma promoção de requisito
   foi feita.
 
+- Web Tests #1515 / run `51839283461`, commit `5de20677`: falhou no fixture
+  de integração Stripe por duplicidade de entitlements seedadas (`P2002`). A
+  causa foi corrigida em `b90c9cdb`.
+- Web Tests #1517 / run `51842182413`, commit `fe9ddf16`: terminou
+  `completed/success` com todos os gates e integração real. A prova de
+  reembolso confirmou revogação durável no banco, mas SEC-011 permanece
+  `PARTIAL` sem homologação do gateway Stripe live.
+
 ### Bloco 2026-12-17 — SEC-004: OAuth externo opt-in
 
 - `OAUTH_ENABLED=false` passou a ser o default validado no ambiente; GitHub/Google só entram no `authOptions` quando a flag é explicitamente `true` e o par completo de credenciais existe.

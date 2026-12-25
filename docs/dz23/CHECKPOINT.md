@@ -8092,3 +8092,21 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** implementar e provar a próxima correção de segurança
   local, mantendo teste negativo, manifesto e workflow verde.
+
+## Bloco 2026-12-25 — SEC-011 reembolso Stripe verificado no banco
+
+- **Branch/SHA:** `main` / `fe9ddf16afd2e0935c93076f8a8bd75c1ac87a92`.
+- **Correção:** `revokeTeamBillingAccess` ficou coberta por integração real;
+  o teste valida equipe FREE/inativa, assinatura cancelada e revogada,
+  módulos desabilitados, ledger negativo, outbox idempotente e auditoria.
+- **Teste local:** suíte unitária de billing **10/10 PASS**; integração local
+  não executável por ausência de `DATABASE_URL`, `NEXTAUTH_URL` e `REDIS_URL`.
+- **CI:** Web Tests #1517 / run `51842182413` → `completed/success`, com
+  typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, unit, tRPC,
+  API e integração.
+- **Estado:** SEC-011 continua `PARTIAL`; falta homologar o webhook contra o
+  gateway Stripe live. A lacuna de persistência em banco real está fechada.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** seguir para a próxima lacuna obrigatória de segurança,
+  preservando teste de falha e CI verde.

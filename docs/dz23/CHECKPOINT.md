@@ -7985,6 +7985,25 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
 - **Próximo passo exato:** avançar outra fatia local e manter o CI verde como
   requisito de publicação.
 
+## Bloco 2026-12-25 — SEC-005 rate limit por identidade no magic link
+
+- **TASK-ID:** `SEC-005-AUTH-IDENTITY-RATE-LIMIT`
+- **SHA final:** `8948481c1e4dba9cb868a48bacd4bb62d1bb3580` em `main`.
+- **Correção:** o endpoint de login por e-mail agora aplica limite por IP e
+  por identidade normalizada. A identidade usa SHA-256 somente para a chave
+  Redis; o endereço bruto não é armazenado na chave. Redis indisponível
+  continua fail-closed e e-mail inválido é rejeitado antes do NextAuth.
+- **Evidência:** `auth-email-rate-limit.unit.test.ts` cobre limite da
+  identidade, normalização sem exposição do e-mail e rejeição de identidade
+  inválida. Web Tests #1505 / run `51824536555` terminou `success` com todos
+  os gates e integração.
+- **Limite:** SEC-005 segue `PARTIAL`: ainda faltam ensaios de brute force no
+  SMTP, lockout progressivo/fail2ban ou CrowdSec e alertas operacionais.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** continuar outra fatia local sem publicar antes do
+  CI verde.
+
 ## Bloco 2026-12-25 — C13 sender-domain authentication boundary
 
 - **TASK-ID:** `C13-SENDER-DOMAIN-AUTH`

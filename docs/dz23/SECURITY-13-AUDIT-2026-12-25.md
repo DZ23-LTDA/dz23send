@@ -54,6 +54,11 @@ Este documento registra a auditoria solicitada antes de uma eventual release. `P
   MFA passou com testes de usuário não-admin, rate limit fail-closed, código
   inválido sem mutação e recovery code de uso único. A execução completa
   também terminou `success`.
+- Web Tests #1505 / run `51824536555`, commit `8948481c`: o login por magic
+  link passou a limitar simultaneamente por IP e por identidade de e-mail,
+  usando hash SHA-256 na chave Redis e sem armazenar o endereço na chave.
+  Testes cobrem normalização, rejeição de identidade inválida e limite 429;
+  a execução completa terminou `success`.
 
 ## Regra de release
 

@@ -1,11 +1,15 @@
+import { createServer } from "node:http";
 import {
   createInboundSmtpServer,
   createLocalSpool,
   enabledRouteTargets,
+  hasInboundPolicyChecks,
   InboundWorker,
   inboundMessageId,
   routeTargets,
+  runInboundPolicyChecks,
   type AliasTable,
+  type InboundPolicy,
   type InboundPolicyContext,
   type InboundPolicyDecision,
   type InboundMessage,
@@ -27,6 +31,9 @@ const bounceUrl = process.env.DZ23_INBOUND_BOUNCE_URL;
 const mailboxDeliveryUrl = process.env.DZ23_INBOUND_MAILBOX_DELIVERY_URL;
 const reconcileUrl = process.env.DZ23_INBOUND_RECONCILE_URL;
 const quarantineUrl = process.env.DZ23_INBOUND_QUARANTINE_URL;
+const quarantineRescanPort = Number(
+  process.env.DZ23_INBOUND_QUARANTINE_RESCAN_PORT ?? 0,
+);
 const moduleForwardEnabled = parseModuleSwitch(
   process.env.DZ23_MODULE_FORWARD_ENABLED,
   "DZ23_MODULE_FORWARD_ENABLED",
@@ -50,6 +57,10 @@ if (reconcileUrl && !syncToken)
   throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with reconcile URL");
 if (quarantineUrl && !syncToken)
   throw new Error("DZ23_INBOUND_SYNC_TOKEN is required with quarantine URL");
+if (quarantineRescanPort > 0 && !syncToken)
+  throw new Error(
+    "DZ23_INBOUND_SYNC_TOKEN is required with quarantine re-scan server",
+  );
 if (!routesJson && !controlUrl) {
   throw new Error(
     "DZ23_INBOUND_ROUTES_JSON or DZ23_INBOUND_CONTROL_URL is required",
@@ -254,6 +265,9 @@ async function deliverMailbox(mailboxId: string, message: InboundMessage) {
 }
 
 const spool = createLocalSpool(spoolRoot);
+const inboundPolicy: InboundPolicy | undefined = quarantineUrl
+  ? { quarantine: quarantineMessage }
+  : undefined;
 const worker =
   deliveryUrl || mailboxDeliveryUrl || bounceUrl
     ? new InboundWorker(spool, table, new Map(), {
@@ -300,7 +314,7 @@ const server = createInboundSmtpServer({
     Boolean(mailboxDeliveryUrl) && moduleMailboxEnabled,
   moduleForwardEnabled,
   moduleMailboxEnabled,
-  policy: quarantineUrl ? { quarantine: quarantineMessage } : undefined,
+  policy: inboundPolicy,
 });
 
 server.on("error", (error) => {
@@ -310,6 +324,91 @@ server.on("error", (error) => {
 server.listen(port, host, () => {
   console.log(`DZ23 inbound SMTP listening on ${host}:${port}`);
 });
+
+function readHttpBody(request: import("node:http").IncomingMessage, maxBytes: number) {
+  return new Promise<string>((resolve, reject) => {
+    const chunks: Buffer[] = [];
+    let total = 0;
+    request.on("data", (chunk: Buffer | string) => {
+      const buffer = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      total += buffer.byteLength;
+      if (total > maxBytes) {
+        reject(new Error("PAYLOAD_TOO_LARGE"));
+        request.destroy();
+        return;
+      }
+      chunks.push(buffer);
+    });
+    request.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
+    request.on("error", reject);
+  });
+}
+
+let rescanServer: ReturnType<typeof createServer> | undefined;
+if (quarantineRescanPort > 0) {
+  rescanServer = createServer(async (request, response) => {
+    response.setHeader("Cache-Control", "no-store");
+    if (request.method !== "POST" || request.url !== "/internal/inbound/quarantine/rescan") {
+      response.writeHead(404).end("Not found");
+      return;
+    }
+    const authorization = request.headers.authorization;
+    if (authorization !== `Bearer ${syncToken}`) {
+      response.writeHead(401).end("Unauthorized");
+      return;
+    }
+    try {
+      if (!hasInboundPolicyChecks(inboundPolicy)) {
+        response
+          .writeHead(503, { "Content-Type": "application/json" })
+          .end(JSON.stringify({ error: "INBOUND_RESCAN_POLICY_NOT_CONFIGURED" }));
+        return;
+      }
+      const body = JSON.parse(await readHttpBody(request, 26 * 1024 * 1024)) as Partial<{
+        teamId: number;
+        messageId: string;
+        recipient: string;
+        remoteAddress: string;
+        mailFrom: string;
+        raw: string;
+      }>;
+      if (
+        typeof body.teamId !== "number" ||
+        typeof body.messageId !== "string" ||
+        typeof body.recipient !== "string" ||
+        typeof body.remoteAddress !== "string" ||
+        typeof body.raw !== "string" ||
+        (body.mailFrom !== undefined && typeof body.mailFrom !== "string")
+      ) {
+        response
+          .writeHead(400, { "Content-Type": "application/json" })
+          .end(JSON.stringify({ error: "INVALID_REQUEST" }));
+        return;
+      }
+      const decision = await runInboundPolicyChecks(inboundPolicy, {
+        tenantId: body.teamId,
+        recipient: body.recipient,
+        remoteAddress: body.remoteAddress,
+        mailFrom: body.mailFrom,
+        raw: body.raw,
+      });
+      response
+        .writeHead(200, { "Content-Type": "application/json" })
+        .end(JSON.stringify(decision));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "RESCAN_FAILED";
+      const status = message === "PAYLOAD_TOO_LARGE" ? 413 : 400;
+      if (!response.headersSent)
+        response.writeHead(status, { "Content-Type": "application/json" });
+      response.end(JSON.stringify({ error: message }));
+    }
+  });
+  rescanServer.listen(quarantineRescanPort, host, () => {
+    console.log(
+      `DZ23 inbound quarantine re-scan listening on ${host}:${quarantineRescanPort}`,
+    );
+  });
+}
 
 if (controlUrl) {
   const timer = setInterval(
@@ -369,7 +468,13 @@ if (reconcileUrl && !worker) {
 }
 
 function shutdown() {
-  server.close(() => process.exit(0));
+  let remaining = 1 + (rescanServer ? 1 : 0);
+  const done = () => {
+    remaining -= 1;
+    if (remaining === 0) process.exit(0);
+  };
+  server.close(done);
+  rescanServer?.close(done);
 }
 
 for (const signal of ["SIGINT", "SIGTERM"] as const)

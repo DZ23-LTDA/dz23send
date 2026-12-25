@@ -17,6 +17,8 @@ import {
   recipientUsesCatchAll,
   routeRecipient,
   routeTargets,
+  hasInboundPolicyChecks,
+  runInboundPolicyChecks,
   type AliasTable,
   type InboundPolicy,
   type InboundMessage,
@@ -45,6 +47,37 @@ describe("SMTP envelope normalization", () => {
     );
     expect(normalizeEnvelopeMailFrom({ address: "" })).toBeUndefined();
     expect(normalizeEnvelopeMailFrom(undefined)).toBeUndefined();
+  });
+});
+
+describe("inbound quarantine re-scan policy boundary", () => {
+  it("runs the same configured policy chain and exposes whether it is configured", async () => {
+    const context = {
+      tenantId: 7,
+      recipient: "alias@example.test",
+      remoteAddress: "192.0.2.10",
+      raw: "Subject: rescan\n\nbody",
+    };
+    expect(hasInboundPolicyChecks(undefined)).toBe(false);
+    await expect(runInboundPolicyChecks(undefined, context)).resolves.toEqual({
+      action: "accept",
+    });
+    const order: string[] = [];
+    const policy: InboundPolicy = {
+      spf: () => {
+        order.push("spf");
+      },
+      rspamd: () => {
+        order.push("rspamd");
+        return { action: "quarantine", reason: "score" };
+      },
+    };
+    expect(hasInboundPolicyChecks(policy)).toBe(true);
+    await expect(runInboundPolicyChecks(policy, context)).resolves.toMatchObject({
+      action: "quarantine",
+      reason: "score",
+    });
+    expect(order).toEqual(["spf", "rspamd"]);
   });
 });
 

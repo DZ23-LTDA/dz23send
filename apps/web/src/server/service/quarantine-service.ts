@@ -3,6 +3,7 @@ import type {
   QuarantineItem,
   QuarantineStatus,
 } from "@prisma/client";
+import { env } from "~/env";
 
 export type CreateQuarantineItemInput = {
   teamId: number;
@@ -78,4 +79,96 @@ export async function transitionQuarantineItem(
       ...(status === "RESCANNED" ? { rescannedAt: new Date() } : {}),
     },
   });
+}
+
+export type QuarantineRescanDecision =
+  | { action: "accept"; reason?: string }
+  | { action: "reject"; reason?: string; code?: number }
+  | { action: "quarantine"; reason?: string; code?: number };
+
+/**
+ * Executes a re-scan in the private inbound policy boundary. The control
+ * plane never treats a missing callback or a malformed response as a pass.
+ */
+export async function rescanQuarantineItem(
+  db: QuarantineDb,
+  teamId: number,
+  id: string,
+) {
+  if (!Number.isSafeInteger(teamId) || teamId < 1 || !id) {
+    throw new Error("INVALID_QUARANTINE_ITEM");
+  }
+  const item = await db.quarantineItem.findFirst({ where: { id, teamId } });
+  if (!item) throw new Error("QUARANTINE_ITEM_NOT_FOUND");
+  if (item.status === "RESCANNED") return { item, decision: { action: "accept" as const } };
+  if (item.status !== "QUARANTINED")
+    throw new Error("QUARANTINE_ITEM_NOT_RESCANNABLE");
+
+  const url = env.DZ23_INBOUND_QUARANTINE_RESCAN_URL;
+  const token = env.DZ23_INBOUND_SYNC_TOKEN;
+  if (!url || !token) throw new Error("QUARANTINE_RESCAN_NOT_CONFIGURED");
+
+  let response: Response;
+  try {
+    response = await fetch(url, {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${token}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        teamId: item.teamId,
+        messageId: item.messageId,
+        recipient: item.recipient,
+        remoteAddress: item.remoteAddress,
+        mailFrom: item.mailFrom,
+        raw: item.raw,
+      }),
+      signal: AbortSignal.timeout(30_000),
+    });
+  } catch {
+    throw new Error("QUARANTINE_RESCAN_UNAVAILABLE");
+  }
+  const body = (await response.json().catch(() => null)) as
+    | Partial<QuarantineRescanDecision>
+    | null;
+  if (!response.ok) throw new Error("QUARANTINE_RESCAN_FAILED");
+  if (
+    !body ||
+    (body.action !== "accept" &&
+      body.action !== "reject" &&
+      body.action !== "quarantine")
+  ) {
+    throw new Error("QUARANTINE_RESCAN_INVALID_RESULT");
+  }
+
+  if (body.action === "accept") {
+    const rescanned = await transitionQuarantineItem(
+      db,
+      teamId,
+      item.id,
+      "RESCANNED",
+    );
+    return { item: rescanned, decision: body };
+  }
+  if (body.action === "reject") {
+    const rejected = await transitionQuarantineItem(
+      db,
+      teamId,
+      item.id,
+      "REJECTED",
+    );
+    return { item: rejected, decision: body };
+  }
+
+  const held = await db.quarantineItem.update({
+    where: { id: item.id },
+    data: {
+      lastError: `RESCAN_QUARANTINED${body.reason ? `: ${body.reason}` : ""}`.slice(
+        0,
+        1_000,
+      ),
+    },
+  });
+  return { item: held, decision: body };
 }

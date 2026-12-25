@@ -672,7 +672,13 @@ function policyError(decision: InboundPolicyDecision): Error {
   );
 }
 
-async function runPolicyChecks(
+export function hasInboundPolicyChecks(policy: InboundPolicy | undefined) {
+  return Boolean(
+    policy?.spf || policy?.dkim || policy?.dmarc || policy?.rspamd || policy?.av,
+  );
+}
+
+export async function runInboundPolicyChecks(
   policy: InboundPolicy | undefined,
   context: InboundPolicyContext,
 ): Promise<InboundPolicyDecision> {
@@ -882,7 +888,7 @@ export function createInboundSmtpServer(
             mailFrom,
             raw,
           };
-          const decision = await runPolicyChecks(options.policy, context);
+        const decision = await runInboundPolicyChecks(options.policy, context);
           if (decision.action === "reject") throw policyError(decision);
           if (decision.action === "quarantine") {
             quarantined.push({ context, decision });

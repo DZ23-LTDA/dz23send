@@ -108,6 +108,8 @@ export const env = createEnv({
     ADMIN_API_TOKEN: z.string().min(32).optional(),
     /** Bearer/HMAC secret for the private inbound route synchronizer. */
     DZ23_INBOUND_SYNC_TOKEN: z.string().min(32).optional(),
+    /** Private inbound daemon callback used to execute quarantine re-scans. */
+    DZ23_INBOUND_QUARANTINE_RESCAN_URL: z.string().url().optional(),
     /** HMAC secret for validating forwarding route proofs at the internal delivery boundary. */
     DZ23_FORWARDING_ROUTE_SECRET: z.string().min(32).optional(),
     /** Private bearer shared only by the SMTP edge and this web control plane. */
@@ -266,6 +268,8 @@ export const env = createEnv({
     DISCORD_WEBHOOK_URL: process.env.DISCORD_WEBHOOK_URL,
     ADMIN_API_TOKEN: process.env.ADMIN_API_TOKEN || undefined,
     DZ23_INBOUND_SYNC_TOKEN: process.env.DZ23_INBOUND_SYNC_TOKEN || undefined,
+    DZ23_INBOUND_QUARANTINE_RESCAN_URL:
+      process.env.DZ23_INBOUND_QUARANTINE_RESCAN_URL || undefined,
     DZ23_FORWARDING_ROUTE_SECRET:
       process.env.DZ23_FORWARDING_ROUTE_SECRET || undefined,
     DZ23_SMTP_AUTH_TOKEN: process.env.DZ23_SMTP_AUTH_TOKEN || undefined,

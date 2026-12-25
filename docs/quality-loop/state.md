@@ -545,6 +545,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
   verificada.
 - CI do commit `c579ccb`: GitHub Actions push `49961608905` e Pull Request `49961615187` concluíram `success`; typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, migrations, unitários, tRPC, API e integração passaram. O aviso de depreciação Node.js 20 pertence às actions existentes e não falhou o workflow.
 
+- Web Tests #1512 / run `51833856384`, commit `a8409440`: terminou
+  `completed/success` e confirmou o checkpoint documental publicado, com
+  typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, unit, tRPC, API
+  e integração. SEC-003 permanece `PARTIAL` pelas lacunas de senha e e-mail.
+
 ### Bloco 2026-12-17 — SEC-004: OAuth externo opt-in
 
 - `OAUTH_ENABLED=false` passou a ser o default validado no ambiente; GitHub/Google só entram no `authOptions` quando a flag é explicitamente `true` e o par completo de credenciais existe.

@@ -8065,3 +8065,18 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** seguir para a próxima lacuna obrigatória e só publicar
   novo código com manifesto e CI correspondentes.
+
+## Bloco 2026-12-25 — CI verde do checkpoint SEC-003
+
+- **EVIDENCE:** Web Tests #1512 / run `51833856384`, commit `a8409440` →
+  `completed/success`; typecheck, lint, manifesto, supply-chain, ARM64, MCP,
+  build, unit, tRPC, API e integração concluídos com sucesso.
+- **Resultado:** a documentação e o checkpoint do bloco SEC-003 foram
+  validados pelo CI remoto; falhas históricas permanecem registradas.
+- **Estado:** SEC-003 continua `PARTIAL`; revogação por mudança de papel e
+  remoção de membro está verificada, mas senha e troca de e-mail ainda não
+  estão homologadas.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** iniciar a próxima lacuna obrigatória de segurança local;
+  qualquer alteração de código deverá ter teste de falha, manifesto e CI verde.

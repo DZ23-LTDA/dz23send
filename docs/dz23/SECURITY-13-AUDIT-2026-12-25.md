@@ -85,6 +85,12 @@ Este documento registra a auditoria solicitada antes de uma eventual release. `P
   verificada, mas o produto não possui fluxo de troca de senha e o fluxo de
   troca de e-mail ainda não foi homologado.
 
+- Web Tests #1512 / run `51833856384`, commit `a8409440`: terminou
+  `completed/success` e confirmou o estado documental publicado, incluindo
+  typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, unit, tRPC, API
+  e integração. A evidência confirma o checkpoint do SEC-003, sem promover o
+  item além do escopo verificado.
+
 ## Regra de release
 
 Os itens 1, 3, 5, 6, 8, 10, 11, 12 e 13 continuam impedindo uma declaração 10/10 por dependerem de integração, homologação ou evidência externa. Não há autorização para promover esses itens a PASS por inspeção estática.

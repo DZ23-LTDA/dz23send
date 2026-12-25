@@ -7947,6 +7947,28 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
 - **Próximo passo exato:** avançar a próxima fatia obrigatória mantendo o
   requisito de novo push somente com CI verde.
 
+## Bloco 2026-12-25 — SEC-004 tela operacional de MFA
+
+- **TASK-ID:** `SEC-004-ADMIN-MFA-UI`
+- **SHA final:** `5ea3fab29d473a729d81b29b93569bf562c27a88` em `main`.
+- **Implementação:** `/admin/security` consulta o estado do MFA, inicia o
+  enrollment, mostra a URI/chave manual durante a configuração, confirma o
+  TOTP e permite verificar a sessão com TOTP ou recovery code. Os recovery
+  codes aparecem uma única vez com instrução explícita de armazenamento
+  offline. O endpoint GET/POST permanece protegido por sessão e
+  `isPlatformAdmin`.
+- **Evidência:** Web Tests #1501 / run `51818308130` terminou `success`,
+  cobrindo typecheck, lint, manifesto, gates de segurança/supply-chain,
+  builds, MCP, unit, tRPC, API e integração.
+- **Limite:** SEC-004 ainda é `PARTIAL` até a homologação operacional no
+  ambiente implantado e revisão independente. A tela não cria uma prova de
+  produção por si só.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**, condicionada às
+  dependências externas já registradas.
+- **Próximo passo exato:** selecionar a próxima fatia local independente e
+  publicar somente após o CI correspondente ficar verde.
+
 ## Bloco 2026-12-25 — C13 sender-domain authentication boundary
 
 - **TASK-ID:** `C13-SENDER-DOMAIN-AUTH`

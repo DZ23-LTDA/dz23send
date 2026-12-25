@@ -43,27 +43,51 @@ function assertLabel(value: string, name: string) {
   }
 }
 
-export function buildOwnedDnsRecords(config: OwnedDnsConfig): OwnedDnsRecord[] {
-  const domain = normalizeName(config.domain);
-  if (!domain || domain.includes(" ") || !domain.includes(".")) {
-    throw new Error("Invalid DNS domain");
+function assertDnsName(value: string, name: string) {
+  const normalized = normalizeName(value);
+  const labels = normalized.split(".");
+  if (
+    !normalized ||
+    normalized.length > 253 ||
+    labels.some(
+      (label) =>
+        label.length > 63 ||
+        !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(label),
+    )
+  ) {
+    throw new Error(`Invalid DNS ${name}`);
   }
+  return normalized;
+}
+
+export function buildOwnedDnsRecords(config: OwnedDnsConfig): OwnedDnsRecord[] {
+  const domain = assertDnsName(config.domain, "domain");
   assertLabel(config.dkimSelector, "selector");
   const returnPathSubdomain = normalizeName(
     config.returnPathSubdomain ?? "mail",
   );
   assertLabel(returnPathSubdomain, "return-path subdomain");
-  if (!config.verificationToken.trim() || !config.dkimPublicKey.trim()) {
+  const verificationToken = config.verificationToken.trim();
+  const dkimPublicKey = config.dkimPublicKey.trim();
+  if (
+    !/^[A-Za-z0-9._~-]{1,256}$/.test(verificationToken) ||
+    !/^[A-Za-z0-9+/=]{16,4096}$/.test(dkimPublicKey)
+  ) {
     throw new Error("DNS verification and DKIM material are required");
   }
   const policy = config.dmarcPolicy ?? "none";
+  const spfInclude = assertDnsName(config.spfInclude, "SPF include");
 
   const spfValue =
-    config.spfValue?.trim() ||
-    `v=spf1 include:${normalizeName(config.spfInclude)} ~all`;
-  if (!spfValue.toLowerCase().startsWith("v=spf1 ")) {
+    config.spfValue?.trim() || `v=spf1 include:${spfInclude} ~all`;
+  if (
+    spfValue.length > 255 ||
+    /[\r\n]/.test(spfValue) ||
+    !spfValue.toLowerCase().startsWith("v=spf1 ")
+  ) {
     throw new Error("Invalid DNS SPF value");
   }
+  const mxHostname = assertDnsName(config.mxHostname, "MX hostname");
   const tlsRptRua = config.tlsRptRua?.trim() || `mailto:tlsrpt@${domain}`;
   if (!/^mailto:[^\s@]+@[^\s@]+$/i.test(tlsRptRua)) {
     throw new Error("Invalid DNS TLS-RPT reporting URI");
@@ -73,12 +97,12 @@ export function buildOwnedDnsRecords(config: OwnedDnsConfig): OwnedDnsRecord[] {
     {
       type: "TXT",
       name: domain,
-      values: [`dz23-domain-verification=${config.verificationToken.trim()}`],
+      values: [`dz23-domain-verification=${verificationToken}`],
     },
     {
       type: "TXT",
       name: `${config.dkimSelector}._domainkey.${domain}`,
-      values: [`v=DKIM1; k=rsa; p=${config.dkimPublicKey.trim()}`],
+      values: [`v=DKIM1; k=rsa; p=${dkimPublicKey}`],
     },
     {
       type: "TXT",
@@ -89,7 +113,7 @@ export function buildOwnedDnsRecords(config: OwnedDnsConfig): OwnedDnsRecord[] {
       type: "MX",
       name: `${returnPathSubdomain}.${domain}`,
       priority: 10,
-      values: [normalizeName(config.mxHostname)],
+      values: [mxHostname],
     },
     {
       type: "TXT",

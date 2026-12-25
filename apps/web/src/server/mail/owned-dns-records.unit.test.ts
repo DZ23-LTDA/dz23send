@@ -5,7 +5,7 @@ const config = {
   domain: "Example.test.",
   verificationToken: "token-123",
   dkimSelector: "dz23",
-  dkimPublicKey: "PUBLICKEY",
+  dkimPublicKey: "PUBLICKEY0123456",
   mxHostname: "mx.dz23.test.",
   spfInclude: "spf.dz23.test.",
 };
@@ -77,6 +77,27 @@ describe("owned DNS records", () => {
         tlsRptRua: "https://reports.example.test",
       }),
     ).toThrow("TLS-RPT");
+  });
+
+  it("rejects control characters and invalid DNS names before rendering TXT/MX", () => {
+    expect(() =>
+      buildOwnedDnsRecords({ ...config, domain: "example.test\r\nTXT" }),
+    ).toThrow("Invalid DNS domain");
+    expect(() =>
+      buildOwnedDnsRecords({ ...config, mxHostname: "-mx.example.test" }),
+    ).toThrow("Invalid DNS MX hostname");
+    expect(() =>
+      buildOwnedDnsRecords({ ...config, spfInclude: "spf.example\ntest" }),
+    ).toThrow("Invalid DNS SPF include");
+    expect(() =>
+      buildOwnedDnsRecords({ ...config, verificationToken: "token\r\nx" }),
+    ).toThrow("DNS verification and DKIM material");
+    expect(() =>
+      buildOwnedDnsRecords({ ...config, dkimPublicKey: "not a key" }),
+    ).toThrow("DNS verification and DKIM material");
+    expect(() =>
+      buildOwnedDnsRecords({ ...config, spfValue: "v=spf1 ~all\r\nTXT" }),
+    ).toThrow("Invalid DNS SPF value");
   });
 
   it("accepts an explicit tenant-controlled TLS-RPT mailbox", () => {

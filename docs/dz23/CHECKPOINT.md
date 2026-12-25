@@ -1,5 +1,21 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — validação de nomes e materiais DNS
+
+- **TASK-ID:** `SEND-003-DNS-INPUT-BOUNDARY`.
+- **Implementado:** o gerador DNS agora valida FQDNs de domínio, SPF include e
+  MX por label/limite DNS; rejeita controle CR/LF em token, SPF e materiais;
+  limita e valida token de verificação, chave DKIM e valor SPF antes de montar
+  TXT/MX. O detector de drift existente continua comparando registros
+  canônicos.
+- **Evidência local:** `owned-dns-records.unit.test.ts` — **5/5 PASS**;
+  Prettier e `git diff --check` PASS. O corpus cobre geração, drift,
+  selector/chave ausente, TLS-RPT e entradas DNS malformadas.
+- **Limite:** SEND-003 permanece `PARTIAL` até publicação e leitura em DNS de
+  teste com transcript/log e verificação real de drift.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## 2026-12-25 — BCC removido do MIME SMTP bruto
 
 - **TASK-ID:** `SEND-008-SMTP-BCC-BOUNDARY`.

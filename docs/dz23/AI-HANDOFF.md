@@ -1,5 +1,17 @@
 # DZ23SEND — AI Handoff Operacional
 
+## Checkpoint 2026-12-25 — boundary de entradas DNS
+
+- O gerador de registros próprios valida nomes DNS por label, limite de
+  comprimento, material DKIM/token e SPF sem controle CR/LF antes de produzir
+  TXT/MX.
+- Evidência local: `owned-dns-records.unit.test.ts`, **5/5 PASS**; Prettier e
+  `git diff --check` PASS.
+- SEND-003 continua `PARTIAL` até ensaio com DNS de teste, leitura observada e
+  detecção de drift em runtime.
+- Percentual oficial: **16,67% (20/120 PASS, 79 PARTIAL, 21 NOT_TESTED)**.
+  ETA: **5–11 dias úteis adicionais**.
+
 ## Checkpoint 2026-12-25 — BCC protegido no SMTP próprio
 
 - Corrigido vazamento de BCC no MIME bruto: `sendOwnedSmtpEmail` não passa

@@ -1,5 +1,17 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — gate CI do harness TST-001
+
+- **TASK-ID:** `TST-001-CI-HARNESS-GATE`.
+- **Correção:** o workflow agora registra Node/pnpm, executa
+  `pnpm bootstrap:test`, `pnpm verify:search-fixture` e sempre executa
+  `pnpm bootstrap:test:down` por `trap`, verificando que containers, volumes e
+  redes da fixture foram removidos.
+- **Critério:** o workflow usa `.nvmrc` (`24.22.3`) e o package manager
+  pinado; a promoção de TST-001 depende do primeiro run verde deste gate.
+- **Estado:** `PARTIAL` até o CI executar o novo passo; a execução local em
+  Node `26.13.1` permanece diagnóstica e não é usada como PASS.
+
 ## 2026-12-25 — transcript sanitizado da fixture DNS
 
 - **TASK-ID:** `SEND-003-DNS-TRANSCRIPT`.

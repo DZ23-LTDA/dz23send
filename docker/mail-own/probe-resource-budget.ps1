@@ -175,7 +175,14 @@ try {
   }
   $budgetBytes = [int64]$BudgetGiB * 1GB
   $withinBudget = $maxTotalBytes -lt $budgetBytes
-  $configuredLimitBytes = ($limitByService.Values | Measure-Object -Sum).Sum
+  # Do not rely on Measure-Object returning a non-null Sum for a hashtable
+  # value collection under every PowerShell host. An explicit Int64 accumulator
+  # keeps the budget gate deterministic and fails closed on malformed values.
+  $configuredLimitBytes = [int64]0
+  foreach ($value in $limitByService.Values) {
+    if ($null -eq $value) { throw "Resource budget service has a null memory limit" }
+    $configuredLimitBytes += [int64]$value
+  }
   $withinConfiguredBudget = $configuredLimitBytes -le $budgetBytes
   $serviceText = ($maxByService.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$(Format-GiB $_.Value)GiB" }) -join ","
   $limitText = ($limitByService.GetEnumerator() | Sort-Object Name | ForEach-Object { "$($_.Name)=$(Format-GiB $_.Value)GiB" }) -join ","

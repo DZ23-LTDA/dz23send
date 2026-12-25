@@ -77,7 +77,9 @@ export async function sendOwnedSmtpEmail({
       text,
       replyTo,
       cc,
-      bcc,
+      // BCC belongs only in the SMTP envelope. Including it while rendering
+      // the raw MIME causes streamTransport to expose the private recipient
+      // as a `Bcc:` header before the message reaches the MTA.
       headers: buildHeaders({
         emailId,
         headers,
@@ -115,9 +117,12 @@ export async function sendOwnedSmtpRawEmail({
   emailId?: string;
   transportMessageId?: string;
 }) {
-  if (!raw || to.length === 0) throw new Error("SMTP message requires raw content and recipients");
-  if (to.some((recipient) => /[\r\n]/.test(recipient))) throw new Error("SMTP recipient is invalid");
-  if (envelopeFrom && /[\r\n]/.test(envelopeFrom)) throw new Error("SMTP envelope sender is invalid");
+  if (!raw || to.length === 0)
+    throw new Error("SMTP message requires raw content and recipients");
+  if (to.some((recipient) => /[\r\n]/.test(recipient)))
+    throw new Error("SMTP recipient is invalid");
+  if (envelopeFrom && /[\r\n]/.test(envelopeFrom))
+    throw new Error("SMTP envelope sender is invalid");
 
   const smtpTransport = nodemailer.createTransport({
     host: env.SMTP_HOST,
@@ -140,7 +145,8 @@ export async function sendOwnedSmtpRawEmail({
       to,
     },
   });
-  const acceptedMessageId = transportMessageId ??
+  const acceptedMessageId =
+    transportMessageId ??
     (emailId ? `<${emailId}@dz23.local>` : response.messageId);
   logger.info({ messageId: acceptedMessageId }, "Email accepted by DZ23 SMTP");
   return acceptedMessageId;

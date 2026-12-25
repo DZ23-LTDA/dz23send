@@ -1,5 +1,21 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — BCC removido do MIME SMTP bruto
+
+- **TASK-ID:** `SEND-008-SMTP-BCC-BOUNDARY`.
+- **Achado corrigido:** o `streamTransport` do adapter próprio incluía `Bcc:`
+  no MIME bruto antes do envio ao MTA. O adapter agora renderiza o BCC somente
+  no envelope SMTP (`RCPT TO`), sem expor destinatários privados no conteúdo.
+- **Evidência SMTP local:** `owned-smtp.data-failure.integration.test.ts` —
+  **2/2 PASS**; fixture TCP capturou o MIME e os comandos SMTP. Confirmado
+  `Message-ID`, `Date`, `MIME-Version`, `List-Unsubscribe`, header seguro,
+  ausência de `Bcc`/destinatário oculto e presença do destinatário oculto em
+  `RCPT TO`. O cenário de interrupção durante DATA também continua rejeitando.
+- **Limite:** SEND-008 permanece `PARTIAL` até revisão independente e prova de
+  `Received`/transcript nos caminhos de produção completos.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## 2026-12-25 — higiene de `List-Unsubscribe` e headers
 
 - **TASK-ID:** `SEND-008-UNSUBSCRIBE-HEADER-BOUNDARY`.

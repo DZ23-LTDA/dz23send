@@ -39,7 +39,10 @@ describe("owned SMTP DATA handling", () => {
           const command = line.toUpperCase();
           if (command.startsWith("EHLO") || command.startsWith("HELO")) {
             socket.write("250-dz23-data-fixture\r\n250 8BITMIME\r\n");
-          } else if (command.startsWith("MAIL FROM") || command.startsWith("RCPT TO")) {
+          } else if (
+            command.startsWith("MAIL FROM") ||
+            command.startsWith("RCPT TO")
+          ) {
             socket.write("250 2.1.0 accepted\r\n");
           } else if (command === "DATA") {
             receivingData = true;
@@ -50,7 +53,9 @@ describe("owned SMTP DATA handling", () => {
     });
     servers.push(server);
 
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", () => resolve()),
+    );
     const address = server.address();
     if (!address || typeof address === "string") {
       throw new Error("SMTP fixture did not expose a TCP port");
@@ -78,6 +83,7 @@ describe("owned SMTP DATA handling", () => {
   it("accepts MIME and keeps valid headers while rejecting header injection", async () => {
     let message = "";
     let receivingData = false;
+    const rcptCommands: string[] = [];
     const server = createServer((socket) => {
       let commandBuffer = "";
       socket.write("220 dz23-success-fixture ESMTP\r\n");
@@ -99,7 +105,10 @@ describe("owned SMTP DATA handling", () => {
           const command = line.toUpperCase();
           if (command.startsWith("EHLO") || command.startsWith("HELO")) {
             socket.write("250-dz23-success-fixture\r\n250 8BITMIME\r\n");
-          } else if (command.startsWith("MAIL FROM") || command.startsWith("RCPT TO")) {
+          } else if (command.startsWith("MAIL FROM")) {
+            socket.write("250 2.1.0 accepted\r\n");
+          } else if (command.startsWith("RCPT TO")) {
+            rcptCommands.push(line);
             socket.write("250 2.1.0 accepted\r\n");
           } else if (command === "DATA") {
             receivingData = true;
@@ -114,7 +123,9 @@ describe("owned SMTP DATA handling", () => {
     });
     servers.push(server);
 
-    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", () => resolve()));
+    await new Promise<void>((resolve) =>
+      server.listen(0, "127.0.0.1", () => resolve()),
+    );
     const address = server.address();
     if (!address || typeof address === "string") {
       throw new Error("SMTP fixture did not expose a TCP port");
@@ -138,6 +149,7 @@ describe("owned SMTP DATA handling", () => {
       await sendOwnedSmtpEmail({
         from: "sender@example.test",
         to: ["recipient@example.test"],
+        bcc: ["hidden@example.test"],
         subject: "MIME success fixture",
         text: "safe body",
         headers: {
@@ -148,10 +160,27 @@ describe("owned SMTP DATA handling", () => {
         emailId: "smtp-success-fixture",
       });
 
-      expect(message).toMatch(/^Message-ID: <smtp-success-fixture@dz23\.local>$/m);
+      expect(message).toMatch(
+        /^Message-ID: <smtp-success-fixture@dz23\.local>$/m,
+      );
+      expect(message).toMatch(/^Date: .+$/m);
+      expect(message).toMatch(/^MIME-Version: 1\.0$/m);
       expect(message).toMatch(/^X-Safe: kept$/m);
       expect(message).not.toContain("Injected: true");
-      expect(message).toMatch(/^List-Unsubscribe: <https:\/\/example\.test\/unsubscribe\?id=fixture>$/m);
+      expect(message).not.toMatch(/^Bcc:/im);
+      expect(message).not.toContain("hidden@example.test");
+      expect(rcptCommands).toEqual(
+        expect.arrayContaining([
+          expect.stringContaining("RCPT TO:<recipient@example.test>"),
+          expect.stringContaining("RCPT TO:<hidden@example.test>"),
+        ]),
+      );
+      expect(message).toMatch(
+        /^List-Unsubscribe: <https:\/\/example\.test\/unsubscribe\?id=fixture>$/m,
+      );
+      expect(message).toMatch(
+        /^List-Unsubscribe-Post: List-Unsubscribe=One-Click$/m,
+      );
       expect(message).toContain("safe body");
     } finally {
       for (const [key, value] of Object.entries(previous)) {

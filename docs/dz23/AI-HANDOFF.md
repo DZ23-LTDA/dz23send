@@ -1,5 +1,17 @@
 # DZ23SEND — AI Handoff Operacional
 
+## Checkpoint 2026-12-25 — BCC protegido no SMTP próprio
+
+- Corrigido vazamento de BCC no MIME bruto: `sendOwnedSmtpEmail` não passa
+  mais `bcc` ao `streamTransport`; os destinatários privados permanecem apenas
+  no envelope `RCPT TO`.
+- Evidência: fixture SMTP TCP `owned-smtp.data-failure.integration.test.ts`,
+  **2/2 PASS**, cobrindo MIME, headers, BCC e interrupção durante DATA.
+- SEND-008 continua `PARTIAL` até revisão independente e evidência dos demais
+  caminhos de produção.
+- Percentual oficial: **16,67% (20/120 PASS, 79 PARTIAL, 21 NOT_TESTED)**.
+  ETA: **5–11 dias úteis adicionais**.
+
 ## Checkpoint 2026-12-25 — higiene de headers de unsubscribe
 
 - `buildHeaders` não interpola mais unsubscribe URLs com CR/LF, espaços,

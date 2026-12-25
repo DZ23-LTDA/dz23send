@@ -107,6 +107,30 @@ Esta execução confirma o orçamento local de busca sobre 10k mensagens, mas n�
 promove TST-001: ARM64 real, Oracle, restore, carga de produção e entrega MX
 continuam fora desta prova.
 
+## Gate CI oficial — 2026-12-25
+
+O workflow `Web Tests` executou o gate `Verify TST-001 clean fixture harness`
+no run `51785894373` / #1488, usando o `.nvmrc` sem `DZ23_ALLOW_VERSION_DRIFT`:
+
+```text
+node=v24.22.3
+pnpm=11.11.0
+fixture=TST-001
+nodeVersion expected=24.22.3 actual=v24.22.3 matches=true
+tenantCount=2
+mailboxCount=2
+messagesPerMailbox=[10000,10000]
+totalMessages=20000
+syntheticOnly=true
+TST-001 teardown verified: containers, volumes, and networks removed
+```
+
+O gate terminou com `success` junto com typecheck, lint, build e testes do
+workflow. Esta é a primeira execução com a versão exata do projeto e sem
+drift. TST-001 ainda aguarda revisão independente do requisito antes da
+promoção formal para `PASS`; a prova não cobre ARM64 real, Oracle, produção,
+restore, MX ou homologação externa.
+
 ## Revalidação do harness e correção de regressão — 2026-12-25
 
 O novo modo de verificação foi exercitado em portas descartáveis `55429/56380`.

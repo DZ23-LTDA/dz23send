@@ -12,6 +12,16 @@
 - **Estado:** `PARTIAL` até o CI executar o novo passo; a execução local em
   Node `26.13.1` permanece diagnóstica e não é usada como PASS.
 
+## 2026-12-25 — evidência oficial do TST-001
+
+- **EVIDENCE:** Web Tests #1488 / run `51785894373` terminou `success` após o
+  novo gate de fixture.
+- **Resultado:** Node `v24.22.3`, pnpm `11.11.0`, dois tenants, duas caixas,
+  `10.000 + 10.000` mensagens sintéticas, total `20.000`, verificação de
+  contagem aprovada e teardown sem containers, volumes ou redes residuais.
+- **Estado:** TST-001 continua `PARTIAL` até revisão independente; a execução
+  não prova ARM64 real, Oracle, produção, restore ou entrega MX.
+
 ## 2026-12-25 — transcript sanitizado da fixture DNS
 
 - **TASK-ID:** `SEND-003-DNS-TRANSCRIPT`.

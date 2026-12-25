@@ -7834,3 +7834,24 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-25 — claims de efeitos laterais da quarentena
+
+- **TASK-ID:** `DAT-001-QUARANTINE-CLAIMS`
+- **SHA final:** `8251a929e8cabdbbd2a94e96ee1c860a24fe71c9` em `main`.
+- **Implementação:** estados `RELEASING`/`RESCANNING`, claims tenant-scoped,
+  recuperação de claim obsoleto e transições condicionais para impedir efeitos
+  laterais concorrentes em release/re-scan; fixtures do teste alinhados ao
+  contrato `QuarantineDb`.
+- **Evidência:** Web Tests #1485 (`51780274459`) terminou `success`; typecheck,
+  lint, manifesto, gates de segurança/supply-chain, smoke ARM64, build,
+  unitários e integração foram executados pelo CI. Localmente, os 3 testes
+  afetados passaram `12/12`, o manifesto passou `55` artefatos e `git diff
+  --check` passou.
+- **Limite:** a quarentena ainda não é promovida a `PASS`; continuam pendentes
+  homologação operacional completa, Oracle/DNS, entrega externa e revisão
+  independente. Não há evidência de E2E Stalwart real neste bloco.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** continuar a próxima fatia obrigatória da matriz,
+  preservando o gate de publicar somente após CI verde.
+

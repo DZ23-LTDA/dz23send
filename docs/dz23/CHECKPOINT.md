@@ -7969,6 +7969,22 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
 - **Próximo passo exato:** selecionar a próxima fatia local independente e
   publicar somente após o CI correspondente ficar verde.
 
+## Bloco 2026-12-25 — SEC-004 testes HTTP adversariais
+
+- **TASK-ID:** `SEC-004-ADMIN-MFA-HTTP-BOUNDARY`
+- **SHA final:** `5df3a50b59328a6c30593167d5705214becee32e` em `main`.
+- **Evidência:** `route.api.test.ts` cobre usuário autenticado sem papel de
+  platform admin, rejeição fail-closed do rate limit, código inválido sem
+  alterar o banco e consumo único de recovery code. Web Tests #1503 / run
+  `51821385220` terminou `success`, incluindo typecheck, lint, unit, tRPC, API
+  e integração.
+- **Limite:** SEC-004 segue `PARTIAL` até homologação operacional e revisão
+  independente; os testes não simulam uma implantação Oracle real.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** avançar outra fatia local e manter o CI verde como
+  requisito de publicação.
+
 ## Bloco 2026-12-25 — C13 sender-domain authentication boundary
 
 - **TASK-ID:** `C13-SENDER-DOMAIN-AUTH`

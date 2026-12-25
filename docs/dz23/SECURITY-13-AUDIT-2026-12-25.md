@@ -50,6 +50,10 @@ Este documento registra a auditoria solicitada antes de uma eventual release. `P
   build de produção, unit, tRPC, API e integração. A execução valida o bloco
   SEC-004 no CI, mas não substitui a homologação operacional do enrollment e
   recovery MFA.
+- Web Tests #1503 / run `51821385220`, commit `5df3a50b`: a fronteira HTTP do
+  MFA passou com testes de usuário não-admin, rate limit fail-closed, código
+  inválido sem mutação e recovery code de uso único. A execução completa
+  também terminou `success`.
 
 ## Regra de release
 

@@ -31,6 +31,7 @@ export default function AdminLayout({
         {isCloud() ? (
           <SettingsNavButton href="/admin/waitlist">Waitlist</SettingsNavButton>
         ) : null}
+        <SettingsNavButton href="/admin/security">Security</SettingsNavButton>
       </div>
       <div className="mt-8">{children}</div>
     </div>

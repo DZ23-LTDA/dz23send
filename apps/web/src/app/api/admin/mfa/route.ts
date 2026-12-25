@@ -40,6 +40,20 @@ function setMfaCookie(
   });
 }
 
+export async function GET() {
+  const session = await getServerAuthSession();
+  if (!session?.user?.id || !(await isPlatformAdmin(session.user))) {
+    return failure("Unauthorized", 401);
+  }
+
+  const userId = Number(session.user.id);
+  const config = await db.adminMfa.findUnique({
+    where: { userId },
+    select: { enabledAt: true },
+  });
+  return NextResponse.json({ enrolled: Boolean(config?.enabledAt) });
+}
+
 export async function POST(request: Request) {
   const session = await getServerAuthSession();
   if (!session?.user?.id || !(await isPlatformAdmin(session.user))) {

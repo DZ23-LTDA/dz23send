@@ -20,6 +20,7 @@ import { ProductModule } from "@prisma/client";
 import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
 import { parseActiveTeamCookie } from "~/server/team-selection";
 import { TeamService } from "~/server/service/team-service";
+import { isAdminMfaAuthorized } from "~/server/admin-mfa";
 
 /**
  * 1. CONTEXT
@@ -333,6 +334,16 @@ export const templateProcedure = teamProcedure
 export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
   if (!(await isPlatformAdmin(ctx.session.user))) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ADMIN_MFA_REQUIRED !== "false" &&
+    !(await isAdminMfaAuthorized(ctx.headers, ctx.session.user.id))
+  ) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "ADMIN_MFA_REQUIRED",
+    });
   }
   return next();
 });

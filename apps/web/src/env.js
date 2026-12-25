@@ -60,6 +60,13 @@ export const env = createEnv({
       .string()
       .default("false")
       .transform((str) => str === "true"),
+    // Production platform-admin actions are fail-closed until the admin has
+    // enrolled TOTP and presented the session-bound MFA cookie.
+    ADMIN_MFA_REQUIRED: z
+      .string()
+      .default(process.env.NODE_ENV === "production" ? "true" : "false")
+      .transform((str) => str === "true"),
+    ADMIN_MFA_RATE_LIMIT: z.coerce.number().int().positive().default(5),
     AWS_SES_ENDPOINT: z.string().optional(),
     AWS_SNS_ENDPOINT: z.string().optional(),
     SNS_SIGNATURE_VERIFICATION: z

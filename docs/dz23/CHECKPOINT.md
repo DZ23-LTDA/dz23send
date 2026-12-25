@@ -1,5 +1,23 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — CI verde após correção dos fixtures DNS
+
+- **TASK-ID:** `SEND-003-DNS-FIXTURE-CI`.
+- **Correção:** fixtures de verificação DNS e `domain-service` passaram a usar
+  material DKIM compatível com a validação de chave base64 mínima; o manifesto
+  foi regenerado para o SHA publicado.
+- **Evidência local:** suíte unitária web — **128/128 arquivos e 869/869 testes
+  PASS**; `git diff --check` PASS.
+- **Evidência GitHub:** commit `ce490a242e26a93f2e26a5853df8f98e956dcde9`,
+  Web Tests run `51733547155` — **success**, incluindo typecheck, lint,
+  manifesto, supply-chain, ARM64, MCP, build de produção, unit, tRPC, API e
+  integração.
+- **Limite:** esta correção restaura o gate verde, mas não transforma
+  SEND-003 em `PASS`; ainda falta publicação/leitura em DNS de teste com
+  transcript/log e revisão independente.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## 2026-12-25 — validação de nomes e materiais DNS
 
 - **TASK-ID:** `SEND-003-DNS-INPUT-BOUNDARY`.

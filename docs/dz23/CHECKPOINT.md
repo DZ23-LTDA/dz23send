@@ -22,6 +22,16 @@
 - **Estado:** TST-001 continua `PARTIAL` até revisão independente; a execução
   não prova ARM64 real, Oracle, produção, restore ou entrega MX.
 
+## 2026-12-25 — correção de rastreabilidade SEND-003
+
+- **Achado revisado:** a referência canônica de `SEND-003` usava o prefixo
+  inexistente `app/` e não apontava para o transcript sanitizado.
+- **Correção:** `docs/dz23/OWNER-SOURCE/MATRIZ-DZ23SEND-V7.csv` agora referencia
+  os caminhos reais do código, o teste com resolver CoreDNS e
+  `SEND-003-DNS-EVIDENCE-2026-12-25.md`.
+- **Estado:** somente rastreabilidade foi corrigida; `SEND-003` permanece
+  `PARTIAL` por falta de drift integrado no transcript e DNS público/Oracle.
+
 ## 2026-12-25 — transcript sanitizado da fixture DNS
 
 - **TASK-ID:** `SEND-003-DNS-TRANSCRIPT`.

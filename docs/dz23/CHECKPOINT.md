@@ -17,6 +17,26 @@
   transcript/log e revisão independente.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## 2026-12-25 — DNS de teste autoritativo com resolver real
+
+- **TASK-ID:** `SEND-003-DNS-FIXTURE-RUNTIME`.
+- **Evidência de ambiente:** CoreDNS `1.12.0` com digest
+  `sha256:40384aa1f5ea6bfdc77997d243aec73da05f27aed0c5e9d65bfa98933c519d97`,
+  zona controlada `example.test`, TXT de verificação/DKIM/SPF/DMARC/TLS-RPT e
+  MX de return-path.
+- **Evidência executada:** `DZ23_DNS_FIXTURE=1 pnpm --filter web exec vitest
+run -c vitest.unit.config.ts
+src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
+  PASS**. O teste usa `node:dns/promises.Resolver` apontando para
+  `127.0.0.1:10553`, não um resolver mockado.
+- **Artefatos:** `docs/dz23/dns-fixture/README.md`, `Corefile` e
+  `db.example.test`.
+- **Limite:** SEND-003 continua `PARTIAL` até registrar drift após alteração
+  observada da zona, gerar transcript/log sanitizado com hash e obter revisão
+  independente; esta evidência não representa DNS público/Oracle.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
+  **ETA:** **5–11 dias úteis adicionais**.
+
 ## 2026-12-25 — validação de nomes e materiais DNS
 
 - **TASK-ID:** `SEND-003-DNS-INPUT-BOUNDARY`.

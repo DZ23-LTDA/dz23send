@@ -1,0 +1,12 @@
+$ORIGIN example.test.
+$TTL 30
+@ IN SOA ns.example.test. admin.example.test. (1 60 60 60 30)
+@ IN NS ns.example.test.
+ns IN A 127.0.0.1
+@ IN TXT "dz23-domain-verification=token-123"
+@ IN TXT "v=spf1 a:mail.example.test mx ~all"
+dz23._domainkey IN TXT "v=DKIM1; k=rsa; p=PUBLICKEY0123456"
+_dmarc IN TXT "v=DMARC1; p=none; pct=100"
+_smtp._tls IN TXT "v=TLSRPTv1; rua=mailto:tlsrpt@example.test"
+mail IN MX 10 mail.example.test.
+mail IN A 127.0.0.1

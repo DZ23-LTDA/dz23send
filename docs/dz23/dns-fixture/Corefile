@@ -1,0 +1,5 @@
+.:53 {
+    file /etc/coredns/db.example.test example.test
+    log
+    errors
+}

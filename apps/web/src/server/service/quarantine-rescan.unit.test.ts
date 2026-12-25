@@ -20,6 +20,8 @@ vi.mock("~/env", () => ({ env: state }));
 
 import { rescanQuarantineItem } from "./quarantine-service";
 
+type QuarantineDb = Parameters<typeof rescanQuarantineItem>[0];
+
 type FakeDb = {
   quarantineItem: {
     findFirst: ReturnType<typeof vi.fn>;
@@ -28,7 +30,7 @@ type FakeDb = {
   };
 };
 
-function fakeDb(): FakeDb {
+function fakeDb(): QuarantineDb & FakeDb {
   let item = { ...state.item };
   return {
     quarantineItem: {
@@ -45,7 +47,7 @@ function fakeDb(): FakeDb {
         ...data,
       })),
     },
-  };
+  } as unknown as QuarantineDb & FakeDb;
 }
 
 function response(body: unknown, status = 200) {

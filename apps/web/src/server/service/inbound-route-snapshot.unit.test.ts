@@ -79,16 +79,43 @@ describe("inbound route snapshot", () => {
     ).toEqual({ tenants: {} });
   });
 
+  it("uses active routing rules as the canonical destination order", () => {
+    expect(
+      buildInboundRouteSnapshot([
+        {
+          teamId: 7,
+          address: "rules@example.test",
+          enabled: true,
+          destinations: [destination("legacy")],
+          routingRules: [destination("second"), destination("first")],
+        },
+      ]),
+    ).toEqual({
+      tenants: {
+        "7": { aliases: { "rules@example.test": ["second", "first"] } },
+      },
+    });
+  });
+
   it("projects an active mailbox alongside an alias on the same address", () => {
     expect(
       buildInboundRouteSnapshot(
-        [{
-          teamId: 7,
-          address: "dual@example.test",
-          enabled: true,
-          destinations: [destination("forward-1")],
-        }],
-        [{ teamId: 7, address: "DUAL@EXAMPLE.TEST", enabled: true, id: "mailbox-7" }],
+        [
+          {
+            teamId: 7,
+            address: "dual@example.test",
+            enabled: true,
+            destinations: [destination("forward-1")],
+          },
+        ],
+        [
+          {
+            teamId: 7,
+            address: "DUAL@EXAMPLE.TEST",
+            enabled: true,
+            id: "mailbox-7",
+          },
+        ],
       ),
     ).toEqual({
       tenants: {
@@ -103,12 +130,17 @@ describe("inbound route snapshot", () => {
   it("projects private SRS configuration only for verified forwarding destinations", () => {
     expect(
       buildInboundRouteSnapshot(
-        [{
-          teamId: 7,
-          address: "alias@example.test",
-          enabled: true,
-          destinations: [destination("forward-1"), destination("pending", null)],
-        }],
+        [
+          {
+            teamId: 7,
+            address: "alias@example.test",
+            enabled: true,
+            destinations: [
+              destination("forward-1"),
+              destination("pending", null),
+            ],
+          },
+        ],
         [],
         {
           forwardingDomain: "forward.example.test",
@@ -122,7 +154,9 @@ describe("inbound route snapshot", () => {
           forwardingDestinations: {
             "forward-1": {
               forwardingDomain: "forward.example.test",
-              srsSecrets: [{ id: "current", value: "local-test-secret-0123456789" }],
+              srsSecrets: [
+                { id: "current", value: "local-test-secret-0123456789" },
+              ],
             },
           },
         },
@@ -137,8 +171,9 @@ describe("inbound route snapshot", () => {
           teamId: 7,
           address: "fanout@example.test",
           enabled: true,
-          destinations: Array.from({ length: MAX_INBOUND_ROUTE_DESTINATIONS + 1 }, (_, index) =>
-            destination(`destination-${index}`),
+          destinations: Array.from(
+            { length: MAX_INBOUND_ROUTE_DESTINATIONS + 1 },
+            (_, index) => destination(`destination-${index}`),
           ),
         },
       ]),

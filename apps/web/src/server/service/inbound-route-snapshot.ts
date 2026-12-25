@@ -10,15 +10,18 @@ export type InboundRouteSnapshot = {
     {
       aliases: Record<string, string[]>;
       mailboxes?: Record<string, string[]>;
-      forwardingDestinations?: Record<string, {
-        forwardingDomain: string;
-        srsSecrets: Array<{
-          id: string;
-          value: string;
-          activeFrom?: number;
-          expiresAt?: number;
-        }>;
-      }>;
+      forwardingDestinations?: Record<
+        string,
+        {
+          forwardingDomain: string;
+          srsSecrets: Array<{
+            id: string;
+            value: string;
+            activeFrom?: number;
+            expiresAt?: number;
+          }>;
+        }
+      >;
     }
   >;
 };
@@ -66,7 +69,13 @@ type SnapshotAlias = {
   teamId: number;
   address: string;
   enabled: boolean;
-  destinations: Array<{
+  destinations?: Array<{
+    destination: {
+      id: string;
+      verifiedAt: Date | null;
+    };
+  }>;
+  routingRules?: Array<{
     destination: {
       id: string;
       verifiedAt: Date | null;
@@ -99,9 +108,11 @@ export function buildInboundRouteSnapshot(
   for (const alias of aliases) {
     if (!alias.enabled) continue;
 
+    const configuredDestinations =
+      alias.routingRules ?? alias.destinations ?? [];
     const destinationIds = [
       ...new Set(
-        alias.destinations
+        configuredDestinations
           .filter(({ destination }) => destination.verifiedAt !== null)
           .map(({ destination }) => destination.id),
       ),
@@ -130,7 +141,9 @@ export function buildInboundRouteSnapshot(
     const tenant = (tenants[String(mailbox.teamId)] ??= { aliases: {} });
     const mailboxRoutes = (tenant.mailboxes ??= {});
     const address = normalizeAddress(mailbox.address);
-    mailboxRoutes[address] = [...new Set([...(mailboxRoutes[address] ?? []), mailbox.id])];
+    mailboxRoutes[address] = [
+      ...new Set([...(mailboxRoutes[address] ?? []), mailbox.id]),
+    ];
   }
 
   return { tenants };
@@ -165,21 +178,21 @@ export async function readInboundRouteSnapshot(
 ): Promise<InboundRouteSnapshot> {
   const [aliases, mailboxes] = await Promise.all([
     db.alias.findMany({
-    where: {
-      ...(teamId === undefined ? {} : { teamId }),
-      enabled: true,
-    },
-    select: {
-      teamId: true,
-      address: true,
-      enabled: true,
-      destinations: {
-        select: {
-          destination: { select: { id: true, verifiedAt: true } },
+      where: {
+        ...(teamId === undefined ? {} : { teamId }),
+        enabled: true,
+      },
+      select: {
+        teamId: true,
+        address: true,
+        enabled: true,
+        routingRules: {
+          where: { enabled: true, version: 1 },
+          orderBy: { precedence: "asc" },
+          select: { destination: { select: { id: true, verifiedAt: true } } },
         },
       },
-    },
-    orderBy: [{ teamId: "asc" }, { address: "asc" }],
+      orderBy: [{ teamId: "asc" }, { address: "asc" }],
     }),
     db.mailbox.findMany({
       where: {

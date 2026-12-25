@@ -106,3 +106,33 @@ também com exit code `0`.
 Esta execução confirma o orçamento local de busca sobre 10k mensagens, mas não
 promove TST-001: ARM64 real, Oracle, restore, carga de produção e entrega MX
 continuam fora desta prova.
+
+## Revalidação do harness e correção de regressão — 2026-12-25
+
+O novo modo de verificação foi exercitado em portas descartáveis `55429/56380`.
+Na primeira execução do tamanho oficial, o seed falhou com `Argument
+teamId is missing` em `MailboxMessage`; após a correção, o `SearchIndexState`
+também revelou a exigência composta `mailboxId + teamId`, e os labels exigiram
+`mailboxId`. Esses três campos agora são preenchidos pelo seed, preservando o
+isolamento tenant-scoped exigido pelas migrations atuais.
+
+Evidência executada:
+
+```text
+pnpm bootstrap:test
+125 migrations applied
+2 tenants; 10,000 messages per mailbox; totalMessages=20000; syntheticOnly=true
+verify-search-fixture: tenantCount=2, mailboxCount=2,
+messagesPerMailbox=[10000,10000], totalMessages=20000
+pnpm bootstrap:test:down
+TST-001 teardown verified: containers, volumes, and networks removed
+```
+
+O ensaio foi executado com `DZ23_ALLOW_VERSION_DRIFT=1` porque a estação tinha
+Node `v26.13.1`, enquanto `.nvmrc` declara `24.22.3`. O verificador registra a
+divergência e, sem essa flag diagnóstica, falha fechado antes de aceitar o
+fixture. Portanto, a execução prova o bootstrap/seed/teardown em amd64 local,
+mas a compatibilidade de versão padrão ainda precisa ser confirmada no CI ou
+em uma estação com Node `24.22.3`. Não há promoção automática de TST-001 a
+`PASS`; ARM64 real, checkout limpo, restore, produção e homologação externa
+continuam pendentes.

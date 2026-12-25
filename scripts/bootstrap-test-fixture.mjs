@@ -21,8 +21,63 @@ function run(command, args) {
   return result.status ?? 1;
 }
 
+function runCapture(command, args) {
+  const result = spawnSync(command, args, {
+    cwd: process.cwd(),
+    env,
+    encoding: "utf8",
+    shell: process.platform === "win32" && command.endsWith(".cmd"),
+  });
+  if (result.error) throw result.error;
+  return {
+    status: result.status ?? 1,
+    stdout: result.stdout ?? "",
+    stderr: result.stderr ?? "",
+  };
+}
+
+function assertClean() {
+  const checks = [
+    ["containers", ["compose", "-f", composeFile, "ps", "-aq"]],
+    [
+      "volumes",
+      [
+        "volume",
+        "ls",
+        "-q",
+        "--filter",
+        "label=com.docker.compose.project=unsend-test",
+      ],
+    ],
+    [
+      "networks",
+      [
+        "network",
+        "ls",
+        "-q",
+        "--filter",
+        "label=com.docker.compose.project=unsend-test",
+      ],
+    ],
+  ];
+  const leftovers = [];
+  for (const [kind, args] of checks) {
+    const result = runCapture("docker", args);
+    if (result.status !== 0)
+      throw new Error(`TST001_CLEANUP_CHECK_FAILED:${kind}`);
+    if (result.stdout.trim()) leftovers.push(`${kind}=${result.stdout.trim()}`);
+  }
+  if (leftovers.length)
+    throw new Error(`TST001_CLEANUP_LEFTOVERS:${leftovers.join(";")}`);
+  console.log(
+    "TST-001 teardown verified: containers, volumes, and networks removed",
+  );
+}
+
 if (process.argv.includes("--down")) {
-  process.exit(run("docker", ["compose", "-f", composeFile, "down", "-v"]));
+  const status = run("docker", ["compose", "-f", composeFile, "down", "-v"]);
+  if (status === 0) assertClean();
+  process.exit(status);
 }
 
 let status = run("docker", [
@@ -42,6 +97,15 @@ if (status === 0) {
     "exec",
     "node",
     "scripts/seed-search-fixture.mjs",
+  ]);
+}
+
+if (status === 0) {
+  status = run(pnpm, [
+    "--filter=web",
+    "exec",
+    "node",
+    "scripts/verify-search-fixture.mjs",
   ]);
 }
 

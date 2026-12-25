@@ -86,6 +86,7 @@ async function createTenant(index) {
         const ordinal = offset + batchIndex + 1;
         const createdAt = new Date(Date.UTC(2026, 0, 1) + ordinal * 60_000);
         return {
+          teamId: team.id,
           mailboxId: mailbox.id,
           messageId: `<${suffix}-${ordinal}@fixture.test>`,
           threadId: `${suffix}-thread-${Math.ceil(ordinal / 5)}`,
@@ -110,6 +111,7 @@ async function createTenant(index) {
   await db.searchIndexState.create({
     data: {
       mailboxId: mailbox.id,
+      teamId: team.id,
       status: "READY",
       indexedMessageCount: messageCount,
       lastIndexedAt: new Date(),
@@ -124,7 +126,11 @@ async function createTenant(index) {
     select: { id: true },
   });
   await db.mailboxMessageLabel.createMany({
-    data: firstMessages.map(({ id }) => ({ messageId: id, labelId: label.id })),
+    data: firstMessages.map(({ id }) => ({
+      messageId: id,
+      labelId: label.id,
+      mailboxId: mailbox.id,
+    })),
   });
 
   return { teamId: team.id, mailboxId: mailbox.id, address, messageCount };

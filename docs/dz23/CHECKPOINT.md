@@ -7686,3 +7686,29 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** selecionar a próxima lacuna implementável de DAT-001 ou
   outro requisito parcial da matriz V7.
+## Bloco 2026-12-25 — TST-001 bootstrap e teardown verificáveis
+
+- **TASK-ID:** `TST-001-HARNESS`
+- **Branch/SHA antes do commit:** `main` / `30fd6460`
+- **Objetivo:** tornar o bootstrap do fixture de busca tenant-scoped verificável
+  e detectar resíduos no teardown.
+- **Correção:** `MailboxMessage`, `SearchIndexState` e `MailboxMessageLabel`
+  agora recebem explicitamente os campos compostos de `teamId`/`mailboxId`
+  exigidos pelas migrations atuais; `verify-search-fixture.mjs` confere duas
+  equipes, duas caixas, 10.000 mensagens por caixa e versão declarada do Node;
+  `bootstrap-test-fixture.mjs --down` falha se houver container, volume ou rede
+  residual do projeto `unsend-test`.
+- **EVIDENCE:** fixture descartável nas portas `55429/56380`, 125 migrations,
+  `tenantCount=2`, `mailboxCount=2`, `messagesPerMailbox=[10000,10000]`,
+  `totalMessages=20000`, teardown verificado; manifesto gerado/verificado;
+  `pnpm lint` terminou com 6/6 tarefas e exit code 0; `git diff --check` exit 0.
+- **Limite:** execução local amd64 usou `DZ23_ALLOW_VERSION_DRIFT=1` porque a
+  estação tem Node `v26.13.1` e `.nvmrc` declara `24.22.3`; o verificador
+  falha fechado sem a flag. ARM64 real, checkout limpo, restore, produção e
+  homologação externa continuam pendentes.
+- **Status:** TST-001 permanece `PARTIAL`; nenhuma evidência local foi elevada a
+  `PASS` automaticamente.
+- **Próximo passo exato:** commit, regenerar manifesto no novo SHA, push, esperar
+  o Web Tests completo e corrigir qualquer falha antes de iniciar a próxima
+  fatia funcional.
+

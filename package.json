@@ -22,6 +22,7 @@
     "test:infra:down": "docker compose -f docker/testing/compose.yml down -v",
     "bootstrap:test": "node scripts/bootstrap-test-fixture.mjs",
     "bootstrap:test:down": "node scripts/bootstrap-test-fixture.mjs --down",
+    "verify:search-fixture": "pnpm --filter=web exec node scripts/verify-search-fixture.mjs",
     "dev:docs": "cd apps/docs && pnpm dlx mintlify@4.2.1125 dev",
     "dev:marketing": "cd apps/marketing && turbo dev",
     "lint": "turbo lint",

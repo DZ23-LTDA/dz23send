@@ -550,6 +550,11 @@ REVIEW: dois revisores independentes (`UX-REVIEW-001-READONLY-2026-12-16` e `REV
   typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, unit, tRPC, API
   e integração. SEC-003 permanece `PARTIAL` pelas lacunas de senha e e-mail.
 
+- Web Tests #1513 / run `51835678974`, commit `708bcae4`: terminou
+  `completed/success` em 10m00s, com todos os gates e integração. O CI
+  confirmou o registro documental do SEC-003; nenhuma promoção de requisito
+  foi feita.
+
 ### Bloco 2026-12-17 — SEC-004: OAuth externo opt-in
 
 - `OAUTH_ENABLED=false` passou a ser o default validado no ambiente; GitHub/Google só entram no `authOptions` quando a flag é explicitamente `true` e o par completo de credenciais existe.

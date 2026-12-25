@@ -91,6 +91,11 @@ Este documento registra a auditoria solicitada antes de uma eventual release. `P
   e integração. A evidência confirma o checkpoint do SEC-003, sem promover o
   item além do escopo verificado.
 
+- Web Tests #1513 / run `51835678974`, commit `708bcae4`: terminou
+  `completed/success` em 10m00s, com typecheck, lint, manifesto, supply-chain,
+  ARM64, MCP, build, unit, tRPC, API e integração. O CI confirma o registro
+  documental; SEC-003 continua `PARTIAL` pelas lacunas de senha/e-mail.
+
 ## Regra de release
 
 Os itens 1, 3, 5, 6, 8, 10, 11, 12 e 13 continuam impedindo uma declaração 10/10 por dependerem de integração, homologação ou evidência externa. Não há autorização para promover esses itens a PASS por inspeção estática.

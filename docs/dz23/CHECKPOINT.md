@@ -8080,3 +8080,15 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** iniciar a próxima lacuna obrigatória de segurança local;
   qualquer alteração de código deverá ter teste de falha, manifesto e CI verde.
+
+## Bloco 2026-12-25 — confirmação remota do checkpoint SEC-003
+
+- **EVIDENCE:** Web Tests #1513 / run `51835678974`, commit `708bcae4` →
+  `completed/success` em 10m00s. Typecheck, lint, manifesto, supply-chain,
+  ARM64, MCP, build, unit, tRPC, API e integração passaram.
+- **Resultado:** o registro documental do SEC-003 está publicado e validado
+  pelo CI remoto. Nenhum requisito foi promovido somente por esse gate.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** implementar e provar a próxima correção de segurança
+  local, mantendo teste negativo, manifesto e workflow verde.

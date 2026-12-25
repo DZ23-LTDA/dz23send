@@ -434,7 +434,7 @@ export async function syncStripeData(
   }
 }
 
-async function revokeTeamBillingAccess(
+export async function revokeTeamBillingAccess(
   teamId: number,
   options: StripeSyncOptions,
   customerId: string,

@@ -43,6 +43,7 @@ const trackedFiles = [
   "docs/dz23/RUNBOOK-OPERACAO-DZ23SEND.md",
   "docs/dz23/CHANGELOG-DZ23SEND.md",
   "docs/dz23/COM-004-EVIDENCE.md",
+  "docs/dz23/SEND-003-DNS-EVIDENCE-2026-12-25.md",
   "docs/dz23/SRS.md",
   "docs/dz23/FWD-ROUTING.md",
   "docker/mail-own/compose.yml",

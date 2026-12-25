@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "8251a929e8cabdbbd2a94e96ee1c860a24fe71c9",
+      "commit": "74b0e96f6a17f56f69cc571bdea95241cc7100d2",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-25T11:59:02.412Z",
-    "finished_at": "2026-12-25T11:59:02.412Z",
+    "started_at": "2026-12-25T12:20:32.012Z",
+    "finished_at": "2026-12-25T12:20:32.012Z",
     "status": "PASS",
     "evidence": [
       {
@@ -139,7 +139,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "c405bd66a14a5da392d0f1bb67df5e35ff6b37ec83710b52761e01b4e298884c",
+        "sha256": "86d131ac1c886d248b804d2b272494c1a6aad0bb8aa2d27d5a8755f23f64875d",
         "sanitized": true
       },
       {
@@ -231,6 +231,13 @@
         "type": "sanitized-artifact",
         "path": "docs/dz23/RUNBOOK-OPERACAO-DZ23SEND.md",
         "sha256": "7f75950839b6398ec946162972cce4753790afb514f37d6027010d1017b67c34",
+        "sanitized": true
+      },
+      {
+        "id": "EVID-TST006-858ac716306d",
+        "type": "sanitized-artifact",
+        "path": "docs/dz23/SEND-003-DNS-EVIDENCE-2026-12-25.md",
+        "sha256": "af253df8fa63f7e8d54d66ff54be36b1f44bec5dba9a727847afd9e542d07654",
         "sanitized": true
       },
       {

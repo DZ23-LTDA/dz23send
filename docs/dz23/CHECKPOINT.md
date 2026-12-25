@@ -1,5 +1,23 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — transcript sanitizado da fixture DNS
+
+- **TASK-ID:** `SEND-003-DNS-TRANSCRIPT`.
+- **Evidência executada:** CoreDNS `1.12.0` pelo digest
+  `sha256:40384aa1f5ea6bfdc77997d243aec73da05f27aed0c5e9d65bfa98933c519d97`;
+  `node:dns/promises.Resolver` consultando `127.0.0.1:10553` no domínio
+  sintético `example.test`.
+- **Resultado:** `owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
+  PASS**; container exit `0`; teste exit `0`; teardown exit `0`.
+- **Artefato sanitizado:**
+  `docs/dz23/SEND-003-DNS-EVIDENCE-2026-12-25.md`, SHA-256
+  `af253df8fa63f7e8d54d66ff54be36b1f44bec5dba9a727847afd9e542d07654`,
+  registrado no `EVIDENCE-MANIFEST.json`.
+- **Limite:** a execução prova somente a leitura autoritativa da fixture local;
+  não prova DNS público, Oracle, TCP/25, PTR/rDNS, reputação ou Inbox. SEND-003
+  permanece `PARTIAL` até a revisão independente e a evidência de drift
+  controlado no transcript da mesma fatia.
+
 ## 2026-12-25 — CI verde após correção dos fixtures DNS
 
 - **TASK-ID:** `SEND-003-DNS-FIXTURE-CI`.

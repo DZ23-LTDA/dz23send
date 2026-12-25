@@ -1,5 +1,21 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — higiene de `List-Unsubscribe` e headers
+
+- **TASK-ID:** `SEND-008-UNSUBSCRIBE-HEADER-BOUNDARY`.
+- **Implementado:** `buildHeaders` agora valida o valor de unsubscribe antes de
+  interpolá-lo no MIME, rejeitando CR/LF, espaço, delimitadores angulares,
+  tamanho excessivo, URL inválida e protocolos não permitidos. O header de
+  one-click só é emitido para `https:`; `mailto:` continua permitido sem
+  declarar one-click.
+- **Evidência local:** `email-headers.unit.test.ts` — **6/6 PASS**;
+  Prettier e `git diff --check` PASS. O corpus cobre headers reservados,
+  injeção CR/LF, reply-id e URLs maliciosas.
+- **Limite:** SEND-008 continua `PARTIAL`: ainda falta transcript SMTP e prova
+  completa de Message-ID/Date/Received/BCC em cada caminho de produção.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## 2026-12-25 — rejeição terminal de relatório inválido
 
 - **TASK-ID:** `C12-REPORT-REJECTION-BOUNDARY`.

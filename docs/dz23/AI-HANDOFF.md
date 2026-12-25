@@ -1,5 +1,17 @@
 # DZ23SEND — AI Handoff Operacional
 
+## Checkpoint 2026-12-25 — higiene de headers de unsubscribe
+
+- `buildHeaders` não interpola mais unsubscribe URLs com CR/LF, espaços,
+  delimitadores ou protocolos inseguros. `List-Unsubscribe-Post` exige HTTPS;
+  `mailto:` não recebe alegação de one-click.
+- Evidência local: `email-headers.unit.test.ts`, **6/6 PASS**; Prettier e
+  `git diff --check` PASS.
+- SEND-008 permanece `PARTIAL` até transcript SMTP e prova ponta a ponta dos
+  headers gerados em todos os caminhos.
+- Percentual oficial: **16,67% (20/120 PASS, 79 PARTIAL, 21 NOT_TESTED)**.
+  ETA: **5–11 dias úteis adicionais**.
+
 ## Checkpoint 2026-12-25 — boundary de rejeição de relatórios
 
 - A entrega JMAP agora trata uma rejeição de DMARC/TLS-RPT como estado

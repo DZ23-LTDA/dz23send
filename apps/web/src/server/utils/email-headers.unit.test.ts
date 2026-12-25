@@ -59,4 +59,27 @@ describe("email header sanitization", () => {
     expect(headers["In-Reply-To"]).toBeUndefined();
     expect(headers.References).toBeUndefined();
   });
+
+  it("drops unsafe unsubscribe URLs and only enables one-click for HTTPS", () => {
+    expect(
+      buildHeaders({ unsubUrl: "https://example.com/unsubscribe?id=abc" })[
+        "List-Unsubscribe-Post"
+      ],
+    ).toBe("List-Unsubscribe=One-Click");
+
+    const mailto = buildHeaders({ unsubUrl: "mailto:unsubscribe@example.com" });
+    expect(mailto["List-Unsubscribe"]).toBe("<mailto:unsubscribe@example.com>");
+    expect(mailto["List-Unsubscribe-Post"]).toBeUndefined();
+
+    for (const unsafe of [
+      "https://example.com/unsub\r\nBcc: attacker@example.com",
+      "https://example.com/<unsub>",
+      "javascript:alert(1)",
+      "https://example.com/unsub path",
+    ]) {
+      const headers = buildHeaders({ unsubUrl: unsafe });
+      expect(headers["List-Unsubscribe"]).toBeUndefined();
+      expect(headers["List-Unsubscribe-Post"]).toBeUndefined();
+    }
+  });
 });

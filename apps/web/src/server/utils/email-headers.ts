@@ -42,6 +42,27 @@ const RESERVED_EMAIL_HEADER_PREFIXES = [
 
 const HEADER_INJECTION_PATTERN = /[\r\n]/;
 
+function sanitizeUnsubscribeUrl(
+  raw: string,
+): { value: string; oneClick: boolean } | undefined {
+  if (!raw || raw.length > 2048 || /[\r\n<>\s]/.test(raw)) {
+    return undefined;
+  }
+
+  let parsed: URL;
+  try {
+    parsed = new URL(raw);
+  } catch {
+    return undefined;
+  }
+
+  if (!["http:", "https:", "mailto:"].includes(parsed.protocol)) {
+    return undefined;
+  }
+
+  return { value: raw, oneClick: parsed.protocol === "https:" };
+}
+
 /**
  * Removes reserved headers and values that could result in header injection.
  * Returns `undefined` when the resulting object is empty so downstream callers
@@ -132,12 +153,18 @@ export function buildHeaders({
   }
 
   if (unsubUrl) {
-    if (!sanitizedHeaderNames.has("list-unsubscribe")) {
-      defaultHeaders["List-Unsubscribe"] = `<${unsubUrl}>`;
-    }
+    const sanitizedUnsubscribe = sanitizeUnsubscribeUrl(unsubUrl);
+    if (sanitizedUnsubscribe) {
+      if (!sanitizedHeaderNames.has("list-unsubscribe")) {
+        defaultHeaders["List-Unsubscribe"] = `<${sanitizedUnsubscribe.value}>`;
+      }
 
-    if (!sanitizedHeaderNames.has("list-unsubscribe-post")) {
-      defaultHeaders["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
+      if (
+        sanitizedUnsubscribe.oneClick &&
+        !sanitizedHeaderNames.has("list-unsubscribe-post")
+      ) {
+        defaultHeaders["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click";
+      }
     }
   }
 
@@ -148,9 +175,10 @@ export function buildHeaders({
   if (inReplyToMessageId) {
     const candidate = inReplyToMessageId.trim();
     if (/^[^\r\n]+$/.test(candidate)) {
-      const formattedMessageId = candidate.startsWith("<") && candidate.endsWith(">")
-        ? candidate
-        : `<${candidate}@email.amazonses.com>`;
+      const formattedMessageId =
+        candidate.startsWith("<") && candidate.endsWith(">")
+          ? candidate
+          : `<${candidate}@email.amazonses.com>`;
 
       if (!sanitizedHeaderNames.has("in-reply-to")) {
         defaultHeaders["In-Reply-To"] = formattedMessageId;

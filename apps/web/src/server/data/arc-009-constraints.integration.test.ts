@@ -290,6 +290,24 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         address: "foreign-alias@arc009.example.test",
       },
     });
+    await db.routingRule.create({
+      data: {
+        teamId: team.id,
+        aliasId: alias.id,
+        destinationId: destination.id,
+        precedence: 0,
+      },
+    });
+    await expect(
+      db.routingRule.create({
+        data: {
+          teamId: team.id,
+          aliasId: alias.id,
+          destinationId: foreignDestination.id,
+          precedence: 1,
+        },
+      }),
+    ).rejects.toMatchObject({ code: "P2003" });
     await expect(
       db.aliasDestination.create({
         data: {

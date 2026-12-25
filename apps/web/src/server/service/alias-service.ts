@@ -276,6 +276,16 @@ export async function createAlias(
         teamId,
       })),
     });
+    await tx.routingRule.createMany({
+      data: destinations.map(({ id }, precedence) => ({
+        aliasId: alias.id,
+        destinationId: id,
+        teamId,
+        version: 1,
+        precedence,
+        action: "FORWARD",
+      })),
+    });
     return tx.alias.findUniqueOrThrow({
       where: { id: alias.id },
       include: { destinations: { include: { destination: true } } },

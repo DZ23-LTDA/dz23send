@@ -55,9 +55,7 @@ try {
   $env:AWS_DEFAULT_REGION = "us-east-1"
 
   & pnpm --filter web exec prisma migrate deploy | Out-Null
-  $env:E2E_SKIP_MAILBOX = "true"
   & node (Join-Path $repoRoot "apps\web\scripts\mailbox-e2e-seed.mjs") | Out-Null
-  Remove-Item Env:E2E_SKIP_MAILBOX -ErrorAction SilentlyContinue
 
   if (-not $SkipStalwart) {
     $env:DZ23_STALWART_BOOTSTRAP_PASSWORD = $BootstrapPassword
@@ -73,6 +71,11 @@ try {
     $env:STALWART_ADMIN_PASSWORD = $adminParts[1]
     $env:STALWART_DEFAULT_DOMAIN = "probe.example.test"
     $env:STALWART_INSECURE_TLS = "true"
+    $env:E2E_STALWART_MAILBOX_ADDRESS = "alice@probe.example.test"
+    & node (Join-Path $repoRoot "apps\web\scripts\stalwart-e2e-bind-mailbox.mjs") | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+      throw "Could not bind the seeded mailbox to the provisioned Stalwart account"
+    }
     $env:DZ23_MAILBOX_STORE = "stalwart"
   } else {
     Remove-Item Env:STALWART_URL,Env:STALWART_ADMIN_USER,Env:STALWART_ADMIN_PASSWORD,Env:STALWART_DEFAULT_DOMAIN,Env:STALWART_INSECURE_TLS -ErrorAction SilentlyContinue

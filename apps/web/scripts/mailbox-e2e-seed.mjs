@@ -3,7 +3,11 @@ import { DomainStatus, PrismaClient, ProductModule, Role } from "@prisma/client"
 const db = new PrismaClient();
 const email = "e2e-owner@fixture.test";
 const sessionToken = "dz23-e2e-session-token";
-const mailboxAddress = "e2e@fixture.test";
+// Keep the seeded mailbox on the same domain/account that the Stalwart
+// provision probe creates. The harness binds this row to the real store
+// identity after provisioning; using a different fixture domain makes the
+// webmail flow silently fall back to an unbound PostgreSQL mailbox.
+const mailboxAddress = "alice@probe.example.test";
 const skipMailbox = process.env.E2E_SKIP_MAILBOX === "true";
 
 async function main() {
@@ -86,6 +90,7 @@ async function main() {
     const message = await db.mailboxMessage.create({
       data: {
         mailboxId: mailbox.id,
+        teamId: team.id,
         messageId: "<e2e-message-1@fixture.test>",
         threadId: "cmj8h3x9w0000e2e1thread1",
         folder: "INBOX",
@@ -100,7 +105,7 @@ async function main() {
       },
     });
     await db.mailboxMessageLabel.create({
-      data: { messageId: message.id, labelId: label.id },
+      data: { messageId: message.id, labelId: label.id, mailboxId: mailbox.id },
     });
   }
 

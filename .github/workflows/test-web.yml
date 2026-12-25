@@ -145,6 +145,9 @@ jobs:
       - name: Verify topology ADR
         run: pnpm topology:verify
 
+      - name: Verify Docker egress segmentation
+        run: pwsh -NoProfile -ExecutionPolicy Bypass -File docker/mail-own/probe-egress-policy.ps1
+
       - name: Verify launch scope
         run: pnpm launch-scope:verify
 

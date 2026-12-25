@@ -2,7 +2,7 @@ import { createDecipheriv, createHash } from "node:crypto";
 import { PrismaClient } from "@prisma/client";
 
 const db = new PrismaClient();
-const address = process.env.E2E_MAILBOX_ADDRESS ?? "e2e@probe.example.test";
+const address = process.env.E2E_MAILBOX_ADDRESS ?? "alice@probe.example.test";
 const subject = process.env.E2E_MESSAGE_SUBJECT ?? "Mensagem recebida via Stalwart";
 
 function decryptMailboxCredential(value) {

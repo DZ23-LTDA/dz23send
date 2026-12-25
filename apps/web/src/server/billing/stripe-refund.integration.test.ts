@@ -82,8 +82,10 @@ describeIntegration("Stripe refund entitlement revocation", () => {
         ),
       ),
     );
-    for (const module of Object.values(ProductModule)) {
-      await expect(hasModuleEntitlement(team.id, module)).resolves.toBe(false);
+    for (const productModule of Object.values(ProductModule)) {
+      await expect(hasModuleEntitlement(team.id, productModule)).resolves.toBe(
+        false,
+      );
     }
     await expect(
       db.billingLedgerEntry.findUnique({

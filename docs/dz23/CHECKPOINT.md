@@ -1,5 +1,33 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-24 — `RoutingRule` versionada com CI verde
+
+- **TASK-ID:** `ROUTING-RULE-ENTITY`; o encaminhamento ganhou uma entidade de
+  regra versionada, com ação explícita, precedência determinística e limites
+  tenant-scoped, mantendo `AliasDestination` durante o expand/contract.
+- **Arquivos:** `apps/web/prisma/schema.prisma`, migration
+  `20261224200000_routing_rule_entity/migration.sql`,
+  `apps/web/src/server/service/alias-service.ts` e regressão
+  `apps/web/src/server/data/arc-009-constraints.integration.test.ts`.
+- **Invariante:** alias, destino e regra devem pertencer ao mesmo tenant;
+  `(aliasId, teamId, version, precedence)` e
+  `(aliasId, destinationId, teamId, version)` são únicos; relações existentes
+  são backfilled com precedência estável; novos aliases criam as regras na
+  mesma transação dos links.
+- **Regressão:** regra válida passou; tentativa de apontar alias do tenant A
+  para destino do tenant B foi rejeitada por `P2003`.
+- **Evidência CI:** GitHub Actions `Web Tests` run `51695480177`,
+  `completed/success`, 79/79 gates; typecheck, lint, migration, unit, tRPC,
+  API, integração, build, MCP, ARM64 e supply-chain passaram.
+- **Limite:** `ARC-009` permanece `PARTIAL` por `QuarantineItem` e pela fase
+  contract que migrará o leitor do snapshot para a nova autoridade antes de
+  remover os espelhos legados.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** publicar o CI documental deste checkpoint e depois
+  implementar `QuarantineItem` persistida ou concluir o contract de
+  `RoutingRule` com teste de leitura end-to-end.
+
 ## 2026-12-24 — `DestinationVerification` tenant-scoped com CI verde
 
 - **TASK-ID:** `DESTINATION-VERIFICATION-ENTITY`; o ciclo de vida de

@@ -13,7 +13,7 @@ com evidência suficiente para release.
 
 - Repositório: `https://github.com/DZ23-LTDA/dz23send`
 - Branch de trabalho/publicação: `main` (`dz23/main` local)
-- Último SHA funcional publicado: `25c853a71a225df501386d2c1940e578fc298d89`
+- Último SHA funcional publicado: `8fd2501f4b9a15d0785e2529f87452790c8d19ab`
 - Diretório local: `C:\Users\lmpra\Documents\Codex\DZ23dz23send\app`
 - Matriz obrigatória de progresso: `docs/dz23/OWNER-SOURCE/MATRIZ-DZ23SEND-V7.csv`
 - Matriz MCP complementar: `docs/dz23/MATRIZ-DZ23SEND-V8.csv`
@@ -42,6 +42,11 @@ O estado operacional e as evidências ficam neste repositório; não dependem do
 histórico desta conversa.
 
 ## Blocos concluídos com CI verde
+
+- `RoutingRule`: entidade versionada com precedência determinística,
+  backfill de `AliasDestination`, constraints compostas de tenant/alias/
+  destino e criação transacional para novos aliases. Migration
+  `20261224200000_routing_rule_entity`; CI `51695480177`, 79/79 gates.
 
 - `DestinationVerification`: entidade tenant-scoped com backfill dos destinos
   legados, FK composta `(destinationId, teamId)`, unicidade por versão e

@@ -30,9 +30,9 @@ describe("owned DNS verification", () => {
           ["dz23-domain-verification=", "token-123"],
           ["v=spf1 a:mail.example.test mx ~all"],
         ],
-        "dz23._domainkey.example.test": [[
-          "v=DKIM1; k=rsa; p=PUBLICKEY0123456",
-        ]],
+        "dz23._domainkey.example.test": [
+          ["v=DKIM1; k=rsa; p=PUBLICKEY0123456"],
+        ],
         "_dmarc.example.test": [["v=DMARC1; p=none; pct=100"]],
         "_smtp._tls.example.test": [
           ["v=TLSRPTv1; rua=mailto:tlsrpt@example.test"],
@@ -50,9 +50,9 @@ describe("owned DNS verification", () => {
       resolverFor(
         {
           "example.test": [["dz23-domain-verification=wrong"]],
-          "dz23._domainkey.example.test": [[
-            "v=DKIM1; k=rsa; p=PUBLICKEY0123456",
-          ]],
+          "dz23._domainkey.example.test": [
+            ["v=DKIM1; k=rsa; p=PUBLICKEY0123456"],
+          ],
         },
         [],
       ),
@@ -62,5 +62,47 @@ describe("owned DNS verification", () => {
     expect(result.drift.map((item) => item.kind)).toEqual(
       expect.arrayContaining(["MISMATCH", "MISSING"]),
     );
+  });
+
+  it("reports unexpected records and MX priority drift", async () => {
+    const result = await verifyOwnedDns(
+      config,
+      resolverFor(
+        {
+          "example.test": [
+            ["dz23-domain-verification=token-123"],
+            ["v=spf1 a:mail.example.test mx ~all"],
+            ["unexpected=record"],
+          ],
+          "dz23._domainkey.example.test": [
+            ["v=DKIM1; k=rsa; p=PUBLICKEY0123456"],
+          ],
+          "_dmarc.example.test": [["v=DMARC1; p=none; pct=100"]],
+          "_smtp._tls.example.test": [
+            ["v=TLSRPTv1; rua=mailto:tlsrpt@example.test"],
+          ],
+        },
+        [{ exchange: "mail.example.test.", priority: 20 }],
+      ),
+    );
+
+    expect(result.verified).toBe(false);
+    expect(result.drift.map((item) => item.kind)).toEqual(
+      expect.arrayContaining(["UNEXPECTED", "MISSING"]),
+    );
+  });
+
+  it("fails closed when the resolver cannot answer", async () => {
+    const result = await verifyOwnedDns(config, {
+      resolveTxt: async () => {
+        throw new Error("resolver unavailable");
+      },
+      resolveMx: async () => {
+        throw new Error("resolver unavailable");
+      },
+    });
+
+    expect(result.verified).toBe(false);
+    expect(result.drift.every((item) => item.kind === "MISSING")).toBe(true);
   });
 });

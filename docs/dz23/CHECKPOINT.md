@@ -15,8 +15,7 @@
 - **Limite:** esta correção restaura o gate verde, mas não transforma
   SEND-003 em `PASS`; ainda falta publicação/leitura em DNS de teste com
   transcript/log e revisão independente.
-- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
-  120)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**. **ETA:** **5–11 dias úteis adicionais**.
 
 ## 2026-12-25 — validação de nomes e materiais DNS
 
@@ -27,12 +26,13 @@
   TXT/MX. O detector de drift existente continua comparando registros
   canônicos.
 - **Evidência local:** `owned-dns-records.unit.test.ts` — **5/5 PASS**;
-  Prettier e `git diff --check` PASS. O corpus cobre geração, drift,
-  selector/chave ausente, TLS-RPT e entradas DNS malformadas.
+  `owned-dns-verification.unit.test.ts` — **4/4 PASS**; Prettier e
+  `git diff --check` PASS. O corpus cobre geração, drift, registros
+  inesperados, prioridade MX divergente, falha do resolver, selector/chave
+  ausente, TLS-RPT e entradas DNS malformadas.
 - **Limite:** SEND-003 permanece `PARTIAL` até publicação e leitura em DNS de
   teste com transcript/log e verificação real de drift.
-- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
-  120)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**. **ETA:** **5–11 dias úteis adicionais**.
 
 ## 2026-12-25 — BCC removido do MIME SMTP bruto
 
@@ -47,8 +47,7 @@
   `RCPT TO`. O cenário de interrupção durante DATA também continua rejeitando.
 - **Limite:** SEND-008 permanece `PARTIAL` até revisão independente e prova de
   `Received`/transcript nos caminhos de produção completos.
-- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
-  120)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**. **ETA:** **5–11 dias úteis adicionais**.
 
 ## 2026-12-25 — higiene de `List-Unsubscribe` e headers
 
@@ -63,8 +62,7 @@
   injeção CR/LF, reply-id e URLs maliciosas.
 - **Limite:** SEND-008 continua `PARTIAL`: ainda falta transcript SMTP e prova
   completa de Message-ID/Date/Received/BCC em cada caminho de produção.
-- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
-  120)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**. **ETA:** **5–11 dias úteis adicionais**.
 
 ## 2026-12-25 — rejeição terminal de relatório inválido
 
@@ -81,8 +79,7 @@
 - **Limite:** esta correção endurece uma subfatia de C12, mas não prova DSN,
   DMARC/TLS-RPT, backscatter, loop e MX externo ponta a ponta; C12 permanece
   `PARTIAL`.
-- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
-  120)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**. **ETA:** **5–11 dias úteis adicionais**.
 
 ## 2026-12-25 — re-scan documental confirmado com CI verde
 
@@ -94,8 +91,7 @@
   ARM64.
 - **Estado:** este checkpoint confirma a integridade do código publicado e da
   documentação; não converte requisitos `PARTIAL`/`NOT_TESTED` em `PASS`.
-- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
-  120)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo bloco:** implementar e verificar outro requisito obrigatório da
   matriz, mantendo a branch sem CI vermelho.
 
@@ -117,8 +113,7 @@
 - **Limite:** ainda falta homologação com motores externos configurados em
   ambiente operacional, UI/job de moderação, revisão independente e outros
   requisitos `PARTIAL`; não declarar o projeto finalizado.
-- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
-  120)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** homologar o callback com Rspamd/AV reais e continuar os
   requisitos MUST restantes sem regressão do CI verde.
 
@@ -392,7 +387,7 @@
   relatório com domínio do tenant B; a segunda operação deve falhar com `P2003`.
 - **Verificação local:** `prisma validate` e `prisma generate --no-engine`
   passaram; os testes de serviço/router terminaram em `2 arquivos / 7 testes
-  PASS`; typecheck terminou com exit 0; `git diff --check` passou.
+PASS`; typecheck terminou com exit 0; `git diff --check` passou.
 - **Integração local:** o ambiente de teste não subiu porque a porta `54329`
   estava indisponível; containers de teste foram removidos com `test:infra:down`.
   A integração real permanece `NOT_VERIFIED` até o CI Linux executar a migration.
@@ -7016,6 +7011,7 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   BOX-005 permanece `PARTIAL`.
 - **Status oficial:** permanece **15,83%** (`19 PASS / 80 PARTIAL /
 21 NOT_TESTED`); ETA **5–11 dias úteis adicionais**.
+
 ## 2026-12-23 — MCP boundary rejects tenant overrides
 
 - O boundary HTTP do MCP agora rejeita explicitamente `tenantId`, `teamId`,
@@ -7395,7 +7391,7 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 ## 2026-12-24 — correção do contrato Prisma do MailOutbox
 
 - **Falha CI observada:** o run `51492697490` reprovou em `Generate Prisma
-  client`; a relação composta one-to-one de `MailOutbox.email` exigia
+client`; a relação composta one-to-one de `MailOutbox.email` exigia
   unicidade explícita em `(emailId, teamId)`.
 - **Correção:** adicionada a constraint `@@unique([emailId, teamId])` no
   `MailOutbox`. O erro foi de modelagem Prisma, não foi ocultado nem tratado
@@ -7410,7 +7406,7 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 - **Revisão independente:** o mesmo padrão de FK independente foi confirmado
   em `DeliveryRecipient(emailId, teamId)`.
 - **Correção:** a relação agora usa a FK composta `(emailId, teamId) ->
-  Email(id, teamId)`, com migration fail-closed para dados legados
+Email(id, teamId)`, com migration fail-closed para dados legados
   inconsistentes e regressão cross-tenant no ARC-009.
 - **Verificação:** typecheck, diff check e manifesto serão executados antes do
   push; integração local permanece NOT_RUN sem Postgres.
@@ -7465,8 +7461,8 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
 ## 2026-12-24 — CI: diagnóstico seguro do probe de orçamento
 
 - **Falha observada:** o run `51486274675` foi reprovado em `Verify mail
-  resource budget` antes dos testes de produto, com `You cannot call a method
-  on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
+resource budget` antes dos testes de produto, com `You cannot call a method
+on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
   passaram.
 - **Correção:** o probe agora trata explicitamente a ausência do processo
   Docker e usa uma guarda nula explícita no cleanup, preservando a exceção
@@ -7511,7 +7507,7 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   evento e URLs `javascript:`/`data:text/html`; strings e listas têm limite de
   64 KiB/100 itens e o envelope informa `truncated` e `htmlNormalized`.
 - Evidência local: `pnpm --filter @dz23/mcp-server exec vitest run --pool=forks
-  --maxWorkers=1` → 5 arquivos / 42 testes aprovados; build `tsup` → exit 0;
+--maxWorkers=1` → 5 arquivos / 42 testes aprovados; build `tsup` → exit 0;
   typecheck → exit 0; `git diff --check` → exit 0.
 - A proteção é de contenção e transporte de dados; não substitui o agente
   consumidor aplicar separação de instruções confiáveis e confirmação antes de
@@ -7556,8 +7552,7 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   com `ON DELETE SET NULL`, além de um check que exige nulidade pareada.
   Serviços e fixtures agora persistem o par completo. O isolamento cross-tenant
   continua coberto por ARC-009.
-- **Verificação local:** `prisma validate` → exit 0; `git diff --check` → exit
-  0. A execução de `prisma migrate deploy` no Windows falhou com erro genérico
+- **Verificação local:** `prisma validate` → exit 0; `git diff --check` → exit 0. A execução de `prisma migrate deploy` no Windows falhou com erro genérico
   do schema engine durante a inicialização/download do engine, sem mensagem de
   erro SQL; a validação Linux do GitHub Actions permanece necessária.
 - **Estado:** correção pronta para novo CI; não é PASS até o GitHub Actions
@@ -7599,6 +7594,7 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   pendente.
 - **Progresso oficial:** 16,67% (`20 PASS / 79 PARTIAL / 21 NOT_TESTED` em
   120 requisitos). **ETA:** 5–11 dias úteis adicionais.
+
 ## 2026-12-24 — CI verde para fronteira tenant-scoped de quota
 
 - **Projeto:** DZ23SEND
@@ -7666,4 +7662,3 @@ scripts/evidence-manifest.mjs verify` confirmou **55 artefatos** e exit 0.
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** selecionar a próxima lacuna implementável de DAT-001 ou
   outro requisito parcial da matriz V7.
-

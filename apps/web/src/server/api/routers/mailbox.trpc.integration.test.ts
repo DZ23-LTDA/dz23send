@@ -316,7 +316,7 @@ describeIntegration("mailbox authenticated send retry", () => {
     });
   });
 
-  it("updates canonical quota atomically and mirrors the legacy field", async () => {
+  it("updates the canonical quota atomically without a legacy mirror", async () => {
     await db.mailboxQuota.create({
       data: { mailboxId, teamId, quotaBytes: 1000n, usedBytes: 275n },
     });
@@ -328,9 +328,6 @@ describeIntegration("mailbox authenticated send retry", () => {
       quotaBytes: 2000n,
       usedBytes: 275n,
     });
-    await expect(
-      db.mailbox.findUniqueOrThrow({ where: { id: mailboxId } }),
-    ).resolves.toMatchObject({ quotaBytes: 2000n });
     await expect(
       db.mailboxQuota.findUniqueOrThrow({ where: { mailboxId } }),
     ).resolves.toMatchObject({ quotaBytes: 2000n, usedBytes: 275n });

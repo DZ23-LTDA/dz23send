@@ -7758,3 +7758,20 @@ on a null-valued expression`. Typecheck, lint, manifesto e gates anteriores
 - **Próximo passo exato:** manifesto, commit/push e Web Tests; em caso verde,
   continuar a auditoria de `QuarantineItem`/ARC-009.
 
+## Correção pós-CI — expectativa obsoleta de `Mailbox.quotaBytes`
+
+- **EVIDENCE:** Web Tests run `51761308077` aplicou todas as migrations e
+  passou typecheck, lint, build, unit, tRPC e API; a integração falhou somente
+  em `mailbox.trpc.integration.test.ts`, no teste que ainda esperava a coluna
+  removida (`updates canonical quota atomically and mirrors the legacy field`).
+- **Correção:** o teste agora verifica apenas `MailboxQuota` e declara
+  explicitamente a ausência do espelho legado. O comportamento de produção já
+  estava sem escrita em `Mailbox.quotaBytes`; a falha era uma expectativa de
+  contrato desatualizada.
+- **Reteste local:** typecheck web e ESLint do teste passaram; o Vitest padrão
+  não inclui arquivos `*.integration.test.ts`, portanto a integração real será
+  revalidada no próximo Web Tests.
+- **Estado:** o commit `598bf193` permanece vermelho por essa regressão de
+  teste; não é considerado entrega verde. O percentual oficial continua
+  **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED)** e a ETA **5–11 dias úteis**.
+

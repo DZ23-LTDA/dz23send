@@ -49,7 +49,9 @@
         "DZ23_RSPAMD_DKIM_ROOT",
         "DZ23_RSPAMD_CONTROLLER_URL",
         "DZ23_RSPAMD_CONTROLLER_PASSWORD",
-        "DZ23_MCP_INTERNAL_SECRET"
+        "DZ23_MCP_INTERNAL_SECRET",
+        "ADMIN_MFA_REQUIRED",
+        "ADMIN_MFA_RATE_LIMIT"
       ]
     },
     "lint": {
@@ -58,6 +60,8 @@
         "GITHUB_TOKEN",
         "ADMIN_API_TOKEN",
         "ADMIN_EMAIL",
+        "ADMIN_MFA_REQUIRED",
+        "ADMIN_MFA_RATE_LIMIT",
         "API_RATE_LIMIT",
         "AUTH_EMAIL_RATE_LIMIT",
         "OAUTH_ENABLED",

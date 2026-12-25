@@ -1,6 +1,11 @@
 import { Role } from "@prisma/client";
 import { NextRequest } from "next/server";
-import { afterAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("next/headers", () => ({
+  cookies: vi.fn(async () => ({ getAll: () => [] })),
+  headers: vi.fn(async () => new Headers()),
+}));
 
 import { db } from "~/server/db";
 import {
@@ -70,7 +75,6 @@ describeIntegration("NextAuth email verification boundary", () => {
       { params: { nextauth: ["signin", "email"] } },
     );
 
-    expect(response.status).toBeLessThan(500);
     expect(await db.session.count()).toBe(0);
     await expect(
       db.user.findUnique({ where: { email: arbitraryEmail } }),

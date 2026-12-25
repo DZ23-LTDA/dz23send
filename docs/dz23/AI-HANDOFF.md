@@ -1,5 +1,16 @@
 # DZ23SEND — AI Handoff Operacional
 
+## Checkpoint 2026-12-25 — CI documental concluído
+
+- Commit publicado: `ceca3505`.
+- GitHub Actions `Web Tests`: run `51717952346`, `completed/success`.
+- O pipeline concluiu produção, unitários, tRPC, API e integração, além de
+  typecheck, lint, governança, segurança, MCP e ARM64.
+- Esta evidência valida o checkpoint publicado, mas não representa conclusão
+  funcional do produto nem altera a contagem da matriz.
+- Percentual oficial: **16,67% (20/120 PASS, 79 PARTIAL, 21 NOT_TESTED)**.
+  ETA: **5–11 dias úteis adicionais**.
+
 ## Checkpoint 2026-12-25 — re-scan autenticado com CI verde
 
 - Commit funcional: `4ac09b4e`; correção de lint/Turbo: `e51a3a49`;

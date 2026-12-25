@@ -1,5 +1,20 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-25 — re-scan documental confirmado com CI verde
+
+- **TASK-ID:** `QUARANTINE-RESCAN-DOCUMENTATION-CHECKPOINT`.
+- **Commit de origem:** `ceca3505`.
+- **Evidência CI:** GitHub Actions `Web Tests`, run `51717952346`,
+  `completed/success`. Produção, unitários, tRPC, API e integração concluídos
+  com sucesso, além das etapas de tipo, lint, governança, segurança, MCP e
+  ARM64.
+- **Estado:** este checkpoint confirma a integridade do código publicado e da
+  documentação; não converte requisitos `PARTIAL`/`NOT_TESTED` em `PASS`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** implementar e verificar outro requisito obrigatório da
+  matriz, mantendo a branch sem CI vermelho.
+
 ## 2026-12-25 — re-scan autenticado com CI verde
 
 - **TASK-ID:** `QUARANTINE-RESCAN-POLICY-BOUNDARY`.

@@ -228,15 +228,30 @@ export async function resolveAliasForwarding(
       destinations: {
         include: { destination: { select: { email: true, verifiedAt: true } } },
       },
+      routingRules: {
+        where: { enabled: true, version: 1 },
+        orderBy: { precedence: "asc" },
+        include: {
+          destination: { select: { email: true, verifiedAt: true } },
+        },
+      },
     },
   });
   if (!alias) throw new Error("FORWARDING_ALIAS_NOT_FOUND");
+
+  // RoutingRule is the canonical control-plane path. The legacy alias
+  // relation remains a compatibility fallback for aliases created before the
+  // routing-rule migration was introduced.
+  const destinations =
+    alias.routingRules.length > 0
+      ? alias.routingRules.map(({ destination }) => destination)
+      : alias.destinations.map(({ destination }) => destination);
 
   return resolveForwardingRecipients(
     {
       address: alias.address,
       enabled: alias.enabled,
-      destinations: alias.destinations.map(({ destination }) => destination),
+      destinations,
     },
     { ...input, tenantId: teamId },
   );

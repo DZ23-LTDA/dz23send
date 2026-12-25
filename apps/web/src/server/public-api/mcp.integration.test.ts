@@ -1233,7 +1233,9 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     });
 
     const revokedClientId = revokedKey.split("_")[1];
-    expect(revokedClientId).toBeTruthy();
+    if (!revokedClientId) {
+      throw new Error("MCP revocation fixture did not expose a client id");
+    }
     await db.apiKey.delete({ where: { clientId: revokedClientId! } });
     await expect(
       db.apiKey.findUnique({ where: { clientId: revokedClientId! } }),
@@ -1249,14 +1251,15 @@ describeIntegration("MCP against the real DZ23 public API", () => {
         clientInfo: { name: "dz23-web-mcp-integration", version: "0.1.0" },
       },
     );
-    expect(
-      revokedInitialization.result,
-      JSON.stringify({
-        keys: Object.keys(revokedInitialization),
-        hasResult: Object.hasOwn(revokedInitialization, "result"),
-        hasError: Object.hasOwn(revokedInitialization, "error"),
-      }),
-    ).toBeUndefined();
+    if (revokedInitialization.result !== undefined) {
+      throw new Error(
+        `Revoked MCP key initialized: ${JSON.stringify({
+          keys: Object.keys(revokedInitialization),
+          hasResult: Object.hasOwn(revokedInitialization, "result"),
+          hasError: Object.hasOwn(revokedInitialization, "error"),
+        })}`,
+      );
+    }
 
     expect(domainA.teamId).toBe(teamA.id);
   });

@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 
 import { env } from "~/env";
+import { logger } from "~/server/logger/log";
 import { getRedis, redisKey } from "~/server/redis";
 
 const CHECK_AND_INCREMENT = `
@@ -12,9 +13,16 @@ if current == 1 then redis.call('EXPIRE', KEYS[1], tonumber(ARGV[2])) end
 return current
 `;
 
-function keyFor(source: string, username: string): string {
+export function smtpAuthIdentityFingerprint(
+  source: string,
+  username: string,
+): string {
   const identity = `${source.trim().toLowerCase()}\n${username.trim().toLowerCase()}`;
-  const digest = createHash("sha256").update(identity).digest("hex");
+  return createHash("sha256").update(identity).digest("hex");
+}
+
+function keyFor(source: string, username: string): string {
+  const digest = smtpAuthIdentityFingerprint(source, username);
   return redisKey(`smtp-auth-failure:${digest}`);
 }
 
@@ -31,7 +39,17 @@ export async function allowSmtpAuthAttempt(
     String(env.SMTP_AUTH_RATE_LIMIT),
     String(env.SMTP_AUTH_LOCKOUT_SECONDS),
   );
-  return Number(result) > 0;
+  const allowed = Number(result) > 0;
+  if (!allowed) {
+    logger.warn(
+      {
+        authIdentity: smtpAuthIdentityFingerprint(source, username),
+        lockoutSeconds: env.SMTP_AUTH_LOCKOUT_SECONDS,
+      },
+      "SMTP AUTH lockout enforced",
+    );
+  }
+  return allowed;
 }
 
 export async function clearSmtpAuthFailures(

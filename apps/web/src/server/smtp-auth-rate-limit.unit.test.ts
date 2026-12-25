@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockEval, mockDel } = vi.hoisted(() => ({
+const { mockEval, mockDel, mockWarn } = vi.hoisted(() => ({
   mockEval: vi.fn(),
   mockDel: vi.fn(),
+  mockWarn: vi.fn(),
 }));
 
 vi.mock("~/env", () => ({
@@ -11,6 +12,9 @@ vi.mock("~/env", () => ({
 vi.mock("~/server/redis", () => ({
   getRedis: () => ({ eval: mockEval, del: mockDel }),
   redisKey: (key: string) => key,
+}));
+vi.mock("~/server/logger/log", () => ({
+  logger: { warn: mockWarn },
 }));
 
 import {
@@ -22,6 +26,7 @@ describe("distributed SMTP AUTH failure limiter", () => {
   beforeEach(() => {
     mockEval.mockReset();
     mockDel.mockReset();
+    mockWarn.mockReset();
   });
 
   it("uses the Redis atomic decision and never exposes the source in the key", async () => {
@@ -49,6 +54,17 @@ describe("distributed SMTP AUTH failure limiter", () => {
     await expect(
       allowSmtpAuthAttempt("192.0.2.10", "user@example.test"),
     ).resolves.toBe(false);
+
+    expect(mockWarn).toHaveBeenCalledWith(
+      {
+        authIdentity: expect.stringMatching(/^[0-9a-f]{64}$/),
+        lockoutSeconds: 900,
+      },
+      "SMTP AUTH lockout enforced",
+    );
+    const logged = JSON.stringify(mockWarn.mock.calls[0]);
+    expect(logged).not.toContain("192.0.2.10");
+    expect(logged).not.toContain("user@example.test");
   });
 
   it("clears failures after a successful authentication", async () => {

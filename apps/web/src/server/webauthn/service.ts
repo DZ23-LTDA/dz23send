@@ -15,7 +15,10 @@ import {
   assertCanRemoveCredential,
   assertCounterIsNotReplayed,
 } from "./guards";
-import { createAuthenticationOptions, createRegistrationOptions } from "./options";
+import {
+  createAuthenticationOptions,
+  createRegistrationOptions,
+} from "./options";
 
 const CHALLENGE_TTL_MS = 5 * 60 * 1000;
 const SESSION_MAX_AGE_SECONDS = 30 * 24 * 60 * 60;
@@ -29,15 +32,24 @@ export async function beginRegistration(user: {
   email?: string | null;
   name?: string | null;
 }) {
-  if (!user.email) throw new Error("A verified email is required for passkey registration");
+  // Do not trust the session projection for account-verification state. The
+  // database is authoritative and the passkey must not become an alternate
+  // login method for an account whose email ownership is still unverified.
+  const account = await db.user.findUnique({
+    where: { id: user.id },
+    select: { email: true, emailVerified: true, name: true },
+  });
+  if (!account?.email || !account.emailVerified) {
+    throw new Error("A verified email is required for passkey registration");
+  }
   const credentials = await db.passkeyCredential.findMany({
     where: { userId: user.id, revokedAt: null },
     select: { credentialId: true, transports: true },
   });
   const options = await createRegistrationOptions({
     userId: user.id,
-    userName: user.email,
-    displayName: user.name ?? user.email,
+    userName: account.email,
+    displayName: account.name ?? account.email,
     credentials,
   });
   const challenge = await db.webAuthnChallenge.create({
@@ -67,7 +79,8 @@ export async function finishRegistration(args: {
     },
     orderBy: { createdAt: "desc" },
   });
-  if (!challenge) throw new Error("WebAuthn registration challenge expired or missing");
+  if (!challenge)
+    throw new Error("WebAuthn registration challenge expired or missing");
   const { origin, rpID } = getWebAuthnConfig();
   const verification = await verifyRegistrationResponse({
     response: args.response,
@@ -86,7 +99,8 @@ export async function finishRegistration(args: {
       where: { id: challenge.id, consumedAt: null },
       data: { consumedAt: new Date() },
     });
-    if (consumed.count !== 1) throw new Error("WebAuthn challenge already consumed");
+    if (consumed.count !== 1)
+      throw new Error("WebAuthn challenge already consumed");
     await tx.passkeyCredential.create({
       data: {
         userId: args.userId,
@@ -115,7 +129,10 @@ export async function beginAuthentication() {
   return { ...options, challengeId: challenge.id };
 }
 
-export async function finishAuthentication(response: AuthenticationResponseJSON, challengeId?: string) {
+export async function finishAuthentication(
+  response: AuthenticationResponseJSON,
+  challengeId?: string,
+) {
   const challenge = await db.webAuthnChallenge.findFirst({
     where: {
       id: challengeId,
@@ -125,7 +142,8 @@ export async function finishAuthentication(response: AuthenticationResponseJSON,
     },
     orderBy: { createdAt: "desc" },
   });
-  if (!challenge) throw new Error("WebAuthn authentication challenge expired or missing");
+  if (!challenge)
+    throw new Error("WebAuthn authentication challenge expired or missing");
   const credential = await db.passkeyCredential.findUnique({
     where: { credentialId: response.id },
   });
@@ -145,8 +163,12 @@ export async function finishAuthentication(response: AuthenticationResponseJSON,
     },
     requireUserVerification: false,
   });
-  if (!verification.verified) throw new Error("WebAuthn authentication verification failed");
-  assertCounterIsNotReplayed(credential.counter, verification.authenticationInfo.newCounter);
+  if (!verification.verified)
+    throw new Error("WebAuthn authentication verification failed");
+  assertCounterIsNotReplayed(
+    credential.counter,
+    verification.authenticationInfo.newCounter,
+  );
 
   const sessionToken = randomOpaqueToken();
   await db.$transaction(async (tx) => {
@@ -154,7 +176,8 @@ export async function finishAuthentication(response: AuthenticationResponseJSON,
       where: { id: challenge.id, consumedAt: null },
       data: { consumedAt: new Date(), userId: credential.userId },
     });
-    if (consumed.count !== 1) throw new Error("WebAuthn challenge already consumed");
+    if (consumed.count !== 1)
+      throw new Error("WebAuthn challenge already consumed");
     await tx.passkeyCredential.update({
       where: { id: credential.id },
       data: {
@@ -196,7 +219,10 @@ export async function revokePasskey(userId: number, id: string) {
   const [activePasskeys, verifiedUser, oauthAccount, activeRecoveryCodes] =
     await Promise.all([
       db.passkeyCredential.count({ where: { userId, revokedAt: null } }),
-      db.user.findUnique({ where: { id: userId }, select: { emailVerified: true } }),
+      db.user.findUnique({
+        where: { id: userId },
+        select: { emailVerified: true },
+      }),
       db.account.count({ where: { userId, type: "oauth" } }),
       db.userRecoveryCode.count({ where: { userId, consumedAt: null } }),
     ]);
@@ -206,7 +232,10 @@ export async function revokePasskey(userId: number, id: string) {
     hasOAuthAccount: oauthAccount > 0,
     activeRecoveryCodes,
   });
-  await db.passkeyCredential.update({ where: { id }, data: { revokedAt: new Date() } });
+  await db.passkeyCredential.update({
+    where: { id },
+    data: { revokedAt: new Date() },
+  });
   return { revoked: true };
 }
 
@@ -219,7 +248,9 @@ export function hashSessionToken(sessionToken: string) {
 }
 
 export function getSessionTokenFromCookie(cookieHeader: string | null) {
-  const match = cookieHeader?.match(/(?:^|;\s*)(?:__Secure-)?next-auth\.session-token=([^;]+)/);
+  const match = cookieHeader?.match(
+    /(?:^|;\s*)(?:__Secure-)?next-auth\.session-token=([^;]+)/,
+  );
   return match?.[1] ?? null;
 }
 
@@ -232,7 +263,8 @@ export async function beginStepUp(args: {
     where: { userId: args.userId, revokedAt: null },
     select: { credentialId: true, transports: true },
   });
-  if (credentials.length === 0) throw new Error("No active passkey is enrolled");
+  if (credentials.length === 0)
+    throw new Error("No active passkey is enrolled");
   const options = await createAuthenticationOptions(credentials);
   const challenge = await db.webAuthnChallenge.create({
     data: {
@@ -268,7 +300,11 @@ export async function finishStepUp(args: {
   });
   if (!challenge) throw new Error("Step-up challenge expired or missing");
   const credential = await db.passkeyCredential.findFirst({
-    where: { credentialId: args.response.id, userId: args.userId, revokedAt: null },
+    where: {
+      credentialId: args.response.id,
+      userId: args.userId,
+      revokedAt: null,
+    },
   });
   if (!credential) throw new Error("Unknown or revoked step-up credential");
   const { origin, rpID } = getWebAuthnConfig();
@@ -286,17 +322,24 @@ export async function finishStepUp(args: {
     requireUserVerification: false,
   });
   if (!verification.verified) throw new Error("Step-up verification failed");
-  assertCounterIsNotReplayed(credential.counter, verification.authenticationInfo.newCounter);
+  assertCounterIsNotReplayed(
+    credential.counter,
+    verification.authenticationInfo.newCounter,
+  );
   const token = randomOpaqueToken();
   await db.$transaction(async (tx) => {
     const consumed = await tx.webAuthnChallenge.updateMany({
       where: { id: challenge.id, consumedAt: null },
       data: { consumedAt: new Date() },
     });
-    if (consumed.count !== 1) throw new Error("Step-up challenge already consumed");
+    if (consumed.count !== 1)
+      throw new Error("Step-up challenge already consumed");
     await tx.passkeyCredential.update({
       where: { id: credential.id },
-      data: { counter: BigInt(verification.authenticationInfo.newCounter), lastUsedAt: new Date() },
+      data: {
+        counter: BigInt(verification.authenticationInfo.newCounter),
+        lastUsedAt: new Date(),
+      },
     });
     await tx.passkeyStepUp.create({
       data: {
@@ -328,7 +371,8 @@ export async function consumeStepUp(args: {
     },
     data: { consumedAt: new Date() },
   });
-  if (result.count !== 1) throw new Error("Valid step-up authorization is required");
+  if (result.count !== 1)
+    throw new Error("Valid step-up authorization is required");
 }
 
 export async function generateUserRecoveryCodes(userId: number) {
@@ -347,8 +391,12 @@ export async function consumeUserRecoveryCode(userId: number, code: string) {
     where: { userId, consumedAt: null },
     select: { id: true, codeHash: true },
   });
-  const match = consumeRecoveryCode(code, codes.map((item) => item.codeHash));
-  if (!match || match.length === codes.length) throw new Error("Invalid recovery code");
+  const match = consumeRecoveryCode(
+    code,
+    codes.map((item) => item.codeHash),
+  );
+  if (!match || match.length === codes.length)
+    throw new Error("Invalid recovery code");
   const consumed = codes.find((item) => !match.includes(item.codeHash));
   if (!consumed) throw new Error("Invalid recovery code");
   const result = await db.userRecoveryCode.updateMany({

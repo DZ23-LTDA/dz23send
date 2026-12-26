@@ -8571,7 +8571,11 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   manifesto: `EVIDENCE_MANIFEST_STALE_COMMIT` apontou que o manifesto ainda
   listava `bc107c0e`/`cc583269`; nenhum teste de produto foi executado como
   evidência de sucesso nesse workflow.
-- **Correção pendente do gate:** regenerar o manifesto para incluir o SHA
-  `4f653c5e`, verificar e publicar o registro documental antes do reteste.
+- **Manifesto corrigido:** o commit documental `784f546674795fdb0d834905e1094ae1ae009bae`
+  regenerou e verificou o manifesto para incluir o SHA `4f653c5e`.
+- **CI remoto do reteste:** Web Tests #`51931370097` →
+  `completed/success` em 9m03s, com typecheck, lint, manifesto,
+  change-control, supply-chain, ARM64, MCP, build de produção, unit, tRPC,
+  API e integração.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.

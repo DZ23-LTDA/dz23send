@@ -8479,6 +8479,27 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   teste de falha reproduzível; SEC-006 continua sem promoção integral até o
   corpus browser/rede exigido ser executado.
 
+## Bloco 2026-12-26 — autonomia de e-mail sem fonte web externa
+
+- **Branch/SHA:** `dz23/main` / pendente de commit neste checkpoint local.
+- **Causa encontrada:** `EmailLayout` incluía `Font.webFont` apontando para
+  `https://rsms.me/.../Inter-Regular.woff2`. Cada cliente de e-mail poderia
+  fazer uma requisição para terceiro, expondo metadados de leitura e criando
+  dependência externa desnecessária no produto de e-mail próprio.
+- **Correção aplicada:** removido o componente `Font` remoto; o layout mantém
+  a família `Inter` como preferência CSS, com fallback local do sistema. O
+  HTML entregue não depende de download de fonte externo.
+- **Teste:** `EmailLayout.unit.test.ts` renderiza o layout e prova ausência de
+  `rsms.me`/`font-files`, mantendo a regra CSS de fallback. Vitest focalizado →
+  **1 arquivo / 1 teste PASS**, exit code 0; Prettier e `git diff --check`
+  PASS.
+- **Limite:** esta correção fecha somente a dependência externa de fonte; não
+  prova autonomia completa de entrega, DNS, MTA, reputação ou inbox placement.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar/verificar o manifesto, commitar esta
+  correção e confirmar CI verde antes de registrar a evidência remota.
+
 ## Bloco 2026-12-26 — SEC-006 preview de campanha usa sanitização central
 
 - **Branch/SHA:** `main` / `5ae9fdc9a6e2f535f87df3d17472dc8d7fa8e8bd`.

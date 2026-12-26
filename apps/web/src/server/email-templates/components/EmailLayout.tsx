@@ -1,12 +1,5 @@
 import React from "react";
-import {
-  Html,
-  Head,
-  Body,
-  Container,
-  Font,
-  Preview,
-} from "jsx-email";
+import { Html, Head, Body, Container, Preview } from "jsx-email";
 
 interface EmailLayoutProps {
   preview?: string;
@@ -17,16 +10,6 @@ export function EmailLayout({ preview, children }: EmailLayoutProps) {
   return (
     <Html>
       <Head>
-        <Font
-          fallbackFontFamily="sans-serif"
-          fontFamily="Inter"
-          fontStyle="normal"
-          fontWeight={400}
-          webFont={{
-            url: "https://rsms.me/inter/font-files/Inter-Regular.woff2?v=3.19",
-            format: "woff2",
-          }}
-        />
         <style
           dangerouslySetInnerHTML={{
             __html: `

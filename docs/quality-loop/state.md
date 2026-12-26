@@ -950,3 +950,23 @@ inspeção visual real, acessibilidade automatizada e performance continuam
 NOT_VERIFIED por dependência de fixture/auth e instabilidade do browser local;
 o requisito visual não foi promovido e o percentual oficial permanece 16,67%
 (20/120).
+
+### Atualização 2026-12-26 — F2 composição recolhível e CI verde
+
+O fluxo de mailbox passou a esconder configurações secundárias por padrão:
+`Configurações da caixa` reúne o Sieve e `Novo rascunho` é uma seção recolhível.
+O atalho de teclado `c` abre a seção antes de focar o campo de destinatários,
+preservando a affordance anterior. Nenhuma mutation, rota, contrato ou regra de
+RBAC foi alterada.
+
+EVIDENCE: Prettier e `git diff --check` → PASS; manifesto regenerado/verificado
+com 58 artefatos em 1 registro → PASS; CI remoto `51898986470` para o SHA
+`d4bf4bb84dbe5f51e0039271674dd1a07954723e` → PASS terminal em 10m01s, incluindo
+typecheck, lint, segurança, MCP, build de produção e testes unit/API/tRPC/
+integração. O primeiro CI do código (`51898617309`) falhou exclusivamente por
+manifesto stale apontando para `61092c65`; o manifesto foi atualizado no commit
+`d4bf4bb8` e o reteste verde comprovou a correção.
+
+A inspeção visual autenticada, axe, reflow/zoom e métricas de performance ainda
+permanecem `NOT_VERIFIED`; portanto o progresso oficial continua **16,67%
+(20/120)** e a ETA continua **5–11 dias úteis adicionais**.

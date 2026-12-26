@@ -8324,3 +8324,27 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **Próximo passo:** realizar inspeção visual nos breakpoints em ambiente de
   homologação configurado e continuar a extração de configurações para uma
   área própria.
+
+## Bloco 2026-12-26 — F2 configurações recolhíveis e CI verde
+
+- **Branch/SHA:** `main` / `d4bf4bb84dbe5f51e0039271674dd1a07954723e`.
+- **Objetivo:** reduzir o ruído do fluxo principal da mailbox sem remover
+  funcionalidades nem alterar contratos.
+- **Correção:** `Configurações da caixa` agora agrupa o formulário Sieve em um
+  disclosure acessível; `Novo rascunho` também é recolhível. O atalho `c`
+  abre a seção antes de focar o campo de destinatários, evitando regressão de
+  teclado causada pelo novo estado fechado.
+- **Preservação:** mutations, rotas, anexos, hooks e RBAC não foram alterados.
+- **EVIDENCE:** Prettier e `git diff --check` → PASS; manifesto regenerado e
+  verificado → 58 artefatos / 1 registro, PASS; CI `51898986470` → PASS
+  terminal em 10m01s, com typecheck, lint, segurança, MCP, build de produção,
+  unit, tRPC, API e integração. O CI anterior `51898617309` falhou apenas por
+  manifesto stale (`61092c65`); o manifesto foi corrigido no commit `d4bf4bb8`
+  e o reteste verde confirmou a correção.
+- **Não verificado:** inspeção visual autenticada, axe, reflow/zoom e
+  performance continuam `NOT_VERIFIED` por instabilidade da fixture/browser.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120)**; não promovo requisito sem homologação visual.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** homologar visualmente desktop/tablet/mobile e continuar a
+  extração das configurações administrativas para uma área própria.

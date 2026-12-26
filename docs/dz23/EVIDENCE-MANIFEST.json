@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "201c1f8d9b80bb13763caaab8cd8b6243b5eac80",
+      "commit": "d4bf4bb84dbe5f51e0039271674dd1a07954723e",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-26T04:48:17.683Z",
-    "finished_at": "2026-12-26T04:48:17.683Z",
+    "started_at": "2026-12-26T05:02:15.413Z",
+    "finished_at": "2026-12-26T05:02:15.413Z",
     "status": "PASS",
     "evidence": [
       {
@@ -146,7 +146,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "53a3d1737e4eb634dbc50c2a18659fc666d71a99473f85dee3bba37a1a14c7c0",
+        "sha256": "c175e04e73da97b9452c3c96e820315853ff632d45cd5d1d07bcc2cd92a33f27",
         "sanitized": true
       },
       {
@@ -356,7 +356,7 @@
         "id": "EVID-TST006-40f9e4edff90",
         "type": "sanitized-artifact",
         "path": "docs/quality-loop/state.md",
-        "sha256": "fcca26ff93d2a285327a6f9a1975dafb226e81d9f0383dee30bf2330e8193b2e",
+        "sha256": "1d362fd5f20d92b015135093d767b2df0c3533e4edddf50e2f85a02b46df6bb3",
         "sanitized": true
       },
       {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockRedis, mockLogger } = vi.hoisted(() => ({
-  mockRedis: { incr: vi.fn(), expire: vi.fn() },
+  mockRedis: { eval: vi.fn() },
   mockLogger: { warn: vi.fn(), error: vi.fn() },
 }));
 
@@ -19,8 +19,7 @@ import {
 
 describe("auth email IP rate limit", () => {
   beforeEach(() => {
-    mockRedis.incr.mockReset();
-    mockRedis.expire.mockReset();
+    mockRedis.eval.mockReset();
     mockLogger.warn.mockReset();
     mockLogger.error.mockReset();
   });
@@ -38,11 +37,11 @@ describe("auth email IP rate limit", () => {
       5,
     );
     expect(response?.status).toBe(503);
-    expect(mockRedis.incr).not.toHaveBeenCalled();
+    expect(mockRedis.eval).not.toHaveBeenCalled();
   });
 
   it("denies when Redis is unavailable", async () => {
-    mockRedis.incr.mockRejectedValue(new Error("redis unavailable"));
+    mockRedis.eval.mockRejectedValue(new Error("redis unavailable"));
     const response = await enforceEmailSignInIpRateLimit(
       new Request("http://localhost", {
         headers: { "x-real-ip": "198.51.100.10" },
@@ -53,8 +52,7 @@ describe("auth email IP rate limit", () => {
   });
 
   it("returns 429 only after the configured limit", async () => {
-    mockRedis.incr.mockResolvedValue(6);
-    mockRedis.expire.mockResolvedValue(1);
+    mockRedis.eval.mockResolvedValue(6);
     const response = await enforceEmailSignInIpRateLimit(
       new Request("http://localhost", {
         headers: { "x-real-ip": "198.51.100.10" },
@@ -65,8 +63,7 @@ describe("auth email IP rate limit", () => {
   });
 
   it("limits the normalized email identity without putting the address in the key", async () => {
-    mockRedis.incr.mockResolvedValueOnce(1).mockResolvedValueOnce(6);
-    mockRedis.expire.mockResolvedValue(1);
+    mockRedis.eval.mockResolvedValueOnce(1).mockResolvedValueOnce(6);
 
     const response = await enforceEmailSignInRateLimit(
       new Request("http://localhost", {
@@ -77,13 +74,13 @@ describe("auth email IP rate limit", () => {
     );
 
     expect(response?.status).toBe(429);
-    const identityKey = mockRedis.incr.mock.calls[1]?.[0] as string;
+    const identityKey = mockRedis.eval.mock.calls[1]?.[2] as string;
     expect(identityKey).toMatch(/^auth-email-rl:[a-f0-9]{64}$/);
     expect(identityKey).not.toContain("admin");
   });
 
   it("rejects an invalid identity before creating an identity limiter key", async () => {
-    mockRedis.incr.mockResolvedValue(1);
+    mockRedis.eval.mockResolvedValue(1);
     const response = await enforceEmailSignInRateLimit(
       new Request("http://localhost", {
         headers: { "x-real-ip": "198.51.100.10" },
@@ -93,7 +90,7 @@ describe("auth email IP rate limit", () => {
     );
 
     expect(response?.status).toBe(400);
-    expect(mockRedis.incr).toHaveBeenCalledTimes(1);
+    expect(mockRedis.eval).toHaveBeenCalledTimes(1);
   });
 
   it.each(["attacker-controlled", "1.2.3.4-invalid", "forged-ip-value"])(
@@ -111,5 +108,22 @@ describe("auth email IP rate limit", () => {
       headers: { "x-forwarded-for": "2001:db8::10, 10.0.0.1" },
     });
     expect(getClientIp(request)).toBe("2001:db8::10");
+  });
+
+  it("uses one atomic Redis script with a TTL for each counter", async () => {
+    mockRedis.eval.mockResolvedValue(1);
+    await enforceEmailSignInIpRateLimit(
+      new Request("http://localhost", {
+        headers: { "x-real-ip": "198.51.100.10" },
+      }),
+      5,
+    );
+
+    expect(mockRedis.eval).toHaveBeenCalledWith(
+      expect.stringContaining('redis.call("TTL", KEYS[1])'),
+      1,
+      "auth-rl:198.51.100.10",
+      60,
+    );
   });
 });

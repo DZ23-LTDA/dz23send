@@ -5,6 +5,33 @@ import { logger } from "~/server/logger/log";
 import { getRedis, redisKey } from "~/server/redis";
 
 const WINDOW_SECONDS = 60;
+const REDIS_TIMEOUT_MS = 1000;
+const INCR_WITH_TTL_SCRIPT = `
+local count = redis.call("INCR", KEYS[1])
+if redis.call("TTL", KEYS[1]) < 0 then
+  redis.call("EXPIRE", KEYS[1], ARGV[1])
+end
+return count
+`;
+
+function withRedisTimeout<T>(operation: Promise<T>): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(
+      () => reject(new Error("Redis command timed out")),
+      REDIS_TIMEOUT_MS,
+    );
+  });
+  return Promise.race([operation, timeout]).finally(() => clearTimeout(timer));
+}
+
+async function incrementWithTtl(key: string) {
+  return Number(
+    await withRedisTimeout(
+      getRedis().eval(INCR_WITH_TTL_SCRIPT, 1, key, WINDOW_SECONDS),
+    ),
+  );
+}
 
 function unavailableResponse() {
   return Response.json(
@@ -72,9 +99,7 @@ export async function enforceEmailSignInIpRateLimit(
 
   try {
     const key = redisKey(`auth-rl:${ip}`);
-    const redis = getRedis();
-    const count = await redis.incr(key);
-    if (count === 1) await redis.expire(key, WINDOW_SECONDS);
+    const count = await incrementWithTtl(key);
     if (count > limit) {
       logger.warn({ ip }, "Auth email rate limit exceeded");
       return Response.json(
@@ -111,10 +136,8 @@ export async function enforceEmailSignInRateLimit(
     .update(normalizedEmail)
     .digest("hex");
   try {
-    const redis = getRedis();
     const key = redisKey(`auth-email-rl:${identityHash}`);
-    const count = await redis.incr(key);
-    if (count === 1) await redis.expire(key, WINDOW_SECONDS);
+    const count = await incrementWithTtl(key);
     if (count > limit) {
       logger.warn("Auth email identity rate limit exceeded");
       return Response.json(

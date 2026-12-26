@@ -271,6 +271,34 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-26 — preview sem workers de fila implícitos
+
+- **Branch/SHA:** `dz23/main` / `fb37e502`.
+- **Problema reproduzido:** mesmo com `DZ23_DISABLE_STARTUP_JOBS=true`, os
+  blocos estáticos de `WebhookQueueService` e `ContactQueueService` ainda
+  criavam workers BullMQ durante o import, tentando resolver `REDIS_URL`
+  ausente no preview local.
+- **Correção aplicada:** o runtime expõe `isStartupJobsDisabled`; os dois
+  serviços agora respeitam a mesma guarda explícita usada pela
+  instrumentação. O comportamento padrão de produção permanece inalterado.
+- **Teste de falha/regressão:**
+  `apps/web/node_modules/.bin/vitest.cmd run src/server/queue/runtime.unit.test.ts`
+  → **3/3 PASS**, exit 0, incluindo a flag de preview. Prettier e
+  `git diff --check` → PASS.
+- **Verificação de preview:** com a flag explícita, o novo processo não
+  registrou os erros `getaddrinfo ENOTFOUND undefined` dos workers. A rota
+  autenticada ainda não foi homologada neste ambiente devido ao timeout de
+  compilação/execução local; isso continua `NOT_VERIFIED` e não é promovido.
+- **Publicação/CI:** commit `fb37e502` foi enviado para `dz23/main`.
+  Web Tests #`51990190470` → `completed/success`; typecheck, lint, manifesto,
+  change-control, supply-chain, ARM64, MCP, build de produção, unit, tRPC,
+  API e integração terminaram PASS.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** selecionar a próxima lacuna obrigatória PARTIAL,
+  implementar teste de falha reproduzível, regenerar o manifesto, publicar e
+  confirmar o CI antes de alterar o percentual.
+
 ## Bloco 2026-12-26 — preview não cria workers de fila
 
 - **Causa raiz:** `WebhookQueueService` e `ContactQueueService` criavam seus
@@ -290,7 +318,8 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Limitação:** o preview ainda demora aproximadamente 6 minutos para ficar
   pronto e a primeira rota não concluiu no timeout; isso não é promovido a
   PASS nem tratado como falha do produto sem diagnóstico adicional.
-- **Estado:** alteração local ainda precisa de manifesto, commit, push e CI.
+- **Estado histórico:** este registro foi superseded pelo bloco de confirmação
+  de `fb37e502` acima; manifesto, commit, push e CI já foram verificados.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 

@@ -50,6 +50,7 @@
         "DZ23_RSPAMD_CONTROLLER_URL",
         "DZ23_RSPAMD_CONTROLLER_PASSWORD",
         "DZ23_MCP_INTERNAL_SECRET",
+        "DZ23_TRUSTED_PROXY_TOKEN",
         "ADMIN_MFA_REQUIRED",
         "ADMIN_MFA_RATE_LIMIT"
       ]
@@ -134,7 +135,8 @@
         "USESEND_API_KEY",
         "UNSEND_API_KEY",
         "NEXT_PHASE",
-        "DZ23_MCP_INTERNAL_SECRET"
+        "DZ23_MCP_INTERNAL_SECRET",
+        "DZ23_TRUSTED_PROXY_TOKEN"
       ]
     },
     "dev": {

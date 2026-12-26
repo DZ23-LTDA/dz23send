@@ -8927,6 +8927,10 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Correção do teste:** o teste agora importa `afterEach` e usa
   `vi.stubEnv`/`vi.unstubAllEnvs`, sem mutar diretamente a tipagem readonly do
   ambiente. O novo reteste completo ainda é obrigatório.
+- **Segundo CI remoto:** Web Tests #`51965277934` confirmou typecheck, mas
+  falhou no lint porque o novo `process.env.DZ23_TRUSTED_PROXY_TOKEN` ainda não
+  estava declarado no `turbo.json` (`turbo/no-undeclared-env-vars`). A variável
+  foi adicionada aos ambientes de build e lint; nenhum warning foi silenciado.
 - **Limite explícito:** a configuração real do reverse proxy e a rotação do
   segredo ainda não foram homologadas neste ambiente; SEC-005 continua
   `PARTIAL` até a infraestrutura provar que remove cabeçalhos externos,

@@ -9024,8 +9024,13 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   `apps/web/node_modules/.bin/vitest.cmd run src/instrumentation.unit.test.ts`
   → **4/4 testes PASS**, exit 0; Prettier nos três arquivos → PASS; o teste
   inicial reproduziu 1 falha por timeout e o reteste após a correção passou.
-- **Estado de publicação:** alteração ainda não publicada; falta gerar o
-  manifesto, executar os gates de diff e criar o commit/push deste bloco.
+- **Estado de publicação:** commit `3e7efbd6` foi enviado para `dz23/main`.
+  Web Tests `51984318373` terminou `completed/success` em 7m53s, com
+  typecheck, lint, manifesto, change-control, gates de segurança/supply chain,
+  MCP, builds, unitários, tRPC, API e integração.
+- **Gate local adicional:** ESLint focalizado ficou sem saída por mais de 90s
+  neste ambiente e foi interrompido; isso permaneceu `NOT_VERIFIED` localmente,
+  mas o lint remoto terminou PASS no workflow completo.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
   `PARTIAL` até a infraestrutura provar que remove cabeçalhos externos,

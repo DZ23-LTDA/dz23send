@@ -8961,6 +8961,11 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Limite:** UX-001 continua `PARTIAL` até existir screenshot/trace do
   checkout atual em desktop, tablet e mobile, com console, rede, WCAG e LCP
   observados na mesma execução.
+- **CI remoto:** Web Tests #`51971653543` no SHA `ee7d22e5` terminou
+  `completed/success`, aprovando typecheck, lint, manifesto, gates de
+  segurança/supply chain, MCP, build de produção, unitários, tRPC, API e
+  integração. A aprovação confirma a correção de código, mas não substitui a
+  homologação visual ainda pendente.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Limite explícito:** a configuração real do reverse proxy e a rotação do

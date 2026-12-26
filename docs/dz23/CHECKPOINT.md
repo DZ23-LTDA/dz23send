@@ -8500,6 +8500,17 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Próximo passo exato:** regenerar/verificar o manifesto, commitar esta
   correção e confirmar CI verde antes de registrar a evidência remota.
 
+### Reteste do bloco de fonte externa
+
+- **Falha remota registrada:** CI `51924059565` no commit `528c9508` falhou
+  no typecheck porque `React.createElement` recebeu `children` apenas como
+  argumento variádico, enquanto `EmailLayoutProps` exige `children` no objeto
+  de props tipado.
+- **Correção:** o teste passou a fornecer `children` explicitamente no objeto
+  de props. Vitest focalizado → **1/1 PASS**; Prettier e `git diff --check`
+  → PASS. O typecheck local foi interrompido após permanecer sem saída; não é
+  declarado PASS local. O novo CI é o gate final desta correção.
+
 ## Bloco 2026-12-26 — SEC-006 preview de campanha usa sanitização central
 
 - **Branch/SHA:** `main` / `5ae9fdc9a6e2f535f87df3d17472dc8d7fa8e8bd`.

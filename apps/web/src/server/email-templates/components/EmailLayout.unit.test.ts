@@ -6,11 +6,10 @@ import { EmailLayout } from "./EmailLayout";
 describe("EmailLayout", () => {
   it("does not reference third-party web fonts", () => {
     const html = renderToStaticMarkup(
-      createElement(
-        EmailLayout,
-        { preview: "Preview text" },
-        createElement("p", null, "Message"),
-      ),
+      createElement(EmailLayout, {
+        preview: "Preview text",
+        children: createElement("p", null, "Message"),
+      }),
     );
 
     expect(html).not.toContain("rsms.me");

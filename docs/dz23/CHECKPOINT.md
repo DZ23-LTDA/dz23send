@@ -298,6 +298,21 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
   evidências e observar os workflows remotos até conclusão; se verde, registrar
   o SHA e o CI neste checkpoint.
 
+### Reteste remoto do bloco Stripe
+
+- **Commit de código:** `1c3e3224` foi publicado em `main`; o workflow
+  `51940049175` falhou exclusivamente em `Verify evidence manifest` com
+  `EVIDENCE_MANIFEST_STALE_COMMIT`, antes dos testes de produto. Nenhum PASS
+  de produto foi atribuído a esse workflow.
+- **Commit documental final:** `4c8f503c` regenerou o manifesto, incluindo o
+  SHA do código e o próprio commit documental.
+- **CI remoto final:** Web Tests `51940235343` → `completed/success` em
+  **10m15s**. Typecheck, lint, manifesto, change-control, contratos de
+  operação, supply-chain, ARM64, MCP, build de produção, unit, tRPC, API e
+  integração passaram.
+- **Estado GitHub:** `main` está apontando para `4c8f503c`; o worktree local
+  permanece limpo após o reteste.
+
 ## Bloco 2026-12-26 — SEC-006 traversal por unidade e NUL em ZIP
 
 - **Branch/SHA:** `dz23/main` / `27431c14`.

@@ -1,5 +1,4 @@
 import {
-  generateAuthenticationOptions,
   verifyAuthenticationResponse,
   verifyRegistrationResponse,
 } from "@simplewebauthn/server";

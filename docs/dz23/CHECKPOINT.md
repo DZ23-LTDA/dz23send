@@ -288,8 +288,13 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
   `EVIDENCE_MANIFEST_STALE_COMMIT`, antes dos testes de produto; o manifesto
   ainda não incluía `27431c14`. O erro é documental, não resultado de teste
   falho da correção.
-- **Próximo passo:** regenerar/verificar o manifesto, publicar a evidência e
-  retestar o CI completo.
+- **Manifesto corrigido:** `ae70debce6fb0ff55b5899931c2d2cae66c33398`
+  regenerou e verificou 58 artefatos incluindo `27431c14`.
+- **CI remoto do reteste:** Web Tests #`51935864824` →
+  `completed/success`, com typecheck, lint, manifesto, change-control,
+  supply-chain, ARM64, MCP, build de produção, unit, tRPC, API e integração.
+- **Próximo passo:** iniciar a próxima lacuna obrigatória; SEC-006 continua
+  `PARTIAL` até o corpus browser/rede completo.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 

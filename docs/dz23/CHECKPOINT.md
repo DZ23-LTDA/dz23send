@@ -356,6 +356,19 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Próximo passo exato:** publicar o código e o manifesto, confirmar CI verde e
   revisar o resultado da integração SMTP antes de promover qualquer requisito.
 
+### Reteste do token SMTP — correção de typecheck
+
+- **Falha remota registrada:** o workflow `51945396795` do commit `43994d05`
+  parou no typecheck com `TS18046`: `payload.expiresAt` permanecia `unknown`
+  na comparação de expiração. Nenhum teste de produto foi usado como PASS nesse
+  workflow.
+- **Correção:** `smtp-credential-service.ts` agora faz narrowing explícito para
+  `number` antes de `Number.isInteger` e da comparação temporal.
+- **Reteste local:** Prettier PASS e `git diff --check` PASS; o typecheck local
+  foi interrompido após permanecer sem saída, portanto não é declarado PASS.
+- **Próximo passo exato:** publicar a correção e regenerar o manifesto; o CI
+  remoto deve confirmar o typecheck e os testes de integração.
+
 ## Bloco 2026-12-26 — SEC-006 traversal por unidade e NUL em ZIP
 
 - **Branch/SHA:** `dz23/main` / `27431c14`.

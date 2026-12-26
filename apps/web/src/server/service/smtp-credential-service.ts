@@ -103,6 +103,7 @@ export function decodeSmtpCredentialToken(token: string) {
     if (
       typeof payload.username !== "string" ||
       typeof payload.secret !== "string" ||
+      typeof payload.expiresAt !== "number" ||
       !Number.isInteger(payload.expiresAt) ||
       payload.expiresAt <= Math.floor(Date.now() / 1000)
     ) {

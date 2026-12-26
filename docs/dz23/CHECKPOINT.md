@@ -8427,7 +8427,7 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 
 ## Bloco 2026-12-26 — SEC-005 normalização do bucket SMTP
 
-- **Branch/SHA:** `dz23/main` / pendente de commit neste checkpoint local.
+- **Branch/SHA:** `main` / `2298ef63a720d5c979e4e5cc15ac1c694c0ef5a6`.
 - **Causa encontrada:** o limitador local de SMTP AUTH diferenciava origem ou
   usuário por espaços laterais e caixa, permitindo que o mesmo atacante
   tentasse criar buckets distintos e contornar o lockout progressivo local.
@@ -8440,12 +8440,15 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   caixa diferente e espaços é recusada como `Too many authentication attempts`.
 - **Testes locais:** Vitest focalizado → **2 arquivos / 6 testes PASS**, exit
   code 0; Prettier focalizado e `git diff --check` PASS.
+- **CI remoto:** Web Tests #`51915097458` → `completed/success` em 8m53s,
+  com typecheck, lint, manifesto, change-control, supply-chain, ARM64, MCP,
+  build de produção, unit, tRPC, API e integração.
 - **Estado:** SEC-005 continua `PARTIAL`; esta correção fecha apenas o bypass
   de normalização no listener local. Alertas operacionais externos,
   fail2ban/CrowdSec, tarpit, brute force público e Oracle/produção seguem sem
   verificação e não foram convertidos em PASS.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo exato:** regenerar/verificar o manifesto, commitar esta
-  fatia e aguardar o CI completo; se verde, registrar a evidência remota no
-  checkpoint sem promover SEC-005 indevidamente.
+- **Próximo passo exato:** iniciar a próxima lacuna obrigatória parcial com
+  teste de falha reproduzível; não promover SEC-005 sem evidência operacional
+  externa e de produção.

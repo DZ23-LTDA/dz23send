@@ -1,4 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import Stripe from "stripe";
+
+const stripeForSignatureTests = new Stripe("sk_test_dz23_webhook_tests");
 
 const { state } = vi.hoisted(() => ({
   state: {
@@ -17,6 +20,7 @@ const { state } = vi.hoisted(() => ({
         };
       };
     } | null,
+    useRealSignatureVerification: false,
     claimed: true,
   },
 }));
@@ -34,7 +38,16 @@ vi.mock("next/headers", () => ({
 vi.mock("~/server/billing/payments", () => ({
   getStripe: vi.fn(() => ({
     webhooks: {
-      constructEvent: vi.fn(() => state.constructedEvent),
+      constructEvent: vi.fn((payload, signature, secret) => {
+        if (state.useRealSignatureVerification) {
+          return stripeForSignatureTests.webhooks.constructEvent(
+            payload as string,
+            signature as string,
+            secret as string,
+          );
+        }
+        return state.constructedEvent;
+      }),
     },
   })),
   syncStripeData: vi.fn(),
@@ -67,7 +80,74 @@ describe("stripe webhook route", () => {
     state.signature = null;
     state.webhookSecret = undefined;
     state.constructedEvent = null;
+    state.useRealSignatureVerification = false;
     state.claimed = true;
+  });
+
+  it("rejects an invalid Stripe signature before claiming or syncing", async () => {
+    state.signature = "t=1797681600,v1=not-a-valid-signature";
+    state.webhookSecret = "whsec_test";
+    state.useRealSignatureVerification = true;
+
+    const response = await POST(
+      new Request("http://localhost", {
+        method: "POST",
+        body: JSON.stringify({ type: "invoice.payment_succeeded" }),
+      }),
+    );
+
+    expect(response.status).toBe(400);
+    expect(claimStripeEvent).not.toHaveBeenCalled();
+    expect(syncStripeData).not.toHaveBeenCalled();
+  });
+
+  it("accepts only a cryptographically valid Stripe signature", async () => {
+    const payload = JSON.stringify({
+      id: "evt_crypto_valid",
+      object: "event",
+      created: 1_797_681_600,
+      data: {
+        object: {
+          customer: "cus_test",
+          id: "in_test",
+          amount_paid: 1500,
+          currency: "brl",
+        },
+      },
+      livemode: false,
+      pending_webhooks: 1,
+      type: "invoice.payment_succeeded",
+    });
+    const secret = "whsec_test";
+    const signedAt = Math.floor(Date.now() / 1000);
+    state.signature = stripeForSignatureTests.webhooks.generateTestHeaderString(
+      {
+        payload,
+        secret,
+        timestamp: signedAt,
+      },
+    );
+    state.webhookSecret = secret;
+    state.useRealSignatureVerification = true;
+
+    const response = await POST(
+      new Request("http://localhost", { method: "POST", body: payload }),
+    );
+
+    expect(response.status).toBe(200);
+    expect(claimStripeEvent).toHaveBeenCalledWith({
+      eventId: "evt_crypto_valid",
+      eventType: "invoice.payment_succeeded",
+      customerId: "cus_test",
+      providerCreatedAt: new Date(1_797_681_600 * 1000),
+    });
+    expect(syncStripeData).toHaveBeenCalledWith("cus_test", {
+      eventId: "evt_crypto_valid",
+      eventType: "invoice.payment_succeeded",
+      sourceId: "in_test",
+      amountCents: 1500,
+      currency: "brl",
+    });
   });
 
   it("returns 400 when signature header is missing", async () => {

@@ -271,6 +271,33 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-26 — SEC-006 assinatura criptográfica do webhook Stripe
+
+- **Branch:** `dz23/main`; a alteração de código ainda está em revisão local
+  antes do commit.
+- **Lacuna encontrada:** o teste da rota mockava `stripe.webhooks.constructEvent`
+  para aceitar qualquer assinatura, portanto não provava rejeição de payload
+  adulterado nem validade criptográfica do header `Stripe-Signature`.
+- **Correção aplicada:** o teste de API usa o SDK Stripe real para gerar e
+  verificar uma assinatura dentro da janela temporal; adiciona caso adversarial
+  com assinatura inválida e confirma que `claimStripeEvent` e `syncStripeData`
+  não são chamados.
+- **Evidência local:** `route.api.test.ts` → **1 arquivo / 8 testes PASS**,
+  exit code 0. `git diff --check` PASS e Prettier PASS.
+- **Baseline separado:** `pnpm --filter=web typecheck` FAIL por diagnósticos
+  preexistentes em `adminMfa`, campos `revokedAt/revocationReason` ausentes no
+  Prisma gerado e estados `RELEASING/RESCANNING` de quarantine; nenhum desses
+  diagnósticos aponta para o arquivo alterado. O typecheck local não é declarado
+  PASS.
+- **Limite:** este bloco fortalece a prova da assinatura Stripe; SEC-006 ainda
+  permanece `PARTIAL` até o corpus defensivo completo, incluindo ensaios de rede,
+  replay, tenants e integração browser.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** commit/push deste teste, regenerar o manifesto de
+  evidências e observar os workflows remotos até conclusão; se verde, registrar
+  o SHA e o CI neste checkpoint.
+
 ## Bloco 2026-12-26 — SEC-006 traversal por unidade e NUL em ZIP
 
 - **Branch/SHA:** `dz23/main` / `27431c14`.

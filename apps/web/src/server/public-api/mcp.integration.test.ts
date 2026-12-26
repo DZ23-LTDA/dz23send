@@ -125,7 +125,16 @@ function parseMcpToolPayload(result: unknown): Record<string, unknown> {
   const text = content?.[0]?.text;
   if (!text) return {};
   try {
-    return JSON.parse(text) as Record<string, unknown>;
+    const payload = JSON.parse(text) as Record<string, unknown>;
+    if (
+      payload.untrustedContent === true &&
+      payload.data !== null &&
+      typeof payload.data === "object" &&
+      !Array.isArray(payload.data)
+    ) {
+      return payload.data as Record<string, unknown>;
+    }
+    return payload;
   } catch {
     return { raw: text };
   }
@@ -667,7 +676,8 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     const destinationId = createdDestinationText
       ? (JSON.parse(createdDestinationText) as { id?: string }).id
       : undefined;
-    if (!destinationId) throw new Error("MCP forwarding destination id missing");
+    if (!destinationId)
+      throw new Error("MCP forwarding destination id missing");
     const replayedDestination = await callTool(
       mcpUrl,
       mcpWriteKey,
@@ -1377,7 +1387,10 @@ describeIntegration("MCP against the real DZ23 public API", () => {
     };
     if (!templatePayload.id) {
       const createdTemplateResult = createdTemplate as {
-        result?: { content?: Array<{ type?: string; text?: string }>; isError?: boolean };
+        result?: {
+          content?: Array<{ type?: string; text?: string }>;
+          isError?: boolean;
+        };
         error?: unknown;
       };
       throw new Error(

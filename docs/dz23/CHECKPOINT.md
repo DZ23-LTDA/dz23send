@@ -8770,6 +8770,31 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   documental e confirmar o CI; depois fechar a política de proxy confiável ou
   avançar para a próxima lacuna obrigatória sem alterar o percentual sem nova
   evidência integral.
+
+## Bloco 2026-12-26 — UX marca única sem distorção
+
+- **Branch/SHA:** `dz23/main` / `48cfca7b`.
+- **Causa encontrada:** o dashboard usava `dz23send-logo-light.svg`, um asset
+  quadrado, em uma caixa horizontal de `132×32` no tema claro; landing e
+  dashboard também usavam lockups diferentes e o rodapé reduzia a wordmark
+  para `DZ23`.
+- **Correção aplicada:** criado `apps/marketing/src/components/BrandMark.tsx`
+  como lockup compartilhado de ícone + wordmark; topo e rodapé da landing agora
+  usam o mesmo componente. O cabeçalho do `AppSidebar` deixou de esticar o
+  asset quadrado e usa proporções naturais com fallback compacto por ícone.
+  Nenhum asset oficial foi substituído.
+- **Verificações:** Prettier e `git diff --check` → PASS; `pnpm --filter
+  marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
+  tempo disponível e foi interrompido; fica como `NOT_VERIFIED` local e será
+  coberto pelo CI remoto.
+- **Limite:** a homologação visual atual ainda requer screenshot/trace em
+  desktop, tablet e mobile; este bloco corrige a causa do logo espremido, mas
+  não promove UX-001 integralmente.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar/verificar o manifesto, registrar o
+  checkpoint em commit documental, publicar e confirmar o CI do SHA; depois
+  executar a homologação visual real e corrigir os gaps P1 do mailbox/aliases.
 - **Teste de falha:** `email-preview.unit.test.ts` injeta
   `width: expression(alert(1))` e prova que a expressão não chega ao `srcDoc`;
   a suíte focalizada passou **1 arquivo / 10 testes**, exit code 0.

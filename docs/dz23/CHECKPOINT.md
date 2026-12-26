@@ -8828,6 +8828,23 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Próximo passo exato:** gerar/verificar manifesto, registrar o CI do bloco
   em commit documental, publicar e confirmar o workflow; depois continuar a
   separação do mailbox e a tabela de aliases.
+
+## Bloco 2026-12-26 — UX pt-BR na navegação autenticada
+
+- **Branch/SHA:** `dz23/main` / `669625b4`.
+- **Causa encontrada:** a sidebar ainda exibia `Docs`, `Team`, `Usage` e
+  `Log out`, apesar de a superfície principal estar em pt-BR.
+- **Correção aplicada:** rótulos visíveis foram traduzidos para
+  `Documentação`, `Equipe`, `Uso` e `Sair`, sem alterar URLs, autorização ou
+  contratos.
+- **Verificações locais:** Prettier e `git diff --check` → PASS. O lint
+  completo do dashboard permanece delegado ao CI, pois a execução isolada
+  anterior não concluiu com saída observável.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** gerar/verificar o manifesto, registrar o commit
+  documental e confirmar o CI; em seguida retomar a homologação visual e os
+  gaps de aliases/mailbox.
 - **Teste de falha:** `email-preview.unit.test.ts` injeta
   `width: expression(alert(1))` e prova que a expressão não chega ao `srcDoc`;
   a suíte focalizada passou **1 arquivo / 10 testes**, exit code 0.

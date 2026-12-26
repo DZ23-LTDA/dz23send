@@ -18,7 +18,10 @@ export async function sendSignUpEmail(
   const { host } = new URL(url);
 
   if (env.NODE_ENV === "development") {
-    logger.info({ email, url, token }, "Sending sign in email");
+    // Magic-link URLs and OTPs are credentials. Never place them, or the
+    // recipient address, in logs—even in development where logs are often
+    // forwarded to shared consoles.
+    logger.info({ host, mailType: "sign_in" }, "Sending sign in email");
     return;
   }
 
@@ -43,7 +46,10 @@ export async function sendTeamInviteEmail(
   teamName: string,
 ) {
   if (env.NODE_ENV === "development") {
-    logger.info({ email, url, teamName }, "Sending team invite email");
+    const { host } = new URL(url);
+    // Invitation URLs are bearer credentials. Keep development logs
+    // diagnostic without exposing the link, recipient, or team metadata.
+    logger.info({ host, mailType: "team_invite" }, "Sending team invite email");
     return;
   }
 

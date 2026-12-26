@@ -1,5 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
-import { safeUrlLogContext, sanitizeError, sanitizeLogValue } from "./safe-error";
+import {
+  safeErrorMessage,
+  safeUrlLogContext,
+  sanitizeError,
+  sanitizeLogValue,
+} from "./safe-error";
 describe("safe observability values", () => {
   it("removes secrets and message content from nested error context", () => {
     const result = sanitizeLogValue({
@@ -51,5 +56,11 @@ describe("safe observability values", () => {
     expect(result).toEqual({ protocol: "https:", host: "example.com" });
     expect(JSON.stringify(result)).not.toContain("password");
     expect(JSON.stringify(result)).not.toContain("secret");
+  });
+
+  it("sanitizes non-Error values before they are persisted as error text", () => {
+    expect(safeErrorMessage("token=raw-secret alice@example.com")).toBe(
+      "token=[REDACTED] [REDACTED_EMAIL]",
+    );
   });
 });

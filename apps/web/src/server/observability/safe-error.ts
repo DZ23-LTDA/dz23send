@@ -59,6 +59,10 @@ export function safeErrorDetails(error: unknown) {
   return sanitizeLogValue(error);
 }
 
+export function safeErrorMessage(error: unknown) {
+  return safeText(error instanceof Error ? error.message : String(error));
+}
+
 /** Return only non-sensitive URL metadata suitable for structured logs. */
 export function safeUrlLogContext(value: string) {
   try {

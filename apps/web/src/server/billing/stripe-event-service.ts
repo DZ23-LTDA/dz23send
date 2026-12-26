@@ -1,4 +1,5 @@
 import { db } from "../db";
+import { safeErrorMessage } from "~/server/observability/safe-error";
 
 const CLAIM_TIMEOUT_MS = 5 * 60 * 1000;
 
@@ -96,7 +97,7 @@ export async function completeStripeEvent(eventId: string, now = new Date()) {
 }
 
 export async function failStripeEvent(eventId: string, error: unknown) {
-  const lastError = error instanceof Error ? error.message : String(error);
+  const lastError = safeErrorMessage(error);
   await db.stripeEvent.updateMany({
     where: { eventId, status: "PROCESSING" },
     data: { status: "FAILED", lastError: lastError.slice(0, 1000) },

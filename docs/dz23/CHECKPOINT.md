@@ -8130,3 +8130,26 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** atacar a próxima lacuna obrigatória com teste negativo,
   evidência e novo CI verde.
+
+## Bloco 2026-12-26 — correção do contrato de envelope MCP
+
+- **Branch/SHA:** `main` / `97dca1bf`.
+- **Causa reproduzida:** o MCP devolve templates no envelope de conteúdo não
+  confiável (`untrustedContent`, `contentPolicy`, `data`), mas o parser do
+  teste de integração procurava o `id` no nível externo.
+- **Correção:** `apps/web/src/server/public-api/mcp.integration.test.ts`
+  agora desembrulha somente o envelope marcado pelo contrato e mantém os
+  demais payloads sem alteração; nenhum gate de segurança foi removido.
+- **EVIDENCE:** `pnpm evidence:manifest generate` gerou 58 artefatos e
+  `pnpm evidence:manifest verify` verificou 1 manifesto/58 artefatos.
+- **CI:** Web Tests run `51870610379`, SHA `97dca1bf` → `completed/success`
+  em 10m01s; typecheck, lint, manifesto, supply-chain, ARM64, MCP, build,
+  unitários, tRPC, API e integração passaram.
+- **Resultado:** o teste MCP de criação de template passou com o envelope de
+  segurança preservado. A falha intermediária do SHA `81601284` foi somente
+  `EVIDENCE_MANIFEST_STALE_COMMIT`, corrigida pelo commit documental seguinte.
+- **Estado:** nenhum requisito da matriz foi promovido; o progresso estrito
+  permanece **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** atacar a próxima lacuna obrigatória da matriz com teste
+  positivo/negativo, evidência, manifesto e CI verde.

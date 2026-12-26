@@ -858,3 +858,13 @@ por identificador reservado e foi corrigida renomeando `module` para
 `productModule`; não houve desativação de gate. SEC-011 segue `PARTIAL`: a
 revogação durável foi verificada em banco real, mas Stripe live, assinatura e
 replay externos e reconciliação ainda não foram homologados.
+
+### Atualização 2026-12-26 — envelope seguro de templates MCP
+
+O teste de integração passou a desembrulhar o campo `data` somente quando a
+resposta contém `untrustedContent: true`, preservando a política de tratar o
+conteúdo como não confiável. O CI remoto `51870610379`, SHA `97dca1bf`, passou
+typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, unitários, tRPC,
+API e integração. A falha intermediária do SHA `81601284` foi stale de
+manifesto e não falha de produto. Nenhum requisito foi promovido: o estado
+estrito continua 16,67% (20/120).

@@ -8966,6 +8966,18 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   segurança/supply chain, MCP, build de produção, unitários, tRPC, API e
   integração. A aprovação confirma a correção de código, mas não substitui a
   homologação visual ainda pendente.
+- **Homologação visual parcial do checkout atual:** a aplicação de marketing
+  foi iniciada a partir deste `app` em `http://localhost:3003`. Playwright
+  observou a rota `DZ23 — infraestrutura própria de e-mail` em desktop
+  (`1019x605`) e mobile (`375x812`); no mobile o menu virou o botão acessível
+  `Abrir menu`, o conteúdo ficou contido em `360px` sem overflow horizontal no
+  snapshot, e a sessão atual terminou com 0 erros/0 warnings de console e sem
+  falhas de rede reportadas. Screenshots foram salvos como
+  `artifacts/dz23-marketing-desktop.png` e
+  `artifacts/dz23-marketing-mobile.png` pela sessão Playwright.
+- **Limite da evidência:** isso valida a superfície pública de marketing, não
+  o painel autenticado/webmail. UX-001 continua `PARTIAL` até a mesma matriz
+  de evidência ser obtida no painel 3-em-1 em desktop, tablet e mobile.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Limite explícito:** a configuração real do reverse proxy e a rotação do

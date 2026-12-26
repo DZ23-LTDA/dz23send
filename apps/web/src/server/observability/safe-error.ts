@@ -58,3 +58,13 @@ export function sanitizeError(error: unknown) {
 export function safeErrorDetails(error: unknown) {
   return sanitizeLogValue(error);
 }
+
+/** Return only non-sensitive URL metadata suitable for structured logs. */
+export function safeUrlLogContext(value: string) {
+  try {
+    const parsed = new URL(value);
+    return { protocol: parsed.protocol, host: parsed.hostname };
+  } catch {
+    return { protocol: "unknown", host: "[INVALID_URL]" };
+  }
+}

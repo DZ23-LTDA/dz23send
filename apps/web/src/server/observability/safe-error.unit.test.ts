@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { sanitizeError, sanitizeLogValue } from "./safe-error";
+import { safeUrlLogContext, sanitizeError, sanitizeLogValue } from "./safe-error";
 describe("safe observability values", () => {
   it("removes secrets and message content from nested error context", () => {
     const result = sanitizeLogValue({
@@ -41,5 +41,15 @@ describe("safe observability values", () => {
     expect(serialized).toContain("[REDACTED_PHONE]");
     expect(serialized).toContain("[REDACTED_CARD]");
     expect(serialized).toContain("[REDACTED_IBAN]");
+  });
+
+  it("keeps URL credentials and query secrets out of log context", () => {
+    const result = safeUrlLogContext(
+      "https://user:password@example.com/callback?token=secret",
+    );
+
+    expect(result).toEqual({ protocol: "https:", host: "example.com" });
+    expect(JSON.stringify(result)).not.toContain("password");
+    expect(JSON.stringify(result)).not.toContain("secret");
   });
 });

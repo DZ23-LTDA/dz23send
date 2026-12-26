@@ -8,6 +8,7 @@ import { EmailQueueService } from "./email-queue-service";
 import { smallNanoid } from "../nanoid";
 import { logger } from "../logger/log";
 import { sesRegionSchema } from "~/lib/zod/ses-setting-schema";
+import { safeUrlLogContext } from "~/server/observability/safe-error";
 
 const GENERAL_EVENTS: EventType[] = [
   "BOUNCE",
@@ -290,7 +291,7 @@ async function registerConfigurationSet(setting: SesSetting) {
 }
 
 async function isValidUsesendUrl(url: string) {
-  logger.info({ url }, "Checking if URL is valid");
+  logger.info(safeUrlLogContext(url), "Checking if URL is valid");
   try {
     const response = await fetch(`${url}/api/ses_callback`, {
       method: "GET",

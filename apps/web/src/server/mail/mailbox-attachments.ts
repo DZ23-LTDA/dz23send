@@ -86,6 +86,8 @@ function validateZip(bytes: Buffer) {
     if (
       filename.startsWith("/") ||
       filename.includes("\\") ||
+      filename.includes("\u0000") ||
+      /^[a-z]:\//i.test(filename) ||
       filename.split("/").some((segment) => segment === "..")
     ) {
       throw new Error("ZIP archive contains an unsafe path");

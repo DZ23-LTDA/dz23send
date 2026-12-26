@@ -64,6 +64,20 @@ describe("mailbox archive limits", () => {
         "application/zip",
       ),
     ).toThrow(/unsafe path/i);
+    expect(() =>
+      validateAttachmentPayload(
+        fakeZip(1, "C:/escape.txt"),
+        "drive-path.zip",
+        "application/zip",
+      ),
+    ).toThrow(/unsafe path/i);
+    expect(() =>
+      validateAttachmentPayload(
+        fakeZip(1, "safe\u0000name.txt"),
+        "nul-path.zip",
+        "application/zip",
+      ),
+    ).toThrow(/unsafe path/i);
   });
 
   it("rejects symbolic-link entries before an archive can be extracted", () => {

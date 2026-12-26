@@ -8745,6 +8745,31 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   checkpoint documental em commit separado, publicar e confirmar CI verde;
   depois tratar a atomicidade do rate limit ou a fronteira de proxy com teste
   de falha reproduzível.
+
+## Bloco 2026-12-26 — SEC-005 contador de autenticação com TTL atômico
+
+- **Branch/SHA:** `dz23/main` / `8523db72`.
+- **Causa encontrada:** o rate limit de login executava `INCR` e `EXPIRE` em
+  chamadas separadas; uma falha entre elas podia deixar a chave Redis sem
+  expiração e transformar um bloqueio temporário em estado permanente.
+- **Correção aplicada:** o contador de IP e de identidade agora usa script Lua
+  atômico (`INCR` + verificação de `TTL` + `EXPIRE`), com timeout fail-closed de
+  1 segundo. O padrão é o mesmo já usado no contador de tentativas de magic
+  link.
+- **Teste de falha/regressão:** a suíte prova o script com TTL, a chave e a
+  janela de 60 segundos; também mantém os cenários de Redis indisponível,
+  limite excedido e IP inválido. Resultado: **11/11 PASS**; Prettier e
+  `git diff --check` → PASS.
+- **Limite:** a fronteira de proxy confiável continua pendente; cabeçalhos
+  forjados por cliente só são seguros quando o edge sobrescreve/remove esses
+  headers. A validação de IP reduz cardinalidade e falha fechado, mas não
+  comprova a topologia externa. SEC-005 permanece `PARTIAL`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar/verificar o manifesto, publicar o commit
+  documental e confirmar o CI; depois fechar a política de proxy confiável ou
+  avançar para a próxima lacuna obrigatória sem alterar o percentual sem nova
+  evidência integral.
 - **Teste de falha:** `email-preview.unit.test.ts` injeta
   `width: expression(alert(1))` e prova que a expressão não chega ao `srcDoc`;
   a suíte focalizada passou **1 arquivo / 10 testes**, exit code 0.

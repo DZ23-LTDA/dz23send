@@ -319,13 +319,13 @@ export function AppSidebar() {
               </SidebarMenuItem>
             ) : null}
             <SidebarMenuItem>
-              <SidebarMenuButton asChild tooltip="Docs">
+              <SidebarMenuButton asChild tooltip="Documentação">
                 <Link
                   href={process.env.NEXT_PUBLIC_DOCS_URL ?? "/docs"}
                   target="_blank"
                 >
                   <BookOpenText />
-                  <span>Docs</span>
+                  <span>Documentação</span>
                 </Link>
               </SidebarMenuButton>
             </SidebarMenuItem>
@@ -337,7 +337,7 @@ export function AppSidebar() {
             name:
               session?.user.name ||
               session?.user.email?.split("@")[0] ||
-              "User",
+              "Usuário",
             email: session?.user.email || "",
             avatar: session?.user.image || "",
           }}
@@ -422,13 +422,13 @@ export function NavUser({
               <DropdownMenuItem asChild>
                 <Link href="/settings/team">
                   <UsersIcon />
-                  Team
+                  Equipe
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
                 <Link href="/settings">
                   <GaugeIcon />
-                  Usage
+                  Uso
                 </Link>
               </DropdownMenuItem>
               <div className="px-2 py-0.5">
@@ -438,7 +438,7 @@ export function NavUser({
             <DropdownMenuSeparator />
             <DropdownMenuItem onClick={() => signOut()}>
               <LogOutIcon />
-              Log out
+              Sair
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

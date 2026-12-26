@@ -921,220 +921,233 @@ export default function MailboxPage() {
         </div>
       </Card>
       {currentIsAdmin ? (
-        <Card className="space-y-4 p-5" aria-label="Administração de caixas">
-          <div>
-            <h2 className="font-semibold">Administração de caixas</h2>
-            <p className="text-sm text-muted-foreground">
-              Gerencie quota e ciclo de vida sem acessar mensagens ou
-              credenciais. Caixas suspensas permanecem visíveis para restauração
-              tenant-scoped.
-            </p>
-          </div>
-          {adminMailboxes?.length ? (
-            <div className="space-y-3">
-              {adminMailboxes.map((mailbox) => {
-                const quotaDraft =
-                  quotaDrafts[mailbox.id] ??
-                  mailbox.quotaBytes?.toString() ??
-                  "";
-                return (
-                  <div
-                    key={mailbox.id}
-                    className="flex flex-col gap-3 rounded-md border p-3 md:flex-row md:items-center md:justify-between"
-                  >
-                    <div>
-                      <p className="font-medium">
-                        {mailbox.displayName || mailbox.address}
-                      </p>
-                      <p className="text-sm text-muted-foreground">
-                        {mailbox.enabled ? "Ativa" : "Suspensa"} · uso{" "}
-                        {formatMailboxBytes(mailbox.usedBytes)}
-                        {mailbox.quotaAvailable
-                          ? ` / ${formatMailboxBytes(mailbox.quotaBytes)}`
-                          : " · quota indisponível"}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center gap-2">
-                      <Input
-                        aria-label={`Quota de ${mailbox.address} em bytes`}
-                        inputMode="numeric"
-                        value={quotaDraft}
-                        onChange={(event) =>
-                          setQuotaDrafts((current) => ({
-                            ...current,
-                            [mailbox.id]: event.target.value,
-                          }))
-                        }
-                        className="w-40"
-                      />
-                      <Button
-                        variant="outline"
-                        disabled={
-                          !quotaDraft ||
-                          setMailboxQuota.isPending ||
-                          !/^\d+$/.test(quotaDraft)
-                        }
-                        onClick={() =>
-                          void setMailboxQuota.mutateAsync({
-                            mailboxId: mailbox.id,
-                            quotaBytes: quotaDraft,
-                          })
-                        }
-                      >
-                        Salvar quota
-                      </Button>
-                      {!mailbox.enabled ? (
+        <details className="rounded-lg border bg-card">
+          <summary className="cursor-pointer px-5 py-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            Administração de caixas
+          </summary>
+          <Card
+            className="space-y-4 border-0 border-t p-5 shadow-none"
+            aria-label="Administração de caixas"
+          >
+            <div>
+              <h2 className="font-semibold">Administração de caixas</h2>
+              <p className="text-sm text-muted-foreground">
+                Gerencie quota e ciclo de vida sem acessar mensagens ou
+                credenciais. Caixas suspensas permanecem visíveis para
+                restauração tenant-scoped.
+              </p>
+            </div>
+            {adminMailboxes?.length ? (
+              <div className="space-y-3">
+                {adminMailboxes.map((mailbox) => {
+                  const quotaDraft =
+                    quotaDrafts[mailbox.id] ??
+                    mailbox.quotaBytes?.toString() ??
+                    "";
+                  return (
+                    <div
+                      key={mailbox.id}
+                      className="flex flex-col gap-3 rounded-md border p-3 md:flex-row md:items-center md:justify-between"
+                    >
+                      <div>
+                        <p className="font-medium">
+                          {mailbox.displayName || mailbox.address}
+                        </p>
+                        <p className="text-sm text-muted-foreground">
+                          {mailbox.enabled ? "Ativa" : "Suspensa"} · uso{" "}
+                          {formatMailboxBytes(mailbox.usedBytes)}
+                          {mailbox.quotaAvailable
+                            ? ` / ${formatMailboxBytes(mailbox.quotaBytes)}`
+                            : " · quota indisponível"}
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <Input
+                          aria-label={`Quota de ${mailbox.address} em bytes`}
+                          inputMode="numeric"
+                          value={quotaDraft}
+                          onChange={(event) =>
+                            setQuotaDrafts((current) => ({
+                              ...current,
+                              [mailbox.id]: event.target.value,
+                            }))
+                          }
+                          className="w-40"
+                        />
                         <Button
-                          disabled={restoreMailbox.isPending}
+                          variant="outline"
+                          disabled={
+                            !quotaDraft ||
+                            setMailboxQuota.isPending ||
+                            !/^\d+$/.test(quotaDraft)
+                          }
                           onClick={() =>
-                            void restoreMailbox.mutateAsync({
+                            void setMailboxQuota.mutateAsync({
                               mailboxId: mailbox.id,
+                              quotaBytes: quotaDraft,
                             })
                           }
                         >
-                          Restaurar
+                          Salvar quota
                         </Button>
-                      ) : null}
+                        {!mailbox.enabled ? (
+                          <Button
+                            disabled={restoreMailbox.isPending}
+                            onClick={() =>
+                              void restoreMailbox.mutateAsync({
+                                mailboxId: mailbox.id,
+                              })
+                            }
+                          >
+                            Restaurar
+                          </Button>
+                        ) : null}
+                      </div>
                     </div>
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <p className="text-sm text-muted-foreground">
-              Nenhuma caixa cadastrada neste tenant.
-            </p>
-          )}
-        </Card>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                Nenhuma caixa cadastrada neste tenant.
+              </p>
+            )}
+          </Card>
+        </details>
       ) : null}
       {mailboxId && currentIsAdmin ? (
-        <Card className="space-y-4 border-dashed p-5">
-          <div>
-            <h2 className="font-semibold">Migrar de uma caixa IMAP</h2>
-            <p className="text-sm text-muted-foreground">
-              A senha é usada somente durante a conexão e não é armazenada. O
-              host precisa resolver para um endereço público autorizado.
-            </p>
-          </div>
-          <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
-            <Input
-              aria-label="Host IMAP de origem"
-              placeholder="imap.exemplo.com"
-              value={imapHost}
-              onChange={(event) => setImapHost(event.target.value)}
-            />
-            <Input
-              aria-label="Porta IMAP de origem"
-              type="number"
-              min={1}
-              max={65535}
-              value={imapPort}
-              onChange={(event) => setImapPort(event.target.value)}
-            />
-            <Input
-              aria-label="Pasta IMAP de origem"
-              placeholder="INBOX"
-              value={imapFolder}
-              onChange={(event) => setImapFolder(event.target.value)}
-            />
-          </div>
-          <div className="grid gap-3 md:grid-cols-2">
-            <Input
-              aria-label="Usuário IMAP de origem"
-              autoComplete="username"
-              placeholder="conta@provedor.com"
-              value={imapUser}
-              onChange={(event) => setImapUser(event.target.value)}
-            />
-            <Input
-              aria-label="Senha IMAP de origem"
-              type="password"
-              autoComplete="current-password"
-              placeholder="Senha da conta de origem"
-              value={imapPassword}
-              onChange={(event) => setImapPassword(event.target.value)}
-            />
-          </div>
-          <label
-            className="flex items-center gap-2 text-sm"
-            htmlFor="imap-secure"
-          >
-            <input
-              id="imap-secure"
-              type="checkbox"
-              checked={imapSecure}
-              onChange={(event) => setImapSecure(event.target.checked)}
-            />
-            Usar TLS direto (porta 993)
-          </label>
-          <Button
-            disabled={
-              !isOnline ||
-              importFromImap.isPending ||
-              !imapHost.trim() ||
-              !imapUser.trim() ||
-              !imapPassword ||
-              !imapFolder.trim()
-            }
-            onClick={() => {
-              void importFromImap.mutateAsync({
-                mailboxId,
-                host: imapHost,
-                port: Number(imapPort),
-                secure: imapSecure,
-                user: imapUser,
-                password: imapPassword,
-                folder: imapFolder,
-              });
-            }}
-          >
-            {importFromImap.isPending ? "Importando…" : "Iniciar importação"}
-          </Button>
-          <div className="space-y-2" aria-live="polite">
-            <h3 className="text-sm font-medium">Últimos lotes</h3>
-            {!imapImports?.length ? (
+        <details className="rounded-lg border border-dashed bg-card">
+          <summary className="cursor-pointer px-5 py-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            Migrar de uma caixa IMAP
+          </summary>
+          <Card className="space-y-4 border-0 border-t p-5 shadow-none">
+            <div>
+              <h2 className="font-semibold">Migrar de uma caixa IMAP</h2>
               <p className="text-sm text-muted-foreground">
-                Nenhuma importação registrada.
+                A senha é usada somente durante a conexão e não é armazenada. O
+                host precisa resolver para um endereço público autorizado.
               </p>
-            ) : (
-              imapImports.map((run) => (
-                <div
-                  key={run.id}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"
-                >
-                  <span>
-                    {run.sourceFolder} · {run.status} · {run.importedCount}{" "}
-                    nova(s)
-                    {run.skippedCount
-                      ? ` · ${run.skippedCount} duplicata(s)`
-                      : ""}
-                  </span>
-                  {run.status !== "ROLLED_BACK" && run.importedCount > 0 ? (
-                    <Button
-                      size="sm"
-                      variant="destructive"
-                      disabled={!isOnline || rollbackImapImport.isPending}
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            "Remover as mensagens importadas por este lote? Essa ação não pode ser desfeita.",
-                          )
-                        ) {
-                          void rollbackImapImport.mutateAsync({
-                            mailboxId,
-                            runId: run.id,
-                          });
-                        }
-                      }}
-                    >
-                      Fazer rollback
-                    </Button>
-                  ) : null}
-                </div>
-              ))
-            )}
-          </div>
-        </Card>
+            </div>
+            <div className="grid gap-3 md:grid-cols-[2fr_1fr_1fr]">
+              <Input
+                aria-label="Host IMAP de origem"
+                placeholder="imap.exemplo.com"
+                value={imapHost}
+                onChange={(event) => setImapHost(event.target.value)}
+              />
+              <Input
+                aria-label="Porta IMAP de origem"
+                type="number"
+                min={1}
+                max={65535}
+                value={imapPort}
+                onChange={(event) => setImapPort(event.target.value)}
+              />
+              <Input
+                aria-label="Pasta IMAP de origem"
+                placeholder="INBOX"
+                value={imapFolder}
+                onChange={(event) => setImapFolder(event.target.value)}
+              />
+            </div>
+            <div className="grid gap-3 md:grid-cols-2">
+              <Input
+                aria-label="Usuário IMAP de origem"
+                autoComplete="username"
+                placeholder="conta@provedor.com"
+                value={imapUser}
+                onChange={(event) => setImapUser(event.target.value)}
+              />
+              <Input
+                aria-label="Senha IMAP de origem"
+                type="password"
+                autoComplete="current-password"
+                placeholder="Senha da conta de origem"
+                value={imapPassword}
+                onChange={(event) => setImapPassword(event.target.value)}
+              />
+            </div>
+            <label
+              className="flex items-center gap-2 text-sm"
+              htmlFor="imap-secure"
+            >
+              <input
+                id="imap-secure"
+                type="checkbox"
+                checked={imapSecure}
+                onChange={(event) => setImapSecure(event.target.checked)}
+              />
+              Usar TLS direto (porta 993)
+            </label>
+            <Button
+              disabled={
+                !isOnline ||
+                importFromImap.isPending ||
+                !imapHost.trim() ||
+                !imapUser.trim() ||
+                !imapPassword ||
+                !imapFolder.trim()
+              }
+              onClick={() => {
+                void importFromImap.mutateAsync({
+                  mailboxId,
+                  host: imapHost,
+                  port: Number(imapPort),
+                  secure: imapSecure,
+                  user: imapUser,
+                  password: imapPassword,
+                  folder: imapFolder,
+                });
+              }}
+            >
+              {importFromImap.isPending ? "Importando…" : "Iniciar importação"}
+            </Button>
+            <div className="space-y-2" aria-live="polite">
+              <h3 className="text-sm font-medium">Últimos lotes</h3>
+              {!imapImports?.length ? (
+                <p className="text-sm text-muted-foreground">
+                  Nenhuma importação registrada.
+                </p>
+              ) : (
+                imapImports.map((run) => (
+                  <div
+                    key={run.id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-3 text-sm"
+                  >
+                    <span>
+                      {run.sourceFolder} · {run.status} · {run.importedCount}{" "}
+                      nova(s)
+                      {run.skippedCount
+                        ? ` · ${run.skippedCount} duplicata(s)`
+                        : ""}
+                    </span>
+                    {run.status !== "ROLLED_BACK" && run.importedCount > 0 ? (
+                      <Button
+                        size="sm"
+                        variant="destructive"
+                        disabled={!isOnline || rollbackImapImport.isPending}
+                        onClick={() => {
+                          if (
+                            window.confirm(
+                              "Remover as mensagens importadas por este lote? Essa ação não pode ser desfeita.",
+                            )
+                          ) {
+                            void rollbackImapImport.mutateAsync({
+                              mailboxId,
+                              runId: run.id,
+                            });
+                          }
+                        }}
+                      >
+                        Fazer rollback
+                      </Button>
+                    ) : null}
+                  </div>
+                ))
+              )}
+            </div>
+          </Card>
+        </details>
       ) : null}
       <div className="mailbox-workspace">
         {mailboxId ? (

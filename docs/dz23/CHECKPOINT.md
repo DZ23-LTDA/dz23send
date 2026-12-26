@@ -8547,3 +8547,11 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Próximo passo exato:** iniciar a próxima lacuna obrigatória parcial com
   teste de falha reproduzível; SEC-006 continua sem promoção integral até o
   corpus browser/rede exigido ser executado.
+
+### Confirmação documental do bloco de autonomia
+
+- **Commit documental:** `bc107c0e652845f47bf819b7992a7481aa603bed` foi
+  publicado em `main`.
+- **CI documental:** Web Tests #`51928153156` → `completed/success`, incluindo
+  typecheck, lint, manifesto, políticas de segurança, build, MCP, unit, tRPC,
+  API e integração.

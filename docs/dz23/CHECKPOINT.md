@@ -8244,3 +8244,26 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** atualizar manifesto, publicar e acompanhar o CI completo.
+
+## Bloco 2026-12-26 — exclusão lógica na API pública/MCP
+
+- **Branch/SHA:** `main` / pendente neste bloco.
+- **Achado:** as consultas públicas de `MailboxMessage` não exigiam
+  `deletedAt: null` em listagem/contagem, detalhe e contexto de ações. Isso
+  podia expor mensagem removida e permitir reply/forward após soft-delete.
+- **Correção:** `apps/web/src/server/service/mailbox-public-service.ts` agora
+  aplica `deletedAt: null` nos três pontos de entrada compartilhados por API e
+  MCP.
+- **EVIDENCE:** `apps/web/src/server/service/mailbox-public-service.deleted-at.unit.test.ts`
+  → 1 arquivo / 3 testes PASS, exit code 0; cobre listagem/contagem, detalhe e
+  bloqueio antes de reply. O teste local conjunto com o arquivo legado não foi
+  concluído porque sua importação inicia worker Redis sem Redis em
+  `127.0.0.1:6380`; não foi tratado como PASS. Typecheck/lint focal também não
+  concluíram neste ambiente local sobre Node 26 sem saída terminal.
+- **Documentação:** item 6 da auditoria foi rebaixado de PASS para PARTIAL até
+  a integração real confirmar a superfície pública/MCP.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**;
+  nenhum requisito foi promovido.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** regenerar/verificar manifesto, executar gates no CI e só
+  depois continuar a próxima lacuna de maior risco.

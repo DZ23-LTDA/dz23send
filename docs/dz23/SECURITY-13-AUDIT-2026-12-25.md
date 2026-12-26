@@ -17,7 +17,7 @@ Este documento registra a auditoria solicitada antes de uma eventual release. `P
 | 3   | Não havia revogação central de sessões após mudança de identidade/permissão.                                                       | `revokeUserSessions()` revoga todas as sessões Prisma; aceitação de convite (mudança de associação) chama a revogação.                                                        | `auth.unit.test.ts`: sessão do usuário é removida por `deleteMany({ userId })`. Troca de e-mail/senha não existe no produto atual.                                     | PARTIAL                        |
 | 4   | `team.getTeamUsers` aceitava membro comum e retornava o modelo User inteiro.                                                       | Rota passou para `teamAdminProcedure`; `TeamService` usa DTO explícito e escopo do tenant.                                                                                    | `team-security.trpc.test.ts`: membro comum recebe UNAUTHORIZED e o `select` não inclui campos internos.                                                                | PASS local                     |
 | 5   | MCP tratava conteúdo externo como dados, mas a política contra prompt injection e o limite por ferramenta não eram explícitos.     | Envelope de conteúdo não confiável, bloqueio de autorização/confirmação por conteúdo, mapeamento de ferramenta→módulo e fail-closed por entitlement server-side.              | `pnpm --filter @dz23/mcp-server test`: 5 arquivos, 47 testes; inclui prompt injection, exfiltração e entitlement desabilitado.                                         | PARTIAL                        |
-| 6   | Algumas consultas de `MailboxMessage` não aplicavam `deletedAt: null`.                                                             | Filtro `activeMailboxMessage` aplicado nas leituras/mutações de usuário; purge/retenção continua separado e respeita legal hold.                                              | Teste de integração cobre list/detail/thread/export e tenant cruzado; Web Tests #1495 executou a suíte de integração completa com sucesso.                                         | PASS (CI) |
+| 6   | Algumas consultas de `MailboxMessage` não aplicavam `deletedAt: null`.                                                             | Filtro `activeMailboxMessage` aplicado nas leituras/mutações internas; a API pública/MCP agora também aplica `deletedAt: null` em listagem, detalhe e contexto de reply/reply-all/forward; purge/retenção continua separado e respeita legal hold. | Teste unitário negativo do service público cobre listagem/contagem, detalhe e bloqueio antes de reply; a validação com banco real da superfície pública/MCP ainda precisa ser executada. | PARTIAL |
 | 7   | Não havia scanner local de higiene incorporado ao projeto.                                                                         | `.gitignore` reforçado sem esconder migrações Prisma; `scripts/verify-secret-hygiene.mjs` e `pnpm security:secrets` adicionados. Fixtures sintéticas são allowlist explícita. | `pnpm security:secrets` passou: 1313 arquivos inspecionados, sem segredo de alta confiança/artefato proibido.                                                          | PASS local                     |
 | 8   | Regras críticas já eram server-side; cópia de frontend é inerentemente pública.                                                    | Validações permanecem nos routers/serviços; MCP e API têm rate limit. Não foi introduzido segredo no frontend. WAF/CDN externo não está no escopo local.                      | Testes de autorização tRPC/MCP e limites existentes passam; WAF/copy-resistance externo não verificado.                                                                | PARTIAL                        |
 | 9   | Logs e respostas de erro tinham risco de carregar campos sensíveis em estruturas arbitrárias.                                      | Sanitização recursiva, redaction Pino e stack somente fora de produção; admin API usa `safeErrorDetails`.                                                                     | `safe-error.unit.test.ts` e `log.unit.test.ts` passam sem senha, bearer, conteúdo ou stack de produção.                                                                | PASS local                     |
@@ -195,3 +195,23 @@ Os itens 1, 3, 5, 6, 8, 10, 11, 12 e 13 continuam impedindo uma declaração 10/
   exportações e observabilidade operacional.
 - **Commit:** `407e2ba4`; manifesto e checkpoint serão regenerados antes do
   push.
+
+## Correção posterior — exclusão lógica na API pública/MCP — 2026-12-26
+
+- **Achado:** `apps/web/src/server/service/mailbox-public-service.ts` filtrava
+  tenant e mailbox, mas os três `where` públicos não exigiam
+  `deletedAt: null`. Isso deixava mensagem soft-deleted acessível por listagem,
+  detalhe e pelo contexto usado em reply, reply-all e forward; os testes de
+  rota não detectavam o defeito porque mockavam o service.
+- **Correção:** `deletedAt: null` foi adicionado à consulta de listagem/contagem,
+  à consulta de detalhe e a `findPublicMailboxActionContext`, que é a barreira
+  compartilhada pelas ações públicas e pelos tools MCP correspondentes.
+- **Teste de falha:**
+  `apps/web/src/server/service/mailbox-public-service.deleted-at.unit.test.ts`
+  prova os três predicados e que uma mensagem removida é rejeitada antes de
+  reply. Execução real: **1 arquivo / 3 testes PASS**, exit code 0.
+- **Limite:** o teste local valida a construção do predicado com Prisma mockado;
+  a integração com banco real e o fluxo MCP end-to-end ainda precisam de
+  homologação no CI/ambiente de integração. Por isso o item 6 foi rebaixado a
+  `PARTIAL`, sem aumento do percentual oficial.
+- **Commit:** pendente neste bloco; manifesto será regenerado antes do push.

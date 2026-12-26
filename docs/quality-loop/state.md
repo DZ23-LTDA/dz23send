@@ -897,6 +897,17 @@ com 2 arquivos / 5 testes, exit code 0. Commit de código: `0e7de9b5`; manifesto
 e checkpoint ainda precisam ser regenerados para este bloco. O controle 9 segue
 PARTIAL e o percentual oficial segue 16,67% (20/120).
 
+### Atualização 2026-12-26 — barreira de exclusão lógica pública
+
+Auditoria adversarial encontrou que `mailbox-public-service.ts` não aplicava
+`deletedAt: null` em listagem/contagem, detalhe e contexto das ações de
+reply/reply-all/forward. A correção adicionou o predicado nos três pontos;
+`mailbox-public-service.deleted-at.unit.test.ts` passou com 1 arquivo / 3
+testes, exit code 0, incluindo rejeição antes do reply. O caminho MCP consome
+essa mesma camada, mas a integração com banco real/MCP end-to-end ainda não foi
+homologada. O item 6 permanece PARTIAL e o percentual oficial permanece
+16,67% (20/120). CI remoto e manifesto deste bloco estão pendentes.
+
 ### Atualização 2026-12-26 — URL de callback sem dados sensíveis no log
 
 O serviço legado de configuração SES deixou de registrar a URL inteira; o novo

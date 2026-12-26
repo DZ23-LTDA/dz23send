@@ -272,6 +272,7 @@ export async function listPublicMailboxMessages(
   const where: Prisma.MailboxMessageWhereInput = {
     mailboxId: input.mailboxId,
     folder: input.folder ?? MailboxFolder.INBOX,
+    deletedAt: null,
     ...(input.isRead === undefined ? {} : { isRead: input.isRead }),
     ...(input.isStarred === undefined ? {} : { isStarred: input.isStarred }),
     ...(input.labelId ? { labels: { some: { labelId: input.labelId } } } : {}),
@@ -324,6 +325,7 @@ export async function getPublicMailboxMessage(
     where: {
       id: messageId,
       mailboxId,
+      deletedAt: null,
       mailbox: { teamId, enabled: true },
     },
     select: {
@@ -776,6 +778,7 @@ async function findPublicMailboxActionContext(
     where: {
       id: input.messageId,
       mailboxId: input.mailboxId,
+      deletedAt: null,
       mailbox: { teamId, enabled: true },
     },
     select: {

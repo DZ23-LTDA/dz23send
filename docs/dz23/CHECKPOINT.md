@@ -8795,6 +8795,15 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Próximo passo exato:** regenerar/verificar o manifesto, registrar o
   checkpoint em commit documental, publicar e confirmar o CI do SHA; depois
   executar a homologação visual real e corrigir os gaps P1 do mailbox/aliases.
+
+### Evidência CI do bloco de marca
+
+- **Web Tests #`51954444781`:** `completed/success` no commit documental
+  `752489c3`, com typecheck, lint, manifesto, gates de segurança, build de
+  produção, MCP, unitários, tRPC, API e integração aprovados.
+- O run de código `51954304037` falhou apenas no gate de manifesto stale do
+  commit de implementação `48cfca7b`; o commit documental subsequente atualizou
+  o manifesto e foi o que recebeu a execução completa verde acima.
 - **Teste de falha:** `email-preview.unit.test.ts` injeta
   `width: expression(alert(1))` e prova que a expressão não chega ao `srcDoc`;
   a suíte focalizada passou **1 arquivo / 10 testes**, exit code 0.

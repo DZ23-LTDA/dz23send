@@ -8890,6 +8890,14 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** gerar/verificar o manifesto, publicar o checkpoint
   e confirmar typecheck, unitários e integração no novo SHA.
+- **CI remoto do reteste:** Web Tests #`51961281864` no SHA `567ecc3b` →
+  `completed/success`. O job executou e aprovou typecheck, lint, manifesto,
+  change-control, políticas de supply chain, varredura de segredos/Trivy,
+  smoke ARM64, MCP, build de produção, unitários, tRPC, API e integração.
+- **Evidência consolidada:** a correção `34e287ae` para rejeitar tokens SMTP
+  base64url não canônicos está validada localmente (3/3) e pelo CI completo;
+  o vermelho anterior continua registrado como regressão encontrada e
+  corrigida, não como sucesso oculto.
 - **Teste de falha:** `email-preview.unit.test.ts` injeta
   `width: expression(alert(1))` e prova que a expressão não chega ao `srcDoc`;
   a suíte focalizada passou **1 arquivo / 10 testes**, exit code 0.

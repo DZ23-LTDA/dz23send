@@ -1,10 +1,10 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@usesend/ui/src/button";
+import { BrandMark } from "./BrandMark";
 
 const REPO = "DZ23-LTDA/dz23send";
 const REPO_URL = `https://github.com/${REPO}`;
@@ -21,15 +21,7 @@ export function TopNav() {
     <header className="py-4 border-b border-border sticky top-0 z-20 backdrop-blur supports-[backdrop-filter]:bg-sidebar-background/80">
       <div className="mx-auto max-w-6xl px-6 flex items-center justify-between gap-4 text-sm">
         <Link href="/" className="flex items-center gap-2 group">
-          <Image
-            src="/dz23send-favicon.svg"
-            alt="DZ23SEND"
-            width={24}
-            height={24}
-          />
-          <span className="text-primary font-mono text-[16px] group-hover:opacity-90">
-            DZ23SEND
-          </span>
+          <BrandMark compact />
         </Link>
 
         {/* Desktop nav */}

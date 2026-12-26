@@ -1,5 +1,5 @@
-import Image from "next/image";
 import Link from "next/link";
+import { BrandMark } from "./BrandMark";
 // Replaced StatusBadge with external status badge image
 
 const REPO = "DZ23-LTDA/dz23send";
@@ -13,13 +13,7 @@ export function SiteFooter() {
       <div className="mx-auto max-w-6xl px-6">
         <div className="flex flex-col sm:flex-row sm:items-start gap-4">
           <div className="flex items-center gap-2 sm:w-56">
-            <Image
-              src="/dz23send-favicon.svg"
-              alt="DZ23SEND"
-              width={24}
-              height={24}
-            />
-            <span className="text-primary font-mono">DZ23</span>
+            <BrandMark />
           </div>
 
           <div className="sm:ml-auto flex items-start gap-4">

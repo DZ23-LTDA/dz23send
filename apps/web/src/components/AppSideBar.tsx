@@ -54,7 +54,6 @@ import {
 import { FeedbackDialog } from "./FeedbackDialog";
 import { env } from "~/env";
 import Image from "next/image";
-import { useTheme } from "@usesend/ui";
 
 // Product modules: keep the navigation aligned with the three sellable
 // capabilities without changing routes or authorization boundaries.
@@ -136,7 +135,6 @@ const settingsItems = [
 
 export function AppSidebar() {
   const { data: session } = useSession();
-  const { resolvedTheme } = useTheme();
   const showFeedback = isCloud();
 
   const pathname = usePathname();
@@ -146,25 +144,19 @@ export function AppSidebar() {
       <SidebarHeader>
         <div className="flex h-8 min-w-0 items-center gap-2 px-2 group-data-[collapsible=icon]:justify-center group-data-[collapsible=icon]:px-0">
           <Image
-            src={
-              resolvedTheme === "dark"
-                ? "/dz23send-logo.svg"
-                : "/dz23send-logo-light.svg"
-            }
-            alt="DZ23SEND"
-            width={132}
-            height={32}
-            priority
-            className="h-8 w-[132px] shrink-0 object-contain object-left group-data-[collapsible=icon]:hidden"
-          />
-          <Image
             src="/dz23send-favicon.svg"
-            alt="DZ23SEND"
+            alt=""
             width={28}
             height={28}
             priority
             className="hidden h-7 w-7 shrink-0 object-contain group-data-[collapsible=icon]:block"
           />
+          <span
+            className="truncate font-mono text-sm font-semibold tracking-tight text-foreground group-data-[collapsible=icon]:hidden"
+            aria-label="DZ23SEND"
+          >
+            DZ23SEND
+          </span>
           <Badge
             variant="outline"
             className="shrink-0 group-data-[collapsible=icon]:hidden"

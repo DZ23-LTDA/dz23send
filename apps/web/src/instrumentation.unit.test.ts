@@ -32,6 +32,10 @@ vi.mock("~/server/jobs/domain-verification-job", () => ({
   initDomainVerificationJob: mocks.initDomain,
 }));
 
+vi.mock("~/server/service/storage-service", () => ({
+  isStorageConfigured: () => false,
+}));
+
 vi.mock("~/server/jobs/cleanup-email-bodies", () => ({}));
 
 vi.mock("~/server/jobs/campaign-scheduler-job", () => ({

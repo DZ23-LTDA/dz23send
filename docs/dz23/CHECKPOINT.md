@@ -9007,6 +9007,27 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Limite explícito:** a configuração real do reverse proxy e a rotação do
   segredo ainda não foram homologadas neste ambiente; SEC-005 continua
+
+## Bloco 2026-12-26 — instrumentação leve e teste de startup corrigido
+
+- **Problema confirmado:** o escape de preview local não era suficiente para
+  tornar a fronteira de `instrumentation` leve; o grafo de imports dos jobs
+  continuava sendo associado ao módulo de entrada. O teste focalizado também
+  revelou que o mock de `storage-service` faltava no cenário cloud+Redis.
+- **Correção aplicada:** os jobs foram movidos para
+  `apps/web/src/server/startup/background-jobs.ts`; `instrumentation.ts` agora
+  carrega esse módulo somente quando o startup real está habilitado. O teste
+  `apps/web/src/instrumentation.unit.test.ts` recebeu mock explícito de
+  `isStorageConfigured()` para manter o cenário determinístico sem acessar
+  infraestrutura real.
+- **Evidência local:**
+  `apps/web/node_modules/.bin/vitest.cmd run src/instrumentation.unit.test.ts`
+  → **4/4 testes PASS**, exit 0; Prettier nos três arquivos → PASS; o teste
+  inicial reproduziu 1 falha por timeout e o reteste após a correção passou.
+- **Estado de publicação:** alteração ainda não publicada; falta gerar o
+  manifesto, executar os gates de diff e criar o commit/push deste bloco.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
   `PARTIAL` até a infraestrutura provar que remove cabeçalhos externos,
   injeta os dois cabeçalhos internos e mantém o app inacessível sem a borda.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em

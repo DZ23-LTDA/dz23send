@@ -8555,3 +8555,23 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **CI documental:** Web Tests #`51928153156` → `completed/success`, incluindo
   typecheck, lint, manifesto, políticas de segurança, build, MCP, unit, tRPC,
   API e integração.
+
+## Bloco 2026-12-26 — SEC-006 expressão CSS executável em preview
+
+- **Branch/SHA:** `dz23/main` / `4f653c5e3aeda8152337479ed0ff435d23729a5f`.
+- **Causa encontrada:** o sanitizador removia `url(...)` e `@import` de
+  atributos `style`, mas não tratava a construção legada `expression(...)`.
+- **Correção aplicada:** atributos `style` contendo `expression(...)` agora são
+  removidos integralmente, mantendo CSP e sandbox como defesa adicional.
+- **Teste de falha:** `email-preview.unit.test.ts` injeta
+  `width: expression(alert(1))` e prova que a expressão não chega ao `srcDoc`;
+  a suíte focalizada passou **1 arquivo / 10 testes**, exit code 0.
+- **Prettier e `git diff --check`:** PASS.
+- **CI remoto:** Web Tests #`51930411916` → `FAIL` somente na verificação do
+  manifesto: `EVIDENCE_MANIFEST_STALE_COMMIT` apontou que o manifesto ainda
+  listava `bc107c0e`/`cc583269`; nenhum teste de produto foi executado como
+  evidência de sucesso nesse workflow.
+- **Correção pendente do gate:** regenerar o manifesto para incluir o SHA
+  `4f653c5e`, verificar e publicar o registro documental antes do reteste.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.

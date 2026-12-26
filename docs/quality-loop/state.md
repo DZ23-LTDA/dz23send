@@ -1,5 +1,17 @@
 # Quality loop state — DZ23SEND
 
+## 2026-12-26 — CI verde do boundary de autenticação
+
+- **EVIDENCE:** GitHub Actions Web Tests run `51907585008`, SHA
+  `43cc2c09e68c3b9639dff97576777cca21ac1358`, terminou `completed/success`.
+- **Gates:** typecheck, lint, manifesto, change-control, segurança/supply-chain,
+  ARM64, MCP, build de produção, unit, tRPC, API e integração passaram.
+- **Correção validada:** callback de login por e-mail sem verificação real é
+  rejeitado; solicitação inicial de magic link continua distinta do login.
+- **Limite:** o CI verde valida o bloco publicado, mas não promove SEC-004/SEC-006
+  a `PASS` sem revisão independente e não altera o percentual geral de
+  **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
+
 ## 2026-12-26 — boundary de verificação do login por e-mail
 
 - **Implementado:** o callback de autenticação distingue a solicitação inicial

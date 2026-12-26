@@ -1,5 +1,17 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-26 — CI verde do boundary de autenticação
+
+- **EVIDENCE:** Web Tests run `51907585008`, SHA
+  `43cc2c09e68c3b9639dff97576777cca21ac1358`, `completed/success` em 9m50s.
+- **Resultado:** todos os gates do workflow passaram, incluindo typecheck,
+  lint, manifesto, supply-chain, ARM64, MCP, build, unit, tRPC, API e
+  integração.
+- **Estado:** bloco publicado e CI verde. SEC-004/SEC-006 permanecem
+  `PARTIAL`; progresso oficial permanece **16,67% (20 PASS / 79 PARTIAL /
+  21 NOT_TESTED em 120)** por falta de revisão independente e demais provas
+  de escopo.
+
 ## 2026-12-26 — boundary de verificação do login por e-mail
 
 - **Implementação:** `authOptions.callbacks.signIn` não aceita a conclusão de

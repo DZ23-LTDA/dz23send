@@ -130,6 +130,7 @@ export default function MailboxPage() {
   const [labelFilter, setLabelFilter] = useState<string>();
   const [selectedMessage, setSelectedMessage] = useState<string>();
   const searchInputRef = useRef<HTMLInputElement | null>(null);
+  const draftDetailsRef = useRef<HTMLDetailsElement | null>(null);
   const draftToInputRef = useRef<HTMLInputElement | null>(null);
   const { data: labels } = api.mailbox.labels.useQuery(
     { mailboxId: mailboxId! },
@@ -459,6 +460,7 @@ export default function MailboxPage() {
         searchInputRef.current?.focus();
       } else if (event.key.toLowerCase() === "c") {
         event.preventDefault();
+        draftDetailsRef.current?.setAttribute("open", "");
         draftToInputRef.current?.focus();
       } else if (
         event.key.toLowerCase() === "j" ||
@@ -543,105 +545,110 @@ export default function MailboxPage() {
           conexão voltar.
         </div>
       ) : null}
-      <Card className="space-y-3 p-5">
-        <div>
-          <h2 className="text-lg font-semibold">Filtros da caixa</h2>
-          <p className="text-sm text-muted-foreground">
-            Escolha uma regra segura; o backend DZ23 compila e ativa o Sieve sem
-            expor credenciais ao navegador.
-          </p>
-        </div>
-        {!sieveAvailable ? (
-          <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
-            Filtros Sieve ficam disponíveis quando esta caixa está conectada ao
-            store Stalwart.
-          </p>
-        ) : null}
-        {sieveAvailable ? (
-          <>
-            <div className="grid gap-3 md:grid-cols-[minmax(0,180px)_minmax(0,150px)_1fr_minmax(0,150px)]">
-              <Input
-                value={sieveName}
-                onChange={(event) => setSieveName(event.target.value)}
-                aria-label="Nome do filtro"
-              />
-              <select
-                className="h-10 rounded-md border bg-background px-3 text-sm"
-                value={sieveField}
-                onChange={(event) =>
-                  setSieveField(event.target.value as "subject" | "from")
-                }
-                aria-label="Campo do filtro"
-              >
-                <option value="subject">Assunto</option>
-                <option value="from">Remetente</option>
-              </select>
-              <div className="flex gap-2">
+      <details className="rounded-lg border bg-card">
+        <summary className="cursor-pointer px-5 py-4 text-sm font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          Configurações da caixa
+        </summary>
+        <Card className="space-y-3 border-0 border-t p-5 shadow-none">
+          <div>
+            <h2 className="text-lg font-semibold">Filtros da caixa</h2>
+            <p className="text-sm text-muted-foreground">
+              Escolha uma regra segura; o backend DZ23 compila e ativa o Sieve
+              sem expor credenciais ao navegador.
+            </p>
+          </div>
+          {!sieveAvailable ? (
+            <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground">
+              Filtros Sieve ficam disponíveis quando esta caixa está conectada
+              ao store Stalwart.
+            </p>
+          ) : null}
+          {sieveAvailable ? (
+            <>
+              <div className="grid gap-3 md:grid-cols-[minmax(0,180px)_minmax(0,150px)_1fr_minmax(0,150px)]">
+                <Input
+                  value={sieveName}
+                  onChange={(event) => setSieveName(event.target.value)}
+                  aria-label="Nome do filtro"
+                />
                 <select
                   className="h-10 rounded-md border bg-background px-3 text-sm"
-                  value={sieveOperator}
+                  value={sieveField}
                   onChange={(event) =>
-                    setSieveOperator(event.target.value as "contains" | "is")
+                    setSieveField(event.target.value as "subject" | "from")
                   }
-                  aria-label="Operador do filtro"
+                  aria-label="Campo do filtro"
                 >
-                  <option value="contains">contém</option>
-                  <option value="is">é igual a</option>
+                  <option value="subject">Assunto</option>
+                  <option value="from">Remetente</option>
                 </select>
-                <Input
-                  value={sieveValue}
-                  onChange={(event) => setSieveValue(event.target.value)}
-                  placeholder="valor"
-                  aria-label="Valor do filtro"
-                />
-              </div>
-              <select
-                className="h-10 rounded-md border bg-background px-3 text-sm"
-                value={sieveAction}
-                onChange={(event) =>
-                  setSieveAction(
-                    event.target.value as "archive" | "trash" | "keep",
-                  )
-                }
-                aria-label="Ação do filtro"
-              >
-                <option value="archive">mover para arquivo</option>
-                <option value="trash">mover para lixeira</option>
-                <option value="keep">manter na entrada</option>
-              </select>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                disabled={
-                  !isOnline ||
-                  !mailboxId ||
-                  !sieveValue.trim() ||
-                  saveSieveFilter.isPending
-                }
-                onClick={() => {
-                  if (mailboxId) {
-                    void saveSieveFilter.mutateAsync({
-                      mailboxId,
-                      name: sieveName,
-                      field: sieveField,
-                      operator: sieveOperator,
-                      value: sieveValue,
-                      action: sieveAction,
-                    });
+                <div className="flex gap-2">
+                  <select
+                    className="h-10 rounded-md border bg-background px-3 text-sm"
+                    value={sieveOperator}
+                    onChange={(event) =>
+                      setSieveOperator(event.target.value as "contains" | "is")
+                    }
+                    aria-label="Operador do filtro"
+                  >
+                    <option value="contains">contém</option>
+                    <option value="is">é igual a</option>
+                  </select>
+                  <Input
+                    value={sieveValue}
+                    onChange={(event) => setSieveValue(event.target.value)}
+                    placeholder="valor"
+                    aria-label="Valor do filtro"
+                  />
+                </div>
+                <select
+                  className="h-10 rounded-md border bg-background px-3 text-sm"
+                  value={sieveAction}
+                  onChange={(event) =>
+                    setSieveAction(
+                      event.target.value as "archive" | "trash" | "keep",
+                    )
                   }
-                }}
-              >
-                {saveSieveFilter.isPending
-                  ? "Salvando…"
-                  : "Salvar e ativar filtro"}
-              </Button>
-              <span className="text-sm text-muted-foreground">
-                {sieveScripts?.length ?? 0} filtro(s) no store
-              </span>
-            </div>
-          </>
-        ) : null}
-      </Card>
+                  aria-label="Ação do filtro"
+                >
+                  <option value="archive">mover para arquivo</option>
+                  <option value="trash">mover para lixeira</option>
+                  <option value="keep">manter na entrada</option>
+                </select>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  disabled={
+                    !isOnline ||
+                    !mailboxId ||
+                    !sieveValue.trim() ||
+                    saveSieveFilter.isPending
+                  }
+                  onClick={() => {
+                    if (mailboxId) {
+                      void saveSieveFilter.mutateAsync({
+                        mailboxId,
+                        name: sieveName,
+                        field: sieveField,
+                        operator: sieveOperator,
+                        value: sieveValue,
+                        action: sieveAction,
+                      });
+                    }
+                  }}
+                >
+                  {saveSieveFilter.isPending
+                    ? "Salvando…"
+                    : "Salvar e ativar filtro"}
+                </Button>
+                <span className="text-sm text-muted-foreground">
+                  {sieveScripts?.length ?? 0} filtro(s) no store
+                </span>
+              </div>
+            </>
+          ) : null}
+        </Card>
+      </details>
       <div className="min-h-[21rem] md:min-h-[12rem]">
         {mailboxId ? (
           <Card className="flex flex-wrap items-center gap-2 p-3">
@@ -1660,91 +1667,95 @@ export default function MailboxPage() {
         ) : null}
       </div>
       {mailboxId ? (
-        <Card className="space-y-3 p-5">
-          <h2 className="font-semibold">Novo rascunho</h2>
-          <Input
-            ref={draftToInputRef}
-            aria-label="Destinatários do novo rascunho"
-            aria-keyshortcuts="c"
-            title="Atalho: c"
-            placeholder="Para: pessoa@exemplo.com, outra@exemplo.com"
-            value={draftTo}
-            onChange={(event) => setDraftTo(event.target.value)}
-          />
-          <Input
-            aria-label="Assunto do rascunho"
-            placeholder="Assunto"
-            value={draftSubject}
-            onChange={(event) => setDraftSubject(event.target.value)}
-          />
-          <textarea
-            aria-label="Texto do rascunho"
-            className="min-h-28 w-full rounded-md border bg-background p-3 text-sm"
-            placeholder="Escreva uma mensagem…"
-            value={draftText}
-            onChange={(event) => setDraftText(event.target.value)}
-          />
-          <Input
-            aria-label="Adicionar anexo ao novo rascunho"
-            type="file"
-            multiple
-            disabled={!isOnline}
-            onChange={(event) => {
-              setNewDraftAttachments(Array.from(event.target.files ?? []));
-              event.currentTarget.value = "";
-            }}
-          />
-          {newDraftAttachments.length ? (
-            <p className="text-muted-foreground text-sm" role="status">
-              Anexos selecionados:{" "}
-              {newDraftAttachments.map((file) => file.name).join(", ")}
-            </p>
-          ) : null}
-          <Button
-            disabled={
-              !isOnline ||
-              createDraft.isPending ||
-              createAttachmentUploadUrl.isPending ||
-              addDraftAttachment.isPending
-            }
-            onClick={async () => {
-              try {
-                const created = await createDraft.mutateAsync({
-                  mailboxId,
-                  to: parseRecipients(draftTo),
-                  subject: draftSubject,
-                  text: draftText,
-                });
-                setSelectedMessage(created.id);
-                const attachmentResults: boolean[] = [];
-                for (const file of newDraftAttachments) {
-                  attachmentResults.push(
-                    await uploadDraftAttachment(file, created.id),
+        <details ref={draftDetailsRef} className="rounded-lg border bg-card">
+          <summary className="cursor-pointer px-5 py-4 font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            Novo rascunho
+          </summary>
+          <Card className="space-y-3 border-0 border-t p-5 shadow-none">
+            <Input
+              ref={draftToInputRef}
+              aria-label="Destinatários do novo rascunho"
+              aria-keyshortcuts="c"
+              title="Atalho: c"
+              placeholder="Para: pessoa@exemplo.com, outra@exemplo.com"
+              value={draftTo}
+              onChange={(event) => setDraftTo(event.target.value)}
+            />
+            <Input
+              aria-label="Assunto do rascunho"
+              placeholder="Assunto"
+              value={draftSubject}
+              onChange={(event) => setDraftSubject(event.target.value)}
+            />
+            <textarea
+              aria-label="Texto do rascunho"
+              className="min-h-28 w-full rounded-md border bg-background p-3 text-sm"
+              placeholder="Escreva uma mensagem…"
+              value={draftText}
+              onChange={(event) => setDraftText(event.target.value)}
+            />
+            <Input
+              aria-label="Adicionar anexo ao novo rascunho"
+              type="file"
+              multiple
+              disabled={!isOnline}
+              onChange={(event) => {
+                setNewDraftAttachments(Array.from(event.target.files ?? []));
+                event.currentTarget.value = "";
+              }}
+            />
+            {newDraftAttachments.length ? (
+              <p className="text-muted-foreground text-sm" role="status">
+                Anexos selecionados:{" "}
+                {newDraftAttachments.map((file) => file.name).join(", ")}
+              </p>
+            ) : null}
+            <Button
+              disabled={
+                !isOnline ||
+                createDraft.isPending ||
+                createAttachmentUploadUrl.isPending ||
+                addDraftAttachment.isPending
+              }
+              onClick={async () => {
+                try {
+                  const created = await createDraft.mutateAsync({
+                    mailboxId,
+                    to: parseRecipients(draftTo),
+                    subject: draftSubject,
+                    text: draftText,
+                  });
+                  setSelectedMessage(created.id);
+                  const attachmentResults: boolean[] = [];
+                  for (const file of newDraftAttachments) {
+                    attachmentResults.push(
+                      await uploadDraftAttachment(file, created.id),
+                    );
+                  }
+                  const attachmentsUploaded = attachmentResults.every(Boolean);
+                  await utils.mailbox.messages.invalidate();
+                  setDraftTo("");
+                  setDraftSubject("");
+                  setDraftText("");
+                  setNewDraftAttachments([]);
+                  setNotice(
+                    newDraftAttachments.length && attachmentsUploaded
+                      ? `Rascunho salvo com ${newDraftAttachments.length} anexo(s).`
+                      : newDraftAttachments.length
+                        ? "Rascunho salvo, mas um ou mais anexos não foram adicionados."
+                        : "Rascunho salvo.",
+                  );
+                } catch {
+                  setNotice(
+                    "Não foi possível salvar o rascunho. Verifique os destinatários.",
                   );
                 }
-                const attachmentsUploaded = attachmentResults.every(Boolean);
-                await utils.mailbox.messages.invalidate();
-                setDraftTo("");
-                setDraftSubject("");
-                setDraftText("");
-                setNewDraftAttachments([]);
-                setNotice(
-                  newDraftAttachments.length && attachmentsUploaded
-                    ? `Rascunho salvo com ${newDraftAttachments.length} anexo(s).`
-                    : newDraftAttachments.length
-                      ? "Rascunho salvo, mas um ou mais anexos não foram adicionados."
-                      : "Rascunho salvo.",
-                );
-              } catch {
-                setNotice(
-                  "Não foi possível salvar o rascunho. Verifique os destinatários.",
-                );
-              }
-            }}
-          >
-            Salvar rascunho
-          </Button>
-        </Card>
+              }}
+            >
+              Salvar rascunho
+            </Button>
+          </Card>
+        </details>
       ) : null}
     </div>
   );

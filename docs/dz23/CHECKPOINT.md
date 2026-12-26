@@ -8424,3 +8424,28 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Reteste local:** Vitest focalizado → **1 arquivo / 9 testes PASS**, exit
   code 0, duração 62,86s. O commit corrigido foi confirmado pelo CI remoto
   verde acima.
+
+## Bloco 2026-12-26 — SEC-005 normalização do bucket SMTP
+
+- **Branch/SHA:** `dz23/main` / pendente de commit neste checkpoint local.
+- **Causa encontrada:** o limitador local de SMTP AUTH diferenciava origem ou
+  usuário por espaços laterais e caixa, permitindo que o mesmo atacante
+  tentasse criar buckets distintos e contornar o lockout progressivo local.
+- **Correção aplicada:** `smtpAuthLimiterKey()` agora aplica `trim()` e
+  `toLowerCase()` à origem e ao usuário antes de consultar o limitador. A
+  chave continua sendo apenas origem + usuário normalizados; nenhum segredo é
+  incluído.
+- **Teste de falha:** `smtp-options.unit.test.ts` prova a equivalência das
+  chaves e prova que, após duas falhas, uma terceira tentativa com usuário em
+  caixa diferente e espaços é recusada como `Too many authentication attempts`.
+- **Testes locais:** Vitest focalizado → **2 arquivos / 6 testes PASS**, exit
+  code 0; Prettier focalizado e `git diff --check` PASS.
+- **Estado:** SEC-005 continua `PARTIAL`; esta correção fecha apenas o bypass
+  de normalização no listener local. Alertas operacionais externos,
+  fail2ban/CrowdSec, tarpit, brute force público e Oracle/produção seguem sem
+  verificação e não foram convertidos em PASS.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar/verificar o manifesto, commitar esta
+  fatia e aguardar o CI completo; se verde, registrar a evidência remota no
+  checkpoint sem promover SEC-005 indevidamente.

@@ -22,6 +22,15 @@ export interface SmtpServerConfig {
   cert?: Buffer;
 }
 
+/**
+ * Canonicalizes the dimensions used by the local SMTP brute-force limiter.
+ * SMTP clients may vary casing or add surrounding whitespace; those variants
+ * must not create separate buckets for the same source and credential.
+ */
+export function smtpAuthLimiterKey(source: string, username: string): string {
+  return `${source.trim().toLowerCase()}:${username.trim().toLowerCase()}`;
+}
+
 export function createSmtpServerOptions(
   config: SmtpServerConfig,
 ): SMTPServerOptions {
@@ -51,7 +60,7 @@ export function createSmtpServerOptions(
             typeof session.remoteAddress === "string"
               ? session.remoteAddress
               : "unknown";
-          const key = `${source.toLowerCase()}:${auth.username.toLowerCase()}`;
+          const key = smtpAuthLimiterKey(source, auth.username);
           void authFailureLimiter.beforeAttempt(key).then((allowed) => {
             if (!allowed) {
               callback(new Error("Too many authentication attempts"));

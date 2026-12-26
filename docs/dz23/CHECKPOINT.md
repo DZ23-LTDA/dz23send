@@ -271,6 +271,28 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-26 — rate limit obrigatório no modo self-hosted
+
+- **Branch/SHA:** `dz23/main` / `58e5f08d`.
+- **Achado corrigido:** o middleware da API pulava o rate limit quando o
+  produto estava em modo self-hosted, deixando uma configuração autenticada
+  sem a proteção server-side contra abuso.
+- **Correção aplicada:** o rate limit por tenant agora é executado para
+  qualquer rota autenticada com tenant, independentemente do modo cloud ou
+  self-hosted. Rotas públicas/documentação continuam fora do limitador por
+  contrato explícito.
+- **Teste de falha:** `hono.api.test.ts` força self-hosted, excede a cota e
+  comprova resposta **429**; suíte focalizada → **16/16 PASS**, exit 0.
+  Prettier e `git diff --check` → PASS.
+- **CI:** Web Tests #`51996729409` terminou `failure` exclusivamente em
+  `Verify evidence manifest`, pois o registro ainda apontava para o SHA
+  anterior. Nenhum teste de produto foi reportado como falho; o manifesto será
+  regenerado neste checkpoint e o reteste será o gate oficial.
+- **Limite:** C04/SEC-005 continuam `PARTIAL` até os ensaios completos de
+  SMTP AUTH, lockout progressivo, alertas e infraestrutura real.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-26 — endurecimento de MFA administrativo e TLS SMTP
 
 - **Branch/SHA:** `dz23/main` / `b5d87099`.

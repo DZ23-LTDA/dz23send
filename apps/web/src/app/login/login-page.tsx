@@ -158,6 +158,7 @@ export default function LoginPage({
           width={220}
           height={54}
           className="mx-auto"
+          priority
         />
         <div>
           <p className="text-2xl text-center font-semibold">

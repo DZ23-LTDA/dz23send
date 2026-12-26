@@ -8943,6 +8943,26 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   API e integração passaram. O requisito continua `PARTIAL` apenas porque a
   configuração e a operação do reverse proxy real ainda não foram
   homologadas neste ambiente.
+
+## Bloco 2026-12-26 — UX/LCP do logo na tela de autenticação
+
+- **Achado renderizado:** a inspeção no navegador encontrou warning de LCP para
+  `/dz23send-logo.svg`, pois a imagem acima da dobra era marcada como lazy.
+  A página observada em `localhost:3000` pertencia ao worktree auxiliar
+  `.ci-fix-dns`, não ao checkout `app`; essa observação não foi tratada como
+  homologação do código atual.
+- **Correção aplicada:** `apps/web/src/app/login/login-page.tsx` marca o logo
+  principal com `priority`, permitindo ao Next.js emitir o recurso como
+  prioritário para a primeira pintura.
+- **Verificação local:** Prettier com `--write` e `git diff --check` → PASS.
+  A validação visual do checkout atual ficou `NOT_VERIFIED` porque o servidor
+  separado de `localhost:3002` não concluiu a compilação de instrumentation
+  dentro do timeout; nenhum PASS visual foi inventado.
+- **Limite:** UX-001 continua `PARTIAL` até existir screenshot/trace do
+  checkout atual em desktop, tablet e mobile, com console, rede, WCAG e LCP
+  observados na mesma execução.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Limite explícito:** a configuração real do reverse proxy e a rotação do
   segredo ainda não foram homologadas neste ambiente; SEC-005 continua
   `PARTIAL` até a infraestrutura provar que remove cabeçalhos externos,

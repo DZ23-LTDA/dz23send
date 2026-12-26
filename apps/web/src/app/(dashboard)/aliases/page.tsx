@@ -75,6 +75,7 @@ export default function AliasesPage() {
   const [destinationId, setDestinationId] = useState<string>();
   const [aliasAddress, setAliasAddress] = useState("");
   const [message, setMessage] = useState<string>();
+  const [aliasSearch, setAliasSearch] = useState("");
   const [cutoverDomain, setCutoverDomain] = useState("");
   const [previousMx, setPreviousMx] = useState("");
   const [candidateMx, setCandidateMx] = useState("");
@@ -238,21 +239,106 @@ export default function AliasesPage() {
         </p>
       ) : null}
       <Card className="p-5">
-        <h2 className="mb-4 font-semibold">Aliases configurados</h2>
+        <div className="mb-4 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-semibold">Aliases configurados</h2>
+            <p className="text-sm text-muted-foreground">
+              Consulte o endereço, os destinos e o estado de verificação.
+            </p>
+          </div>
+          <Input
+            className="w-full sm:max-w-xs"
+            aria-label="Buscar aliases"
+            placeholder="Buscar alias ou destino"
+            value={aliasSearch}
+            onChange={(event) => setAliasSearch(event.target.value)}
+          />
+        </div>
         {isLoading ? (
           <p>Carregando…</p>
         ) : aliases?.length ? (
-          <div className="space-y-3">
-            {aliases.map((alias) => (
-              <div key={alias.id} className="rounded border p-3">
-                <div className="font-medium">{alias.address}</div>
-                <div className="text-sm text-muted-foreground">
-                  {alias.destinations
-                    .map(({ destination }) => destination.email)
-                    .join(", ") || "Sem destino"}
-                </div>
-              </div>
-            ))}
+          <div className="overflow-x-auto rounded-md border">
+            <table className="w-full min-w-[42rem] text-sm">
+              <caption className="sr-only">
+                Aliases de encaminhamento configurados
+              </caption>
+              <thead className="bg-muted/40 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                <tr>
+                  <th scope="col" className="px-4 py-3">
+                    Alias
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Destino(s)
+                  </th>
+                  <th scope="col" className="px-4 py-3">
+                    Estado
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y">
+                {aliases
+                  .filter((alias) => {
+                    const query = aliasSearch.trim().toLowerCase();
+                    if (!query) return true;
+                    return [
+                      alias.address,
+                      ...alias.destinations.map(
+                        ({ destination }) => destination.email,
+                      ),
+                    ].some((value) => value.toLowerCase().includes(query));
+                  })
+                  .map((alias) => {
+                    const destinationsText = alias.destinations
+                      .map(({ destination }) => destination.email)
+                      .join(", ");
+                    const allVerified =
+                      alias.destinations.length > 0 &&
+                      alias.destinations.every(({ destination }) =>
+                        Boolean(destination.verifiedAt),
+                      );
+                    return (
+                      <tr key={alias.id} className="align-top">
+                        <th
+                          scope="row"
+                          className="px-4 py-3 text-left font-medium"
+                        >
+                          {alias.address}
+                        </th>
+                        <td className="px-4 py-3 text-muted-foreground">
+                          {destinationsText || "Sem destino"}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span
+                            className={`inline-flex rounded-full px-2 py-1 text-xs font-medium ${
+                              allVerified
+                                ? "bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                                : "bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                            }`}
+                          >
+                            {allVerified ? "Verificado" : "Pendente"}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })}
+              </tbody>
+            </table>
+            {!aliases.some((alias) => {
+              const query = aliasSearch.trim().toLowerCase();
+              return (
+                !query ||
+                [
+                  alias.address,
+                  ...alias.destinations.map(
+                    ({ destination }) => destination.email,
+                  ),
+                ].some((value) => value.toLowerCase().includes(query))
+              );
+            }) ? (
+              <p className="p-4 text-sm text-muted-foreground">
+                Nenhum alias corresponde à busca.
+              </p>
+            ) : null}
           </div>
         ) : (
           <p className="text-sm text-muted-foreground">

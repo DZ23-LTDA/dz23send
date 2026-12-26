@@ -970,3 +970,18 @@ manifesto stale apontando para `61092c65`; o manifesto foi atualizado no commit
 A inspeção visual autenticada, axe, reflow/zoom e métricas de performance ainda
 permanecem `NOT_VERIFIED`; portanto o progresso oficial continua **16,67%
 (20/120)** e a ETA continua **5–11 dias úteis adicionais**.
+
+### Atualização 2026-12-26 — F2 administração e IMAP recolhíveis
+
+As seções de administração de caixas e migração IMAP também foram retiradas do
+fluxo principal por padrão. Elas continuam disponíveis para administradores,
+com os mesmos formulários, mutations, validações, rollback e escopo por tenant.
+
+EVIDENCE: Prettier e `git diff --check` → PASS; manifesto regenerado/verificado
+com 58 artefatos → PASS; CI remoto `51901562297` no SHA
+`cac0a61e4495661ce72b1b7a005922eedfc2b9d5` → PASS terminal em 10m08s, incluindo
+typecheck, lint, segurança, MCP, build e testes unit/API/tRPC/integração.
+
+A homologação visual autenticada, axe, reflow/zoom e performance seguem
+`NOT_VERIFIED`; o progresso oficial permanece **16,67% (20/120)** e a ETA
+permanece **5–11 dias úteis adicionais**.

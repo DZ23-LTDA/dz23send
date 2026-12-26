@@ -8348,3 +8348,22 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** homologar visualmente desktop/tablet/mobile e continuar a
   extração das configurações administrativas para uma área própria.
+
+## Bloco 2026-12-26 — F2 administração e IMAP recolhíveis
+
+- **Branch/SHA:** `main` / `cac0a61e4495661ce72b1b7a005922eedfc2b9d5`.
+- **Correção:** Administração de caixas e Migração IMAP agora são disclosures
+  recolhíveis, reduzindo o ruído do fluxo de leitura sem remover os controles.
+- **Preservação:** mutations, validações, rollback, formulários, RBAC e escopo
+  tenant-scoped permaneceram inalterados.
+- **EVIDENCE:** Prettier e `git diff --check` → PASS; manifesto → PASS com 58
+  artefatos; CI `51901562297` → PASS terminal em 10m08s, cobrindo typecheck,
+  lint, segurança, MCP, build, unit, tRPC, API e integração.
+- **Não verificado:** homologação visual autenticada, axe, reflow/zoom e
+  performance continuam `NOT_VERIFIED`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120)**.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** tentar a fixture autenticada da mailbox em desktop,
+  tablet e mobile; se a fixture falhar, registrar a evidência e avançar para a
+  próxima lacuna funcional independente.

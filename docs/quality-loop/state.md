@@ -897,6 +897,17 @@ com 2 arquivos / 5 testes, exit code 0. Commit de código: `0e7de9b5`; manifesto
 e checkpoint ainda precisam ser regenerados para este bloco. O controle 9 segue
 PARTIAL e o percentual oficial segue 16,67% (20/120).
 
+### Atualização 2026-12-26 — F1 redesign visual da fundação
+
+Com autorização do dono, a F1 foi implementada localmente: tokens dark-first
+com paridade light, corpo da landing em sans, tema padrão dark, shell com
+largura responsiva, sidebar agrupada pelos três módulos vendáveis e
+`prefers-reduced-motion` global. Prettier focal e `git diff --check` passaram.
+O lint focal local está NOT_VERIFIED por ausência de `eslint-plugin-turbo` no
+checkout; a validação completa ocorrerá no CI do novo SHA. A inspeção real em
+navegador e screenshots ainda está NOT_TESTED. Percentual oficial permanece
+16,67% (20/120); CI e manifesto da F1 pendentes.
+
 ### Atualização 2026-12-26 — barreira de exclusão lógica pública
 
 Auditoria adversarial encontrou que `mailbox-public-service.ts` não aplicava

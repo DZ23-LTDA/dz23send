@@ -56,8 +56,9 @@ import { env } from "~/env";
 import Image from "next/image";
 import { useTheme } from "@usesend/ui";
 
-// General items
-const generalItems = [
+// Product modules: keep the navigation aligned with the three sellable
+// capabilities without changing routes or authorization boundaries.
+const sendItems = [
   {
     title: "Analytics",
     url: "/dashboard",
@@ -67,11 +68,6 @@ const generalItems = [
     title: "Emails",
     url: "/emails",
     icon: Mail,
-  },
-  {
-    title: "Caixas de e-mail",
-    url: "/mailbox",
-    icon: Inbox,
   },
   {
     title: "Templates",
@@ -90,17 +86,27 @@ const generalItems = [
   },
 ];
 
-// Settings items
-const settingsItems = [
-  {
-    title: "Domains",
-    url: "/domains",
-    icon: Globe,
-  },
+const forwardingItems = [
   {
     title: "Aliases",
     url: "/aliases",
     icon: Forward,
+  },
+];
+
+const mailboxItems = [
+  {
+    title: "Caixas de e-mail",
+    url: "/mailbox",
+    icon: Inbox,
+  },
+];
+
+const developerItems = [
+  {
+    title: "Domínios",
+    url: "/domains",
+    icon: Globe,
   },
   {
     title: "Webhooks",
@@ -108,12 +114,15 @@ const settingsItems = [
     icon: Webhook,
   },
   {
-    title: "Developer settings",
+    title: "Configurações de desenvolvedor",
     url: "/dev-settings",
     icon: Code,
   },
+];
+
+const settingsItems = [
   {
-    title: "Settings",
+    title: "Configurações",
     url: "/settings",
     icon: Cog,
   },
@@ -167,11 +176,89 @@ export function AppSidebar() {
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>
-            <span>General</span>
+            <span>Enviar</span>
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              {generalItems.map((item) => {
+              {sendItems.map((item) => {
+                const isActive = pathname?.startsWith(item.url);
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      tooltip={item.title}
+                      isActive={isActive}
+                    >
+                      <Link href={item.url}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>
+            <span>Encaminhar</span>
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {forwardingItems.map((item) => {
+                const isActive = pathname?.startsWith(item.url);
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      tooltip={item.title}
+                      isActive={isActive}
+                    >
+                      <Link href={item.url}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>
+            <span>Caixas</span>
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {mailboxItems.map((item) => {
+                const isActive = pathname?.startsWith(item.url);
+                return (
+                  <SidebarMenuItem key={item.title}>
+                    <SidebarMenuButton
+                      asChild
+                      tooltip={item.title}
+                      isActive={isActive}
+                    >
+                      <Link href={item.url}>
+                        <item.icon />
+                        <span>{item.title}</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                );
+              })}
+            </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+        <SidebarGroup>
+          <SidebarGroupLabel>
+            <span>Desenvolvedor</span>
+          </SidebarGroupLabel>
+          <SidebarGroupContent>
+            <SidebarMenu>
+              {developerItems.map((item) => {
                 const isActive = pathname?.startsWith(item.url);
                 return (
                   <SidebarMenuItem key={item.title}>
@@ -195,7 +282,7 @@ export function AppSidebar() {
             They remain outside the DZ23SEND launch scope (GOV-005). */}
         <SidebarGroup>
           <SidebarGroupLabel>
-            <span>Settings</span>
+            <span>Conta</span>
           </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>

@@ -71,7 +71,7 @@ export default function RootLayout({
       suppressHydrationWarning
       className="scroll-smooth bg-background"
     >
-      <body className="font-mono bg-background">
+      <body className="font-sans bg-background">
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}

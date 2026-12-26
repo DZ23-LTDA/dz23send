@@ -8267,3 +8267,29 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** regenerar/verificar manifesto, executar gates no CI e só
   depois continuar a próxima lacuna de maior risco.
+
+## Bloco 2026-12-26 — F1 redesign visual da fundação
+
+- **Branch/SHA:** `main` / pendente neste bloco.
+- **Direção aprovada pelo dono:** Opção A, DZ23 dark-first, com quase-preto
+  neutro, verde da marca como acento, paridade light e preservação de Inter.
+- **Correção:** tokens globais foram recalibrados para superfícies em camadas
+  e contraste mais claro; `prefers-reduced-motion` ganhou neutralização global;
+  web e marketing passaram a iniciar em dark quando não há preferência salva;
+  marketing deixou de usar mono no corpo; o shell abandonou `xl:px-40` e usa
+  largura responsiva; a sidebar foi reorganizada em Enviar, Encaminhar, Caixas,
+  Desenvolvedor e Conta, com rótulos em português e as mesmas rotas/RBAC.
+- **Arquivos:** `packages/ui/styles/globals.css`,
+  `apps/web/src/components/AppSideBar.tsx`,
+  `apps/web/src/app/(dashboard)/dasboard-layout.tsx`, os dois providers de
+  tema e `apps/marketing/src/app/layout.tsx`.
+- **EVIDENCE:** Prettier focal → todos os 6 arquivos com estilo correto, exit
+  code 0; `git diff --check` sem erro. O lint local focal não pôde iniciar
+  porque o checkout não tem `eslint-plugin-turbo`; o CI remoto verde anterior
+  não cobre este SHA visual. A validação visual por navegador/screenshot ainda
+  é `NOT_TESTED`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**;
+  esta F1 não promove requisito sem evidência visual e de performance.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** regenerar/verificar manifesto, publicar a F1 e acompanhar
+  o CI completo; depois inspecionar render desktop/mobile antes da F2 mailbox.

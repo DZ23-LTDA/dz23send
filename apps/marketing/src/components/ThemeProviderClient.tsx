@@ -2,9 +2,18 @@
 
 import { ThemeProvider } from "@usesend/ui";
 
-export function MarketingThemeProvider({ children }: { children: React.ReactNode }) {
+export function MarketingThemeProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem storageKey="marketing-theme">
+    <ThemeProvider
+      attribute="class"
+      defaultTheme="dark"
+      enableSystem
+      storageKey="marketing-theme"
+    >
       {children}
     </ThemeProvider>
   );

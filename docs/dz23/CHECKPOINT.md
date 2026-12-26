@@ -8845,6 +8845,29 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Próximo passo exato:** gerar/verificar o manifesto, registrar o commit
   documental e confirmar o CI; em seguida retomar a homologação visual e os
   gaps de aliases/mailbox.
+
+## Bloco 2026-12-26 — FWD-004 tabela de aliases com busca e estado
+
+- **Branch/SHA:** `dz23/main` / `994332ee`.
+- **Causa encontrada:** a tela de encaminhamento renderizava aliases como
+  blocos sem cabeçalho, sem busca e sem distinção visual entre destinos
+  verificados e pendentes.
+- **Correção aplicada:** a listagem agora é uma tabela semântica com colunas
+  Alias, Destino(s) e Estado; inclui busca por alias/destino, estados
+  `Verificado`/`Pendente`, caption acessível e estado vazio quando o filtro não
+  encontra resultados. Nenhum contrato tRPC ou regra de autorização foi
+  alterado.
+- **Verificações locais:** Prettier e `git diff --check` → PASS. A tipagem e o
+  lint integrado serão validados pelo CI; não foi declarado PASS local sem essa
+  execução.
+- **Limite:** criação de alias, importação CSV e cutover MX continuam em fluxos
+  separados; a homologação visual ainda precisa de trace nos viewports
+  definidos.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** gerar/verificar o manifesto, registrar o CI deste
+  bloco e confirmar o workflow; depois concluir a separação visual do fluxo
+  avançado de MX.
 - **Teste de falha:** `email-preview.unit.test.ts` injeta
   `width: expression(alert(1))` e prova que a expressão não chega ao `srcDoc`;
   a suíte focalizada passou **1 arquivo / 10 testes**, exit code 0.

@@ -295,6 +295,28 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
   step-up/revogação, revisar os contratos e atualizar a matriz somente com
   evidência reproduzível.
 
+## Correção de segurança Passkeys — 2026-12-26
+
+- **Falha encontrada:** o início do registro confiava no e-mail projetado na
+  sessão e não consultava `User.emailVerified` antes de criar o desafio.
+- **Correção:** `beginRegistration` agora consulta o usuário no banco, exige
+  e-mail presente e `emailVerified`, e usa o e-mail/nome autoritativos do banco
+  para gerar as opções WebAuthn.
+- **Teste de falha:** `service.unit.test.ts` prova que e-mail não verificado
+  não cria opções nem desafio; outro teste prova que dados de identidade
+  fornecidos pela sessão são ignorados.
+- **SHA do código:** `59fd284b`.
+- **CI remoto:** Web Tests #`52014835829` no SHA `59fd284b` terminou
+  `completed/success` em 10m01s, com typecheck, lint, manifesto, gates de
+  segurança/supply chain, builds, unit, tRPC, API e integração.
+- **Evidência local:** teste focalizado `2 arquivos / 6 testes PASS`; Prettier e
+  `git diff --check` PASS. Typecheck/lint locais completos ficaram
+  `NOT_VERIFIED` por falta de conclusão no ambiente; o CI acima é a verificação
+  autoritativa.
+- **Progresso oficial:** permanece **16,67% (20 PASS / 79 PARTIAL / 21
+  NOT_TESTED em 120 requisitos)**. Esta correção reduz uma brecha, mas não
+  promove a homologação E2E para PASS.
+
 ## 2026-12-26 — fundação de Passkeys/WebAuthn (não homologada)
 
 - **Escopo:** login local/híbrido, onboarding, múltiplas credenciais,

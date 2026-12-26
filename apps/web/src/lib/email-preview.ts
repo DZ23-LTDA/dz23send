@@ -80,7 +80,7 @@ function sanitizeEmailHtml(html: string): string {
     )
     .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
     .replace(/\s+style\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, (match) =>
-      /url\s*\(|@import/i.test(match) ? "" : match,
+      /url\s*\(|@import|expression\s*\(/i.test(match) ? "" : match,
     );
   return removeDangerousUrlAttributes(sanitized);
 }

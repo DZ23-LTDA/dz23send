@@ -41,6 +41,15 @@ describe("getEmailPreviewSrcDoc", () => {
     expect(srcDoc).not.toContain("src=");
   });
 
+  it("removes legacy executable CSS expressions", () => {
+    const srcDoc = getEmailPreviewSrcDoc(
+      '<p style="width: expression(alert(1)); color: red">Safe</p>',
+      null,
+    );
+    expect(srcDoc).not.toContain("expression(");
+    expect(srcDoc).toContain("Safe");
+  });
+
   it("does not throw on malformed numeric entities", () => {
     expect(() =>
       getEmailPreviewSrcDoc(

@@ -18,10 +18,20 @@ import {
 } from "./auth-email-rate-limit";
 
 describe("auth email IP rate limit", () => {
+  const originalNodeEnv = process.env.NODE_ENV;
+  const originalProxyToken = process.env.DZ23_TRUSTED_PROXY_TOKEN;
+
   beforeEach(() => {
+    process.env.NODE_ENV = originalNodeEnv;
+    process.env.DZ23_TRUSTED_PROXY_TOKEN = originalProxyToken;
     mockRedis.eval.mockReset();
     mockLogger.warn.mockReset();
     mockLogger.error.mockReset();
+  });
+
+  afterEach(() => {
+    process.env.NODE_ENV = originalNodeEnv;
+    process.env.DZ23_TRUSTED_PROXY_TOKEN = originalProxyToken;
   });
 
   it("parses the first forwarded IP", () => {
@@ -108,6 +118,50 @@ describe("auth email IP rate limit", () => {
       headers: { "x-forwarded-for": "2001:db8::10, 10.0.0.1" },
     });
     expect(getClientIp(request)).toBe("2001:db8::10");
+  });
+
+  it("rejects client-controlled forwarding headers in production", () => {
+    process.env.NODE_ENV = "production";
+    process.env.DZ23_TRUSTED_PROXY_TOKEN =
+      "trusted-proxy-test-token-012345678901234567890123";
+
+    const request = new Request("http://localhost", {
+      headers: { "x-forwarded-for": "198.51.100.10" },
+    });
+
+    expect(getClientIp(request)).toBeNull();
+  });
+
+  it("accepts only the authenticated edge address in production", () => {
+    process.env.NODE_ENV = "production";
+    process.env.DZ23_TRUSTED_PROXY_TOKEN =
+      "trusted-proxy-test-token-012345678901234567890123";
+
+    const request = new Request("http://localhost", {
+      headers: {
+        "x-dz23-client-ip": "198.51.100.10",
+        "x-dz23-proxy-token":
+          "trusted-proxy-test-token-012345678901234567890123",
+        "x-forwarded-for": "203.0.113.99",
+      },
+    });
+
+    expect(getClientIp(request)).toBe("198.51.100.10");
+  });
+
+  it("rejects an invalid edge token in production", () => {
+    process.env.NODE_ENV = "production";
+    process.env.DZ23_TRUSTED_PROXY_TOKEN =
+      "trusted-proxy-test-token-012345678901234567890123";
+
+    const request = new Request("http://localhost", {
+      headers: {
+        "x-dz23-client-ip": "198.51.100.10",
+        "x-dz23-proxy-token": "attacker-controlled-token",
+      },
+    });
+
+    expect(getClientIp(request)).toBeNull();
   });
 
   it("uses one atomic Redis script with a TTL for each counter", async () => {

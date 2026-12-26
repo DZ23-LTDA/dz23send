@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { isIP } from "node:net";
 
 import { logger } from "~/server/logger/log";
@@ -47,15 +47,38 @@ function unavailableResponse() {
 
 export function getClientIp(req: Request): string | null {
   const headers = req.headers;
-  const direct =
-    headers.get("x-forwarded-for") ??
-    headers.get("x-real-ip") ??
-    headers.get("cf-connecting-ip") ??
-    headers.get("x-client-ip") ??
-    headers.get("true-client-ip") ??
-    headers.get("fastly-client-ip") ??
-    headers.get("x-cluster-client-ip") ??
-    null;
+  const isProduction = process.env.NODE_ENV === "production";
+  const trustedProxyToken = process.env.DZ23_TRUSTED_PROXY_TOKEN;
+
+  // In production, the application must not accept client-controlled proxy
+  // headers as the source of a security decision. The edge proxy injects the
+  // client address and proves that it did so with a private, server-only
+  // token. A missing or invalid boundary fails closed.
+  if (isProduction) {
+    if (!trustedProxyToken || trustedProxyToken.length < 32) return null;
+    const presentedToken = headers.get("x-dz23-proxy-token");
+    if (!presentedToken) return null;
+    const expected = Buffer.from(trustedProxyToken);
+    const presented = Buffer.from(presentedToken);
+    if (
+      expected.length !== presented.length ||
+      !timingSafeEqual(expected, presented)
+    ) {
+      return null;
+    }
+  }
+
+  const sourceHeader = isProduction
+    ? headers.get("x-dz23-client-ip")
+    : (headers.get("x-forwarded-for") ??
+      headers.get("x-real-ip") ??
+      headers.get("cf-connecting-ip") ??
+      headers.get("x-client-ip") ??
+      headers.get("true-client-ip") ??
+      headers.get("fastly-client-ip") ??
+      headers.get("x-cluster-client-ip") ??
+      null);
+  const direct = sourceHeader;
 
   let ip = direct?.split(",")[0]?.trim() ?? "";
   if (!ip) {

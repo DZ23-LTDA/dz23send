@@ -89,6 +89,9 @@ export const env = createEnv({
         (value) => Number.isInteger(value) && value > 0,
         "Auth email rate limit must be a positive integer",
       ),
+    // Production must receive the client IP only from an authenticated edge
+    // proxy. The token is never sent to browsers and is not a public API key.
+    DZ23_TRUSTED_PROXY_TOKEN: z.string().min(32).optional(),
     SMTP_AUTH_RATE_LIMIT: z
       .string()
       .default("5")
@@ -266,6 +269,7 @@ export const env = createEnv({
     SNS_SIGNATURE_VERIFICATION: process.env.SNS_SIGNATURE_VERIFICATION,
     API_RATE_LIMIT: process.env.API_RATE_LIMIT,
     AUTH_EMAIL_RATE_LIMIT: process.env.AUTH_EMAIL_RATE_LIMIT,
+    DZ23_TRUSTED_PROXY_TOKEN: process.env.DZ23_TRUSTED_PROXY_TOKEN || undefined,
     SMTP_AUTH_RATE_LIMIT: process.env.SMTP_AUTH_RATE_LIMIT,
     SMTP_AUTH_LOCKOUT_SECONDS: process.env.SMTP_AUTH_LOCKOUT_SECONDS,
     EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE:

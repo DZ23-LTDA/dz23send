@@ -8898,6 +8898,37 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   base64url não canônicos está validada localmente (3/3) e pelo CI completo;
   o vermelho anterior continua registrado como regressão encontrada e
   corrigida, não como sucesso oculto.
+
+## Bloco 2026-12-26 — SEC-005 fronteira autenticada do IP de autenticação
+
+- **Branch/SHA:** `dz23/main` / alterações locais ainda não publicadas neste
+  checkpoint.
+- **Falha encontrada:** em produção, `getClientIp()` aceitava diretamente
+  `x-forwarded-for`, `x-real-ip` e equivalentes. Mesmo validando o formato do
+  endereço, um cliente que alcançasse o app sem uma borda que sobrescrevesse os
+  cabeçalhos poderia escolher o próprio bucket e contornar a intenção do
+  rate-limit por IP.
+- **Correção aplicada:** produção agora exige `DZ23_TRUSTED_PROXY_TOKEN` com
+  pelo menos 32 caracteres, o cabeçalho interno `x-dz23-proxy-token` em
+  comparação constant-time e o endereço `x-dz23-client-ip`. Os cabeçalhos
+  públicos legados não são considerados em produção; ausência ou token
+  inválido falha fechado. Desenvolvimento/testes preservam o parser legado
+  para não transformar uma fixture local em uma falsa prova de proxy.
+- **Teste de falha:** `auth-email-rate-limit.unit.test.ts` prova que o
+  `x-forwarded-for` arbitrário é rejeitado em produção, que somente a dupla
+  token/endereço da borda é aceita e que token adulterado retorna `null`.
+- **Verificação local:** Prettier, `git diff --check` e
+  `vitest.unit.config.ts src/server/auth-email-rate-limit.unit.test.ts` →
+  **14/14 PASS**, exit code 0.
+- **Limite explícito:** a configuração real do reverse proxy e a rotação do
+  segredo ainda não foram homologadas neste ambiente; SEC-005 continua
+  `PARTIAL` até a infraestrutura provar que remove cabeçalhos externos,
+  injeta os dois cabeçalhos internos e mantém o app inacessível sem a borda.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** executar gates completos, regenerar o manifesto,
+  publicar e confirmar CI verde; depois documentar/homologar a política no
+  proxy de implantação.
 - **Teste de falha:** `email-preview.unit.test.ts` injeta
   `width: expression(alert(1))` e prova que a expressão não chega ao `srcDoc`;
   a suíte focalizada passou **1 arquivo / 10 testes**, exit code 0.

@@ -11,6 +11,7 @@ const defaultEnv: Record<string, string> = {
   NEXT_PUBLIC_IS_CLOUD: "true",
   API_RATE_LIMIT: "2",
   AUTH_EMAIL_RATE_LIMIT: "5",
+  DZ23_TRUSTED_PROXY_TOKEN: "trusted-proxy-test-token-012345678901234567890123",
   DZ23_SMTP_AUTH_TOKEN: "smtp-control-plane-test-token-0123456789",
 };
 

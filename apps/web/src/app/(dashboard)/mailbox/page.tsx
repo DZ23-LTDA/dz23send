@@ -129,6 +129,7 @@ export default function MailboxPage() {
   const [starredOnly, setStarredOnly] = useState(false);
   const [labelFilter, setLabelFilter] = useState<string>();
   const [selectedMessage, setSelectedMessage] = useState<string>();
+  const [mobileReaderVisible, setMobileReaderVisible] = useState(false);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
   const draftDetailsRef = useRef<HTMLDetailsElement | null>(null);
   const draftToInputRef = useRef<HTMLInputElement | null>(null);
@@ -214,6 +215,7 @@ export default function MailboxPage() {
     onSuccess: () => {
       void utils.mailbox.messages.invalidate();
       setSelectedMessage(undefined);
+      setMobileReaderVisible(false);
       setNotice("Rascunho excluído.");
     },
   });
@@ -252,6 +254,7 @@ export default function MailboxPage() {
     onSuccess: () => {
       void utils.mailbox.messages.invalidate();
       setSelectedMessage(undefined);
+      setMobileReaderVisible(false);
       setNotice(
         "Envio enfileirado; a entrega será confirmada pelo status do e-mail.",
       );
@@ -442,6 +445,7 @@ export default function MailboxPage() {
     function handleKeyboardShortcut(event: KeyboardEvent) {
       if (event.key === "Escape") {
         setSelectedMessage(undefined);
+        setMobileReaderVisible(false);
         return;
       }
 
@@ -485,6 +489,7 @@ export default function MailboxPage() {
               );
         const nextMessageId = messageIds[nextIndex];
         setSelectedMessage(nextMessageId);
+        setMobileReaderVisible(true);
         requestAnimationFrame(() => {
           document
             .querySelector<HTMLButtonElement>(
@@ -805,7 +810,11 @@ export default function MailboxPage() {
               )
             }
             variant={mailbox.id === mailboxId ? "default" : "outline"}
-            onClick={() => setSelectedMailbox(mailbox.id)}
+            onClick={() => {
+              setSelectedMailbox(mailbox.id);
+              setSelectedMessage(undefined);
+              setMobileReaderVisible(false);
+            }}
           >
             {mailbox.displayName || mailbox.address}
           </Button>
@@ -1149,7 +1158,12 @@ export default function MailboxPage() {
           </Card>
         </details>
       ) : null}
-      <div className="mailbox-workspace">
+      <div
+        className="mailbox-workspace"
+        data-mobile-view={
+          mobileReaderVisible && messageDetail ? "reader" : "list"
+        }
+      >
         {mailboxId ? (
           <div className="contents">
             <aside
@@ -1184,6 +1198,7 @@ export default function MailboxPage() {
                               nextFolder as (typeof folders)[number][0],
                             );
                             setSelectedMessage(undefined);
+                            setMobileReaderVisible(false);
                           },
                           folderTabRefs,
                         )
@@ -1193,6 +1208,7 @@ export default function MailboxPage() {
                       onClick={() => {
                         setFolder(value);
                         setSelectedMessage(undefined);
+                        setMobileReaderVisible(false);
                       }}
                     >
                       {label}
@@ -1278,6 +1294,7 @@ export default function MailboxPage() {
                             }
                             onClick={() => {
                               setSelectedMessage(message.id);
+                              setMobileReaderVisible(true);
                               if (
                                 isOnline &&
                                 !message.isRead &&
@@ -1463,9 +1480,13 @@ export default function MailboxPage() {
                 <Button
                   size="sm"
                   variant="ghost"
-                  onClick={() => setSelectedMessage(undefined)}
+                  onClick={() => {
+                    setSelectedMessage(undefined);
+                    setMobileReaderVisible(false);
+                  }}
                 >
-                  Fechar
+                  <span className="sm:hidden">Voltar para mensagens</span>
+                  <span className="hidden sm:inline">Fechar</span>
                 </Button>
               </div>
             </div>
@@ -1739,6 +1760,7 @@ export default function MailboxPage() {
                     text: draftText,
                   });
                   setSelectedMessage(created.id);
+                  setMobileReaderVisible(true);
                   const attachmentResults: boolean[] = [];
                   for (const file of newDraftAttachments) {
                     attachmentResults.push(

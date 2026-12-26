@@ -250,6 +250,18 @@
     min-height: 28rem;
   }
 
+  @media (max-width: 47.99rem) {
+    .mailbox-workspace[data-mobile-view="reader"] .mailbox-folder-nav,
+    .mailbox-workspace[data-mobile-view="reader"] .mailbox-list-panel {
+      display: none;
+    }
+
+    .mailbox-workspace[data-mobile-view="reader"] .mailbox-reader-panel {
+      display: block;
+      min-height: 28rem;
+    }
+  }
+
   @media (min-width: 48rem) {
     .mailbox-workspace {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

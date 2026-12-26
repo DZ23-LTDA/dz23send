@@ -8931,6 +8931,12 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   falhou no lint porque o novo `process.env.DZ23_TRUSTED_PROXY_TOKEN` ainda não
   estava declarado no `turbo.json` (`turbo/no-undeclared-env-vars`). A variável
   foi adicionada aos ambientes de build e lint; nenhum warning foi silenciado.
+- **Terceiro CI remoto:** Web Tests #`51966170356` passou pela compilação e
+  gates anteriores, mas parou em `Verify evidence manifest` com
+  `EVIDENCE_MANIFEST_STALE_COMMIT`: o manifesto ainda apontava para
+  `567ecc3b`, enquanto os commits `71624d99` e `ab85047e` já faziam parte do
+  estado publicado. O manifesto foi regenerado localmente e verificado com 58
+  artefatos; o CI completo do novo SHA ainda é obrigatório.
 - **Limite explícito:** a configuração real do reverse proxy e a rotação do
   segredo ainda não foram homologadas neste ambiente; SEC-005 continua
   `PARTIAL` até a infraestrutura provar que remove cabeçalhos externos,

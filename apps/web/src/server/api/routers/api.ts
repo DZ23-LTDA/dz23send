@@ -11,6 +11,25 @@ import {
   deleteApiKey,
   updateApiKey,
 } from "~/server/service/api-service";
+import { TRPCError } from "@trpc/server";
+import { consumeStepUp, getSessionTokenFromCookie } from "~/server/webauthn/service";
+
+async function requireApiKeyStepUp(args: {
+  userId: number;
+  headers: Headers;
+  token?: string;
+  action: "api_key.create" | "api_key.revoke";
+}) {
+  const sessionToken = getSessionTokenFromCookie(args.headers.get("cookie"));
+  if (!sessionToken || !args.token) {
+    throw new TRPCError({ code: "PRECONDITION_FAILED", message: "PASSKEY_STEP_UP_REQUIRED" });
+  }
+  try {
+    await consumeStepUp({ userId: args.userId, action: args.action, sessionToken, token: args.token });
+  } catch {
+    throw new TRPCError({ code: "UNAUTHORIZED", message: "INVALID_PASSKEY_STEP_UP" });
+  }
+}
 
 export const apiRouter = createTRPCRouter({
   createToken: teamAdminProcedure
@@ -19,9 +38,11 @@ export const apiRouter = createTRPCRouter({
         name: z.string(),
         permission: z.nativeEnum(ApiPermission),
         domainId: z.number().int().positive().optional(),
+        stepUpToken: z.string().min(1),
       })
     )
     .mutation(async ({ ctx, input }) => {
+      await requireApiKeyStepUp({ userId: ctx.session.user.id, headers: ctx.headers, token: input.stepUpToken, action: "api_key.create" });
       return await addApiKey({
         name: input.name,
         permission: input.permission,
@@ -73,7 +94,10 @@ export const apiRouter = createTRPCRouter({
       });
     }),
 
-  deleteApiKey: apiKeyAdminProcedure.mutation(async ({ ctx, input }) => {
+  deleteApiKey: apiKeyAdminProcedure
+    .input(z.object({ stepUpToken: z.string().min(1) }))
+    .mutation(async ({ ctx, input }) => {
+    await requireApiKeyStepUp({ userId: ctx.session.user.id, headers: ctx.headers, token: input.stepUpToken, action: "api_key.revoke" });
     return deleteApiKey(input.id, ctx.team.id);
-  }),
+    }),
 });

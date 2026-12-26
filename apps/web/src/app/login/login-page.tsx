@@ -27,6 +27,7 @@ import Spinner from "@usesend/ui/src/spinner";
 import Link from "next/link";
 import { useSearchParams as useNextSearchParams } from "next/navigation";
 import { GENERIC_AUTH_ERROR_MESSAGE, getAuthErrorMessage } from "./auth-error";
+import { authenticateWithPasskey } from "~/lib/webauthn";
 
 const emailSchema = z.object({
   email: z
@@ -136,6 +137,8 @@ export default function LoginPage({
 
   const [submittedProvider, setSubmittedProvider] =
     useState<LiteralUnion<BuiltInProviderType> | null>(null);
+  const [passkeyStatus, setPasskeyStatus] = useState<"idle" | "loading">("idle");
+  const [passkeyError, setPasskeyError] = useState<string | null>(null);
 
   const searchParams = useNextSearchParams();
   const inviteId = searchParams.get("inviteId");
@@ -148,6 +151,27 @@ export default function LoginPage({
       : "/dashboard";
     signIn(provider, { callbackUrl });
   };
+
+  async function handlePasskey() {
+    setPasskeyStatus("loading");
+    setPasskeyError(null);
+    try {
+      if (!("PublicKeyCredential" in window)) {
+        throw new Error("Este navegador não oferece chaves de acesso.");
+      }
+      await authenticateWithPasskey();
+      window.location.href = inviteId
+        ? `/join-team?inviteId=${inviteId}`
+        : "/dashboard";
+    } catch (error) {
+      setPasskeyStatus("idle");
+      setPasskeyError(
+        error instanceof Error
+          ? error.message
+          : "Não foi possível entrar com a chave de acesso.",
+      );
+    }
+  }
 
   return (
     <main className="h-screen flex justify-center items-center">
@@ -182,6 +206,23 @@ export default function LoginPage({
               className="w-[350px] text-center text-sm text-destructive"
             >
               {authErrorMessage}
+            </p>
+          ) : null}
+          <Button
+            type="button"
+            className="w-[350px]"
+            size="lg"
+            onClick={handlePasskey}
+            disabled={passkeyStatus === "loading"}
+          >
+            {passkeyStatus === "loading" ? (
+              <Spinner className="h-5 w-5" />
+            ) : null}
+            <span>{passkeyStatus === "loading" ? "Confirmando..." : "Entrar com chave de acesso"}</span>
+          </Button>
+          {passkeyError ? (
+            <p role="alert" className="w-[350px] text-center text-sm text-destructive">
+              {passkeyError}
             </p>
           ) : null}
           {providers &&

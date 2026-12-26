@@ -95,6 +95,81 @@ model User {
   feedback            Feedback[]
   auditLogs           AuditLog[]
   adminMfa            AdminMfa?
+  passkeys            PasskeyCredential[]
+  webAuthnChallenges  WebAuthnChallenge[]
+  recoveryCodes       UserRecoveryCode[]
+  stepUpChallenges    PasskeyStepUp[]
+  passkeyOnboardingDismissedAt DateTime?
+}
+
+/// WebAuthn credentials. Only public credential material and non-sensitive
+/// authenticator metadata are persisted; PINs and biometrics never cross this boundary.
+model PasskeyCredential {
+  id              String   @id @default(cuid())
+  userId          Int
+  credentialId    String   @unique
+  publicKey       Bytes
+  counter         BigInt   @default(0)
+  transports      String[] @default([])
+  deviceType      String?
+  backedUp        Boolean?
+  name            String   @default("Passkey")
+  createdAt       DateTime @default(now())
+  lastUsedAt      DateTime?
+  revokedAt       DateTime?
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, revokedAt])
+}
+
+enum WebAuthnChallengeType {
+  REGISTRATION
+  AUTHENTICATION
+  STEP_UP
+}
+
+/// One-time server challenge. The raw challenge is never returned after it is
+/// consumed, and an expiry/consumed marker prevents replay.
+model WebAuthnChallenge {
+  id               String               @id @default(cuid())
+  userId           Int?
+  challenge        String               @unique
+  type             WebAuthnChallengeType
+  sessionTokenHash String?
+  action           String?
+  expiresAt        DateTime
+  consumedAt       DateTime?
+  createdAt        DateTime             @default(now())
+  user             User?                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, expiresAt])
+}
+
+/// Short-lived authorization produced by a successful passkey step-up.
+model PasskeyStepUp {
+  id               String    @id @default(cuid())
+  userId           Int
+  tokenHash        String    @unique
+  sessionTokenHash String
+  action           String
+  expiresAt        DateTime
+  consumedAt       DateTime?
+  createdAt        DateTime  @default(now())
+  user             User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, action, expiresAt])
+}
+
+/// Recovery codes are stored only as salted password hashes.
+model UserRecoveryCode {
+  id         String    @id @default(cuid())
+  userId     Int
+  codeHash   String
+  consumedAt DateTime?
+  createdAt  DateTime  @default(now())
+  user       User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, consumedAt])
 }
 
 /// Platform-admin MFA material. The TOTP secret is always encrypted at rest;

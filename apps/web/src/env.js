@@ -54,6 +54,22 @@ export const env = createEnv({
       // VERCEL_URL doesn't include `https` so it cant be validated as a URL
       process.env.VERCEL ? z.string() : z.string().url(),
     ),
+    // WebAuthn must be explicit in production. Development/test may use the
+    // local origin, but the server still validates origin and RP ID strictly.
+    DZ23_WEBAUTHN_RP_ID:
+      process.env.NODE_ENV === "production"
+        ? z.string().trim().min(1, "Production requires DZ23_WEBAUTHN_RP_ID")
+        : z.string().trim().min(1).default("localhost"),
+    DZ23_WEBAUTHN_ORIGIN:
+      process.env.NODE_ENV === "production"
+        ? z
+            .string()
+            .url()
+            .refine(
+              (value) => new URL(value).protocol === "https:",
+              "Production requires DZ23_WEBAUTHN_ORIGIN to use HTTPS",
+            )
+        : z.string().url().default("http://localhost:3000"),
     GITHUB_ID: z.string().optional(),
     GITHUB_SECRET: z.string().optional(),
     AWS_ACCESS_KEY_ID: z.string().optional(),
@@ -261,6 +277,8 @@ export const env = createEnv({
     NODE_ENV: process.env.NODE_ENV,
     NEXTAUTH_SECRET: process.env.NEXTAUTH_SECRET,
     NEXTAUTH_URL: process.env.NEXTAUTH_URL,
+    DZ23_WEBAUTHN_RP_ID: process.env.DZ23_WEBAUTHN_RP_ID,
+    DZ23_WEBAUTHN_ORIGIN: process.env.DZ23_WEBAUTHN_ORIGIN,
     DZ23_SAAS_MODE: process.env.DZ23_SAAS_MODE,
     DZ23_MODULE_SEND_ENABLED: process.env.DZ23_MODULE_SEND_ENABLED,
     DZ23_MODULE_FORWARD_ENABLED: process.env.DZ23_MODULE_FORWARD_ENABLED,

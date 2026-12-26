@@ -271,6 +271,28 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## 2026-12-26 — fundação de Passkeys/WebAuthn (não homologada)
+
+- **Escopo:** login local/híbrido, onboarding, múltiplas credenciais,
+  recuperação, gestão de chaves e step-up para API keys.
+- **Implementado localmente:** `@simplewebauthn/browser` e
+  `@simplewebauthn/server`; schema/migration para credencial pública,
+  challenge one-shot, step-up e recovery hashes; rotas de registro, login,
+  gestão, onboarding e step-up; sessão criada no modelo `Session` existente;
+  criação/revogação de API key exige step-up.
+- **Evidência:** `node scripts/evidence-manifest.mjs verify` PASS antes desta
+  fatia; `prisma validate --schema prisma/schema.prisma` PASS; guards WebAuthn
+  `4/4` PASS; `git diff --check` PASS.
+- **Não verificado:** typecheck completo, lint, build, migration contra banco,
+  E2E com autenticador virtual/HTTPS, integração completa e CI para este SHA.
+- **Limites explícitos:** o repositório não possui contrato de certificado;
+  portanto não foi inventada uma rota de certificado. O fallback existente é
+  e-mail OTP/magic-link e OAuth; senha + 2FA não existe no código atual.
+- **Estado:** `PARTIAL`; sem push até executar os gates e obter CI verde.
+- **Próxima ação:** regenerar o manifesto para o commit da fatia, executar
+  typecheck/build/testes relevantes, revisar erros, commit local e push somente
+  após a verificação de secrets e autorização já dada para atualizar o GitHub.
+
 ## Bloco 2026-12-26 — rate limit obrigatório no modo self-hosted
 
 - **Branch/SHA:** `dz23/main` / `58e5f08d`.

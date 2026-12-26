@@ -7,6 +7,7 @@ import { ApiKey } from "@prisma/client";
 import { toast } from "@usesend/ui/src/toaster";
 import { Trash2 } from "lucide-react";
 import { z } from "zod/v3";
+import { completePasskeyStepUp } from "~/lib/webauthn";
 
 export const DeleteApiKey: React.FC<{
   apiKey: Partial<ApiKey> & { id: number };
@@ -26,9 +27,17 @@ export const DeleteApiKey: React.FC<{
     });
 
   async function onApiKeyDelete(_values: z.infer<typeof apiKeySchema>) {
+    let stepUpToken: string;
+    try {
+      stepUpToken = await completePasskeyStepUp("api_key.revoke");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Passkey step-up required");
+      return;
+    }
     deleteApiKeyMutation.mutate(
       {
         id: apiKey.id,
+        stepUpToken,
       },
       {
         onSuccess: () => {

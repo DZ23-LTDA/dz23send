@@ -34,6 +34,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@usesend/ui/src/select";
+import { completePasskeyStepUp } from "~/lib/webauthn";
 
 const apiKeySchema = z.object({
   name: z.string({ required_error: "Name is required" }).min(1, {
@@ -63,13 +64,21 @@ export default function AddApiKey() {
     },
   });
 
-  function handleSave(values: z.infer<typeof apiKeySchema>) {
+  async function handleSave(values: z.infer<typeof apiKeySchema>) {
+    let stepUpToken: string;
+    try {
+      stepUpToken = await completePasskeyStepUp("api_key.create");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Passkey step-up required");
+      return;
+    }
     createApiKeyMutation.mutate(
       {
         name: values.name,
         permission: values.permission,
         domainId:
           values.domainId === "all" ? undefined : Number(values.domainId),
+        stepUpToken,
       },
       {
         onSuccess: (data) => {

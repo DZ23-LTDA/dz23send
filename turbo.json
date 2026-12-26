@@ -8,6 +8,8 @@
       "env": [
         "DATABASE_URL",
         "NEXTAUTH_URL",
+        "DZ23_WEBAUTHN_RP_ID",
+        "DZ23_WEBAUTHN_ORIGIN",
         "GITHUB_ID",
         "GITHUB_SECRET",
         "AWS_SECRET_KEY",

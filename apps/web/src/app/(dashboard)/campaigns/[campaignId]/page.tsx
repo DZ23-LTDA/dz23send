@@ -22,6 +22,7 @@ import { Button } from "@usesend/ui/src/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@usesend/ui/src/card";
 import { EmailStatusBadge } from "../../emails/email-status-badge";
 import { AnimatePresence, motion } from "framer-motion";
+import { getEmailPreviewSrcDoc } from "~/lib/email-preview";
 
 export default function CampaignDetailsPage({
   params,
@@ -45,7 +46,7 @@ export default function CampaignDetailsPage({
         }
         return false;
       },
-    }
+    },
   );
 
   const { data: latestEmails, isLoading: latestEmailsLoading } =
@@ -53,7 +54,7 @@ export default function CampaignDetailsPage({
       { campaignId: campaignId },
       {
         refetchInterval: 5000,
-      }
+      },
     );
 
   if (isLoading) {
@@ -67,6 +68,8 @@ export default function CampaignDetailsPage({
   if (!campaign) {
     return <div>Campaign not found</div>;
   }
+
+  const campaignPreviewSrcDoc = getEmailPreviewSrcDoc(campaign.html, null);
 
   const deliveredCount = campaign.delivered ?? 0;
   const openedCount = campaign.opened ?? 0;
@@ -141,8 +144,8 @@ export default function CampaignDetailsPage({
             {campaign.guardHold.reason
               ? `We held it because ${campaign.guardHold.reason.replace(/[.\s]+$/, "")}. `
               : ""}
-            If we got this wrong, reply to our email or write to
-            reply to this email and we&apos;ll take a look.
+            If we got this wrong, reply to our email or write to reply to this
+            email and we&apos;ll take a look.
           </p>
         </div>
       ) : null}
@@ -259,7 +262,7 @@ export default function CampaignDetailsPage({
         </div>
       </div>
 
-      {campaign.html && (
+      {campaignPreviewSrcDoc && (
         <div className=" rounded-lg  mt-16">
           <H2 className="mb-4">Email</H2>
 
@@ -289,7 +292,7 @@ export default function CampaignDetailsPage({
             <div className=" dark:bg-slate-50 overflow-auto text-black rounded border-t">
               <iframe
                 className="w-full min-h-[600px]"
-                srcDoc={campaign.html ?? ""}
+                srcDoc={campaignPreviewSrcDoc}
                 sandbox="allow-same-origin"
                 title="Campaign email preview"
               />

@@ -8478,3 +8478,30 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Próximo passo exato:** iniciar a próxima lacuna obrigatória parcial com
   teste de falha reproduzível; SEC-006 continua sem promoção integral até o
   corpus browser/rede exigido ser executado.
+
+## Bloco 2026-12-26 — SEC-006 preview de campanha usa sanitização central
+
+- **Branch/SHA:** `dz23/main` / pendente de commit neste checkpoint local.
+- **Causa encontrada:** a página de detalhes de campanha renderizava
+  `campaign.html` diretamente em `iframe.srcDoc`. Embora o iframe tivesse
+  `sandbox`, esse caminho não recebia a sanitização central nem a CSP do
+  preview de e-mail, criando uma superfície divergente do webmail.
+- **Correção aplicada:** `campaigns/[campaignId]/page.tsx` agora chama
+  `getEmailPreviewSrcDoc(campaign.html, null)` e usa somente o `srcDoc`
+  sanitizado; o iframe continua sem permissões de script/formulário e passa a
+  receber também a CSP `script-src 'none'` da função central.
+- **Verificações locais:** Prettier da página, ESLint direcionado e
+  `git diff --check` → PASS. A suíte `email-preview.unit.test.ts` já prova
+  9/9 casos, incluindo tags ativas, handlers, esquemas obfuscados e entidades
+  `&Tab;`/`&NewLine;`.
+- **Typecheck local:** FAIL preexistente no workspace, fora desta mudança:
+  `adminMfa`/`revokedAt` ausentes no Prisma gerado e estados de quarantine
+  incompatíveis; a página alterada não apareceu no diagnóstico. O CI remoto
+  será o gate de integração.
+- **Limite:** SEC-006 continua `PARTIAL`; ainda falta ensaio browser integrado
+  contra a rota autenticada e os cenários CSRF, SSRF avançado, TLS downgrade,
+  MIME/AV e storage real.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar/verificar o manifesto, commitar esta
+  correção, aguardar CI verde e registrar a evidência remota.

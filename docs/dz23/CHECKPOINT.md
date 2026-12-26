@@ -8978,6 +8978,14 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Limite da evidência:** isso valida a superfície pública de marketing, não
   o painel autenticado/webmail. UX-001 continua `PARTIAL` até a mesma matriz
   de evidência ser obtida no painel 3-em-1 em desktop, tablet e mobile.
+- **Ajuste adicional de LCP:** o hero de
+  `apps/marketing/src/app/page.tsx` deixou de combinar `loading="eager"` com
+  `priority={false}`; as duas variantes agora usam `priority`. Após hot reload
+  e navegação real em `localhost:3003`, o DOM emitiu preload para
+  `hero-light.webp` e `hero-dark.webp`, com 0 warnings atuais no console.
+- **Verificação local:** Prettier, `git diff --check` e inspeção Playwright do
+  preload → PASS. Isso é uma melhoria de performance da superfície pública,
+  não promoção de UX-001.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Limite explícito:** a configuração real do reverse proxy e a rotação do

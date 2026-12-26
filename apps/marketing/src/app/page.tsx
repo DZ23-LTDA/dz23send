@@ -67,8 +67,7 @@ function Hero() {
                 height={1914}
                 className="w-full h-auto rounded-xl block dark:hidden"
                 sizes="(min-width: 1024px) 900px, 100vw"
-                loading="eager"
-                priority={false}
+                priority
               />
               <Image
                 src="/hero-dark.webp"
@@ -77,8 +76,7 @@ function Hero() {
                 height={1914}
                 className="w-full h-auto rounded-xl hidden dark:block"
                 sizes="(min-width: 1024px) 900px, 100vw"
-                loading="eager"
-                priority={false}
+                priority
               />
             </div>
           </div>

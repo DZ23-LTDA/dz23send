@@ -163,3 +163,19 @@ Os itens 1, 3, 5, 6, 8, 10, 11, 12 e 13 continuam impedindo uma declaração 10/
   homologação do ambiente de execução.
 - **Commit:** `0e7de9b5`; manifesto e checkpoint serão atualizados antes do
   push.
+
+## Correção posterior — URL sensível em log legado — 2026-12-26
+
+- **Achado:** `apps/web/src/server/service/ses-settings-service.ts` registrava
+  a URL inteira durante a validação de callback, permitindo que query string,
+  userinfo ou token fossem parar no log.
+- **Correção:** `safeUrlLogContext()` reduz a URL a `protocol` e `hostname`,
+  retornando marcador seguro para URL inválida; o serviço usa esse contexto em
+  vez da URL bruta.
+- **Teste de falha:** URL com usuário, senha e `token` em query não retorna
+  nenhum desses valores no contexto de log. A suíte direcionada passou com
+  **2 arquivos / 6 testes**, exit code 0.
+- **Limite:** o controle 9 permanece `PARTIAL`: ainda exige auditoria completa
+  de fontes de log, ambiente operacional e revisão de PII não estruturada além
+  dos padrões cobertos.
+- **Commit:** `92ab2381`; manifesto será regenerado após este registro.

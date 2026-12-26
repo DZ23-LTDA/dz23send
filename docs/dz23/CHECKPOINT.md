@@ -8208,3 +8208,21 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** atualizar manifesto/documentação, publicar e acompanhar o
   CI completo.
+
+## Bloco 2026-12-26 — URL sensível removida de log legado
+
+- **Branch/SHA:** `main` / `92ab2381`.
+- **Causa reproduzida:** a validação de URL SES registrava o valor integral,
+  incluindo possíveis credenciais ou tokens na query.
+- **Correção:** `safeUrlLogContext()` registra somente protocolo e hostname;
+  `ses-settings-service.ts` deixou de enviar a URL bruta ao logger.
+- **EVIDENCE:** `pnpm --filter web exec vitest run -c vitest.unit.config.ts
+  src/server/observability/safe-error.unit.test.ts
+  src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 2 arquivos / 6
+  testes PASS, exit code 0. `git diff --check` PASS.
+- **Lint:** execução direcionada não concluiu no ambiente local sobrecarregado;
+  não foi convertida em PASS. O CI remoto deve validar esse gate.
+- **CI remoto:** pendente para este SHA.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** regenerar manifesto, publicar e acompanhar o CI terminal.

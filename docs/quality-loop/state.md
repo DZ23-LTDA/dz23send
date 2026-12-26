@@ -896,3 +896,12 @@ livres, além dos tokens e campos estruturados existentes. O teste negativo
 com 2 arquivos / 5 testes, exit code 0. Commit de código: `0e7de9b5`; manifesto
 e checkpoint ainda precisam ser regenerados para este bloco. O controle 9 segue
 PARTIAL e o percentual oficial segue 16,67% (20/120).
+
+### Atualização 2026-12-26 — URL de callback sem dados sensíveis no log
+
+O serviço legado de configuração SES deixou de registrar a URL inteira; o novo
+`safeUrlLogContext()` conserva apenas protocolo e hostname. A regressão com
+userinfo e token em query passou junto com a suíte de logs/PII: 2 arquivos / 6
+testes, exit code 0. Commit de código `92ab2381`; manifesto e CI ainda precisam
+ser atualizados/verificados. O controle 9 segue PARTIAL e o percentual oficial
+segue 16,67% (20/120).

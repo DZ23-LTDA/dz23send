@@ -1,22 +1,25 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockEnv, mockDb, mockLogger } = vi.hoisted(() => ({
-  mockEnv: {
-    NEXT_PUBLIC_IS_CLOUD: true,
-    ADMIN_EMAIL: undefined as string | undefined,
-  },
-  mockDb: {
-    user: {
-      findFirst: vi.fn(),
+const { mockEnv, mockDb, mockLogger, mockIsAdminMfaAuthorized } = vi.hoisted(
+  () => ({
+    mockEnv: {
+      NEXT_PUBLIC_IS_CLOUD: true,
+      ADMIN_EMAIL: undefined as string | undefined,
     },
-  },
-  mockLogger: {
-    info: vi.fn(),
-    warn: vi.fn(),
-    error: vi.fn(),
-    debug: vi.fn(),
-  },
-}));
+    mockDb: {
+      user: {
+        findFirst: vi.fn(),
+      },
+    },
+    mockLogger: {
+      info: vi.fn(),
+      warn: vi.fn(),
+      error: vi.fn(),
+      debug: vi.fn(),
+    },
+    mockIsAdminMfaAuthorized: vi.fn(),
+  }),
+);
 
 vi.mock("~/env", () => ({ env: mockEnv }));
 
@@ -28,6 +31,10 @@ vi.mock("~/server/db", () => ({
 
 vi.mock("~/server/auth", () => ({
   getServerAuthSession: vi.fn(),
+}));
+
+vi.mock("~/server/admin-mfa", () => ({
+  isAdminMfaAuthorized: mockIsAdminMfaAuthorized,
 }));
 
 import {
@@ -64,8 +71,11 @@ const member = { id: 2, email: "member@example.com" };
 
 describe("adminProcedure", () => {
   beforeEach(() => {
+    process.env.NODE_ENV = "test";
     mockEnv.NEXT_PUBLIC_IS_CLOUD = true;
     mockEnv.ADMIN_EMAIL = undefined;
+    mockIsAdminMfaAuthorized.mockReset();
+    mockIsAdminMfaAuthorized.mockResolvedValue(false);
     mockDb.user.findFirst.mockReset();
     mockDb.user.findFirst.mockResolvedValue({ id: owner.id });
   });
@@ -95,6 +105,32 @@ describe("adminProcedure", () => {
     ).resolves.toEqual({ userId: 3 });
   });
 
+  it("rejects a platform admin in production without an MFA grant", async () => {
+    process.env.NODE_ENV = "production";
+    mockEnv.ADMIN_EMAIL = owner.email;
+
+    await expect(
+      createCaller(getContext(owner)).adminPing(),
+    ).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+      message: "ADMIN_MFA_REQUIRED",
+    });
+    expect(mockIsAdminMfaAuthorized).toHaveBeenCalledWith(
+      expect.any(Headers),
+      owner.id,
+    );
+  });
+
+  it("allows a platform admin in production only with a valid MFA grant", async () => {
+    process.env.NODE_ENV = "production";
+    mockEnv.ADMIN_EMAIL = owner.email;
+    mockIsAdminMfaAuthorized.mockResolvedValue(true);
+
+    await expect(createCaller(getContext(owner)).adminPing()).resolves.toEqual({
+      userId: owner.id,
+    });
+  });
+
   describe("self-hosted", () => {
     beforeEach(() => {
       mockEnv.NEXT_PUBLIC_IS_CLOUD = false;
@@ -119,7 +155,9 @@ describe("adminProcedure", () => {
     it("only allows the ADMIN_EMAIL user when it is set", async () => {
       mockEnv.ADMIN_EMAIL = member.email;
       mockDb.user.findFirst.mockImplementation(async (args: any) =>
-        args?.where?.email === member.email ? { id: member.id } : { id: owner.id },
+        args?.where?.email === member.email
+          ? { id: member.id }
+          : { id: owner.id },
       );
 
       await expect(

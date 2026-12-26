@@ -8052,6 +8052,7 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** gerar/verificar o manifesto, rodar gates locais,
   publicar somente após Web Tests verde e então retomar a próxima fatia.
+
 ## Bloco 2026-12-25 — SEC-005 evento seguro e CI verde
 
 - **Branch/SHA:** `main` / `a8bd63ac5cce60578c806c2239de4438bff685f6`.
@@ -8059,7 +8060,7 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **Código:** lockout recusado em Redis emite somente fingerprint SHA-256 e
   duração; não registra IP, usuário ou segredo.
 - **Testes locais:** `pnpm --filter web exec vitest run -c
-  vitest.unit.config.ts src/server/smtp-auth-rate-limit.unit.test.ts` →
+vitest.unit.config.ts src/server/smtp-auth-rate-limit.unit.test.ts` →
   **3/3 PASS**, exit 0; `pnpm evidence:manifest verify` → **1 registro / 58
   artefatos PASS**, exit 0.
 - **CI:** Web Tests #1508 / run `51828412946` → `completed/success` em 9m03s,
@@ -8201,12 +8202,12 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   `apps/web/src/server/mailer-dev-logging.unit.test.ts` com testes negativos
   para impedir os valores sensíveis no logger.
 - **EVIDENCE:** `pnpm --filter web exec vitest run -c vitest.unit.config.ts
-  src/server/mailer-dev-logging.unit.test.ts
-  src/server/mailer-self-hosted.unit.test.ts
-  src/server/mailer-cloud.unit.test.ts --reporter=dot` → 3 arquivos / 8
+src/server/mailer-dev-logging.unit.test.ts
+src/server/mailer-self-hosted.unit.test.ts
+src/server/mailer-cloud.unit.test.ts --reporter=dot` → 3 arquivos / 8
   testes PASS, exit code 0. `git diff --check` PASS.
 - **Manifesto:** `pnpm evidence:manifest generate` gerou 58 artefatos; `pnpm
-  evidence:manifest verify` verificou 1 registro e 58 artefatos.
+evidence:manifest verify` verificou 1 registro e 58 artefatos.
 - **CI remoto:** ainda pendente para este SHA; não declarar verde antes do run
   terminar.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
@@ -8225,8 +8226,8 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   mascaramento explícito para esses padrões; `safe-error.unit.test.ts` ganhou
   um teste negativo cobrindo os quatro valores numa mensagem livre.
 - **EVIDENCE:** `pnpm --filter web exec vitest run -c vitest.unit.config.ts
-  src/server/observability/safe-error.unit.test.ts
-  src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 2 arquivos / 5
+src/server/observability/safe-error.unit.test.ts
+src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 2 arquivos / 5
   testes PASS, exit code 0. `git diff --check` PASS.
 - **Lint:** o eslint direcionado terminou sem saída de erro; sem um exit-code
   capturado, não é usado como evidência isolada de PASS.
@@ -8244,8 +8245,8 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **Correção:** `safeUrlLogContext()` registra somente protocolo e hostname;
   `ses-settings-service.ts` deixou de enviar a URL bruta ao logger.
 - **EVIDENCE:** `pnpm --filter web exec vitest run -c vitest.unit.config.ts
-  src/server/observability/safe-error.unit.test.ts
-  src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 2 arquivos / 6
+src/server/observability/safe-error.unit.test.ts
+src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 2 arquivos / 6
   testes PASS, exit code 0. `git diff --check` PASS.
 - **Lint:** execução direcionada não concluiu no ambiente local sobrecarregado;
   não foi convertida em PASS. O CI remoto deve validar esse gate.
@@ -8263,9 +8264,9 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   de persistir `lastError`; foi adicionado teste unitário negativo para PII,
   cartão e bearer token.
 - **EVIDENCE:** `pnpm --filter web exec vitest run -c vitest.unit.config.ts
-  src/server/billing/stripe-event-service.unit.test.ts
-  src/server/observability/safe-error.unit.test.ts
-  src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
+src/server/billing/stripe-event-service.unit.test.ts
+src/server/observability/safe-error.unit.test.ts
+src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   testes PASS, exit code 0. `git diff --check` PASS.
 - **CI remoto:** pendente para este SHA.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
@@ -8344,8 +8345,7 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   Inspeção visual real em navegador, axe, reflow/zoom e performance permanecem
   `NOT_VERIFIED`: a tentativa local exigiu fixture de banco/auth e o browser
   não carregou a página de forma estável.
-- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
-  120)**; a fatia visual não promove requisito sem homologação visual e de
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**; a fatia visual não promove requisito sem homologação visual e de
   acessibilidade.
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** realizar inspeção visual nos breakpoints em ambiente de
@@ -8370,8 +8370,7 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   e o reteste verde confirmou a correção.
 - **Não verificado:** inspeção visual autenticada, axe, reflow/zoom e
   performance continuam `NOT_VERIFIED` por instabilidade da fixture/browser.
-- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
-  120)**; não promovo requisito sem homologação visual.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**; não promovo requisito sem homologação visual.
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** homologar visualmente desktop/tablet/mobile e continuar a
   extração das configurações administrativas para uma área própria.
@@ -8388,9 +8387,26 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   lint, segurança, MCP, build, unit, tRPC, API e integração.
 - **Não verificado:** homologação visual autenticada, axe, reflow/zoom e
   performance continuam `NOT_VERIFIED`.
-- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
-  120)**.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** tentar a fixture autenticada da mailbox em desktop,
   tablet e mobile; se a fixture falhar, registrar a evidência e avançar para a
   próxima lacuna funcional independente.
+
+## Bloco 2026-12-26 — SEC-004 evidência explícita de MFA em produção
+
+- **Branch/SHA:** `dz23/main` / alteração local aguardando commit e CI.
+- **Objetivo:** provar que o procedimento administrativo não aceita uma sessão
+  de administrador sem o grant MFA quando `NODE_ENV=production`.
+- **Correção:** `apps/web/src/server/api/admin-procedure.trpc.test.ts` agora
+  cobre o ataque sem cookie/grant MFA e o caso autorizado com grant válido.
+  O teste também verifica que a validação recebe os headers e o ID do usuário.
+- **EVIDENCE:** Vitest focalizado → **1 arquivo / 9 testes PASS**, exit code 0,
+  duração 95,63s; `git diff --check` → PASS.
+- **Não verificado:** a homologação operacional do enrollment/recovery em
+  ambiente real continua pendente; este bloco fortalece a regressão do gate
+  server-side e não promove SEC-004 sozinho.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**; não promovo requisito sem revisão/evidência exigidas pela matriz.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** regenerar o manifesto, executar o gate local aplicável,
+  criar commit e aguardar o workflow completo verde antes do push final.

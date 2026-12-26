@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockRedis, mockLogger } = vi.hoisted(() => ({
   mockRedis: { eval: vi.fn() },
@@ -18,20 +18,15 @@ import {
 } from "./auth-email-rate-limit";
 
 describe("auth email IP rate limit", () => {
-  const originalNodeEnv = process.env.NODE_ENV;
-  const originalProxyToken = process.env.DZ23_TRUSTED_PROXY_TOKEN;
-
   beforeEach(() => {
-    process.env.NODE_ENV = originalNodeEnv;
-    process.env.DZ23_TRUSTED_PROXY_TOKEN = originalProxyToken;
+    vi.unstubAllEnvs();
     mockRedis.eval.mockReset();
     mockLogger.warn.mockReset();
     mockLogger.error.mockReset();
   });
 
   afterEach(() => {
-    process.env.NODE_ENV = originalNodeEnv;
-    process.env.DZ23_TRUSTED_PROXY_TOKEN = originalProxyToken;
+    vi.unstubAllEnvs();
   });
 
   it("parses the first forwarded IP", () => {
@@ -121,9 +116,11 @@ describe("auth email IP rate limit", () => {
   });
 
   it("rejects client-controlled forwarding headers in production", () => {
-    process.env.NODE_ENV = "production";
-    process.env.DZ23_TRUSTED_PROXY_TOKEN =
-      "trusted-proxy-test-token-012345678901234567890123";
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv(
+      "DZ23_TRUSTED_PROXY_TOKEN",
+      "trusted-proxy-test-token-012345678901234567890123",
+    );
 
     const request = new Request("http://localhost", {
       headers: { "x-forwarded-for": "198.51.100.10" },
@@ -133,9 +130,11 @@ describe("auth email IP rate limit", () => {
   });
 
   it("accepts only the authenticated edge address in production", () => {
-    process.env.NODE_ENV = "production";
-    process.env.DZ23_TRUSTED_PROXY_TOKEN =
-      "trusted-proxy-test-token-012345678901234567890123";
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv(
+      "DZ23_TRUSTED_PROXY_TOKEN",
+      "trusted-proxy-test-token-012345678901234567890123",
+    );
 
     const request = new Request("http://localhost", {
       headers: {
@@ -150,9 +149,11 @@ describe("auth email IP rate limit", () => {
   });
 
   it("rejects an invalid edge token in production", () => {
-    process.env.NODE_ENV = "production";
-    process.env.DZ23_TRUSTED_PROXY_TOKEN =
-      "trusted-proxy-test-token-012345678901234567890123";
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv(
+      "DZ23_TRUSTED_PROXY_TOKEN",
+      "trusted-proxy-test-token-012345678901234567890123",
+    );
 
     const request = new Request("http://localhost", {
       headers: {

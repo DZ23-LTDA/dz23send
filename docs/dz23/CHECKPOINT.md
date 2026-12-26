@@ -8920,6 +8920,13 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Verificação local:** Prettier, `git diff --check` e
   `vitest.unit.config.ts src/server/auth-email-rate-limit.unit.test.ts` →
   **14/14 PASS**, exit code 0.
+- **Primeiro CI remoto:** Web Tests #`51963968157` falhou no `Type check`
+  antes de executar a suíte por dois erros do teste (`afterEach` não importado
+  e tentativa de atribuir diretamente a `process.env.NODE_ENV`, declarado como
+  somente leitura pelo TypeScript). A lógica de produção não foi reprovada.
+- **Correção do teste:** o teste agora importa `afterEach` e usa
+  `vi.stubEnv`/`vi.unstubAllEnvs`, sem mutar diretamente a tipagem readonly do
+  ambiente. O novo reteste completo ainda é obrigatório.
 - **Limite explícito:** a configuração real do reverse proxy e a rotação do
   segredo ainda não foram homologadas neste ambiente; SEC-005 continua
   `PARTIAL` até a infraestrutura provar que remove cabeçalhos externos,

@@ -271,6 +271,31 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-26 — endurecimento de MFA administrativo e TLS SMTP
+
+- **Branch/SHA:** `dz23/main` / `b5d87099`.
+- **Achados corrigidos:** `ADMIN_MFA_REQUIRED` não estava conectado ao
+  `runtimeEnv`, permitindo que a configuração fosse ignorada; a procedure
+  administrativa ainda continha um bypass por `ADMIN_MFA_REQUIRED=false`; e
+  `SMTP_IGNORE_TLS=true` podia ser aceito em produção.
+- **Correção aplicada:** o runtime agora recebe `ADMIN_MFA_REQUIRED` e
+  `ADMIN_MFA_RATE_LIMIT`; o schema rejeita MFA desativado em produção; a
+  procedure exige o grant MFA em toda operação administrativa produtiva; e o
+  schema rejeita desativação de validação TLS SMTP em produção.
+- **Testes de falha:** configurações produtivas inseguras foram rejeitadas
+  por validação de ambiente para MFA e TLS; `admin-procedure.trpc.test.ts`
+  passou **10/10** com caso adversarial de bypass; Prettier e
+  `git diff --check` → PASS.
+- **CI:** o primeiro run `51994981530` falhou exclusivamente em
+  `Verify evidence manifest` porque o manifesto ainda apontava para
+  `fb37e502`; nenhum gate de produto falhou. O manifesto será regenerado neste
+  checkpoint e o reteste será o gate oficial.
+- **Limite:** SEC-004/C01 continuam `PARTIAL` até a homologação integral de
+  recovery codes, TLS no listener público e ensaios de infraestrutura; esta
+  alteração não transforma esses requisitos em PASS automaticamente.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-26 — preview sem workers de fila implícitos
 
 - **Branch/SHA:** `dz23/main` / `fb37e502`.

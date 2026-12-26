@@ -144,3 +144,22 @@ Os itens 1, 3, 5, 6, 8, 10, 11, 12 e 13 continuam impedindo uma declaração 10/
   para PII inserida em texto livre e a observabilidade operacional não foi
   homologada.
 - **Commit:** `81c5d078`; manifesto regenerado e verificado após o commit.
+
+## Correção posterior — PII em texto livre de erro — 2026-12-26
+
+- **Achado:** `safeText` removia tokens e campos sensíveis estruturados, mas
+  uma mensagem de erro livre ainda podia conter e-mail, telefone, cartão ou
+  IBAN sem mascaramento.
+- **Correção:** `apps/web/src/server/observability/safe-error.ts` agora
+  mascara esses quatro padrões antes de truncar a mensagem; a política de
+  campos sensíveis existente foi preservada.
+- **Teste de falha:** `safe-error.unit.test.ts` injeta todos os quatro valores
+  numa única mensagem e prova que nenhum valor original aparece, enquanto os
+  marcadores de redaction aparecem. Execução real: **2 arquivos / 5 testes
+  PASS**, exit code 0. O lint direcionado terminou sem saída de erro; o CI
+  completo é a validação final.
+- **Estado:** melhora local verificável do controle 9; o controle permanece
+  `PARTIAL` até a revisão de cobertura de PII, observabilidade operacional e
+  homologação do ambiente de execução.
+- **Commit:** `0e7de9b5`; manifesto e checkpoint serão atualizados antes do
+  push.

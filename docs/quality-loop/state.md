@@ -887,3 +887,12 @@ e 8 testes, exit code 0. O manifesto foi regenerado/verificado no SHA
 `81c5d078`. O controle de logging permanece PARTIAL até a sanitização de PII em
 texto livre e a homologação operacional; percentual oficial inalterado em
 16,67% (20/120). CI remoto desse SHA ainda não foi concluído.
+
+### Atualização 2026-12-26 — mascaramento de PII em texto livre
+
+`safeText` agora mascara e-mail, telefone, cartão e IBAN em mensagens de erro
+livres, além dos tokens e campos estruturados existentes. O teste negativo
+`safe-error.unit.test.ts`, junto com o teste de logs de desenvolvimento, passou
+com 2 arquivos / 5 testes, exit code 0. Commit de código: `0e7de9b5`; manifesto
+e checkpoint ainda precisam ser regenerados para este bloco. O controle 9 segue
+PARTIAL e o percentual oficial segue 16,67% (20/120).

@@ -8187,3 +8187,24 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **Próximo passo:** publicar este commit autorizado, acompanhar o CI e, em
   caso de sucesso, continuar a próxima lacuna sem promover requisitos apenas
   por testes estreitos.
+
+## Bloco 2026-12-26 — mascaramento de PII em erros livres
+
+- **Branch/SHA:** `main` / `0e7de9b5`.
+- **Causa reproduzida:** `safeText` mascarava tokens e campos sensíveis, mas
+  não e-mail, telefone, cartão e IBAN presentes diretamente numa mensagem de
+  erro.
+- **Correção:** `apps/web/src/server/observability/safe-error.ts` ganhou
+  mascaramento explícito para esses padrões; `safe-error.unit.test.ts` ganhou
+  um teste negativo cobrindo os quatro valores numa mensagem livre.
+- **EVIDENCE:** `pnpm --filter web exec vitest run -c vitest.unit.config.ts
+  src/server/observability/safe-error.unit.test.ts
+  src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 2 arquivos / 5
+  testes PASS, exit code 0. `git diff --check` PASS.
+- **Lint:** o eslint direcionado terminou sem saída de erro; sem um exit-code
+  capturado, não é usado como evidência isolada de PASS.
+- **CI remoto:** pendente para este SHA.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** atualizar manifesto/documentação, publicar e acompanhar o
+  CI completo.

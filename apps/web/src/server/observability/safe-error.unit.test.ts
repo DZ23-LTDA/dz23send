@@ -23,4 +23,23 @@ describe("safe observability values", () => {
       vi.unstubAllEnvs();
     }
   });
+
+  it("redacts PII embedded in free-form error text", () => {
+    const result = sanitizeError(
+      new Error(
+        "Falha para alice@example.com, telefone (11) 99999-9999, " +
+          "cartão 4111 1111 1111 1111 e IBAN BR1500000000000000000000000",
+      ),
+    );
+
+    const serialized = JSON.stringify(result);
+    expect(serialized).not.toContain("alice@example.com");
+    expect(serialized).not.toContain("99999-9999");
+    expect(serialized).not.toContain("4111 1111 1111 1111");
+    expect(serialized).not.toContain("BR1500000000000000000000000");
+    expect(serialized).toContain("[REDACTED_EMAIL]");
+    expect(serialized).toContain("[REDACTED_PHONE]");
+    expect(serialized).toContain("[REDACTED_CARD]");
+    expect(serialized).toContain("[REDACTED_IBAN]");
+  });
 });

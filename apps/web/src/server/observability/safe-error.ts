@@ -2,6 +2,11 @@ const SENSITIVE_KEY =
   /(?:password|passwd|secret|token|authorization|cookie|api[-_]?key|private[-_]?key|access[-_]?key|refresh[-_]?token|session|credential|card|cvv|iban|pix|bank|email|phone|address|body|html|text|content|subject)/i;
 const INLINE_SECRET =
   /((?:bearer|basic)\s+)[^\s,;]+|((?:api[-_]?key|token|secret|password|authorization)\s*[:=]\s*)(?:(?:bearer|basic)\s+)?[^\s,;]+/gi;
+const INLINE_EMAIL = /\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi;
+const INLINE_IBAN = /\b[A-Z]{2}\d{2}(?:[ -]?[A-Z0-9]){11,30}\b/gi;
+const INLINE_CARD = /(?<!\d)(?:\d[ -]?){13,19}(?!\d)/g;
+const INLINE_PHONE =
+  /(?<!\d)(?:\+?55[ -]*)?(?:\(\d{2}\)[ -]*|\d{2}[ -]*)?9?\d{4}[ -]?\d{4}(?!\d)/g;
 const MAX_TEXT = 240;
 
 function safeText(value: string) {
@@ -10,6 +15,10 @@ function safeText(value: string) {
       INLINE_SECRET,
       (_match, scheme, assignment) => `${scheme ?? assignment}[REDACTED]`,
     )
+    .replace(INLINE_EMAIL, "[REDACTED_EMAIL]")
+    .replace(INLINE_IBAN, "[REDACTED_IBAN]")
+    .replace(INLINE_CARD, "[REDACTED_CARD]")
+    .replace(INLINE_PHONE, "[REDACTED_PHONE]")
     .slice(0, MAX_TEXT);
 }
 

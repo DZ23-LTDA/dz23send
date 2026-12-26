@@ -317,6 +317,25 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
   NOT_TESTED em 120 requisitos)**. Esta correção reduz uma brecha, mas não
   promove a homologação E2E para PASS.
 
+## Rate limit de desafios Passkeys — 2026-12-26
+
+- **Falha encontrada:** a rota pública de criação de challenge de autenticação
+  Passkey não aplicava o limitador por IP usado no login por e-mail.
+- **Correção:** `POST /api/auth/passkeys/authenticate/options` agora chama
+  `enforceEmailSignInIpRateLimit` com `AUTH_EMAIL_RATE_LIMIT` antes de criar o
+  challenge; a resposta do limitador é retornada sem tocar no serviço WebAuthn.
+- **Teste de falha:** `route.api.test.ts` prova `429` e confirma que
+  `beginAuthentication` não é chamado quando o limitador bloqueia.
+- **SHA do código:** `67e66234`.
+- **CI remoto:** Web Tests #`52020297608` no SHA `67e66234` terminou
+  `completed/success` em 9m12s, incluindo typecheck, lint, manifesto,
+  segurança/supply chain, builds, unit, tRPC, API e integração.
+- **Teste local focalizado:** **2 arquivos / 6 testes PASS**; Prettier e
+  `git diff --check` PASS.
+- **Progresso oficial:** permanece **16,67% (20 PASS / 79 PARTIAL / 21
+  NOT_TESTED em 120 requisitos)**. A homologação E2E em navegador real ainda é
+  necessária para promover os requisitos de Passkeys.
+
 ## 2026-12-26 — fundação de Passkeys/WebAuthn (não homologada)
 
 - **Escopo:** login local/híbrido, onboarding, múltiplas credenciais,

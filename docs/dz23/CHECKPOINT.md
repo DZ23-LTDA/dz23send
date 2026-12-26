@@ -8162,3 +8162,28 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** manter os controles locais e atacar a próxima lacuna obrigatória com teste de falha, manifesto e CI verde.
+
+## Bloco 2026-12-26 — correção de vazamento de credenciais em logs
+
+- **Branch/SHA:** `main` / `81c5d078`.
+- **Causa reproduzida:** o caminho de e-mail em desenvolvimento registrava
+  magic-link URL, OTP e e-mail; o convite registrava URL bearer, e-mail e nome
+  da equipe.
+- **Correção:** `apps/web/src/server/mailer.ts` passou a registrar somente o
+  host e o tipo fixo do e-mail. Foi adicionado
+  `apps/web/src/server/mailer-dev-logging.unit.test.ts` com testes negativos
+  para impedir os valores sensíveis no logger.
+- **EVIDENCE:** `pnpm --filter web exec vitest run -c vitest.unit.config.ts
+  src/server/mailer-dev-logging.unit.test.ts
+  src/server/mailer-self-hosted.unit.test.ts
+  src/server/mailer-cloud.unit.test.ts --reporter=dot` → 3 arquivos / 8
+  testes PASS, exit code 0. `git diff --check` PASS.
+- **Manifesto:** `pnpm evidence:manifest generate` gerou 58 artefatos; `pnpm
+  evidence:manifest verify` verificou 1 registro e 58 artefatos.
+- **CI remoto:** ainda pendente para este SHA; não declarar verde antes do run
+  terminar.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** publicar este commit autorizado, acompanhar o CI e, em
+  caso de sucesso, continuar a próxima lacuna sem promover requisitos apenas
+  por testes estreitos.

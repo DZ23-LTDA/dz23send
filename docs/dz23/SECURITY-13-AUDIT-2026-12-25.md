@@ -125,3 +125,22 @@ Os itens 1, 3, 5, 6, 8, 10, 11, 12 e 13 continuam impedindo uma declaração 10/
 - `pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/auth.unit.test.ts src/server/email-signin-attempts.unit.test.ts src/server/utils/outbound-url-guard.unit.test.ts src/server/service/webhook-url-guard.unit.test.ts src/server/service/webhook-service.unit.test.ts src/server/mail/mailbox-search.unit.test.ts --reporter=dot` → **6 arquivos / 132 testes PASS**, exit code 0, duração 24,40s.
 - A execução reforça os testes negativos de autenticação passwordless, callback sem verificação, rate limit fail-closed, SSRF por IP/DNS/rebinding, redirect não seguido, entrega de webhook e normalização pt-BR. Ela não substitui homologação HTTP completa, Oracle, DNS público, gateway Stripe live, WAF ou revisão jurídica.
 - Nenhum dos 13 itens foi promovido somente por esta suíte; os estados e limitações da tabela permanecem inalterados.
+
+## Correção posterior — logs de autenticação em desenvolvimento — 2026-12-26
+
+- **Achado:** `apps/web/src/server/mailer.ts` registrava `url` e `token` do
+  magic link no caminho `NODE_ENV=development`; o convite registrava também a
+  URL bearer, destinatário e nome da equipe.
+- **Correção:** os caminhos de desenvolvimento agora registram somente
+  `host` e um `mailType` fixo. URLs, OTPs, destinatários e metadados do convite
+  não são enviados ao logger.
+- **Teste de falha:**
+  `apps/web/src/server/mailer-dev-logging.unit.test.ts` prova que magic link,
+  OTP, invite link, e-mail do destinatário e nome da equipe não aparecem nas
+  chamadas do logger. Execução real: **3 arquivos / 8 testes PASS**, exit code
+  0, junto com as regressões de mailer self-hosted e cloud.
+- **Estado:** a superfície corrigida fica localmente verificada; o controle 9
+  permanece `PARTIAL` porque `safeText` ainda precisa de uma política geral
+  para PII inserida em texto livre e a observabilidade operacional não foi
+  homologada.
+- **Commit:** `81c5d078`; manifesto regenerado e verificado após o commit.

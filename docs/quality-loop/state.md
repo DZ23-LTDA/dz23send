@@ -876,3 +876,14 @@ auth passwordless, callback sem verificação, rate limit fail-closed, SSRF por
 IP/DNS/rebinding, redirects, webhooks e normalização de busca pt-BR. A suíte
 não substitui HTTP completo, Oracle, DNS público, Stripe live, WAF ou revisão
 jurídica; o estado estrito permanece 16,67% (20/120).
+
+### Atualização 2026-12-26 — remoção de credenciais dos logs de desenvolvimento
+
+Foi corrigido `apps/web/src/server/mailer.ts`: magic-link URL, OTP, invite URL,
+destinatário e nome de equipe não são mais enviados ao logger no caminho de
+desenvolvimento; somente host e tipo fixo permanecem. A regressão negativa em
+`mailer-dev-logging.unit.test.ts` passou com as regressões de mailer: 3 arquivos
+e 8 testes, exit code 0. O manifesto foi regenerado/verificado no SHA
+`81c5d078`. O controle de logging permanece PARTIAL até a sanitização de PII em
+texto livre e a homologação operacional; percentual oficial inalterado em
+16,67% (20/120). CI remoto desse SHA ainda não foi concluído.

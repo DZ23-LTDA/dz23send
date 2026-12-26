@@ -38,6 +38,26 @@ export class SelfHostedRegistrationError extends Error {
   }
 }
 
+/**
+ * NextAuth invokes the email sign-in callback twice: once while a verification
+ * link is being requested and again when that link is consumed. The first call
+ * must be allowed to send the link, but only the second call may create a
+ * session, and it must carry the adapter's verified timestamp.
+ */
+export function isVerifiedEmailSignIn(
+  user: Pick<AdapterUser, "email" | "emailVerified">,
+  account?: Pick<Account, "provider"> | null,
+  verificationRequest = false,
+) {
+  if (account?.provider !== "email" || verificationRequest) return true;
+
+  return Boolean(
+    user.email &&
+    user.emailVerified instanceof Date &&
+    !Number.isNaN(user.emailVerified.getTime()),
+  );
+}
+
 export async function canRegisterSelfHostedUser(
   email?: string | null,
   account?: Pick<Account, "provider" | "providerAccountId" | "type"> | null,
@@ -182,8 +202,19 @@ export function getProviders() {
  */
 export const authOptions: NextAuthOptions = {
   callbacks: {
-    signIn: async ({ user, account }) =>
-      canRegisterSelfHostedUser(user.email, account),
+    signIn: async ({ user, account, email }) => {
+      if (
+        !isVerifiedEmailSignIn(
+          user,
+          account,
+          Boolean(email?.verificationRequest),
+        )
+      ) {
+        return false;
+      }
+
+      return canRegisterSelfHostedUser(user.email, account);
+    },
     session: async ({ session, user }) => ({
       ...session,
       user: {

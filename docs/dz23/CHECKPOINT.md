@@ -1,5 +1,20 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-26 — boundary de verificação do login por e-mail
+
+- **Implementação:** `authOptions.callbacks.signIn` não aceita a conclusão de
+  um login pelo provider `email` sem `emailVerified` válido. A chamada inicial
+  que apenas envia o magic link é identificada por
+  `email.verificationRequest` e não cria sessão.
+- **Teste negativo:** `auth.unit.test.ts` prova que usuário arbitrário sem
+  verificação não passa no callback, enquanto timestamp válido passa; OAuth
+  permanece separado.
+- **EVIDENCE:** suíte local — 1 arquivo / 22 testes PASS; Prettier e
+  `git diff --check` PASS. CI e revisão independente ainda pendentes.
+- **Estado:** SEC-004/SEC-006 seguem `PARTIAL`; progresso oficial permanece
+  **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)** até o gate de
+  evidência independente.
+
 ## 2026-12-25 — CI #1495 verde após correção de integração
 
 - **SHA:** `0d1c8e10`.

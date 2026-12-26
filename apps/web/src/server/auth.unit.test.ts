@@ -99,6 +99,7 @@ vi.mock("~/env", () => ({ env: mocks.env }));
 import {
   authOptions,
   canRegisterSelfHostedUser,
+  isVerifiedEmailSignIn,
   getProviders,
   SelfHostedRegistrationError,
 } from "~/server/auth";
@@ -131,6 +132,41 @@ describe("authOptions", () => {
     mocks.transactionUserFindFirst.mockResolvedValue(null);
     mocks.transactionInviteFindFirst.mockResolvedValue(null);
     mocks.transactionUserCreate.mockResolvedValue({ ...newUser, id: 1 });
+  });
+
+  describe("email verification boundary", () => {
+    const emailAccount = { provider: "email" as const };
+
+    it("allows requesting a magic link without treating it as a login", () => {
+      expect(isVerifiedEmailSignIn(newUser, emailAccount, true)).toBe(true);
+    });
+
+    it("rejects an unverified email callback before a session can be created", () => {
+      expect(isVerifiedEmailSignIn(newUser, emailAccount, false)).toBe(false);
+    });
+
+    it("accepts only a callback carrying a valid verification timestamp", () => {
+      expect(
+        isVerifiedEmailSignIn(
+          { ...newUser, emailVerified: new Date("2026-12-26T12:00:00.000Z") },
+          emailAccount,
+          false,
+        ),
+      ).toBe(true);
+      expect(
+        isVerifiedEmailSignIn(
+          { ...newUser, emailVerified: new Date("invalid") },
+          emailAccount,
+          false,
+        ),
+      ).toBe(false);
+    });
+
+    it("does not apply the email timestamp rule to an OAuth callback", () => {
+      expect(
+        isVerifiedEmailSignIn(newUser, { provider: "github" }, false),
+      ).toBe(true);
+    });
   });
 
   it("configures the GitHub provider with an explicit issuer", () => {

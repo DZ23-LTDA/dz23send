@@ -1,5 +1,21 @@
 # Quality loop state — DZ23SEND
 
+## 2026-12-26 — boundary de verificação do login por e-mail
+
+- **Implementado:** o callback de autenticação distingue a solicitação inicial
+  de magic link da conclusão do login. A conclusão via provider `email` agora
+  exige `email` presente e `emailVerified` com `Date` válido; callback sem essa
+  prova retorna `false` antes de criar sessão. OAuth não é afetado por essa
+  regra.
+- **Teste de falha:** `apps/web/src/server/auth.unit.test.ts` cobre solicitação
+  inicial permitida, callback não verificado rejeitado, timestamp inválido
+  rejeitado e timestamp válido aceito.
+- **Evidência local:** `pnpm --filter web exec vitest run -c
+  vitest.unit.config.ts src/server/auth.unit.test.ts` — 1 arquivo / 22 testes
+  PASS; Prettier e `git diff --check` PASS.
+- **Limite:** ainda falta CI deste SHA e revisão independente; SEC-004/SEC-006
+  permanecem `PARTIAL` e o percentual oficial não é promovido por este bloco.
+
 - Evidência 2026-12-18 — SEC-002/Postfix: composição descartável saudável com
   Postfix em `ReadonlyRootfs=false`, `no-new-privileges:true`, volume de logs
   RW e fila vazia. Probes de `cap_drop: ALL` e de capabilities mínimas falharam

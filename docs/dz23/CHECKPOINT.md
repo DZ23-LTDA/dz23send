@@ -271,6 +271,30 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Checkpoint Passkeys/WebAuthn — 2026-12-26
+
+- **Projeto/branch:** DZ23SEND / `dz23/main`.
+- **SHA publicado:** `a3016a94` (`fix(auth): remove unused webauthn import`).
+- **Objetivo do bloco:** concluir a correção de compilação/lint da integração de
+  passkeys e validar o workflow completo antes de qualquer promoção de status.
+- **CI remoto:** Web Tests #`52010789485` no SHA `a3016a94` terminou
+  `completed/success` em 7m20s.
+- **Gates PASS no CI:** typecheck, lint, manifesto, change-control, segurança e
+  supply chain, ARM64 smoke, MCP, build de produção, schema de teste, unit,
+  tRPC, API e integração.
+- **Histórico do bloco:** o primeiro CI falhou no typecheck e o segundo falhou
+  apenas no lint; os dois problemas foram corrigidos nos commits seguintes e o
+  terceiro CI acima confirmou o resultado integrado.
+- **Limitação:** este CI verde valida o SHA e os gates automatizados; não
+  promove sozinho a matriz geral nem substitui homologação WebAuthn em
+  navegador real, revisão independente e verificação dos gates externos.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. O bloco Passkeys está implementado e integrado, mas ainda
+  não foi promovido a PASS na matriz geral sem evidência E2E completa.
+- **Próximo passo exato:** executar a homologação E2E de passkeys/reservas/
+  step-up/revogação, revisar os contratos e atualizar a matriz somente com
+  evidência reproduzível.
+
 ## 2026-12-26 — fundação de Passkeys/WebAuthn (não homologada)
 
 - **Escopo:** login local/híbrido, onboarding, múltiplas credenciais,

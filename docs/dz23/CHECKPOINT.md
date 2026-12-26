@@ -8481,7 +8481,7 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 
 ## Bloco 2026-12-26 — autonomia de e-mail sem fonte web externa
 
-- **Branch/SHA:** `dz23/main` / pendente de commit neste checkpoint local.
+- **Branch/SHA:** `dz23/main` / `bb3c0bc298192720bde23cf7fa484285f20f0be4`.
 - **Causa encontrada:** `EmailLayout` incluía `Font.webFont` apontando para
   `https://rsms.me/.../Inter-Regular.woff2`. Cada cliente de e-mail poderia
   fazer uma requisição para terceiro, expondo metadados de leitura e criando
@@ -8493,12 +8493,17 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   `rsms.me`/`font-files`, mantendo a regra CSS de fallback. Vitest focalizado →
   **1 arquivo / 1 teste PASS**, exit code 0; Prettier e `git diff --check`
   PASS.
+- **CI remoto:** Web Tests #`51925268383` → `completed/success` no SHA
+  `bb3c0bc298192720bde23cf7fa484285f20f0be4`. O workflow confirmou
+  typecheck, lint, manifesto, change-control, supply-chain, ARM64, MCP,
+  build de produção, unit, tRPC, API e integração.
 - **Limite:** esta correção fecha somente a dependência externa de fonte; não
   prova autonomia completa de entrega, DNS, MTA, reputação ou inbox placement.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo exato:** regenerar/verificar o manifesto, commitar esta
-  correção e confirmar CI verde antes de registrar a evidência remota.
+- **Próximo passo exato:** regenerar/verificar o manifesto, registrar a
+  evidência documental em commit separado e confirmar o CI documental verde;
+  depois iniciar a próxima lacuna obrigatória parcial.
 
 ### Reteste do bloco de fonte externa
 
@@ -8509,7 +8514,8 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Correção:** o teste passou a fornecer `children` explicitamente no objeto
   de props. Vitest focalizado → **1/1 PASS**; Prettier e `git diff --check`
   → PASS. O typecheck local foi interrompido após permanecer sem saída; não é
-  declarado PASS local. O novo CI é o gate final desta correção.
+  declarado PASS local. O novo CI `51925268383` terminou `completed/success` e
+  é a evidência remota do gate de integração desta correção.
 
 ## Bloco 2026-12-26 — SEC-006 preview de campanha usa sanitização central
 

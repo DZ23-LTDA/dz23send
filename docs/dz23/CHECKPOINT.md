@@ -8804,6 +8804,30 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - O run de código `51954304037` falhou apenas no gate de manifesto stale do
   commit de implementação `48cfca7b`; o commit documental subsequente atualizou
   o manifesto e foi o que recebeu a execução completa verde acima.
+
+## Bloco 2026-12-26 — UX-001 mailbox mobile lista → leitura
+
+- **Branch/SHA:** `dz23/main` / `93623fe0`.
+- **Causa encontrada:** em viewport mobile, a seleção de uma mensagem mantinha
+  pastas, lista e leitor empilhados; não havia uma troca explícita de contexto
+  nem um retorno visual para a lista.
+- **Correção aplicada:** `MailboxPage` agora mantém estado de painel móvel,
+  alterna para o leitor ao abrir mensagem ou rascunho e retorna à lista ao
+  usar “Voltar para mensagens”, Escape, troca de pasta/caixa, exclusão ou envio.
+  CSS responsivo esconde somente pastas/lista abaixo de `48rem`; desktop e
+  tablet preservam a grade existente.
+- **Verificações locais:** Prettier e `git diff --check` → PASS. O ESLint
+  isolado da página não concluiu após várias tentativas sem saída e foi
+  interrompido; o resultado remoto será a evidência de integração. Não foi
+  declarado PASS local para esse lint.
+- **Limite:** ainda falta screenshot/trace real nos três viewports e a
+  reorganização de configurações/administração fora da área diária; UX-001
+  continua `PARTIAL` até essa homologação.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** gerar/verificar manifesto, registrar o CI do bloco
+  em commit documental, publicar e confirmar o workflow; depois continuar a
+  separação do mailbox e a tabela de aliases.
 - **Teste de falha:** `email-preview.unit.test.ts` injeta
   `width: expression(alert(1))` e prova que a expressão não chega ao `srcDoc`;
   a suíte focalizada passou **1 arquivo / 10 testes**, exit code 0.

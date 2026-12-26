@@ -81,6 +81,7 @@ export async function finishRegistration(args: {
     throw new Error("WebAuthn registration verification failed");
   }
   const info = verification.registrationInfo;
+  const credential = info.credential;
   await db.$transaction(async (tx) => {
     const consumed = await tx.webAuthnChallenge.updateMany({
       where: { id: challenge.id, consumedAt: null },
@@ -90,9 +91,9 @@ export async function finishRegistration(args: {
     await tx.passkeyCredential.create({
       data: {
         userId: args.userId,
-        credentialId: info.credentialID,
-        publicKey: Buffer.from(info.credentialPublicKey),
-        counter: BigInt(info.counter),
+        credentialId: credential.id,
+        publicKey: Buffer.from(credential.publicKey),
+        counter: BigInt(credential.counter),
         transports: args.response.response.transports ?? [],
         deviceType: info.credentialDeviceType,
         backedUp: info.credentialBackedUp,

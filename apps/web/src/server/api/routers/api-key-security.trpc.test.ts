@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockDb, mockAddApiKey, mockUpdateApiKey, mockDeleteApiKey } =
+const { mockDb, mockAddApiKey, mockUpdateApiKey, mockDeleteApiKey, mockConsumeStepUp } =
   vi.hoisted(() => ({
     mockDb: {
       teamUser: { findFirst: vi.fn(), findMany: vi.fn() },
@@ -9,6 +9,7 @@ const { mockDb, mockAddApiKey, mockUpdateApiKey, mockDeleteApiKey } =
     mockAddApiKey: vi.fn(),
     mockUpdateApiKey: vi.fn(),
     mockDeleteApiKey: vi.fn(),
+    mockConsumeStepUp: vi.fn(),
   }));
 
 vi.mock("~/server/db", () => ({ db: mockDb }));
@@ -17,6 +18,10 @@ vi.mock("~/server/service/api-service", () => ({
   addApiKey: mockAddApiKey,
   updateApiKey: mockUpdateApiKey,
   deleteApiKey: mockDeleteApiKey,
+}));
+vi.mock("~/server/webauthn/service", () => ({
+  consumeStepUp: mockConsumeStepUp,
+  getSessionTokenFromCookie: vi.fn(() => "session-token"),
 }));
 
 import { ApiPermission } from "@prisma/client";
@@ -53,6 +58,8 @@ describe("API key management authorization", () => {
     mockAddApiKey.mockReset();
     mockUpdateApiKey.mockReset();
     mockDeleteApiKey.mockReset();
+    mockConsumeStepUp.mockReset();
+    mockConsumeStepUp.mockResolvedValue(undefined);
     mockDb.teamUser.findFirst.mockResolvedValue({
       userId: 7,
       teamId: 42,
@@ -68,6 +75,7 @@ describe("API key management authorization", () => {
     await createCaller(getContext()).createToken({
       name: "agent read-only",
       permission: ApiPermission.MCP_READ,
+      stepUpToken: "step-up-token",
     });
 
     expect(mockAddApiKey).toHaveBeenCalledWith({
@@ -90,6 +98,7 @@ describe("API key management authorization", () => {
       createCaller(getContext()).createToken({
         name: "not allowed",
         permission: ApiPermission.MCP_READ,
+        stepUpToken: "step-up-token",
       }),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     expect(mockAddApiKey).not.toHaveBeenCalled();
@@ -98,7 +107,7 @@ describe("API key management authorization", () => {
   it("passes the owning team into deletion for defense in depth", async () => {
     mockDb.apiKey.findUnique.mockResolvedValue({ id: 9, teamId: 42 });
 
-    await createCaller(getContext()).deleteApiKey({ id: 9 });
+    await createCaller(getContext()).deleteApiKey({ id: 9, stepUpToken: "step-up-token" });
 
     expect(mockDeleteApiKey).toHaveBeenCalledWith(9, 42);
   });

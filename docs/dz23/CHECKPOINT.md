@@ -8226,3 +8226,21 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** regenerar manifesto, publicar e acompanhar o CI terminal.
+
+## Bloco 2026-12-26 — erros Stripe persistidos com redaction
+
+- **Branch/SHA:** `main` / `407e2ba4`.
+- **Causa reproduzida:** `failStripeEvent()` guardava a mensagem bruta de erro
+  no registro de evento Stripe.
+- **Correção:** `safeErrorMessage()` centraliza a sanitização e é aplicada antes
+  de persistir `lastError`; foi adicionado teste unitário negativo para PII,
+  cartão e bearer token.
+- **EVIDENCE:** `pnpm --filter web exec vitest run -c vitest.unit.config.ts
+  src/server/billing/stripe-event-service.unit.test.ts
+  src/server/observability/safe-error.unit.test.ts
+  src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
+  testes PASS, exit code 0. `git diff --check` PASS.
+- **CI remoto:** pendente para este SHA.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** atualizar manifesto, publicar e acompanhar o CI completo.

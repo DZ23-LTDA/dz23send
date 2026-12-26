@@ -905,3 +905,12 @@ userinfo e token em query passou junto com a suíte de logs/PII: 2 arquivos / 6
 testes, exit code 0. Commit de código `92ab2381`; manifesto e CI ainda precisam
 ser atualizados/verificados. O controle 9 segue PARTIAL e o percentual oficial
 segue 16,67% (20/120).
+
+### Atualização 2026-12-26 — redaction de erros Stripe persistidos
+
+`failStripeEvent()` passou a usar `safeErrorMessage()` antes de guardar
+`StripeEvent.lastError`, evitando persistir PII, cartão e tokens oriundos de
+mensagens do provedor. O teste negativo e as regressões de observabilidade
+passaram com 3 arquivos / 8 testes, exit code 0. Commit de código: `407e2ba4`;
+manifesto e CI ainda precisam ser atualizados/verificados. O controle 9 segue
+PARTIAL e o percentual oficial segue 16,67% (20/120).

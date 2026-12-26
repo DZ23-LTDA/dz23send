@@ -179,3 +179,19 @@ Os itens 1, 3, 5, 6, 8, 10, 11, 12 e 13 continuam impedindo uma declaração 10/
   de fontes de log, ambiente operacional e revisão de PII não estruturada além
   dos padrões cobertos.
 - **Commit:** `92ab2381`; manifesto será regenerado após este registro.
+
+## Correção posterior — erro Stripe persistido sem dados sensíveis — 2026-12-26
+
+- **Achado:** `failStripeEvent()` persistia `Error.message` bruto em
+  `StripeEvent.lastError`; falhas de provedor podem conter PII, dados de cartão
+  ou tokens.
+- **Correção:** `safeErrorMessage()` aplica a sanitização central antes da
+  persistência, mantendo o limite de tamanho e os marcadores de redaction.
+- **Teste de falha:** `stripe-event-service.unit.test.ts` injeta e-mail, cartão
+  e bearer token numa falha e prova que os valores não são persistidos. A
+  execução passou com **3 arquivos / 8 testes**, exit code 0.
+- **Limite:** o controle 9 segue `PARTIAL`; essa correção cobre o campo
+  `lastError`, mas não substitui a auditoria completa de logs, bancos,
+  exportações e observabilidade operacional.
+- **Commit:** `407e2ba4`; manifesto e checkpoint serão regenerados antes do
+  push.

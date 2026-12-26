@@ -6,7 +6,11 @@ import {
 } from "../queue/queue-constants";
 import { logger } from "../logger/log";
 import { createWorkerHandler, TeamJob } from "../queue/bullmq-context";
-import { assertQueueRuntime, isNextBuild } from "../queue/runtime";
+import {
+  assertQueueRuntime,
+  isNextBuild,
+  isStartupJobsDisabled,
+} from "../queue/runtime";
 import { addOrUpdateContact, ContactInput } from "./contact-service";
 
 type ContactJobData = {
@@ -47,7 +51,7 @@ class ContactQueueService {
   }
 
   static {
-    if (!isNextBuild) {
+    if (!isNextBuild && !isStartupJobsDisabled) {
       this.worker.on("error", (err) => {
         logger.error({ err }, "[ContactQueueService]: Worker error");
       });

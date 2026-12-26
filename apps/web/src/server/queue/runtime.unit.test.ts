@@ -23,4 +23,11 @@ describe("queue runtime", () => {
     expect(isNextBuild).toBe(false);
     expect(() => assertQueueRuntime("example-queue")).not.toThrow();
   });
+
+  it("disables startup workers only for the explicit local preview flag", async () => {
+    vi.stubEnv("DZ23_DISABLE_STARTUP_JOBS", "true");
+    const { isStartupJobsDisabled } = await import("./runtime");
+
+    expect(isStartupJobsDisabled).toBe(true);
+  });
 });

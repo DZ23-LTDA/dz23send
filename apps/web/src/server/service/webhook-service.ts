@@ -14,7 +14,11 @@ import {
 } from "../queue/queue-constants";
 import { createWorkerHandler, TeamJob } from "../queue/bullmq-context";
 import { requeueJob } from "../queue/requeue-job";
-import { assertQueueRuntime, isNextBuild } from "../queue/runtime";
+import {
+  assertQueueRuntime,
+  isNextBuild,
+  isStartupJobsDisabled,
+} from "../queue/runtime";
 import { logger } from "../logger/log";
 import { LimitService } from "./limit-service";
 import { withPlanLimitLock } from "./plan-limit-lock";
@@ -85,7 +89,7 @@ export class WebhookQueueService {
   }
 
   static {
-    if (!isNextBuild) {
+    if (!isNextBuild && !isStartupJobsDisabled) {
       this.worker.on("error", (error) => {
         logger.error({ error }, "[WebhookQueueService]: Worker error");
       });

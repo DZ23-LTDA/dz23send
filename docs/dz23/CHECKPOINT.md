@@ -271,6 +271,29 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-26 — preview não cria workers de fila
+
+- **Causa raiz:** `WebhookQueueService` e `ContactQueueService` criavam seus
+  `Worker`s em blocos estáticos assim que eram importados por rotas do painel.
+  Isso ignorava o escape `DZ23_DISABLE_STARTUP_JOBS=true`, gerava tentativas
+  de conexão Redis com host inválido no preview e poluía o diagnóstico local.
+- **Correção aplicada:** `isStartupJobsDisabled` foi centralizado em
+  `apps/web/src/server/queue/runtime.ts` e os dois blocos estáticos agora só
+  inicializam workers fora do build e quando o flag explícito não está ativo.
+  O comportamento padrão de produção permanece inalterado.
+- **Evidência local:** Prettier nos quatro arquivos → PASS; `vitest run
+  src/server/queue/runtime.unit.test.ts` → **3/3 PASS**, exit 0. No reinício
+  real com `DZ23_DISABLE_STARTUP_JOBS=true`, o log deixou de emitir os erros
+  `WebhookQueueService/getaddrinfo ENOTFOUND undefined`; a rota `/login`
+  permaneceu sem resposta dentro do timeout do navegador e, portanto, a
+  homologação visual do dashboard continua `NOT_VERIFIED`.
+- **Limitação:** o preview ainda demora aproximadamente 6 minutos para ficar
+  pronto e a primeira rota não concluiu no timeout; isso não é promovido a
+  PASS nem tratado como falha do produto sem diagnóstico adicional.
+- **Estado:** alteração local ainda precisa de manifesto, commit, push e CI.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-26 — SEC-006 assinatura criptográfica do webhook Stripe
 
 - **Branch:** `dz23/main`; a alteração de código ainda está em revisão local

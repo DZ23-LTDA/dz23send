@@ -271,6 +271,28 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-26 — SEC-006 traversal por unidade e NUL em ZIP
+
+- **Branch/SHA:** `dz23/main` / `27431c14`.
+- **Causa encontrada:** `validateZip()` rejeitava `/`, `\\` e segmentos `..`,
+  mas aceitava caminhos com unidade Windows (`C:/...`) e nomes contendo NUL;
+  um extrator downstream poderia interpretar esses nomes fora do diretório
+  pretendido.
+- **Correção aplicada:** rejeição server-side de unidade Windows, NUL, além
+  das regras existentes de traversal e symlink.
+- **Teste de falha:** `mailbox-attachments.archive.unit.test.ts` prova a
+  recusa de `C:/escape.txt` e `safe\\u0000name.txt`, além dos casos anteriores;
+  **1 arquivo / 4 testes PASS**, exit code 0.
+- **Prettier e `git diff --check`:** PASS.
+- **CI remoto:** Web Tests #`51935454993` → `FAIL` no gate
+  `EVIDENCE_MANIFEST_STALE_COMMIT`, antes dos testes de produto; o manifesto
+  ainda não incluía `27431c14`. O erro é documental, não resultado de teste
+  falho da correção.
+- **Próximo passo:** regenerar/verificar o manifesto, publicar a evidência e
+  retestar o CI completo.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-25 — isolamento composto e egress verificável
 
 - **TASK-ID:** `DAT-001-COMPOUND-TENANT-BOUNDARIES` / `F0-S6-EGRESS-PROBE`

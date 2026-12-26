@@ -333,6 +333,29 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Próximo passo exato:** commit/push da sanitização, regenerar o manifesto,
   acompanhar o CI final e então iniciar a próxima lacuna obrigatória.
 
+## Bloco 2026-12-26 — SEC-005 token SMTP assinado e expirável
+
+- **Causa encontrada:** `encodeSmtpCredentialToken` emitia um bearer reversível
+  contendo `username.secret` em Base64, sem HMAC, sem expiração e com possibilidade
+  de reutilização indefinida enquanto a credencial permanecesse ativa.
+- **Correção aplicada:** token `dz23smtp.v2` agora carrega payload com expiração de
+  5 minutos e assinatura HMAC-SHA256 derivada do segredo de controle SMTP; o
+  decoder usa comparação em tempo constante e rejeita token adulterado, expirado,
+  malformado ou sem segredo de assinatura.
+- **Teste de falha:** `smtp-credential-service.unit.test.ts` prova emissão,
+  decodificação válida, adulteração rejeitada e expiração após 301 segundos.
+- **Evidência local:** **1 arquivo / 3 testes PASS**, exit code 0; Prettier e
+  `git diff --check` PASS.
+- **Limitação local:** o teste de integração do endpoint não iniciou neste
+  checkout por ausência de `.env` e de `DATABASE_URL`, `REDIS_URL` e
+  `NEXTAUTH_URL`; não foi classificado como falha de produto. O CI remoto deve
+  executar a integração com ambiente provisionado.
+- **CI anterior:** Web Tests `51943588009` para `c4705150` → `completed/success`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** publicar o código e o manifesto, confirmar CI verde e
+  revisar o resultado da integração SMTP antes de promover qualquer requisito.
+
 ## Bloco 2026-12-26 — SEC-006 traversal por unidade e NUL em ZIP
 
 - **Branch/SHA:** `dz23/main` / `27431c14`.

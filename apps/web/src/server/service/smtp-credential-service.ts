@@ -1,4 +1,4 @@
-import { randomBytes } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 import { db } from "~/server/db";
 import { createSecureHash, verifySecureHash } from "~/server/crypto";
@@ -14,7 +14,9 @@ export type SmtpCredentialStore = {
         partialSecret: string;
       };
     }): Promise<SmtpCredentialRecord>;
-    findUnique(args: { where: { username: string } }): Promise<SmtpCredentialRecord | null>;
+    findUnique(args: {
+      where: { username: string };
+    }): Promise<SmtpCredentialRecord | null>;
     updateMany(args: {
       where: { id: string; teamId: number; revokedAt: null };
       data: { revokedAt: Date };
@@ -44,7 +46,12 @@ export type SmtpCredentialRecord = {
   updatedAt: Date;
 };
 
-const SMTP_TOKEN_PREFIX = "dz23smtp.";
+const SMTP_TOKEN_PREFIX = "dz23smtp.v2.";
+const SMTP_TOKEN_TTL_SECONDS = 300;
+
+function smtpTokenSigningSecret() {
+  return process.env.DZ23_SMTP_AUTH_TOKEN?.trim() || null;
+}
 
 function encodePart(value: string) {
   return Buffer.from(value, "utf8").toString("base64url");
@@ -54,9 +61,21 @@ function decodePart(value: string) {
   return Buffer.from(value, "base64url").toString("utf8");
 }
 
-/** Short-lived-in-memory bearer format used between SMTP and the web API. */
+/** Short-lived, signed bearer format used between SMTP and the web API. */
 export function encodeSmtpCredentialToken(username: string, secret: string) {
-  return `${SMTP_TOKEN_PREFIX}${encodePart(username)}.${encodePart(secret)}`;
+  const signingSecret = smtpTokenSigningSecret();
+  if (!signingSecret) throw new Error("SMTP_AUTH_TOKEN_REQUIRED");
+  const payload = encodePart(
+    JSON.stringify({
+      username,
+      secret,
+      expiresAt: Math.floor(Date.now() / 1000) + SMTP_TOKEN_TTL_SECONDS,
+    }),
+  );
+  const signature = createHmac("sha256", signingSecret)
+    .update(payload)
+    .digest("base64url");
+  return `${SMTP_TOKEN_PREFIX}${payload}.${signature}`;
 }
 
 export function decodeSmtpCredentialToken(token: string) {
@@ -64,9 +83,32 @@ export function decodeSmtpCredentialToken(token: string) {
   const parts = token.slice(SMTP_TOKEN_PREFIX.length).split(".");
   if (parts.length !== 2 || !parts[0] || !parts[1]) return null;
   try {
-    const username = decodePart(parts[0]);
-    const secret = decodePart(parts[1]);
-    return username && secret ? { username, secret } : null;
+    const signingSecret = smtpTokenSigningSecret();
+    if (!signingSecret) return null;
+    const expected = createHmac("sha256", signingSecret)
+      .update(parts[0])
+      .digest();
+    const provided = Buffer.from(parts[1], "base64url");
+    if (
+      provided.length !== expected.length ||
+      !timingSafeEqual(provided, expected)
+    ) {
+      return null;
+    }
+    const payload = JSON.parse(decodePart(parts[0])) as {
+      username?: unknown;
+      secret?: unknown;
+      expiresAt?: unknown;
+    };
+    if (
+      typeof payload.username !== "string" ||
+      typeof payload.secret !== "string" ||
+      !Number.isInteger(payload.expiresAt) ||
+      payload.expiresAt <= Math.floor(Date.now() / 1000)
+    ) {
+      return null;
+    }
+    return { username: payload.username, secret: payload.secret };
   } catch {
     return null;
   }
@@ -115,7 +157,11 @@ export async function authenticateSmtpCredential(
   const credential = await credentialStore.smtpCredential.findUnique({
     where: { username: username.trim() },
   });
-  if (!credential || credential.revokedAt || !(await verifySecureHash(secret, credential.secretHash))) {
+  if (
+    !credential ||
+    credential.revokedAt ||
+    !(await verifySecureHash(secret, credential.secretHash))
+  ) {
     return null;
   }
   void credentialStore.smtpCredential
@@ -126,7 +172,11 @@ export async function authenticateSmtpCredential(
     .catch(() => undefined);
   // Authentication updates usage only after the hash has matched. The caller
   // can use the returned tenant identity to apply the normal send policy.
-  return { id: credential.id, teamId: credential.teamId, username: credential.username };
+  return {
+    id: credential.id,
+    teamId: credential.teamId,
+    username: credential.username,
+  };
 }
 
 export async function revokeSmtpCredential(input: {

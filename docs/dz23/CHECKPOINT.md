@@ -8455,7 +8455,7 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 
 ## Bloco 2026-12-26 — SEC-006 entidades de whitespace no preview
 
-- **Branch/SHA:** `dz23/main` / pendente de commit neste checkpoint local.
+- **Branch/SHA:** `main` / `6a3276413c679c9d674ae8f13037bd7a83501884`.
 - **Causa encontrada:** a validação de URLs do preview decodificava entidades
   numéricas e `&colon;`, mas não `&Tab;` nem `&NewLine;`. O navegador resolve
   essas entidades antes de interpretar o atributo, permitindo que um esquema
@@ -8467,10 +8467,14 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   e `src="java&NewLine;script:..."` são removidos do `srcDoc`.
 - **Testes locais:** Vitest focalizado → **1 arquivo / 9 testes PASS**, exit
   code 0; Prettier focalizado e `git diff --check` PASS.
+- **CI remoto:** Web Tests #`51917995300` → `completed/success` em 7m03s,
+  com typecheck, lint, manifesto, change-control, supply-chain, ARM64, MCP,
+  build de produção, unit, tRPC, API e integração.
 - **Limite:** SEC-006 continua `PARTIAL`; esta fatia cobre sanitização textual
   adicional, mas não substitui o corpus integrado/browser exigido para XSS,
   CSRF, SSRF avançado, TLS downgrade, MIME/AV e storage real.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo exato:** regenerar/verificar o manifesto, commitar esta
-  correção e confirmar CI completo verde antes de registrar a evidência remota.
+- **Próximo passo exato:** iniciar a próxima lacuna obrigatória parcial com
+  teste de falha reproduzível; SEC-006 continua sem promoção integral até o
+  corpus browser/rede exigido ser executado.

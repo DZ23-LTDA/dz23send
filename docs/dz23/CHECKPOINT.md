@@ -8868,6 +8868,28 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Próximo passo exato:** gerar/verificar o manifesto, registrar o CI deste
   bloco e confirmar o workflow; depois concluir a separação visual do fluxo
   avançado de MX.
+
+## Reteste 2026-12-26 — SEC-005 token SMTP não canônico
+
+- **Falha remota:** Web Tests `51959650973` no SHA `c681afc4` passou por
+  typecheck, lint, manifesto, gates, build e todos os preparativos, mas falhou
+  em `Run unit tests` com `916 PASS / 1 FAIL`. O teste
+  `smtp-credential-service.unit.test.ts` demonstrou que alterar o último
+  caractere da representação base64url podia ser aceito como a mesma carga.
+- **Causa raiz:** `Buffer.from(value, "base64url")` tolera bits finais não
+  canônicos; a assinatura era validada depois dessa normalização permissiva.
+- **Correção aplicada:** `decodeSmtpCredentialToken` agora exige que payload e
+  assinatura sejam base64url canônicos, comparando a re-serialização com a
+  entrada antes da validação criptográfica. Isso rejeita adulterações que antes
+  eram semanticamente ignoradas.
+- **Reteste local:** `smtp-credential-service.unit.test.ts` → **3/3 PASS**;
+  Prettier e `git diff --check` → PASS.
+- **Novo SHA publicado:** `34e287ae`. O CI desta correção ainda precisa ser
+  executado; o vermelho anterior permanece registrado e não foi ocultado.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** gerar/verificar o manifesto, publicar o checkpoint
+  e confirmar typecheck, unitários e integração no novo SHA.
 - **Teste de falha:** `email-preview.unit.test.ts` injeta
   `width: expression(alert(1))` e prova que a expressão não chega ao `srcDoc`;
   a suíte focalizada passou **1 arquivo / 10 testes**, exit code 0.

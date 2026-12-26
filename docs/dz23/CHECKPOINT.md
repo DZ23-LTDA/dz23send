@@ -8719,6 +8719,32 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   atributos `style`, mas não tratava a construção legada `expression(...)`.
 - **Correção aplicada:** atributos `style` contendo `expression(...)` agora são
   removidos integralmente, mantendo CSP e sandbox como defesa adicional.
+
+## Bloco 2026-12-26 — SEC-005 higiene de logs e identidade do rate limit
+
+- **Branch/SHA:** `dz23/main` / `9ac5de24` (correção de rate limit); bloco
+  anterior `82578e62` (logs de unsubscribe).
+- **Causa encontrada:** o endpoint de unsubscribe registrava o hash secreto e
+  a query string completa em links inválidos, e registrava mensagens de erro
+  sem o sanitizador central. O parser de IP do rate limit também aceitava
+  qualquer string como identidade Redis, e o default de produção permitia
+  deixar o rate limit de login por e-mail em `0`.
+- **Correções aplicadas:** logs de unsubscribe agora registram somente presença
+  dos parâmetros e origem da URL, com `safeErrorDetails` para exceções; a
+  identidade do rate limit aceita apenas IPv4/IPv6 válidos e falha fechado para
+  valores arbitrários; `AUTH_EMAIL_RATE_LIMIT` tem default positivo e exige
+  inteiro positivo.
+- **Testes locais:** `route.api.test.ts` → **3/3 PASS**; teste de rate limit
+  → **10/10 PASS**; Prettier e `git diff --check` → PASS.
+- **Revisão adversarial:** encontrou ainda a necessidade de uma fronteira de
+  proxy confiável explícita e de tornar `INCR`+`EXPIRE` atômicos; ambos seguem
+  pendentes e não são promovidos por este bloco. SEC-005 permanece `PARTIAL`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** gerar/verificar o manifesto, registrar este
+  checkpoint documental em commit separado, publicar e confirmar CI verde;
+  depois tratar a atomicidade do rate limit ou a fronteira de proxy com teste
+  de falha reproduzível.
 - **Teste de falha:** `email-preview.unit.test.ts` injeta
   `width: expression(alert(1))` e prova que a expressão não chega ao `srcDoc`;
   a suíte focalizada passou **1 arquivo / 10 testes**, exit code 0.

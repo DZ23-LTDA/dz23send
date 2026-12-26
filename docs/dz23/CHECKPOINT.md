@@ -8937,6 +8937,12 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   `567ecc3b`, enquanto os commits `71624d99` e `ab85047e` já faziam parte do
   estado publicado. O manifesto foi regenerado localmente e verificado com 58
   artefatos; o CI completo do novo SHA ainda é obrigatório.
+- **CI remoto final do bloco:** Web Tests #`51967136360` no SHA `70776306`
+  terminou `completed/success`. Typecheck, lint, manifesto, change-control,
+  supply-chain/Trivy, smoke ARM64, MCP, build de produção, unitários, tRPC,
+  API e integração passaram. O requisito continua `PARTIAL` apenas porque a
+  configuração e a operação do reverse proxy real ainda não foram
+  homologadas neste ambiente.
 - **Limite explícito:** a configuração real do reverse proxy e a rotação do
   segredo ainda não foram homologadas neste ambiente; SEC-005 continua
   `PARTIAL` até a infraestrutura provar que remove cabeçalhos externos,

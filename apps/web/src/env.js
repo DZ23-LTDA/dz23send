@@ -83,8 +83,12 @@ export const env = createEnv({
       .transform((str) => parseInt(str, 10)),
     AUTH_EMAIL_RATE_LIMIT: z
       .string()
-      .default("0")
-      .transform((str) => parseInt(str, 10)),
+      .default("5")
+      .transform((str) => parseInt(str, 10))
+      .refine(
+        (value) => Number.isInteger(value) && value > 0,
+        "Auth email rate limit must be a positive integer",
+      ),
     SMTP_AUTH_RATE_LIMIT: z
       .string()
       .default("5")

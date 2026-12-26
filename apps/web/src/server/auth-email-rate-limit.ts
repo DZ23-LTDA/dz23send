@@ -1,4 +1,5 @@
 import { createHash } from "node:crypto";
+import { isIP } from "node:net";
 
 import { logger } from "~/server/logger/log";
 import { getRedis, redisKey } from "~/server/redis";
@@ -49,7 +50,13 @@ export function getClientIp(req: Request): string | null {
     }
   }
 
-  return ip || null;
+  if (!ip || ip.length > 64) return null;
+
+  // Never let an arbitrary header value become a Redis bucket. The reverse
+  // proxy must provide a real address; invalid input fails closed so it cannot
+  // be used to evade the limiter by generating unbounded synthetic keys.
+  if (isIP(ip) === 0) return null;
+  return ip;
 }
 
 /** Enforces the IP limiter; unknown limiter state denies the sign-in request. */

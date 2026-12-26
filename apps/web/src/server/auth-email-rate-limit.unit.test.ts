@@ -95,4 +95,21 @@ describe("auth email IP rate limit", () => {
     expect(response?.status).toBe(400);
     expect(mockRedis.incr).toHaveBeenCalledTimes(1);
   });
+
+  it.each(["attacker-controlled", "1.2.3.4-invalid", "forged-ip-value"])(
+    "rejects a non-IP forwarding value (%s)",
+    (value) => {
+      const request = new Request("http://localhost", {
+        headers: { "x-forwarded-for": value },
+      });
+      expect(getClientIp(request)).toBeNull();
+    },
+  );
+
+  it("accepts a valid IPv6 forwarding value", () => {
+    const request = new Request("http://localhost", {
+      headers: { "x-forwarded-for": "2001:db8::10, 10.0.0.1" },
+    });
+    expect(getClientIp(request)).toBe("2001:db8::10");
+  });
 });

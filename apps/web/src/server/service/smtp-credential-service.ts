@@ -58,7 +58,12 @@ function encodePart(value: string) {
 }
 
 function decodePart(value: string) {
-  return Buffer.from(value, "base64url").toString("utf8");
+  if (!/^[A-Za-z0-9_-]+$/.test(value)) return null;
+  const decoded = Buffer.from(value, "base64url");
+  // Node tolerates non-canonical trailing base64url bits. Reject alternate
+  // encodings so changing an ignored padding bit cannot survive verification.
+  if (decoded.toString("base64url") !== value) return null;
+  return decoded.toString("utf8");
 }
 
 /** Short-lived, signed bearer format used between SMTP and the web API. */
@@ -91,11 +96,14 @@ export function decodeSmtpCredentialToken(token: string) {
     const provided = Buffer.from(parts[1], "base64url");
     if (
       provided.length !== expected.length ||
+      provided.toString("base64url") !== parts[1] ||
       !timingSafeEqual(provided, expected)
     ) {
       return null;
     }
-    const payload = JSON.parse(decodePart(parts[0])) as {
+    const decodedPayload = decodePart(parts[0]);
+    if (!decodedPayload) return null;
+    const payload = JSON.parse(decodedPayload) as {
       username?: unknown;
       secret?: unknown;
       expiresAt?: unknown;

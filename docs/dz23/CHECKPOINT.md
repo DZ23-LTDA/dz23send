@@ -369,6 +369,18 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Próximo passo exato:** publicar a correção e regenerar o manifesto; o CI
   remoto deve confirmar o typecheck e os testes de integração.
 
+### Reteste remoto do token SMTP
+
+- **CI final:** Web Tests `51946787666` para `bc0b87ef` →
+  `completed/success`, incluindo typecheck, lint, manifesto, change-control,
+  contratos operacionais, supply-chain, ARM64, MCP, build, unit, tRPC, API e
+  integração.
+- **Estado GitHub:** `main` aponta para `bc0b87ef` e o worktree local estava
+  limpo após o push.
+- **Limite:** SEC-005 segue `PARTIAL`; a correção prova token assinado/expirável
+  e lockout SMTP existente, mas ainda faltam ensaios de fail2ban/crowdsec,
+  tarpit e alertas operacionais exigidos pela matriz.
+
 ## Bloco 2026-12-26 — SEC-006 traversal por unidade e NUL em ZIP
 
 - **Branch/SHA:** `dz23/main` / `27431c14`.

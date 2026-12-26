@@ -271,6 +271,30 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-26 — orquestração cliente de Passkeys coberta
+
+- **Entrega:** `apps/web/src/lib/webauthn.unit.test.ts` cobre a camada cliente
+  que coordena registro, autenticação e step-up. O teste confirma que
+  `challengeId`/ação são enviados ao backend, que a API de opções é chamada
+  antes do autenticador e que falha de opções impede a chamada ao navegador.
+- **Correção durante o bloco:** o primeiro ensaio falhou no harness porque
+  `Request` do Node não aceita URL relativa; o helper de teste passou a
+  normalizar URLs para uma origem de teste. O reteste focalizado passou em
+  **1 arquivo / 3 testes**, exit code 0.
+- **CI remoto:** Web Tests #`52026108273`, SHA `da9e4f0f`,
+  `completed/success` em 10m17s. Typecheck, lint, manifesto, produção,
+  unitários, tRPC, API, integração, MCP, supply-chain e smoke ARM64 passaram.
+- **Limitação:** isso é cobertura de orquestração cliente, não E2E com
+  autenticador virtual. E2E WebAuthn permanece `NOT_TESTED` porque o checkout
+  não possui harness Playwright/virtual-authenticator reproduzível nem uma
+  infraestrutura local HTTPS+DB disponível.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. A nova cobertura reduz risco, mas não promove requisitos
+  sem homologação E2E.
+- **Próximo passo exato:** adicionar/autorizar um ambiente E2E reproduzível
+  com virtual authenticator, HTTPS de teste e banco isolado; executar o fluxo
+  completo de cadastro, login cross-device, step-up, revogação e recuperação.
+
 ## Checkpoint Passkeys/WebAuthn — 2026-12-26
 
 - **Projeto/branch:** DZ23SEND / `dz23/main`.

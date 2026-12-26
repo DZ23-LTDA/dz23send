@@ -313,6 +313,26 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
 - **Estado GitHub:** `main` está apontando para `4c8f503c`; o worktree local
   permanece limpo após o reteste.
 
+## Bloco 2026-12-26 — SEC-006 webhook Stripe sem vazamento em logs
+
+- **Causa encontrada:** o `catch` da rota registrava o objeto de erro Stripe
+  bruto com `console.error`, podendo carregar header de assinatura e payload
+  recebido nos logs.
+- **Correção aplicada:** `route.ts` agora usa `safeErrorDetails`, que reduz o
+  erro a metadados sanitizados e redige valores sensíveis; o comportamento
+  HTTP continua retornando `400` sem tentar aplicar o evento.
+- **Teste de falha:** o caso de assinatura inválida captura o logger e prova
+  que `not-a-valid-signature` e `invoice.payment_succeeded` não aparecem no
+  registro; também confirma que claim e sync não são executados.
+- **Evidência local:** `route.api.test.ts` → **1 arquivo / 8 testes PASS**,
+  exit code 0; Prettier e `git diff --check` PASS.
+- **CI anterior confirmado:** Web Tests `51941513424` para `ac048375` →
+  `completed/success`, incluindo todos os gates do workflow.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** commit/push da sanitização, regenerar o manifesto,
+  acompanhar o CI final e então iniciar a próxima lacuna obrigatória.
+
 ## Bloco 2026-12-26 — SEC-006 traversal por unidade e NUL em ZIP
 
 - **Branch/SHA:** `dz23/main` / `27431c14`.

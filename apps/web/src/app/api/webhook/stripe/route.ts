@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import { env } from "~/env";
+import { safeErrorDetails } from "~/server/observability/safe-error";
 import { getStripe, syncStripeData } from "~/server/billing/payments";
 import {
   claimStripeEvent,
@@ -169,7 +170,7 @@ export async function POST(req: Request) {
 
     return new NextResponse("OK", { status: 200 });
   } catch (err) {
-    console.error("Error processing webhook:", err);
+    console.error("Error processing webhook:", safeErrorDetails(err));
     return new NextResponse("Webhook error", { status: 400 });
   }
 }

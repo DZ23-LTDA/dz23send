@@ -88,6 +88,9 @@ describe("stripe webhook route", () => {
     state.signature = "t=1797681600,v1=not-a-valid-signature";
     state.webhookSecret = "whsec_test";
     state.useRealSignatureVerification = true;
+    const errorLog = vi
+      .spyOn(console, "error")
+      .mockImplementation(() => undefined);
 
     const response = await POST(
       new Request("http://localhost", {
@@ -99,6 +102,13 @@ describe("stripe webhook route", () => {
     expect(response.status).toBe(400);
     expect(claimStripeEvent).not.toHaveBeenCalled();
     expect(syncStripeData).not.toHaveBeenCalled();
+    expect(JSON.stringify(errorLog.mock.calls)).not.toContain(
+      "not-a-valid-signature",
+    );
+    expect(JSON.stringify(errorLog.mock.calls)).not.toContain(
+      "invoice.payment_succeeded",
+    );
+    errorLog.mockRestore();
   });
 
   it("accepts only a cryptographically valid Stripe signature", async () => {

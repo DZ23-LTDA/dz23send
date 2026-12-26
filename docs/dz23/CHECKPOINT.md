@@ -336,6 +336,24 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
   NOT_TESTED em 120 requisitos)**. A homologação E2E em navegador real ainda é
   necessária para promover os requisitos de Passkeys.
 
+## Reserva de acesso na interface — 2026-12-26
+
+- **Entrega:** a área Segurança da conta agora oferece “Gerar novos códigos”
+  para os códigos de recuperação já persistidos pelo backend.
+- **Proteções UX:** confirmação antes de invalidar códigos anteriores, aviso de
+  exibição única e mensagem de erro acessível; os códigos não são enviados para
+  logs ou persistidos no cliente pelo código da tela.
+- **Onboarding:** falhas de criação de Passkey agora aparecem em um alerta
+  acessível, em vez de serem rejeições silenciosas.
+- **SHA do código:** `6ca7267a`.
+- **CI remoto:** Web Tests #`52023290691` no SHA `6ca7267a` terminou
+  `completed/success` em 8m26s, incluindo typecheck, lint, manifesto,
+  segurança/supply chain, build, unit, tRPC, API e integração.
+- **Progresso oficial:** permanece **16,67% (20 PASS / 79 PARTIAL / 21
+  NOT_TESTED em 120 requisitos)**. A interface está implementada, mas a
+  homologação E2E real de recuperação ainda é necessária antes de promover o
+  requisito para PASS.
+
 ## 2026-12-26 — fundação de Passkeys/WebAuthn (não homologada)
 
 - **Escopo:** login local/híbrido, onboarding, múltiplas credenciais,

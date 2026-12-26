@@ -337,7 +337,6 @@ export const adminProcedure = protectedProcedure.use(async ({ ctx, next }) => {
   }
   if (
     process.env.NODE_ENV === "production" &&
-    process.env.ADMIN_MFA_REQUIRED !== "false" &&
     !(await isAdminMfaAuthorized(ctx.headers, ctx.session.user.id))
   ) {
     throw new TRPCError({

@@ -69,7 +69,11 @@ export const env = createEnv({
     ADMIN_MFA_REQUIRED: z
       .string()
       .default(process.env.NODE_ENV === "production" ? "true" : "false")
-      .transform((str) => str === "true"),
+      .transform((str) => str === "true")
+      .refine(
+        (required) => process.env.NODE_ENV !== "production" || required,
+        "Production requires ADMIN_MFA_REQUIRED=true",
+      ),
     ADMIN_MFA_RATE_LIMIT: z.coerce.number().int().positive().default(5),
     AWS_SES_ENDPOINT: z.string().optional(),
     AWS_SNS_ENDPOINT: z.string().optional(),
@@ -210,7 +214,11 @@ export const env = createEnv({
     SMTP_IGNORE_TLS: z
       .string()
       .default("false")
-      .transform((str) => str === "true"),
+      .transform((str) => str === "true")
+      .refine(
+        (ignoreTls) => process.env.NODE_ENV !== "production" || !ignoreTls,
+        "Production cannot disable SMTP TLS certificate validation",
+      ),
     SMTP_USER: z.string().default("dz23"),
     SMTP_PASSWORD: z.string().optional(),
     DZ23_POSTFIX_LOG_PATH: z.string().optional(),
@@ -284,6 +292,8 @@ export const env = createEnv({
     NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION,
     NEXT_PUBLIC_GIT_SHA: process.env.NEXT_PUBLIC_GIT_SHA,
     ADMIN_EMAIL: process.env.ADMIN_EMAIL,
+    ADMIN_MFA_REQUIRED: process.env.ADMIN_MFA_REQUIRED,
+    ADMIN_MFA_RATE_LIMIT: process.env.ADMIN_MFA_RATE_LIMIT,
     FOUNDER_EMAIL: process.env.FOUNDER_EMAIL,
     DISCORD_WEBHOOK_URL: process.env.DISCORD_WEBHOOK_URL,
     ADMIN_API_TOKEN: process.env.ADMIN_API_TOKEN || undefined,

@@ -5,6 +5,7 @@ const { mockEnv, mockDb, mockLogger, mockIsAdminMfaAuthorized } = vi.hoisted(
     mockEnv: {
       NEXT_PUBLIC_IS_CLOUD: true,
       ADMIN_EMAIL: undefined as string | undefined,
+      ADMIN_MFA_REQUIRED: true,
     },
     mockDb: {
       user: {
@@ -78,6 +79,7 @@ describe("adminProcedure", () => {
     vi.stubEnv("NODE_ENV", "test");
     mockEnv.NEXT_PUBLIC_IS_CLOUD = true;
     mockEnv.ADMIN_EMAIL = undefined;
+    mockEnv.ADMIN_MFA_REQUIRED = true;
     mockIsAdminMfaAuthorized.mockReset();
     mockIsAdminMfaAuthorized.mockResolvedValue(false);
     mockDb.user.findFirst.mockReset();
@@ -133,6 +135,23 @@ describe("adminProcedure", () => {
     await expect(createCaller(getContext(owner)).adminPing()).resolves.toEqual({
       userId: owner.id,
     });
+  });
+
+  it("does not allow an environment flag to bypass production MFA", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    mockEnv.ADMIN_EMAIL = owner.email;
+    mockEnv.ADMIN_MFA_REQUIRED = false;
+
+    await expect(
+      createCaller(getContext(owner)).adminPing(),
+    ).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+      message: "ADMIN_MFA_REQUIRED",
+    });
+    expect(mockIsAdminMfaAuthorized).toHaveBeenCalledWith(
+      expect.any(Headers),
+      owner.id,
+    );
   });
 
   describe("self-hosted", () => {

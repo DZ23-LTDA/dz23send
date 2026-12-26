@@ -8293,3 +8293,30 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** regenerar/verificar manifesto, publicar a F1 e acompanhar
   o CI completo; depois inspecionar render desktop/mobile antes da F2 mailbox.
+
+## Bloco 2026-12-26 — F2 workspace responsivo da mailbox
+
+- **Branch/SHA:** `main` / pendente neste bloco.
+- **Objetivo:** organizar a caixa em um fluxo 3-em-1, preservando os hooks,
+  mutations, rotas e contratos existentes.
+- **Correção:** a mailbox agora usa uma composição responsiva com navegação de
+  pastas, lista de mensagens e leitor de conversa. Em telas largas os três
+  painéis ficam lado a lado; em tablet a navegação ocupa a primeira linha e
+  lista/leitor dividem a tela; em mobile os painéis empilham. O leitor mantém
+  scroll próprio apenas quando há espaço suficiente.
+- **Arquivos:** `apps/web/src/app/(dashboard)/mailbox/page.tsx` e
+  `packages/ui/styles/globals.css`.
+- **Preservação:** nenhuma API, tRPC procedure, mutation ou regra de RBAC foi
+  alterada nesta fatia; o composer e a configuração da caixa continuam
+  funcionais no fluxo atual.
+- **EVIDENCE:** Prettier focal → PASS, exit code 0; `git diff --check` → PASS,
+  exit code 0; `tsc --noEmit --pretty false` em `apps/web` → PASS, exit code 0.
+  Inspeção visual real em navegador, axe, reflow/zoom, performance e CI deste
+  SHA ainda são `NOT_TESTED`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120)**; a fatia visual não promove requisito sem homologação visual e de
+  acessibilidade.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** regenerar/verificar o manifesto, commitar, publicar e
+  acompanhar o CI terminal; depois realizar inspeção visual nos breakpoints e
+  continuar a extração de configurações para uma área própria.

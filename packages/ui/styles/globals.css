@@ -225,6 +225,78 @@
   }
 }
 
+@layer components {
+  .mailbox-workspace {
+    display: grid;
+    gap: 0.75rem;
+    min-width: 0;
+  }
+
+  .mailbox-workspace > .contents {
+    display: contents;
+  }
+
+  .mailbox-folder-nav,
+  .mailbox-list-panel,
+  .mailbox-reader-panel {
+    min-width: 0;
+  }
+
+  .mailbox-list-panel {
+    min-height: 28rem;
+  }
+
+  .mailbox-reader-panel {
+    min-height: 28rem;
+  }
+
+  @media (min-width: 48rem) {
+    .mailbox-workspace {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+
+    .mailbox-folder-nav {
+      grid-column: 1 / -1;
+    }
+
+    .mailbox-list-panel {
+      grid-column: 1;
+    }
+
+    .mailbox-reader-panel {
+      grid-column: 2;
+      position: sticky;
+      top: 1rem;
+      max-height: calc(100vh - 2rem);
+      overflow-y: auto;
+    }
+  }
+
+  @media (min-width: 80rem) {
+    .mailbox-workspace {
+      grid-template-columns: minmax(12rem, 15rem) minmax(20rem, 1fr) minmax(
+          24rem,
+          1.15fr
+        );
+    }
+
+    .mailbox-folder-nav {
+      grid-column: 1;
+      position: sticky;
+      top: 1rem;
+    }
+
+    .mailbox-list-panel {
+      grid-column: 2;
+    }
+
+    .mailbox-reader-panel {
+      grid-column: 3;
+    }
+  }
+}
+
 /* Prevent italic styling in Shiki code blocks */
 .shiki,
 .shiki span {

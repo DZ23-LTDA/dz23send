@@ -936,3 +936,16 @@ mensagens do provedor. O teste negativo e as regressões de observabilidade
 passaram com 3 arquivos / 8 testes, exit code 0. Commit de código: `407e2ba4`;
 manifesto e CI ainda precisam ser atualizados/verificados. O controle 9 segue
 PARTIAL e o percentual oficial segue 16,67% (20/120).
+
+### Atualização 2026-12-26 — F2 workspace responsivo da mailbox
+
+A mailbox recebeu a primeira fatia visual do fluxo 3-em-1: navegação de
+pastas, lista e leitor de conversa em composição responsiva. Desktop largo usa
+três colunas; tablet usa navegação em linha própria e dois painéis; mobile
+empilha os conteúdos. Hooks, mutations, rotas, contratos e RBAC existentes não
+foram alterados. Prettier focal, `git diff --check` e `tsc --noEmit
+--pretty false` passaram com exit code 0. A inspeção visual em navegador,
+acessibilidade automatizada, performance e CI remoto deste SHA ainda estão
+pendentes; portanto o requisito visual não foi promovido e o percentual oficial
+permanece 16,67% (20/120). Próximo passo: regenerar o manifesto, publicar com
+CI acompanhado até estado terminal e validar os breakpoints reais.

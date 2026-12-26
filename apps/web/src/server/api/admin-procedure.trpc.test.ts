@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockEnv, mockDb, mockLogger, mockIsAdminMfaAuthorized } = vi.hoisted(
   () => ({
@@ -70,8 +70,12 @@ const owner = { id: 1, email: "owner@example.com" };
 const member = { id: 2, email: "member@example.com" };
 
 describe("adminProcedure", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   beforeEach(() => {
-    process.env.NODE_ENV = "test";
+    vi.stubEnv("NODE_ENV", "test");
     mockEnv.NEXT_PUBLIC_IS_CLOUD = true;
     mockEnv.ADMIN_EMAIL = undefined;
     mockIsAdminMfaAuthorized.mockReset();
@@ -106,7 +110,7 @@ describe("adminProcedure", () => {
   });
 
   it("rejects a platform admin in production without an MFA grant", async () => {
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     mockEnv.ADMIN_EMAIL = owner.email;
 
     await expect(
@@ -122,7 +126,7 @@ describe("adminProcedure", () => {
   });
 
   it("allows a platform admin in production only with a valid MFA grant", async () => {
-    process.env.NODE_ENV = "production";
+    vi.stubEnv("NODE_ENV", "production");
     mockEnv.ADMIN_EMAIL = owner.email;
     mockIsAdminMfaAuthorized.mockResolvedValue(true);
 

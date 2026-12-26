@@ -8410,3 +8410,13 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** regenerar o manifesto, executar o gate local aplicável,
   criar commit e aguardar o workflow completo verde antes do push final.
+
+### Reteste do bloco
+
+- **Falha registrada:** CI `51911041532` no commit `c925182e` parou no
+  typecheck porque o teste atribuía diretamente a `process.env.NODE_ENV`, uma
+  propriedade somente leitura no contrato TypeScript do workspace.
+- **Correção:** o teste usa `vi.stubEnv()` e `vi.unstubAllEnvs()` em teardown;
+  nenhuma regra de autorização foi relaxada.
+- **Reteste local:** Vitest focalizado → **1 arquivo / 9 testes PASS**, exit
+  code 0, duração 62,86s. O commit corrigido ainda precisa do workflow remoto.

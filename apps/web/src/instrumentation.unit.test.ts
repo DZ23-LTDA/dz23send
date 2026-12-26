@@ -82,4 +82,15 @@ describe("instrumentation register", () => {
     await register();
     expect(flags.webhookCleanupImported).toBe(false);
   });
+
+  it("skips background startup jobs only for an explicit local preview", async () => {
+    vi.stubEnv("DZ23_DISABLE_STARTUP_JOBS", "true");
+    const { register } = await import("~/instrumentation");
+
+    await register();
+
+    expect(mocks.init).not.toHaveBeenCalled();
+    expect(mocks.initDomain).not.toHaveBeenCalled();
+    expect(mocks.start).not.toHaveBeenCalled();
+  });
 });

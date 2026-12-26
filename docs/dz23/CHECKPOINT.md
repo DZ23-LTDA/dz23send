@@ -8986,6 +8986,23 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Verificação local:** Prettier, `git diff --check` e inspeção Playwright do
   preload → PASS. Isso é uma melhoria de performance da superfície pública,
   não promoção de UX-001.
+
+## Bloco 2026-12-26 — preview local sem jobs de background
+
+- **Problema:** o checkout atual podia ficar preso em `Compiling
+  /instrumentation` durante preview local quando `REDIS_URL` apontava para uma
+  dependência ausente; o `register()` importava e inicializava jobs de
+  reconciliação antes de servir a página.
+- **Correção aplicada:** `DZ23_DISABLE_STARTUP_JOBS=true` é uma opção explícita
+  de preview local. Ela encerra apenas o registro de jobs de background antes
+  dos imports, vem desligada por padrão, foi declarada no schema/runtime e nos
+  ambientes Turbo, e possui teste de regressão. Não altera o comportamento
+  padrão nem deve ser habilitada em processo de produção.
+- **Verificação local:** Prettier e `git diff --check` → PASS. A suíte
+  focalizada de instrumentation não produziu saída dentro do timeout local e
+  foi interrompida; portanto o teste local está `NOT_VERIFIED` até o CI.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Limite explícito:** a configuração real do reverse proxy e a rotação do

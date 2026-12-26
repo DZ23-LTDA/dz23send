@@ -10,6 +10,13 @@ let initialized = false;
 export async function register() {
   // eslint-disable-next-line turbo/no-undeclared-env-vars
   if (process.env.NEXT_RUNTIME === "nodejs" && !initialized) {
+    // Explicit local-preview escape hatch. It is off by default and must never
+    // be enabled for a production process that needs background reconciliation.
+    if (process.env.DZ23_DISABLE_STARTUP_JOBS === "true") {
+      initialized = true;
+      return;
+    }
+
     console.log("Registering instrumentation");
 
     const { EmailQueueService } =

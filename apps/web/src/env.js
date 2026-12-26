@@ -39,6 +39,10 @@ export const env = createEnv({
       .string()
       .default("false")
       .transform((str) => str === "true"),
+    DZ23_DISABLE_STARTUP_JOBS: z
+      .string()
+      .default("false")
+      .transform((str) => str === "true"),
     NEXTAUTH_SECRET:
       process.env.NODE_ENV === "production"
         ? z.string()
@@ -254,6 +258,7 @@ export const env = createEnv({
     DZ23_MODULE_FORWARD_ENABLED: process.env.DZ23_MODULE_FORWARD_ENABLED,
     DZ23_MODULE_MAILBOX_ENABLED: process.env.DZ23_MODULE_MAILBOX_ENABLED,
     DZ23_ENABLE_MARKETING: process.env.DZ23_ENABLE_MARKETING,
+    DZ23_DISABLE_STARTUP_JOBS: process.env.DZ23_DISABLE_STARTUP_JOBS,
     GITHUB_ID: process.env.GITHUB_ID,
     GITHUB_SECRET: process.env.GITHUB_SECRET,
     AWS_ACCESS_KEY_ID:

@@ -6,7 +6,6 @@ import { handleError } from "./api-error";
 import { env } from "~/env";
 import { enforceApiRateLimit } from "~/server/public-api/rate-limit";
 import { getTeamFromToken } from "~/server/public-api/auth";
-import { isSelfHosted } from "~/utils/common";
 import { UnsendApiError } from "./api-error";
 import { ApiPermission, ProductModule, Team } from "@prisma/client";
 import { logger } from "../logger/log";
@@ -176,8 +175,8 @@ export function getApp() {
       });
     }
     if (mcpCapability.operation) {
-        const authorization = c.req.header("authorization") ?? "";
-        const bearer = authorization.replace(/^Bearer\s+/i, "");
+      const authorization = c.req.header("authorization") ?? "";
+      const bearer = authorization.replace(/^Bearer\s+/i, "");
       const signature = await verifyMcpRequestSignature({
         method: c.req.method,
         path: c.req.path,
@@ -186,9 +185,9 @@ export function getApp() {
         confirmed: c.req.header("x-dz23-mcp-confirmed") === "true",
         correlationId: c.req.header("x-dz23-correlation-id"),
         idempotencyKey: c.req.header("idempotency-key"),
-          credentialBinding: createHash("sha256")
-            .update(bearer, "utf8")
-            .digest("hex"),
+        credentialBinding: createHash("sha256")
+          .update(bearer, "utf8")
+          .digest("hex"),
         timestamp: c.req.header("x-dz23-mcp-timestamp"),
         nonce: c.req.header("x-dz23-mcp-nonce"),
         signature: c.req.header("x-dz23-mcp-signature"),
@@ -231,10 +230,9 @@ export function getApp() {
 
   // Custom Rate Limiter Middleware
   app.use("*", async (c: Context<AppEnv>, next: Next) => {
-    // Skip for self-hosted, or if team is not set (e.g. for public/doc paths not caught earlier)
+    // Skip only if team is not set (e.g. for public/doc paths not caught earlier)
     // or if the path is one of the explicitly skipped paths for auth.
     if (
-      isSelfHosted() ||
       !c.var.team || // Team should be set by auth middleware for protected routes
       c.req.path.startsWith("/api/v1/doc") ||
       c.req.path.startsWith("/api/v1/ui") ||

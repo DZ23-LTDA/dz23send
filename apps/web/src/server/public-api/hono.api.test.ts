@@ -2,9 +2,15 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { UnsendApiError } from "~/server/public-api/api-error";
 import { env } from "~/env";
 
-const { mockGetTeamFromToken, mockHasModuleEntitlement, mockRedis } = vi.hoisted(() => ({
+const {
+  mockGetTeamFromToken,
+  mockHasModuleEntitlement,
+  mockIsSelfHosted,
+  mockRedis,
+} = vi.hoisted(() => ({
   mockGetTeamFromToken: vi.fn(),
   mockHasModuleEntitlement: vi.fn(),
+  mockIsSelfHosted: vi.fn(() => false),
   mockRedis: {
     incr: vi.fn(),
     expire: vi.fn(),
@@ -23,7 +29,7 @@ vi.mock("~/server/redis", () => ({
 }));
 
 vi.mock("~/utils/common", () => ({
-  isSelfHosted: () => false,
+  isSelfHosted: mockIsSelfHosted,
 }));
 
 vi.mock("~/server/billing/module-entitlements", () => ({
@@ -37,6 +43,7 @@ describe("public API Hono middleware", () => {
     mockGetTeamFromToken.mockReset();
     mockHasModuleEntitlement.mockReset();
     mockHasModuleEntitlement.mockResolvedValue(true);
+    mockIsSelfHosted.mockReturnValue(false);
     mockRedis.incr.mockReset();
     mockRedis.expire.mockReset();
     mockRedis.ttl.mockReset();
@@ -107,6 +114,28 @@ describe("public API Hono middleware", () => {
         code: "RATE_LIMITED",
       },
     });
+  });
+
+  it("keeps the tenant rate limit enabled in self-hosted mode", async () => {
+    mockIsSelfHosted.mockReturnValue(true);
+    mockGetTeamFromToken.mockResolvedValue({
+      id: 1,
+      apiRateLimit: 2,
+      apiKeyId: 11,
+      apiKey: { domainId: null },
+    });
+    mockRedis.incr.mockResolvedValue(3);
+    mockRedis.ttl.mockResolvedValue(1);
+
+    const app = getApp();
+    app.get("/v1/ping", (c) => c.json({ ok: true }));
+
+    const response = await app.request("http://localhost/api/v1/ping", {
+      headers: { Authorization: "Bearer self-hosted-key" },
+    });
+
+    expect(response.status).toBe(429);
+    expect(mockRedis.incr).toHaveBeenCalledWith("rl:1");
   });
 
   it("applies the tenant rate limit to MCP read calls", async () => {
@@ -256,8 +285,9 @@ describe("public API Hono middleware", () => {
 
     const app = getApp();
     const reached = vi.fn();
-    app.post("/v1/forwarding/destinations", (c) =>
-      (reached(), c.json({ ok: true })),
+    app.post(
+      "/v1/forwarding/destinations",
+      (c) => (reached(), c.json({ ok: true })),
     );
     app.post("/v1/mailboxes", (c) => (reached(), c.json({ ok: true })));
     app.post("/v1/emails", (c) => (reached(), c.json({ ok: true })));
@@ -522,11 +552,13 @@ describe("public API Hono middleware", () => {
       const app = getApp();
       const reached = vi.fn();
       app.post("/v1/emails", (c) => (reached("send"), c.json({ ok: true })));
-      app.post("/v1/forwarding/destinations", (c) =>
-        (reached("forward"), c.json({ ok: true })),
+      app.post(
+        "/v1/forwarding/destinations",
+        (c) => (reached("forward"), c.json({ ok: true })),
       );
-      app.post("/v1/mailboxes", (c) =>
-        (reached("mailbox"), c.json({ ok: true })),
+      app.post(
+        "/v1/mailboxes",
+        (c) => (reached("mailbox"), c.json({ ok: true })),
       );
 
       for (const [path, module] of [

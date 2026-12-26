@@ -8395,7 +8395,7 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 
 ## Bloco 2026-12-26 — SEC-004 evidência explícita de MFA em produção
 
-- **Branch/SHA:** `dz23/main` / alteração local aguardando commit e CI.
+- **Branch/SHA:** `dz23/main` / `129513db`.
 - **Objetivo:** provar que o procedimento administrativo não aceita uma sessão
   de administrador sem o grant MFA quando `NODE_ENV=production`.
 - **Correção:** `apps/web/src/server/api/admin-procedure.trpc.test.ts` agora
@@ -8408,8 +8408,11 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   server-side e não promove SEC-004 sozinho.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**; não promovo requisito sem revisão/evidência exigidas pela matriz.
 - **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo:** regenerar o manifesto, executar o gate local aplicável,
-  criar commit e aguardar o workflow completo verde antes do push final.
+- **EVIDENCE remoto:** CI `51911629638` → **PASS**, terminal em 9m55s, com
+  typecheck, lint, manifesto, governança, segurança/supply-chain, ARM64, MCP,
+  build de produção, unit, tRPC, API e integração.
+- **Próximo passo:** continuar a próxima lacuna da matriz; este bloco não
+  promove SEC-004 sozinho porque a homologação operacional ainda é necessária.
 
 ### Reteste do bloco
 
@@ -8419,4 +8422,5 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Correção:** o teste usa `vi.stubEnv()` e `vi.unstubAllEnvs()` em teardown;
   nenhuma regra de autorização foi relaxada.
 - **Reteste local:** Vitest focalizado → **1 arquivo / 9 testes PASS**, exit
-  code 0, duração 62,86s. O commit corrigido ainda precisa do workflow remoto.
+  code 0, duração 62,86s. O commit corrigido foi confirmado pelo CI remoto
+  verde acima.

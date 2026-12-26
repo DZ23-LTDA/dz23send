@@ -943,9 +943,10 @@ A mailbox recebeu a primeira fatia visual do fluxo 3-em-1: navegação de
 pastas, lista e leitor de conversa em composição responsiva. Desktop largo usa
 três colunas; tablet usa navegação em linha própria e dois painéis; mobile
 empilha os conteúdos. Hooks, mutations, rotas, contratos e RBAC existentes não
-foram alterados. Prettier focal, `git diff --check` e `tsc --noEmit
---pretty false` passaram com exit code 0. A inspeção visual em navegador,
-acessibilidade automatizada, performance e CI remoto deste SHA ainda estão
-pendentes; portanto o requisito visual não foi promovido e o percentual oficial
-permanece 16,67% (20/120). Próximo passo: regenerar o manifesto, publicar com
-CI acompanhado até estado terminal e validar os breakpoints reais.
+foram alterados. Prettier focal, `git diff --check`, `tsc --noEmit --pretty
+false` e o manifesto (58 artefatos) passaram. O CI remoto do SHA
+`61092c65` (`51891866077`) terminou PASS em 6m55s com todos os gates. A
+inspeção visual real, acessibilidade automatizada e performance continuam
+NOT_VERIFIED por dependência de fixture/auth e instabilidade do browser local;
+o requisito visual não foi promovido e o percentual oficial permanece 16,67%
+(20/120).

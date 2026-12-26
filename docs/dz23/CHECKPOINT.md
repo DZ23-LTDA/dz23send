@@ -8296,7 +8296,7 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 
 ## Bloco 2026-12-26 — F2 workspace responsivo da mailbox
 
-- **Branch/SHA:** `main` / pendente neste bloco.
+- **Branch/SHA:** `main` / `61092c65ced7ae106247830ed34041bb956fc94d`.
 - **Objetivo:** organizar a caixa em um fluxo 3-em-1, preservando os hooks,
   mutations, rotas e contratos existentes.
 - **Correção:** a mailbox agora usa uma composição responsiva com navegação de
@@ -8310,13 +8310,17 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
   alterada nesta fatia; o composer e a configuração da caixa continuam
   funcionais no fluxo atual.
 - **EVIDENCE:** Prettier focal → PASS, exit code 0; `git diff --check` → PASS,
-  exit code 0; `tsc --noEmit --pretty false` em `apps/web` → PASS, exit code 0.
-  Inspeção visual real em navegador, axe, reflow/zoom, performance e CI deste
-  SHA ainda são `NOT_TESTED`.
+  exit code 0; `tsc --noEmit --pretty false` em `apps/web` → PASS, exit code 0;
+  manifesto → PASS, 58 artefatos em 1 registro, exit code 0; CI remoto run
+  `51891866077` → PASS terminal em 6m55s, incluindo typecheck, lint, segurança,
+  SBOM/Trivy, MCP, build, unit, tRPC, API e integração.
+  Inspeção visual real em navegador, axe, reflow/zoom e performance permanecem
+  `NOT_VERIFIED`: a tentativa local exigiu fixture de banco/auth e o browser
+  não carregou a página de forma estável.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120)**; a fatia visual não promove requisito sem homologação visual e de
   acessibilidade.
 - **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo:** regenerar/verificar o manifesto, commitar, publicar e
-  acompanhar o CI terminal; depois realizar inspeção visual nos breakpoints e
-  continuar a extração de configurações para uma área própria.
+- **Próximo passo:** realizar inspeção visual nos breakpoints em ambiente de
+  homologação configurado e continuar a extração de configurações para uma
+  área própria.

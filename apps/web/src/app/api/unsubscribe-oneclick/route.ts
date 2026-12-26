@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { unsubscribeContactFromLink } from "~/server/service/campaign-service";
 import { logger } from "~/server/logger/log";
+import {
+  safeErrorDetails,
+  safeUrlLogContext,
+} from "~/server/observability/safe-error";
 
 export async function POST(request: NextRequest) {
   try {
@@ -10,11 +14,16 @@ export async function POST(request: NextRequest) {
 
     if (!id || !hash) {
       logger.warn(
-        `One-click unsubscribe: Missing id or hash id: ${id} hash: ${hash} url: ${request.url}`
+        {
+          hasId: Boolean(id),
+          hasHash: Boolean(hash),
+          ...safeUrlLogContext(request.url),
+        },
+        "One-click unsubscribe: missing id or hash",
       );
       return NextResponse.json(
         { error: "Invalid unsubscribe link" },
-        { status: 400 }
+        { status: 400 },
       );
     }
 
@@ -23,7 +32,7 @@ export async function POST(request: NextRequest) {
 
     logger.info(
       { contactId: contact.id, campaignId: id.split("-")[1] },
-      "One-click unsubscribe successful"
+      "One-click unsubscribe successful",
     );
 
     // Return success response for email clients
@@ -32,18 +41,18 @@ export async function POST(request: NextRequest) {
         success: true,
         message: "Successfully unsubscribed",
       },
-      { status: 200 }
+      { status: 200 },
     );
   } catch (error) {
     logger.error(
-      { error: error instanceof Error ? error.message : error },
-      "One-click unsubscribe failed"
+      { error: safeErrorDetails(error) },
+      "One-click unsubscribe failed",
     );
 
     // Return error response
     return NextResponse.json(
       { error: "Failed to process unsubscribe request" },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

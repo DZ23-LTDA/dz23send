@@ -381,6 +381,25 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
   e lockout SMTP existente, mas ainda faltam ensaios de fail2ban/crowdsec,
   tarpit e alertas operacionais exigidos pela matriz.
 
+## Bloco 2026-12-26 — SEC-005 comparação segura de hashes
+
+- **Causa encontrada:** `verifySecureHash` comparava o digest derivado com uma
+  string hexadecimal usando `===` e podia lançar exceção para hashes inválidos,
+  em vez de falhar fechado.
+- **Correção aplicada:** hashes malformados/truncados agora retornam `false`;
+  digests válidos são comparados com `timingSafeEqual` após validação de tamanho
+  e formato.
+- **Evidência local:** `crypto.unit.test.ts` e
+  `smtp-credential-service.unit.test.ts` → **2 arquivos / 5 testes PASS**,
+  exit code 0; Prettier e `git diff --check` PASS.
+- **Limite:** esta fatia fecha a comparação segura e o comportamento de entrada
+  inválida; não promove SEC-005 integralmente enquanto faltarem os ensaios
+  operacionais de brute force, fail2ban/crowdsec, tarpit e alertas.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** publicar o código/manifesto, confirmar CI verde e
+  iniciar a próxima lacuna obrigatória.
+
 ## Bloco 2026-12-26 — SEC-006 traversal por unidade e NUL em ZIP
 
 - **Branch/SHA:** `dz23/main` / `27431c14`.

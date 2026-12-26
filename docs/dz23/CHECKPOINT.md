@@ -8481,7 +8481,7 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 
 ## Bloco 2026-12-26 — SEC-006 preview de campanha usa sanitização central
 
-- **Branch/SHA:** `dz23/main` / pendente de commit neste checkpoint local.
+- **Branch/SHA:** `main` / `5ae9fdc9a6e2f535f87df3d17472dc8d7fa8e8bd`.
 - **Causa encontrada:** a página de detalhes de campanha renderizava
   `campaign.html` diretamente em `iframe.srcDoc`. Embora o iframe tivesse
   `sandbox`, esse caminho não recebia a sanitização central nem a CSP do
@@ -8498,10 +8498,14 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   `adminMfa`/`revokedAt` ausentes no Prisma gerado e estados de quarantine
   incompatíveis; a página alterada não apareceu no diagnóstico. O CI remoto
   será o gate de integração.
+- **CI remoto:** Web Tests #`51920814571` → `completed/success` em cerca de
+  9 minutos, com typecheck, lint, manifesto, change-control, supply-chain,
+  ARM64, MCP, build de produção, unit, tRPC, API e integração.
 - **Limite:** SEC-006 continua `PARTIAL`; ainda falta ensaio browser integrado
   contra a rota autenticada e os cenários CSRF, SSRF avançado, TLS downgrade,
   MIME/AV e storage real.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo exato:** regenerar/verificar o manifesto, commitar esta
-  correção, aguardar CI verde e registrar a evidência remota.
+- **Próximo passo exato:** iniciar a próxima lacuna obrigatória parcial com
+  teste de falha reproduzível; SEC-006 continua sem promoção integral até o
+  corpus browser/rede exigido ser executado.

@@ -32,6 +32,15 @@ describe("getEmailPreviewSrcDoc", () => {
     expect(srcDoc).toContain("Safe link");
   });
 
+  it("rejects named whitespace entities that obscure a dangerous URL scheme", () => {
+    const html =
+      '<a href="java&Tab;script:alert(1)">tab</a><img src="java&NewLine;script:alert(2)">';
+    const srcDoc = getEmailPreviewSrcDoc(html, null);
+    expect(srcDoc).not.toMatch(/javascript\s*:/i);
+    expect(srcDoc).not.toContain("href=");
+    expect(srcDoc).not.toContain("src=");
+  });
+
   it("does not throw on malformed numeric entities", () => {
     expect(() =>
       getEmailPreviewSrcDoc(

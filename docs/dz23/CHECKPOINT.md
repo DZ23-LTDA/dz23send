@@ -8452,3 +8452,25 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 - **Próximo passo exato:** iniciar a próxima lacuna obrigatória parcial com
   teste de falha reproduzível; não promover SEC-005 sem evidência operacional
   externa e de produção.
+
+## Bloco 2026-12-26 — SEC-006 entidades de whitespace no preview
+
+- **Branch/SHA:** `dz23/main` / pendente de commit neste checkpoint local.
+- **Causa encontrada:** a validação de URLs do preview decodificava entidades
+  numéricas e `&colon;`, mas não `&Tab;` nem `&NewLine;`. O navegador resolve
+  essas entidades antes de interpretar o atributo, permitindo que um esquema
+  como `java&Tab;script:` passasse pela checagem textual.
+- **Correção aplicada:** `decodeUrlEntities()` agora normaliza as duas
+  entidades nomeadas para whitespace antes da remoção de controles e da
+  verificação de `javascript:`, `vbscript:` e `data:`.
+- **Teste de falha:** `email-preview.unit.test.ts` prova que `href="java&Tab;script:..."`
+  e `src="java&NewLine;script:..."` são removidos do `srcDoc`.
+- **Testes locais:** Vitest focalizado → **1 arquivo / 9 testes PASS**, exit
+  code 0; Prettier focalizado e `git diff --check` PASS.
+- **Limite:** SEC-006 continua `PARTIAL`; esta fatia cobre sanitização textual
+  adicional, mas não substitui o corpus integrado/browser exigido para XSS,
+  CSRF, SSRF avançado, TLS downgrade, MIME/AV e storage real.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar/verificar o manifesto, commitar esta
+  correção e confirmar CI completo verde antes de registrar a evidência remota.

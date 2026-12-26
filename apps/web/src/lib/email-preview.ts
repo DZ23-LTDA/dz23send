@@ -16,14 +16,20 @@ function decodeUrlEntities(value: string) {
       ? String.fromCodePoint(code)
       : original;
   };
-  return value
-    .replace(/&#x([0-9a-f]+);?/gi, (original, code: string) =>
-      decodeCodePoint(code, 16, original),
-    )
-    .replace(/&#([0-9]+);?/g, (original, code: string) =>
-      decodeCodePoint(code, 10, original),
-    )
-    .replace(/&colon;/gi, ":");
+  return (
+    value
+      .replace(/&#x([0-9a-f]+);?/gi, (original, code: string) =>
+        decodeCodePoint(code, 16, original),
+      )
+      .replace(/&#([0-9]+);?/g, (original, code: string) =>
+        decodeCodePoint(code, 10, original),
+      )
+      // Browsers resolve these named whitespace entities before interpreting a
+      // URL attribute; normalize them before the control/whitespace pass below.
+      .replace(/&Tab;/gi, "\t")
+      .replace(/&NewLine;/gi, "\n")
+      .replace(/&colon;/gi, ":")
+  );
 }
 
 function isDangerousUrl(value: string) {
@@ -37,9 +43,18 @@ function isDangerousUrl(value: string) {
 function removeDangerousUrlAttributes(html: string) {
   return html.replace(
     /\s+(href|src|action|formaction|srcset)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/gi,
-    (match, _name: string, doubleQuoted?: string, singleQuoted?: string, unquoted?: string) => {
+    (
+      match,
+      _name: string,
+      doubleQuoted?: string,
+      singleQuoted?: string,
+      unquoted?: string,
+    ) => {
       const value = doubleQuoted ?? singleQuoted ?? unquoted ?? "";
-      if (isDangerousUrl(value) || (value.includes(",") && value.split(",").some(isDangerousUrl))) {
+      if (
+        isDangerousUrl(value) ||
+        (value.includes(",") && value.split(",").some(isDangerousUrl))
+      ) {
         return "";
       }
       return match;
@@ -55,8 +70,14 @@ function removeDangerousUrlAttributes(html: string) {
 function sanitizeEmailHtml(html: string): string {
   const sanitized = html
     .replace(/<!--[\s\S]*?-->/g, "")
-    .replace(/<\s*(script|iframe|frame|frameset|object|embed|applet|form|base|meta|svg|math|link|style)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi, "")
-    .replace(/<\s*(script|iframe|frame|frameset|object|embed|applet|form|base|meta|svg|math|link|style)\b[^>]*\/?>/gi, "")
+    .replace(
+      /<\s*(script|iframe|frame|frameset|object|embed|applet|form|base|meta|svg|math|link|style)\b[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
+      "",
+    )
+    .replace(
+      /<\s*(script|iframe|frame|frameset|object|embed|applet|form|base|meta|svg|math|link|style)\b[^>]*\/?>/gi,
+      "",
+    )
     .replace(/\s+on[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
     .replace(/\s+style\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, (match) =>
       /url\s*\(|@import/i.test(match) ? "" : match,

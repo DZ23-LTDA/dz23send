@@ -38,6 +38,11 @@ export class SelfHostedRegistrationError extends Error {
   }
 }
 
+type EmailVerificationIdentity = {
+  email?: string | null;
+  emailVerified?: Date | null;
+};
+
 /**
  * NextAuth invokes the email sign-in callback twice: once while a verification
  * link is being requested and again when that link is consumed. The first call
@@ -45,7 +50,7 @@ export class SelfHostedRegistrationError extends Error {
  * session, and it must carry the adapter's verified timestamp.
  */
 export function isVerifiedEmailSignIn(
-  user: Pick<AdapterUser, "email" | "emailVerified">,
+  user: EmailVerificationIdentity,
   account?: Pick<Account, "provider"> | null,
   verificationRequest = false,
 ) {

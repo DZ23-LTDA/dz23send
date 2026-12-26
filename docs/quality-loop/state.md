@@ -868,3 +868,11 @@ typecheck, lint, manifesto, supply-chain, ARM64, MCP, build, unitários, tRPC,
 API e integração. A falha intermediária do SHA `81601284` foi stale de
 manifesto e não falha de produto. Nenhum requisito foi promovido: o estado
 estrito continua 16,67% (20/120).
+
+### Atualização 2026-12-26 — suíte direcionada de segurança local
+
+Execução local real: 6 arquivos / 132 testes PASS, exit code 0, cobrindo
+auth passwordless, callback sem verificação, rate limit fail-closed, SSRF por
+IP/DNS/rebinding, redirects, webhooks e normalização de busca pt-BR. A suíte
+não substitui HTTP completo, Oracle, DNS público, Stripe live, WAF ou revisão
+jurídica; o estado estrito permanece 16,67% (20/120).

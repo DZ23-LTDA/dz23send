@@ -119,3 +119,9 @@ Este documento registra a auditoria solicitada antes de uma eventual release. `P
 ## Regra de release
 
 Os itens 1, 3, 5, 6, 8, 10, 11, 12 e 13 continuam impedindo uma declaração 10/10 por dependerem de integração, homologação ou evidência externa. Não há autorização para promover esses itens a PASS por inspeção estática.
+
+## Evidência posterior — 2026-12-26
+
+- `pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/auth.unit.test.ts src/server/email-signin-attempts.unit.test.ts src/server/utils/outbound-url-guard.unit.test.ts src/server/service/webhook-url-guard.unit.test.ts src/server/service/webhook-service.unit.test.ts src/server/mail/mailbox-search.unit.test.ts --reporter=dot` → **6 arquivos / 132 testes PASS**, exit code 0, duração 24,40s.
+- A execução reforça os testes negativos de autenticação passwordless, callback sem verificação, rate limit fail-closed, SSRF por IP/DNS/rebinding, redirect não seguido, entrega de webhook e normalização pt-BR. Ela não substitui homologação HTTP completa, Oracle, DNS público, gateway Stripe live, WAF ou revisão jurídica.
+- Nenhum dos 13 itens foi promovido somente por esta suíte; os estados e limitações da tabela permanecem inalterados.

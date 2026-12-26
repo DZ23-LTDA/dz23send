@@ -8153,3 +8153,12 @@ src/server/service/domain-service.unit.test.ts` — **PASS**, 26/26 testes,
 - **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo:** atacar a próxima lacuna obrigatória da matriz com teste
   positivo/negativo, evidência, manifesto e CI verde.
+
+## Bloco 2026-12-26 — suíte direcionada de segurança
+
+- **EVIDENCE:** `pnpm --filter web exec vitest run -c vitest.unit.config.ts src/server/auth.unit.test.ts src/server/email-signin-attempts.unit.test.ts src/server/utils/outbound-url-guard.unit.test.ts src/server/service/webhook-url-guard.unit.test.ts src/server/service/webhook-service.unit.test.ts src/server/mail/mailbox-search.unit.test.ts --reporter=dot` → 6 arquivos / **132 testes PASS**, exit code 0, duração 24,40s.
+- **Cobertura:** auth passwordless/magic link, callback sem verificação, rate limit fail-closed, bloqueio SSRF por IP/DNS/rebinding, redirect não seguido, webhook e busca pt-BR.
+- **Limite:** esta suíte não prova HTTP completo, Oracle, DNS público, Stripe live, WAF, entregabilidade, nem revisão jurídica; nenhum requisito foi promovido por ela.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120)**.
+- **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo:** manter os controles locais e atacar a próxima lacuna obrigatória com teste de falha, manifesto e CI verde.

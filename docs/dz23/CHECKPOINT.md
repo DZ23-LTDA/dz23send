@@ -1,5 +1,28 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — reconciliação periódica de billing Stripe com CI verde
+
+- **TASK-ID:** `BIL-006-STRIPE-RECONCILIATION-SWEEP`.
+- **Branch/SHA publicado:** `dz23/main` / `418d7dd1`.
+- **Implementado:** reconciliador paginado e determinístico para todos os
+  tenants com `stripeCustomerId`, reutilizando `syncStripeData` como autoridade
+  idempotente; falha de um tenant é registrada e não interrompe os demais.
+  Worker BullMQ é agendado a cada seis horas UTC e só é carregado em cloud com
+  `STRIPE_SECRET_KEY` e `REDIS_URL` configurados.
+- **Testes locais:** reconciliador — **2/2 PASS**; billing relacionado — **16/16
+  PASS**; typecheck, lint direcionado e `git diff --check` — PASS.
+- **EVIDENCE:** GitHub Actions `Web Tests`, run `52063115379`, SHA
+  `418d7dd1dc749b2a5dc92eef92624e1c0f574755`, `completed/success` em 10m16s.
+  Typecheck, lint, manifesto, change-control, segurança, SBOM/Trivy, ARM64,
+  MCP, builds, WebAuthn E2E, unit, tRPC, API e integração passaram.
+- **Limite:** a reconciliação periódica local está implementada e integrada,
+  mas a operação com Stripe live, observabilidade de produção e revisão
+  independente ainda não foram homologadas; BIL-006 permanece `PARTIAL`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** avançar para o próximo requisito MUST com teste de falha,
+  sem reabrir o CI verde deste SHA.
+
 ## 2026-12-27 — CI verde após fixture determinística ARC-009
 
 - **TASK-ID:** `ARC-009-CROSS-TENANT-FIXTURE`.

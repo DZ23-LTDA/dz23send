@@ -1,7 +1,11 @@
 import { SuppressionReason } from "@prisma/client";
 import { z } from "zod/v3";
 
-import { createTRPCRouter, teamProcedure } from "~/server/api/trpc";
+import {
+  createTRPCRouter,
+  teamAdminProcedure,
+  teamProcedure,
+} from "~/server/api/trpc";
 import { SuppressionService } from "~/server/service/suppression-service";
 
 export const suppressionRouter = createTRPCRouter({
@@ -15,7 +19,7 @@ export const suppressionRouter = createTRPCRouter({
         reason: z.nativeEnum(SuppressionReason).optional().nullable(),
         sortBy: z.enum(["email", "reason", "createdAt"]).default("createdAt"),
         sortOrder: z.enum(["asc", "desc"]).default("desc"),
-      })
+      }),
     )
     .query(async ({ ctx, input }) => {
       const { page, limit, search, reason, sortBy, sortOrder } = input;
@@ -44,14 +48,14 @@ export const suppressionRouter = createTRPCRouter({
     }),
 
   // Add manual suppression
-  addSuppression: teamProcedure
+  addSuppression: teamAdminProcedure
     .input(
       z.object({
         email: z.string().email(),
         reason: z
           .nativeEnum(SuppressionReason)
           .default(SuppressionReason.MANUAL),
-      })
+      }),
     )
     .mutation(async ({ ctx, input }) => {
       return SuppressionService.addSuppression({
@@ -62,31 +66,31 @@ export const suppressionRouter = createTRPCRouter({
     }),
 
   // Remove suppression
-  removeSuppression: teamProcedure
+  removeSuppression: teamAdminProcedure
     .input(
       z.object({
         email: z.string().email(),
-      })
+      }),
     )
     .mutation(async ({ ctx, input }) => {
       await SuppressionService.removeSuppression(input.email, ctx.team.id);
     }),
 
   // Bulk add suppressions
-  bulkAddSuppressions: teamProcedure
+  bulkAddSuppressions: teamAdminProcedure
     .input(
       z.object({
         emails: z.array(z.string().email()).max(1000),
         reason: z
           .nativeEnum(SuppressionReason)
           .default(SuppressionReason.MANUAL),
-      })
+      }),
     )
     .mutation(async ({ ctx, input }) => {
       return SuppressionService.addMultipleSuppressions(
         ctx.team.id,
         input.emails,
-        input.reason
+        input.reason,
       );
     }),
 
@@ -95,7 +99,7 @@ export const suppressionRouter = createTRPCRouter({
     .input(
       z.object({
         email: z.string().email(),
-      })
+      }),
     )
     .query(async ({ ctx, input }) => {
       return SuppressionService.isEmailSuppressed(input.email, ctx.team.id);
@@ -106,7 +110,7 @@ export const suppressionRouter = createTRPCRouter({
     .input(
       z.object({
         emails: z.array(z.string().email()).max(100),
-      })
+      }),
     )
     .query(async ({ ctx, input }) => {
       return SuppressionService.checkMultipleEmails(input.emails, ctx.team.id);
@@ -118,12 +122,12 @@ export const suppressionRouter = createTRPCRouter({
   }),
 
   // Export suppressions (for download functionality)
-  exportSuppressions: teamProcedure
+  exportSuppressions: teamAdminProcedure
     .input(
       z.object({
         reason: z.nativeEnum(SuppressionReason).optional().nullable(),
         search: z.string().optional(),
-      })
+      }),
     )
     .query(async ({ ctx, input }) => {
       // Get all suppressions without pagination for export

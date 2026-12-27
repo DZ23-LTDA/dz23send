@@ -4,13 +4,13 @@ import { z } from "zod/v3";
 import {
   createTRPCRouter,
   teamAdminProcedure,
-  teamProcedure,
+  teamResourceProcedure,
 } from "~/server/api/trpc";
 import { SuppressionService } from "~/server/service/suppression-service";
 
 export const suppressionRouter = createTRPCRouter({
   // Get suppression list for team with pagination
-  getSuppressions: teamProcedure
+  getSuppressions: teamResourceProcedure("SEND", "read")
     .input(
       z.object({
         page: z.number().min(1).default(1),
@@ -95,7 +95,7 @@ export const suppressionRouter = createTRPCRouter({
     }),
 
   // Check if email is suppressed
-  checkSuppression: teamProcedure
+  checkSuppression: teamResourceProcedure("SEND", "read")
     .input(
       z.object({
         email: z.string().email(),
@@ -106,7 +106,7 @@ export const suppressionRouter = createTRPCRouter({
     }),
 
   // Check multiple emails for suppression
-  checkMultipleSuppressions: teamProcedure
+  checkMultipleSuppressions: teamResourceProcedure("SEND", "read")
     .input(
       z.object({
         emails: z.array(z.string().email()).max(100),
@@ -117,9 +117,11 @@ export const suppressionRouter = createTRPCRouter({
     }),
 
   // Get suppression stats
-  getSuppressionStats: teamProcedure.query(async ({ ctx }) => {
-    return SuppressionService.getSuppressionStats(ctx.team.id);
-  }),
+  getSuppressionStats: teamResourceProcedure("SEND", "read").query(
+    async ({ ctx }) => {
+      return SuppressionService.getSuppressionStats(ctx.team.id);
+    },
+  ),
 
   // Export suppressions (for download functionality)
   exportSuppressions: teamAdminProcedure

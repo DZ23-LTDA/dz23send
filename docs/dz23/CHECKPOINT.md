@@ -38,6 +38,28 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — leituras de supressão limitadas ao recurso SEND
+
+- **Problema confirmado:** `getSuppressions`, `checkSuppression`,
+  `checkMultipleSuppressions` e `getSuppressionStats` usavam apenas
+  `teamProcedure`; papéis `BILLING` e `SUPPORT` podiam consultar dados de
+  entregabilidade que não pertencem ao seu escopo.
+- **Correção aplicada:** as quatro consultas agora usam
+  `teamResourceProcedure("SEND", "read")`. Membros com capacidade SEND
+  continuam podendo consultar o estado operacional; billing/support são
+  bloqueados. Mutations e exportação permanecem administrativas.
+- **Teste de falha:**
+  `apps/web/src/server/api/routers/suppression.trpc.test.ts` prova leitura
+  permitida para `MEMBER` e negativa para `BILLING`, sem chamar o serviço após
+  a negativa. O primeiro ensaio reproduziu `NOT_FOUND` por fixture sem tenant
+  ativo; após tornar `activeTeamId` e `findUnique` explícitos, o reteste passou
+  **4/4**, exit 0.
+- **Verificação adicional:** `pnpm --filter web typecheck` → PASS, exit 0;
+  Prettier e `git diff --check` → PASS.
+- **Publicação:** pendente de commit, manifesto e CI remoto neste checkpoint.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — RBAC de contatos por recurso
 
 - **Problema:** as rotas tRPC de contatos dependiam apenas de `teamProcedure` ou

@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 const { mockDb, mockSuppressionService } = vi.hoisted(() => ({
   mockDb: {
     teamUser: {
+      findUnique: vi.fn(),
       findMany: vi.fn(),
     },
   },
@@ -10,6 +11,8 @@ const { mockDb, mockSuppressionService } = vi.hoisted(() => ({
     addSuppression: vi.fn(),
     removeSuppression: vi.fn(),
     addMultipleSuppressions: vi.fn(),
+    getSuppressionList: vi.fn(),
+    getSuppressionStats: vi.fn(),
   },
 }));
 
@@ -28,6 +31,7 @@ function getContext() {
   return {
     db: mockDb,
     headers: new Headers(),
+    activeTeamId: 10,
     session: {
       user: {
         id: 42,
@@ -43,9 +47,12 @@ function getContext() {
 describe("suppressionRouter authorization", () => {
   beforeEach(() => {
     mockDb.teamUser.findMany.mockReset();
+    mockDb.teamUser.findUnique.mockReset();
     mockSuppressionService.addSuppression.mockReset();
     mockSuppressionService.removeSuppression.mockReset();
     mockSuppressionService.addMultipleSuppressions.mockReset();
+    mockSuppressionService.getSuppressionList.mockReset();
+    mockSuppressionService.getSuppressionStats.mockReset();
     mockDb.teamUser.findMany.mockResolvedValue([
       {
         teamId: 10,
@@ -54,6 +61,12 @@ describe("suppressionRouter authorization", () => {
         team: { id: 10, name: "Acme" },
       },
     ]);
+    mockDb.teamUser.findUnique.mockResolvedValue({
+      teamId: 10,
+      userId: 42,
+      role: "MEMBER",
+      team: { id: 10, name: "Acme" },
+    });
   });
 
   it("rejects manual suppression changes for Member", async () => {
@@ -74,6 +87,12 @@ describe("suppressionRouter authorization", () => {
         team: { id: 10, name: "Acme" },
       },
     ]);
+    mockDb.teamUser.findUnique.mockResolvedValue({
+      teamId: 10,
+      userId: 42,
+      role: "ADMIN",
+      team: { id: 10, name: "Acme" },
+    });
     mockSuppressionService.addSuppression.mockResolvedValue({
       email: "blocked@example.com",
     });
@@ -83,5 +102,47 @@ describe("suppressionRouter authorization", () => {
       caller.addSuppression({ email: "blocked@example.com" }),
     ).resolves.toMatchObject({ email: "blocked@example.com" });
     expect(mockSuppressionService.addSuppression).toHaveBeenCalledTimes(1);
+  });
+
+  it("allows a Member with SEND read access to read suppression data", async () => {
+    mockSuppressionService.getSuppressionList.mockResolvedValue({
+      suppressions: [],
+      total: 0,
+    });
+    mockSuppressionService.getSuppressionStats.mockResolvedValue({
+      total: 0,
+    });
+
+    const caller = createCaller(getContext());
+
+    await expect(
+      caller.getSuppressions({ page: 1, limit: 20 }),
+    ).resolves.toMatchObject({
+      suppressions: [],
+      pagination: { totalCount: 0 },
+    });
+    await expect(caller.getSuppressionStats()).resolves.toEqual({ total: 0 });
+    expect(mockSuppressionService.getSuppressionList).toHaveBeenCalledTimes(1);
+    expect(mockSuppressionService.getSuppressionStats).toHaveBeenCalledTimes(1);
+  });
+
+  it("blocks billing members from reading suppression data", async () => {
+    mockDb.teamUser.findUnique.mockResolvedValue({
+      teamId: 10,
+      userId: 42,
+      role: "BILLING",
+      team: { id: 10, name: "Acme" },
+    });
+
+    const caller = createCaller(getContext());
+
+    await expect(
+      caller.getSuppressions({ page: 1, limit: 20 }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.getSuppressionStats()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    expect(mockSuppressionService.getSuppressionList).not.toHaveBeenCalled();
+    expect(mockSuppressionService.getSuppressionStats).not.toHaveBeenCalled();
   });
 });

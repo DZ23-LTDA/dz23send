@@ -18,6 +18,25 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — ARC-011 proteção de mutações de webhook
+
+- **Problema confirmado:** criação, atualização/rotação de segredo, mudança
+  de status, exclusão, teste e retry de webhook usavam `teamProcedure`; um
+  Member autenticado poderia alterar integração e disparar reentrega.
+- **Correção aplicada:** essas mutações agora usam `teamAdminProcedure`,
+  exigindo Owner/Admin. Listagem, detalhe e leitura de chamadas continuam
+  tenant-scoped; o serviço não é chamado quando a autorização falha.
+- **Teste de falha:** `webhook-domain-filter.trpc.test.ts` → 1 arquivo / 3
+  testes PASS, incluindo Member rejeitado em criação e confirmação de que o
+  serviço não foi chamado; Prettier e `git diff --check` PASS.
+- **Limite explícito:** o recurso Webhook ainda precisa de matriz mais fina
+  para Support break-glass/consentimento e classificação de leitura de
+  chamadas; ARC-011 permanece `PARTIAL`.
+- **Estado:** código no commit `4ed750f4`; checkpoint e manifesto precisam ser
+  regenerados e o CI completo do novo SHA precisa terminar verde.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — ARC-011 proteção de mutações de domínio
 
 - **Problema confirmado:** `createDomain`, `startVerification`, `updateDomain`

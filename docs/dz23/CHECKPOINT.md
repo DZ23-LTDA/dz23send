@@ -1,5 +1,30 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — tRPC development logging usa boundary sanitizado
+
+- **TASK-ID:** `SEC-009-TRPC-DEV-LOG-BOUNDARY`.
+- **Branch/SHA do código:** `dz23/main` / `49d804b0`.
+- **Causa encontrada:** `apps/web/src/app/api/trpc/[trpc]/route.ts` escrevia
+  `error.message` cru em `console.error` no ambiente de desenvolvimento, fora
+  do serializer estruturado e sem a sanitização central.
+- **Correção:** o handler agora usa `logger.error` e `safeErrorDetails`,
+  preservando o path tRPC e removendo PII/segredos antes da emissão do log.
+  O comportamento de respostas e o logging de produção não foram ampliados.
+- **Teste de falha:** `apps/web/src/server/logger/log.unit.test.ts` valida o
+  boundary usado pelo handler com e-mail e bearer token; a suíte focalizada
+  executou **1 arquivo / 3 testes PASS** e confirmou que os valores crus não
+  aparecem.
+- **Verificação local:** Prettier e `git diff --check` — PASS. O lint
+  focalizado continua dependente do gate remoto, pois a execução local anterior
+  não concluiu dentro da janela operacional.
+- **Limite:** esta fatia fecha apenas o caminho de logging tRPC em
+  desenvolvimento; SEC-009 continua `PARTIAL` até a auditoria completa de
+  logs/erros, telemetria, retenção/rotação e revisão independente.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** regenerar o manifesto, publicar o checkpoint e aguardar o
+  CI completo antes de selecionar a próxima lacuna MUST.
+
 ## 2026-12-27 — boundaries WebAuthn não refletem detalhes internos
 
 - **TASK-ID:** `SEC-009-PASSKEY-ERROR-BOUNDARY`.

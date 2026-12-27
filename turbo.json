@@ -61,6 +61,8 @@
     "lint": {
       "dependsOn": ["^lint"],
       "env": [
+        "CI",
+        "WEBAUTHN_E2E_BASE_URL",
         "GITHUB_TOKEN",
         "ADMIN_API_TOKEN",
         "ADMIN_EMAIL",

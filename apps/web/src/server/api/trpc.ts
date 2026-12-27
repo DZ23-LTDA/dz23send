@@ -255,6 +255,18 @@ export const domainProcedure = teamProcedure
     return next({ ctx: { ...ctx, domain } });
   });
 
+export const domainAdminProcedure = domainProcedure.use(
+  async ({ ctx, next }) => {
+    if (!canAccessTeamResource(ctx.teamUser.role, "TEAM_ADMIN", "manage")) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You are not authorized to manage domains",
+      });
+    }
+    return next();
+  },
+);
+
 export const emailProcedure = teamProcedure
   .input(z.object({ id: z.string() }))
   .use(async ({ ctx, next, input }) => {

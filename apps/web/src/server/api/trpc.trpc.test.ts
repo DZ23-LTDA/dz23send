@@ -7,6 +7,9 @@ const { mockDb } = vi.hoisted(() => ({
       findMany: vi.fn(),
       findUnique: vi.fn(),
     },
+    domain: {
+      findUnique: vi.fn(),
+    },
   },
 }));
 
@@ -25,6 +28,7 @@ import {
   protectedProcedure,
   teamAdminProcedure,
   teamBillingProcedure,
+  domainAdminProcedure,
   teamSupportProcedure,
   teamProcedure,
 } from "~/server/api/trpc";
@@ -44,6 +48,9 @@ const testRouter = createTRPCRouter({
     role: ctx.teamUser.role,
   })),
   teamSupportPing: teamSupportProcedure.query(({ ctx }) => ({
+    role: ctx.teamUser.role,
+  })),
+  domainAdminPing: domainAdminProcedure.query(({ ctx }) => ({
     role: ctx.teamUser.role,
   })),
 });
@@ -70,6 +77,7 @@ describe("tRPC middleware procedures", () => {
   beforeEach(() => {
     mockDb.teamUser.findMany.mockReset();
     mockDb.teamUser.findUnique.mockReset();
+    mockDb.domain.findUnique.mockReset();
   });
 
   it("blocks authed procedure without session", async () => {
@@ -189,6 +197,23 @@ describe("tRPC middleware procedures", () => {
     const caller = createCaller(getContext({ user: baseUser }));
     await expect(caller.teamSupportPing()).resolves.toEqual({
       role: "SUPPORT",
+    });
+  });
+
+  it("blocks Member from changing domain configuration", async () => {
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 10,
+        userId: 1,
+        role: "MEMBER",
+        team: { id: 10, name: "Acme" },
+      },
+    ]);
+    mockDb.domain.findUnique.mockResolvedValue({ id: 55, teamId: 10 });
+
+    const caller = createCaller(getContext({ user: baseUser }));
+    await expect(caller.domainAdminPing({ id: 55 })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
     });
   });
 

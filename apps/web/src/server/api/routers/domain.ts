@@ -4,9 +4,11 @@ import { z } from "zod/v3";
 import {
   createTRPCRouter,
   teamProcedure,
+  teamAdminProcedure,
   teamModuleProcedure,
   protectedProcedure,
   domainProcedure,
+  domainAdminProcedure,
 } from "~/server/api/trpc";
 import { db } from "~/server/db";
 import {
@@ -32,18 +34,18 @@ export const domainRouter = createTRPCRouter({
     return getValidSesRegions(settings.map((setting) => setting.region));
   }),
 
-  createDomain: teamProcedure
+  createDomain: teamAdminProcedure
     .input(z.object({ name: z.string(), region: sesRegionSchema }))
     .mutation(async ({ ctx, input }) => {
       return createDomain(
         ctx.team.id,
         input.name,
         input.region,
-        ctx.team.sesTenantId ?? undefined
+        ctx.team.sesTenantId ?? undefined,
       );
     }),
 
-  startVerification: domainProcedure.mutation(async ({ ctx, input }) => {
+  startVerification: domainAdminProcedure.mutation(async ({ ctx, input }) => {
     await ctx.db.domain.update({
       where: { id: input.id },
       data: { isVerifying: true },
@@ -58,12 +60,12 @@ export const domainRouter = createTRPCRouter({
     return getDomain(input.id, ctx.team.id);
   }),
 
-  updateDomain: domainProcedure
+  updateDomain: domainAdminProcedure
     .input(
       z.object({
         clickTracking: z.boolean().optional(),
         openTracking: z.boolean().optional(),
-      })
+      }),
     )
     .mutation(async ({ input }) => {
       return updateDomain(input.id, {
@@ -72,33 +74,41 @@ export const domainRouter = createTRPCRouter({
       });
     }),
 
-  deleteDomain: domainProcedure.mutation(async ({ input }) => {
+  deleteDomain: domainAdminProcedure.mutation(async ({ input }) => {
     await deleteDomain(input.id);
     return { success: true };
   }),
 
   sendTestEmailFromDomain: teamModuleProcedure(ProductModule.SEND)
     .input(z.object({ id: z.number() }))
-    .mutation(async ({ ctx: { session: { user }, team }, input }) => {
-      const domain = await db.domain.findFirst({
-        where: { id: input.id, teamId: team.id },
-      });
+    .mutation(
+      async ({
+        ctx: {
+          session: { user },
+          team,
+        },
+        input,
+      }) => {
+        const domain = await db.domain.findFirst({
+          where: { id: input.id, teamId: team.id },
+        });
 
-      if (!domain) {
-        throw new Error("Domain not found");
-      }
+        if (!domain) {
+          throw new Error("Domain not found");
+        }
 
-      if (!user.email) {
-        throw new Error("User email not found");
-      }
+        if (!user.email) {
+          throw new Error("User email not found");
+        }
 
-      return sendEmail({
-        teamId: team.id,
-        to: user.email,
-        from: `hello@${domain.name}`,
-        subject: "DZ23 Send test email",
-        text: "Olá, este é um e-mail de teste enviado pelo DZ23 Send.",
-        html: "<p>Olá, este é um e-mail de teste enviado pelo DZ23 Send.</p>",
-      });
-    }),
+        return sendEmail({
+          teamId: team.id,
+          to: user.email,
+          from: `hello@${domain.name}`,
+          subject: "DZ23 Send test email",
+          text: "Olá, este é um e-mail de teste enviado pelo DZ23 Send.",
+          html: "<p>Olá, este é um e-mail de teste enviado pelo DZ23 Send.</p>",
+        });
+      },
+    ),
 });

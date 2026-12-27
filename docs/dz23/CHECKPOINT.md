@@ -80,6 +80,25 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — listagem de domínios limitada ao recurso SEND
+
+- **Problema confirmado:** `domain.domains` usava `teamProcedure`, permitindo
+  que papéis `BILLING` e `SUPPORT` listassem domínios do tenant. A lista é usada
+  por filtros de e-mail e seleção de domínios em webhooks, portanto não deve
+  ser admin-only, mas pertence ao recurso de envio.
+- **Correção aplicada:** `domain.domains` agora usa
+  `teamResourceProcedure("SEND", "read")`. Membros com SEND mantêm o fluxo;
+  papéis sem envio são bloqueados antes de `getDomains`.
+- **Teste de falha:**
+  `apps/web/src/server/api/routers/domain-security.trpc.test.ts` prova leitura
+  para `MEMBER` e `UNAUTHORIZED` para `BILLING`, sem chamar o serviço depois da
+  negativa. Resultado: **2/2 testes PASS**, exit 0.
+- **Verificação adicional:** `pnpm --filter web typecheck` → PASS, exit 0;
+  Prettier e `git diff --check` → PASS.
+- **Publicação:** pendente de commit, manifesto e CI remoto neste checkpoint.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — RBAC de contatos por recurso
 
 - **Problema:** as rotas tRPC de contatos dependiam apenas de `teamProcedure` ou

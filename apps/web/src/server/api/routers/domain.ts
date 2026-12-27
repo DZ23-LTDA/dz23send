@@ -3,8 +3,8 @@ import { z } from "zod/v3";
 
 import {
   createTRPCRouter,
-  teamProcedure,
   teamAdminProcedure,
+  teamResourceProcedure,
   teamModuleProcedure,
   protectedProcedure,
   domainProcedure,
@@ -52,7 +52,7 @@ export const domainRouter = createTRPCRouter({
     });
   }),
 
-  domains: teamProcedure.query(async ({ ctx }) => {
+  domains: teamResourceProcedure("SEND", "read").query(async ({ ctx }) => {
     return getDomains(ctx.team.id);
   }),
 

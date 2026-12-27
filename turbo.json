@@ -10,6 +10,7 @@
         "NEXTAUTH_URL",
         "DZ23_WEBAUTHN_RP_ID",
         "DZ23_WEBAUTHN_ORIGIN",
+        "DZ23_WEBAUTHN_LOCAL_SIMULATOR",
         "GITHUB_ID",
         "GITHUB_SECRET",
         "AWS_SECRET_KEY",
@@ -63,6 +64,7 @@
       "env": [
         "CI",
         "WEBAUTHN_E2E_BASE_URL",
+        "DZ23_WEBAUTHN_LOCAL_SIMULATOR",
         "GITHUB_TOKEN",
         "ADMIN_API_TOKEN",
         "ADMIN_EMAIL",

@@ -74,6 +74,13 @@ describeIntegration("ARC-009 canonical database constraints", () => {
         publicKey: "public-key",
       },
     });
+    const otherDomain = await db.domain.create({
+      data: {
+        name: "foreign-domain.arc009.example.test",
+        teamId: otherTeam.id,
+        publicKey: "foreign-public-key",
+      },
+    });
     const verification = await db.domainVerification.create({
       data: {
         teamId: team.id,
@@ -86,7 +93,7 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       db.domainVerification.create({
         data: {
           teamId: team.id,
-          domainId: otherTeam.id,
+          domainId: otherDomain.id,
           tokenHash: "arc009-cross-tenant-domain-token-hash",
         },
       }),
@@ -124,13 +131,6 @@ describeIntegration("ARC-009 canonical database constraints", () => {
       }),
     );
 
-    const otherDomain = await db.domain.create({
-      data: {
-        name: "foreign-domain.arc009.example.test",
-        teamId: otherTeam.id,
-        publicKey: "foreign-public-key",
-      },
-    });
     await db.cumulatedMetrics.create({
       data: { teamId: team.id, domainId: domain.id },
     });

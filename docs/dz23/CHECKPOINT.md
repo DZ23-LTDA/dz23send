@@ -1,5 +1,31 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — sanitização de erro no worker de uso com CI verde
+
+- **TASK-ID:** `SEC-009-LOG-SAFE-USAGE-WORKER`.
+- **Branch/SHA publicado:** `dz23/main` / `f8782345`.
+- **Causa encontrada:** o worker de uso registrava `error.message` sem passar
+  pelo boundary central de sanitização, permitindo que dados livres do provedor
+  aparecessem no campo estruturado `message`.
+- **Correção:** `usage-job.ts` agora usa `safeErrorMessage` e expõe um helper
+  testável para o caminho de falha; o worker mantém o contexto do tenant sem
+  registrar o texto bruto do erro.
+- **Testes locais:** `usage-job.unit.test.ts` e `safe-error.unit.test.ts` —
+  **2 arquivos / 6 testes PASS**; typecheck, lint direcionado e `git diff
+  --check` — PASS. O teste injeta e verifica a remoção de e-mail, cartão e
+  bearer token.
+- **EVIDENCE:** GitHub Actions `Web Tests`, run `52067476938`, SHA
+  `f8782345`, `completed/success`. Typecheck, lint, manifesto, change-control,
+  segurança, SBOM/Trivy, ARM64, MCP, builds, WebAuthn E2E, unit, tRPC, API e
+  integração passaram.
+- **Limite:** esta é uma correção de boundary de logging. SEC-003/SEC-009
+  continuam `PARTIAL` até a auditoria completa de fontes de log, observabilidade
+  operacional e revisão independente; não há promoção artificial na matriz.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** continuar o próximo requisito MUST com teste de falha e
+  validar o CI do commit de documentação deste checkpoint.
+
 ## 2026-12-27 — reconciliação periódica de billing Stripe com CI verde
 
 - **TASK-ID:** `BIL-006-STRIPE-RECONCILIATION-SWEEP`.

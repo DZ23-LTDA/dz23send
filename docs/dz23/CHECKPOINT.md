@@ -1,5 +1,24 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — teste tRPC rejeita seletor de tenant sem membership
+
+- **TASK-ID:** `ARC-010-TRPC-FOREIGN-ACTIVE-TEAM`.
+- **Branch/SHA do teste:** `dz23/main` / `b7f56183`.
+- **Cobertura:** regressão negativa para um usuário autenticado que tenta usar
+  `activeTeamId` de outro tenant; o middleware deve consultar a chave composta
+  `teamId_userId` e negar o contexto.
+- **Teste:** `apps/web/src/server/api/trpc.trpc.test.ts` verifica a resposta
+  `NOT_FOUND / Team not found` e a consulta com `teamId_userId`.
+- **Verificação local:** `pnpm exec vitest run --config
+  vitest.trpc.config.ts src/server/api/trpc.trpc.test.ts` — **1 arquivo / 7
+  testes PASS**; `git diff --check` — **PASS**.
+- **Limite:** esta evidência cobre apenas o middleware tRPC e não promove
+  `ARC-010`: DB/RLS, filas, storage, busca, SMTP e suporte ainda exigem testes
+  defensivos de cross-tenant.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** regenerar/verificar manifesto, publicar e aguardar o CI.
+
 ## 2026-12-27 — SMTP AUTH falha fechada quando limiter local indisponível
 
 - **TASK-ID:** `SEC-005-SMTP-LIMITER-FAIL-CLOSED`.

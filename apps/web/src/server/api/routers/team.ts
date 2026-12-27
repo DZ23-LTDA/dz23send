@@ -19,14 +19,22 @@ export const teamRouter = createTRPCRouter({
   getTeams: protectedProcedure.query(async ({ ctx }) => {
     const teams = await TeamService.getUserTeams(ctx.session.user.id);
     const selectedTeamId = parseActiveTeamCookie(ctx.headers);
-    return teams.map((team) => ({
-      ...team,
-      role: team.teamUsers[0]?.role ?? null,
-      selected:
-        selectedTeamId === null
-          ? teams.length === 1
-          : team.id === selectedTeamId,
-    }));
+    return teams.map((team) => {
+      const role = team.teamUsers[0]?.role ?? null;
+      const { teamUsers, billingEmail, ...safeTeam } = team;
+      const canReadBillingEmail =
+        role === "OWNER" || role === "ADMIN" || role === "BILLING";
+
+      return {
+        ...safeTeam,
+        ...(canReadBillingEmail ? { billingEmail } : {}),
+        role,
+        selected:
+          selectedTeamId === null
+            ? teams.length === 1
+            : team.id === selectedTeamId,
+      };
+    });
   }),
 
   getTeamUsers: teamAdminProcedure.query(async ({ ctx }) => {

@@ -137,10 +137,23 @@ export class TeamService {
           },
         },
       },
-      include: {
+      select: {
+        id: true,
+        name: true,
+        createdAt: true,
+        updatedAt: true,
+        plan: true,
+        isActive: true,
+        isBlocked: true,
+        freePlanAllowed: true,
+        sendingPausedAt: true,
+        billingEmail: true,
         teamUsers: {
           where: {
             userId: userId,
+          },
+          select: {
+            role: true,
           },
         },
       },

@@ -18,6 +18,22 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — DTO seguro de tenants
+
+- **Problema:** `team.getTeams` espalhava o objeto completo de `Team` no
+  navegador, incluindo `stripeCustomerId` e `sesTenantId`; `billingEmail`
+  também alcançava membros sem papel de cobrança.
+- **Correção:** `TeamService.getUserTeams` usa seleção explícita; o router
+  monta DTO seguro e só inclui `billingEmail` para OWNER, ADMIN ou BILLING.
+- **Teste de falha:** `team-security.trpc.test.ts` prova que MEMBER não recebe
+  `billingEmail` nem campos internos e que BILLING recebe somente o contato
+  permitido.
+- **Evidência local:** 1 arquivo / 7 testes PASS, typecheck, Prettier e
+  `git diff --check` PASS, todos exit code 0.
+- **Estado:** aguardando manifesto, commit, push e CI remoto deste bloco.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — leitura de webhooks restrita à administração do tenant
 
 - **Problema confirmado:** `webhook.list`, `getById`, `listCalls` e `getCall`

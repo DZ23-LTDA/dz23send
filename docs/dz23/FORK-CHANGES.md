@@ -327,3 +327,20 @@ homologação externa.
   o fork não possui credencial de publicação.
 - Causa registrada: o CI do SHA `592036d3` falhou no JS com `pnpm` ausente no
   PATH durante o cache do `setup-node` e no Python por OIDC sem permissão.
+
+## DTO seguro na seleção de tenants — 2026-12-27
+
+- `apps/web/src/server/service/team-service.ts`: `getUserTeams` deixou de
+  retornar o objeto Prisma completo. A consulta agora seleciona somente os
+  campos necessários ao seletor e ao estado visual do painel, excluindo
+  identificadores internos como `stripeCustomerId` e `sesTenantId`.
+- `apps/web/src/server/api/routers/team.ts`: `team.getTeams` monta um DTO
+  explícito. `billingEmail` só é incluído para OWNER, ADMIN ou BILLING; membros
+  comuns não recebem esse dado.
+- `apps/web/src/server/api/routers/team-security.trpc.test.ts`: adiciona
+  regressões para provar o DTO sem campos internos e a exposição condicionada
+  do contato de cobrança.
+
+EVIDENCE: teste focalizado 1 arquivo / 7 testes, typecheck web, Prettier e
+`git diff --check` passaram localmente, todos com exit code 0. CI remoto ainda
+será executado para o SHA publicado.

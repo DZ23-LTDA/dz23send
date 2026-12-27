@@ -2,6 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const { mockDb, mockSendTeamInviteEmail } = vi.hoisted(() => ({
   mockDb: {
+    team: {
+      findMany: vi.fn(),
+    },
     teamUser: {
       findFirst: vi.fn(),
       findUnique: vi.fn(),
@@ -54,6 +57,7 @@ function getContext(activeTeamId: number | null = 1) {
 
 describe("teamRouter.resendTeamInvite authorization", () => {
   beforeEach(() => {
+    mockDb.team.findMany.mockReset();
     mockDb.teamUser.findFirst.mockReset();
     mockDb.teamUser.findUnique.mockReset();
     mockDb.teamUser.findMany.mockReset();
@@ -69,6 +73,82 @@ describe("teamRouter.resendTeamInvite authorization", () => {
     };
     mockDb.teamUser.findUnique.mockResolvedValue(membership);
     mockDb.teamUser.findMany.mockResolvedValue([membership]);
+  });
+
+  it("returns an explicit safe team DTO and hides billing data from members", async () => {
+    mockDb.team.findMany.mockResolvedValue([
+      {
+        id: 1,
+        name: "Team One",
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-02T00:00:00.000Z"),
+        plan: "FREE",
+        isActive: true,
+        isBlocked: false,
+        freePlanAllowed: true,
+        sendingPausedAt: null,
+        billingEmail: "billing@example.com",
+        teamUsers: [{ role: "MEMBER" }],
+      },
+    ]);
+
+    await expect(createCaller(getContext()).getTeams()).resolves.toEqual([
+      expect.objectContaining({
+        id: 1,
+        name: "Team One",
+        role: "MEMBER",
+        selected: true,
+      }),
+    ]);
+
+    const result = await createCaller(getContext()).getTeams();
+    expect(result[0]).not.toHaveProperty("billingEmail");
+    expect(result[0]).not.toHaveProperty("stripeCustomerId");
+    expect(result[0]).not.toHaveProperty("sesTenantId");
+    expect(mockDb.team.findMany).toHaveBeenCalledWith({
+      where: { teamUsers: { some: { userId: 1 } } },
+      select: {
+        id: true,
+        name: true,
+        createdAt: true,
+        updatedAt: true,
+        plan: true,
+        isActive: true,
+        isBlocked: true,
+        freePlanAllowed: true,
+        sendingPausedAt: true,
+        billingEmail: true,
+        teamUsers: {
+          where: { userId: 1 },
+          select: { role: true },
+        },
+      },
+    });
+  });
+
+  it("exposes billing email only to a billing-capable role", async () => {
+    mockDb.team.findMany.mockResolvedValue([
+      {
+        id: 1,
+        name: "Team One",
+        createdAt: new Date("2026-01-01T00:00:00.000Z"),
+        updatedAt: new Date("2026-01-02T00:00:00.000Z"),
+        plan: "FREE",
+        isActive: true,
+        isBlocked: false,
+        freePlanAllowed: true,
+        sendingPausedAt: null,
+        billingEmail: "billing@example.com",
+        teamUsers: [{ role: "BILLING" }],
+      },
+    ]);
+
+    await expect(createCaller(getContext()).getTeams()).resolves.toEqual([
+      expect.objectContaining({
+        billingEmail: "billing@example.com",
+        role: "BILLING",
+      }),
+    ]);
   });
 
   it("does not resend invites that belong to another team", async () => {

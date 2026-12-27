@@ -1,5 +1,26 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — CI verde após fixture determinística ARC-009
+
+- **TASK-ID:** `ARC-009-CROSS-TENANT-FIXTURE`.
+- **Causa corrigida:** o teste usava `otherTeam.id` como `domainId`; como as
+  sequências de `Team` e `Domain` são independentes, o caso podia atingir
+  `P2002` em vez de provar a FK composta `DomainVerification(teamId, domainId)`.
+- **Correção:** o fixture agora cria o domínio real do segundo tenant antes da
+  verificação e usa `otherDomain.id`, tornando a tentativa cross-tenant
+  determinística e mantendo a constraint de produção intacta.
+- **EVIDENCE:** GitHub Actions `Web Tests`, run `52055787120`, SHA
+  `1225cae71f9bbf177ecd94883d821c677c33eb69`, `completed/success`; typecheck,
+  lint, manifesto, supply-chain, ARM64, MCP, build, E2E WebAuthn, unit, tRPC,
+  API e integração passaram. A integração executou 37 arquivos, 122 testes
+  aprovados e 4 arquivos/13 testes ignorados conforme o escopo existente.
+- **Estado:** correção implementada e verificada no CI. ARC-009 permanece
+  `PARTIAL` porque o requisito cobre todas as entidades canônicas, não apenas
+  este cenário; o projeto permanece em **16,67% (20 PASS / 79 PARTIAL / 21
+  NOT_TESTED em 120)**.
+- **Próximo bloco:** escolher e implementar outro requisito local verificável,
+  sem publicar resultado externo ou homologação Oracle não executada.
+
 ## 2026-12-26 — CI verde do boundary de autenticação
 
 - **EVIDENCE:** Web Tests run `51907585008`, SHA

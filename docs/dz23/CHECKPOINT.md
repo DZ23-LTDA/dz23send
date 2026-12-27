@@ -10248,3 +10248,27 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   API e integração.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+## Bloco 2026-12-26 — cabeçalhos de entrega gerados pelo servidor
+
+- **Falha reproduzida por inspeção:** `buildHeaders()` aceitava cabeçalhos
+  fornecidos pelo cliente com os mesmos nomes dos cabeçalhos gerados pelo
+  servidor. Isso permitia substituir `List-Unsubscribe`, `Precedence`,
+  `In-Reply-To`, `References` e identificadores internos de rastreio.
+- **Correção aplicada:** esses nomes passaram a ser `server-owned` na
+  sanitização de `apps/web/src/server/utils/email-headers.ts`; valores do
+  cliente são descartados e os valores calculados pelo servidor permanecem
+  autoritativos.
+- **Teste de falha:**
+  `apps/web/src/server/utils/email-headers.unit.test.ts` agora tenta sobrescrever
+  todos os cabeçalhos protegidos e verifica que o spoofing não prevalece.
+- **Evidência local:**
+  `pnpm --filter web exec vitest run -c vitest.config.ts
+  src/server/utils/email-headers.unit.test.ts` → **7/7 PASS**, exit 0;
+  Prettier e `git diff --check` → PASS.
+- **Estado de publicação:** código e evidência ainda aguardam commit, push e
+  CI remoto. Nenhum PASS remoto foi declarado neste bloco.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** registrar o manifesto, publicar o commit e acompanhar
+  o workflow até estado terminal verde; se falhar, corrigir a causa antes de
+  qualquer novo bloco.

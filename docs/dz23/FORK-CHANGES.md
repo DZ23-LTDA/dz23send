@@ -461,3 +461,16 @@ altera a consulta de dados.
 
 EVIDENCE/CI: Web Tests `52170359699` — `completed/success`, 10m37s, com
 typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.
+## 2026-12-26 — server-owned delivery headers
+
+- `apps/web/src/server/utils/email-headers.ts`: `List-Unsubscribe`,
+  `List-Unsubscribe-Post`, `Precedence`, `In-Reply-To`, `References`,
+  `X-Entity-Ref-ID` e o identificador interno existente passaram a ser
+  cabeçalhos reservados; clientes não podem sobrescrevê-los.
+- `apps/web/src/server/utils/email-headers.unit.test.ts`: adicionada regressão
+  negativa que envia valores forjados e comprova que os valores calculados pelo
+  servidor continuam sendo usados.
+- Verificação local: suíte focalizada **7/7 PASS**; Prettier e `git diff --check`
+  **PASS**.
+- CI remoto: ainda pendente para este SHA; não tratar a verificação local como
+  aprovação de integração.

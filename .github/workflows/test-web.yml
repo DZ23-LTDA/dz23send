@@ -41,7 +41,7 @@ on:
 
 jobs:
   web-tests:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     # Bound the whole job as a second guard against a runner or service
     # remaining alive after a step-level timeout.
     timeout-minutes: 45

@@ -18,6 +18,27 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — ARC-011 proteção de mutações de domínio
+
+- **Problema confirmado:** `createDomain`, `startVerification`, `updateDomain`
+  e `deleteDomain` usavam `teamProcedure`/`domainProcedure` sem uma barreira
+  de administração; um Member autenticado poderia alterar configuração de
+  domínio do tenant.
+- **Correção aplicada:** criada `domainAdminProcedure` sobre a validação
+  tenant-scoped existente. Criação, verificação, alteração e exclusão exigem
+  Owner/Admin; `domains` e `getDomain` permanecem leitura autenticada do
+  tenant correto.
+- **Teste de falha:** `trpc.trpc.test.ts` → 1 arquivo / 11 testes PASS,
+  incluindo Member rejeitado em `domainAdminProcedure`; Prettier e
+  `git diff --check` PASS.
+- **Limite explícito:** templates, webhooks, suppression, dashboard e
+  operações de suporte ainda precisam de classificação/ligação equivalente;
+  ARC-011 continua `PARTIAL`.
+- **Estado:** código no commit `25fa746d`; checkpoint e manifesto precisam ser
+  regenerados e o CI completo do novo SHA precisa terminar verde.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — ARC-011 conectado aos módulos de correio
 
 - **Problema confirmado:** `aliases` e `mailbox` usavam somente a checagem de

@@ -295,7 +295,7 @@ export const teamModuleAdminProcedure = (module: ProductModule) =>
     return next();
   });
 
-export const domainProcedure = teamProcedure
+export const domainProcedure = teamResourceProcedure("SEND", "read")
   .input(z.object({ id: z.number() }))
   .use(async ({ ctx, next, input }) => {
     const domain = await db.domain.findUnique({

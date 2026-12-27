@@ -126,6 +126,24 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — consulta individual de domínio alinhada a SEND/read
+
+- **Problema confirmado:** `domain.domains` já exigia `SEND/read`, mas
+  `domain.getDomain` usava apenas `domainProcedure` baseado em membership.
+  Assim, `BILLING` e `SUPPORT` ainda podiam consultar detalhes de um domínio.
+- **Correção aplicada:** `domainProcedure` agora parte de
+  `teamResourceProcedure("SEND", "read")`; a autorização ocorre antes da
+  busca do domínio e preserva o `where` com `id + teamId`.
+- **Teste de falha:** `domain-security.trpc.test.ts` prova que membro SEND
+  consegue ler o domínio do tenant, billing recebe `UNAUTHORIZED` antes de
+  `db.domain.findUnique`, e o serviço `getDomain` não é chamado após a
+  negativa. Resultado: **4/4 testes PASS**, exit 0.
+- **Verificação adicional:** `pnpm --filter web typecheck` → PASS, exit 0;
+  Prettier e `git diff --check` → PASS.
+- **Publicação:** pendente de commit, manifesto e CI remoto neste checkpoint.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — RBAC de contatos por recurso
 
 - **Problema:** as rotas tRPC de contatos dependiam apenas de `teamProcedure` ou

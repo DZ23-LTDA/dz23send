@@ -21,7 +21,7 @@ export const teamRouter = createTRPCRouter({
     const selectedTeamId = parseActiveTeamCookie(ctx.headers);
     return teams.map((team) => {
       const role = team.teamUsers[0]?.role ?? null;
-      const { teamUsers, billingEmail, ...safeTeam } = team;
+      const { teamUsers: _teamUsers, billingEmail, ...safeTeam } = team;
       const canReadBillingEmail =
         role === "OWNER" || role === "ADMIN" || role === "BILLING";
 

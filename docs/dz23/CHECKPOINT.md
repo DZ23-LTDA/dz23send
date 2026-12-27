@@ -10,7 +10,7 @@
 - **Teste:** `apps/web/src/server/api/trpc.trpc.test.ts` verifica a resposta
   `NOT_FOUND / Team not found` e a consulta com `teamId_userId`.
 - **Verificação local:** `pnpm exec vitest run --config
-  vitest.trpc.config.ts src/server/api/trpc.trpc.test.ts` — **1 arquivo / 7
+vitest.trpc.config.ts src/server/api/trpc.trpc.test.ts` — **1 arquivo / 7
   testes PASS**; `git diff --check` — **PASS**.
 - **Limite:** esta evidência cobre apenas o middleware tRPC e não promove
   `ARC-010`: DB/RLS, filas, storage, busca, SMTP e suporte ainda exigem testes
@@ -31,6 +31,9 @@
 - **Evidência local:** 1 arquivo / 7 testes PASS, typecheck, Prettier e
   `git diff --check` PASS, todos exit code 0.
 - **Estado:** aguardando manifesto, commit, push e CI remoto deste bloco.
+- **Reteste CI:** o primeiro workflow do SHA `423b11d9` parou no lint por
+  variável desestruturada não usada (`teamUsers`); a correção foi renomeada
+  para `_teamUsers`, sem mudar o contrato ou desativar o lint.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
@@ -172,7 +175,7 @@
   exportação usam `contactBookResourceProcedure`, sempre preservando a busca
   do livro dentro do tenant.
 - **Teste de falha:** o teste tRPC `blocks Support from mutating a contact
-  book` cria um livro pertencente ao tenant e confirma que um papel `SUPPORT`
+book` cria um livro pertencente ao tenant e confirma que um papel `SUPPORT`
   recebe `UNAUTHORIZED` antes da operação; o teste passou.
 - **Evidência local:** `vitest.trpc.config.ts` → 1 arquivo / 13 testes PASS,
   exit code 0; `vitest.unit.config.ts` para `team-roles.unit.test.ts` → 1
@@ -469,7 +472,7 @@
   code 0. Os testes cobrem a fronteira Owner/Admin e a rejeição de tenant
   estrangeiro já existente.
 - **Verificações adicionais:** `git diff --check` PASS. `prisma generate
-  --no-engine` PASS; o generate normal foi bloqueado localmente por lock do
+--no-engine` PASS; o generate normal foi bloqueado localmente por lock do
   arquivo Windows `query_engine-windows.dll.node`, e o typecheck local não
   terminou após a geração sem engine — ambos aguardam validação no runner
   limpo do CI, sem serem declarados PASS.
@@ -498,7 +501,7 @@
 - **Teste de falha:** `smtp-options.unit.test.ts` força a rejeição do limiter e
   comprova que o callback termina com `SMTP authentication unavailable`.
 - **Verificação local:** `pnpm exec vitest run src/smtp-options.unit.test.ts
-  src/auth-failure-limiter.unit.test.ts` — **2 arquivos / 7 testes PASS**;
+src/auth-failure-limiter.unit.test.ts` — **2 arquivos / 7 testes PASS**;
   `pnpm run build` em `apps/smtp-server` — **PASS**; `git diff --check` —
   **PASS**.
 - **Limite:** esta fatia corrige a disponibilidade fail-closed do limiter local;
@@ -517,7 +520,7 @@
   administrativo, recovery codes de uso único, rate limit e autorização de
   procedimentos administrativos.
 - **Verificação:** `pnpm exec vitest run --config vitest.unit.config.ts
-  src/server/admin-mfa.unit.test.ts src/server/auth.unit.test.ts` — **2 arquivos /
+src/server/admin-mfa.unit.test.ts src/server/auth.unit.test.ts` — **2 arquivos /
   26 testes PASS**. A inspeção confirmou que produção exige
   `ADMIN_MFA_REQUIRED=true`, OAuth só é registrado com `OAUTH_ENABLED=true`, o
   callback de e-mail exige `emailVerified`, e o grant MFA é vinculado ao hash da
@@ -744,7 +747,7 @@
   registrar o texto bruto do erro.
 - **Testes locais:** `usage-job.unit.test.ts` e `safe-error.unit.test.ts` —
   **2 arquivos / 6 testes PASS**; typecheck, lint direcionado e `git diff
-  --check` — PASS. O teste injeta e verifica a remoção de e-mail, cartão e
+--check` — PASS. O teste injeta e verifica a remoção de e-mail, cartão e
   bearer token.
 - **EVIDENCE:** GitHub Actions `Web Tests`, run `52067476938`, SHA
   `f8782345`, `completed/success`. Typecheck, lint, manifesto, change-control,
@@ -1288,7 +1291,7 @@ src/server/mail/owned-dns-verification.dns-fixture.unit.test.ts` — **1/1
   inicializam workers fora do build e quando o flag explícito não está ativo.
   O comportamento padrão de produção permanece inalterado.
 - **Evidência local:** Prettier nos quatro arquivos → PASS; `vitest run
-  src/server/queue/runtime.unit.test.ts` → **3/3 PASS**, exit 0. No reinício
+src/server/queue/runtime.unit.test.ts` → **3/3 PASS**, exit 0. No reinício
   real com `DZ23_DISABLE_STARTUP_JOBS=true`, o log deixou de emitir os erros
   `WebhookQueueService/getaddrinfo ENOTFOUND undefined`; a rota `/login`
   permaneceu sem resposta dentro do timeout do navegador e, portanto, a
@@ -9814,7 +9817,7 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
   asset quadrado e usa proporções naturais com fallback compacto por ícone.
   Nenhum asset oficial foi substituído.
 - **Verificações:** Prettier e `git diff --check` → PASS; `pnpm --filter
-  marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
+marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   tempo disponível e foi interrompido; fica como `NOT_VERIFIED` local e será
   coberto pelo CI remoto.
 - **Limite:** a homologação visual atual ainda requer screenshot/trace em
@@ -10020,7 +10023,7 @@ src/server/mailer-dev-logging.unit.test.ts --reporter=dot` → 3 arquivos / 8
 ## Bloco 2026-12-26 — preview local sem jobs de background
 
 - **Problema:** o checkout atual podia ficar preso em `Compiling
-  /instrumentation` durante preview local quando `REDIS_URL` apontava para uma
+/instrumentation` durante preview local quando `REDIS_URL` apontava para uma
   dependência ausente; o `register()` importava e inicializava jobs de
   reconciliação antes de servir a página.
 - **Correção aplicada:** `DZ23_DISABLE_STARTUP_JOBS=true` é uma opção explícita

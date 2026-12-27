@@ -63,6 +63,8 @@ describe("webhookRouter domain filters", () => {
     });
     mockWebhookService.createWebhook.mockReset();
     mockWebhookService.updateWebhook.mockReset();
+    mockWebhookService.listWebhooks.mockReset();
+    mockWebhookService.listWebhookCalls.mockReset();
 
     mockDb.teamUser.findFirst.mockResolvedValue({
       teamId: 10,
@@ -136,5 +138,24 @@ describe("webhookRouter domain filters", () => {
       }),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     expect(mockWebhookService.createWebhook).not.toHaveBeenCalled();
+  });
+
+  it("rejects webhook configuration and delivery history reads for a Member", async () => {
+    mockDb.teamUser.findFirst.mockResolvedValue({
+      teamId: 10,
+      userId: 42,
+      role: "MEMBER",
+      team: { id: 10, name: "Acme" },
+    });
+
+    const caller = createCaller(getContext());
+
+    await expect(caller.list()).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    await expect(caller.listCalls({ limit: 20 })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+
+    expect(mockWebhookService.listWebhooks).not.toHaveBeenCalled();
+    expect(mockWebhookService.listWebhookCalls).not.toHaveBeenCalled();
   });
 });

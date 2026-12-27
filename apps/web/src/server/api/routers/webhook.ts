@@ -1,9 +1,5 @@
 import { z } from "zod/v3";
-import {
-  createTRPCRouter,
-  teamAdminProcedure,
-  teamProcedure,
-} from "~/server/api/trpc";
+import { createTRPCRouter, teamAdminProcedure } from "~/server/api/trpc";
 import { WebhookCallStatus, WebhookStatus } from "@prisma/client";
 import { WebhookEvents } from "@usesend/lib/src/webhook/webhook-events";
 import { WebhookService } from "~/server/service/webhook-service";
@@ -11,11 +7,11 @@ import { WebhookService } from "~/server/service/webhook-service";
 const EVENT_TYPES_ENUM = z.enum(WebhookEvents);
 
 export const webhookRouter = createTRPCRouter({
-  list: teamProcedure.query(async ({ ctx }) => {
+  list: teamAdminProcedure.query(async ({ ctx }) => {
     return WebhookService.listWebhooks(ctx.team.id);
   }),
 
-  getById: teamProcedure
+  getById: teamAdminProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
       return WebhookService.getWebhook({
@@ -104,7 +100,7 @@ export const webhookRouter = createTRPCRouter({
       });
     }),
 
-  listCalls: teamProcedure
+  listCalls: teamAdminProcedure
     .input(
       z.object({
         webhookId: z.string().optional(),
@@ -123,7 +119,7 @@ export const webhookRouter = createTRPCRouter({
       });
     }),
 
-  getCall: teamProcedure
+  getCall: teamAdminProcedure
     .input(z.object({ id: z.string() }))
     .query(async ({ ctx, input }) => {
       return WebhookService.getWebhookCall({

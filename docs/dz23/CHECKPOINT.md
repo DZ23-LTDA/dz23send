@@ -18,6 +18,26 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — leitura de webhooks restrita à administração do tenant
+
+- **Problema confirmado:** `webhook.list`, `getById`, `listCalls` e `getCall`
+  usavam `teamProcedure`. Assim, um membro autenticado do tenant podia
+  consultar configuração de endpoints e histórico/payloads de entregas, apesar
+  de todas as mutações já exigirem administração.
+- **Correção aplicada:** as quatro consultas agora usam `teamAdminProcedure`.
+  O serviço continua recebendo `ctx.team.id`, portanto a fronteira de tenant
+  permanece explícita; não houve mudança no fluxo administrativo nem no
+  endpoint público assinado.
+- **Teste de falha:**
+  `apps/web/src/server/api/routers/webhook-domain-filter.trpc.test.ts` prova
+  que um `MEMBER` recebe `UNAUTHORIZED` em `list` e `listCalls`, e que os
+  serviços de consulta não são chamados. Resultado: **4/4 testes PASS**, exit 0.
+- **Verificação adicional:** `pnpm --filter web typecheck` → PASS, exit 0;
+  Prettier e `git diff --check` → PASS.
+- **Publicação:** pendente de commit, manifesto e CI remoto neste checkpoint.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — RBAC de contatos por recurso
 
 - **Problema:** as rotas tRPC de contatos dependiam apenas de `teamProcedure` ou

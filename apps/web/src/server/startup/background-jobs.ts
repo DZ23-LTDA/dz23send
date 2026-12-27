@@ -13,6 +13,10 @@ export async function startBackgroundJobs() {
 
   if (isCloud()) {
     await import("~/server/jobs/usage-job");
+
+    if (process.env.STRIPE_SECRET_KEY && process.env.REDIS_URL) {
+      await import("~/server/jobs/stripe-reconciliation-job");
+    }
   }
 
   if (process.env.REDIS_URL) {

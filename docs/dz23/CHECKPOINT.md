@@ -10276,3 +10276,29 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** manter a evidência deste bloco no commit documental
   seguinte e acompanhar o respectivo workflow até estado terminal verde.
+## Bloco 2026-12-27 — DTO mínimo para detalhes de assinatura
+
+- **Falha reproduzida:** `billing.getSubscriptionDetails` retornava diretamente
+  o registro completo de `Subscription`, incluindo `paymentMethod` bruto,
+  identificadores de preço, campos de revogação e timestamps internos.
+- **Correção aplicada:** a rota agora usa `SAFE_SUBSCRIPTION_SELECT` e passa o
+  resultado por `toSafeSubscriptionDetails()`. O pagamento expõe somente tipo,
+  bandeira, últimos quatro dígitos e validade; `client_secret`,
+  `billing_details`, IDs e fingerprint não atravessam a API. A UI consome o
+  DTO tipado e não faz mais `JSON.parse` de conteúdo sensível.
+- **Teste de falha:**
+  `apps/web/src/server/billing/subscription-dto.unit.test.ts` tenta fornecer
+  `client_secret`, `billing_details`, `id`, fingerprint e campos internos; os
+  quatro testes verificam que somente o contrato mínimo é retornado.
+- **Evidência local:**
+  `pnpm --filter web exec vitest run -c vitest.config.ts
+  src/server/billing/subscription-dto.unit.test.ts` → **4/4 PASS**, exit 0;
+  Prettier e `git diff --check` → PASS. O teste tRPC de rota foi descartado
+  porque ficou preso no carregamento do grafo tRPC local por vários minutos e
+  não chegou a executar; isso permanece `NOT_VERIFIED` localmente, não PASS.
+- **Estado de publicação:** código em `c1d4ed67`, ainda aguardando push, CI e
+  evidência remota. Nenhuma aprovação de integração foi declarada.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** publicar o código, regenerar/verificar o manifesto,
+  acompanhar o CI completo e registrar o resultado sem ocultar falhas.

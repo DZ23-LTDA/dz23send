@@ -474,3 +474,17 @@ typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.
   **PASS**.
 - CI remoto: run `52174424951` no SHA `e3955696` terminou `completed/success`
   em 10m21s; todos os gates, incluindo integração, passaram.
+## 2026-12-27 — safe subscription DTO
+
+- `apps/web/src/server/api/routers/billing.ts` deixou de retornar o registro
+  Prisma completo de `Subscription`; usa uma projeção explícita e o mapper
+  `toSafeSubscriptionDetails`.
+- `apps/web/src/server/billing/subscription-dto.ts` limita o pagamento a
+  metadados de exibição e rejeita JSON inválido ou campos sensíveis.
+- `apps/web/src/server/billing/subscription-dto.unit.test.ts` prova que
+  `client_secret`, `billing_details`, IDs, fingerprint, `priceId` e motivo de
+  revogação não entram no DTO.
+- A página de billing passou a consumir o objeto seguro, sem parsear o valor
+  bruto persistido.
+- Verificação local: 4/4 testes PASS; Prettier e `git diff --check` PASS.
+- CI remoto: pendente para este bloco.

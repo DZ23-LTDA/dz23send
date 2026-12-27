@@ -43,7 +43,10 @@ export async function authenticateApiKey(token: string) {
       smtpToken.secret,
     );
     if (!credential) {
-      throw new UnsendApiError({ code: "FORBIDDEN", message: "Invalid API token" });
+      throw new UnsendApiError({
+        code: "FORBIDDEN",
+        message: "Invalid API token",
+      });
     }
     const team = await db.team.findUnique({
       where: { id: credential.teamId },
@@ -54,7 +57,10 @@ export async function authenticateApiKey(token: string) {
       },
     });
     if (!team) {
-      throw new UnsendApiError({ code: "FORBIDDEN", message: "Invalid API token" });
+      throw new UnsendApiError({
+        code: "FORBIDDEN",
+        message: "Invalid API token",
+      });
     }
     return {
       ...team,
@@ -94,7 +100,7 @@ export async function authenticateApiKey(token: string) {
       },
     })
     .catch((err) =>
-      logger.error({ err }, "Failed to update lastUsed on API key")
+      logger.error({ err }, "Failed to update lastUsed on API key"),
     );
 
   return {

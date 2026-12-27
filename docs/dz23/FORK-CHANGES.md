@@ -434,6 +434,7 @@ porque o ambiente local não possuía `DATABASE_URL`, `NEXTAUTH_URL` e
 EVIDENCE: teste focalizado 1 arquivo / 6 testes, typecheck, lint, Prettier e
 `git diff --check` passaram localmente, todos com exit code 0. CI remoto
 pendente para o SHA publicado.
+
 ## Projeção mínima do tenant na autenticação pública — 2026-12-27
 
 - `apps/web/src/server/service/api-service.ts`: a autenticação por API key
@@ -450,3 +451,10 @@ pendente para o SHA publicado.
 Esta mudança altera apenas o contrato interno da autenticação pública; não
 altera autorização, escopo de tenant ou permissões da API key.
 
+### Ajuste de tipos dos consumidores de analytics — 2026-12-27
+
+`apps/web/src/server/service/dashboard-service.ts` passou a tipar os dois
+serviços chamados pela API pública com `Pick<Team, "id">`, porque nenhum deles
+usa os demais campos do tenant. A alteração é a correção de integração
+necessária após o primeiro CI da projeção mínima; não amplia o payload nem
+altera a consulta de dados.

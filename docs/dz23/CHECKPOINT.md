@@ -16,7 +16,7 @@
   `apps/web/src/server/public-api/auth.ts` e
   `apps/web/src/server/public-api/hono.ts`.
 - **Teste focalizado:** `pnpm --filter web exec vitest run -c
-  vitest.config.ts src/server/service/api-service.unit.test.ts` — **1 arquivo /
+vitest.config.ts src/server/service/api-service.unit.test.ts` — **1 arquivo /
   6 testes PASS**, exit code 0. Prettier e `git diff --check` também PASS.
 - **Limite:** o typecheck/lint completo local ficou indisponível por
   bloqueio/timeout do ambiente e não foi convertido em PASS; o workflow
@@ -25,6 +25,16 @@
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** regenerar/verificar o manifesto, publicar e
   confirmar o CI remoto verde.
+
+### Correção de integração após CI — 2026-12-27
+
+- **CI:** run `52169190345` reprovou somente no typecheck porque os serviços
+  de analytics ainda tipavam o tenant como `Team` Prisma completo.
+- **Correção:** `apps/web/src/server/service/dashboard-service.ts` agora
+  recebe `Pick<Team, "id">` nos dois serviços; isso corresponde ao único
+  campo acessado e mantém o DTO mínimo.
+- **Estado:** correção local aplicada; novo typecheck focal/completo e CI
+  remoto ainda pendentes. O run vermelho foi investigado e não será ocultado.
 
 ## 2026-12-27 — teste tRPC rejeita seletor de tenant sem membership
 
@@ -52,7 +62,7 @@ vitest.trpc.config.ts src/server/api/trpc.trpc.test.ts` — **1 arquivo / 7
 - **Causa:** a rota usava `teamModuleProcedure(ProductModule.SEND)`, que
   verificava entitlement mas não a permissão de recurso `write`.
 - **Correção:** a rota usa `teamModuleScopedProcedure(ProductModule.SEND,
-  "write")`; o domínio continua sendo consultado com `id` e `teamId`.
+"write")`; o domínio continua sendo consultado com `id` e `teamId`.
 - **Arquivos alterados:**
   `apps/web/src/server/api/routers/domain.ts` e
   `apps/web/src/server/api/routers/domain-security.trpc.test.ts`.

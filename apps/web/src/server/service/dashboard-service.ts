@@ -5,7 +5,7 @@ import { Prisma, Team } from "@prisma/client";
 type EmailTimeSeries = {
   days?: number;
   domain?: number;
-  team: Team;
+  team: Pick<Team, "id">;
 };
 
 export async function emailTimeSeries(input: EmailTimeSeries) {
@@ -95,7 +95,7 @@ export async function emailTimeSeries(input: EmailTimeSeries) {
 
 type ReputationMetricsData = {
   domain?: number;
-  team: Team;
+  team: Pick<Team, "id">;
 };
 
 export async function reputationMetricsData(input: ReputationMetricsData) {

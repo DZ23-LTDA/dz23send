@@ -18,6 +18,7 @@
     "test:integration:prepare:local": "node scripts/run-test-command.mjs prepare",
     "test:integration": "node scripts/run-test-command.mjs integration",
     "test:integration:full": "pnpm test:integration:prepare:local && pnpm test:integration",
+    "test:e2e:webauthn": "playwright test -c playwright.config.ts",
     "test:coverage": "vitest run -c vitest.default.config.ts --coverage",
     "typecheck": "tsc --noEmit --pretty false",
     "probe:own-smtp": "node scripts/probe-own-smtp.mjs",
@@ -95,6 +96,7 @@
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@next/eslint-plugin-next": "^15.5.18",
+    "@playwright/test": "1.51.1",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/eslint": "^9.6.1",
     "@types/html-to-text": "^9.0.4",

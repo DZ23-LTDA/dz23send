@@ -1,0 +1,114 @@
+import { randomBytes } from "node:crypto";
+import { PrismaClient } from "@prisma/client";
+import { expect, test } from "@playwright/test";
+import type { BrowserContext } from "@playwright/test";
+
+const prisma = new PrismaClient();
+const e2eEmail = "passkey-e2e@example.test";
+
+async function createAuthenticatedSession() {
+  const user = await prisma.user.upsert({
+    where: { email: e2eEmail },
+    update: {
+      emailVerified: new Date(),
+      passkeyOnboardingDismissedAt: new Date(),
+    },
+    create: {
+      email: e2eEmail,
+      name: "Passkey E2E",
+      emailVerified: new Date(),
+      passkeyOnboardingDismissedAt: new Date(),
+    },
+  });
+
+  await prisma.passkeyCredential.deleteMany({ where: { userId: user.id } });
+  await prisma.webAuthnChallenge.deleteMany({ where: { userId: user.id } });
+  await prisma.session.deleteMany({ where: { userId: user.id } });
+
+  const sessionToken = randomBytes(32).toString("base64url");
+  await prisma.session.create({
+    data: {
+      sessionToken,
+      userId: user.id,
+      expires: new Date(Date.now() + 60 * 60 * 1000),
+    },
+  });
+
+  return sessionToken;
+}
+
+async function addSessionCookies(
+  context: BrowserContext,
+  sessionToken: string,
+) {
+  await context.addCookies([
+    {
+      name: "__Secure-next-auth.session-token",
+      value: sessionToken,
+      url: "https://localhost:3000",
+      httpOnly: true,
+      secure: true,
+      sameSite: "Lax",
+    },
+    {
+      name: "next-auth.session-token",
+      value: sessionToken,
+      url: "https://localhost:3000",
+      httpOnly: true,
+      secure: true,
+      sameSite: "Lax",
+    },
+  ]);
+}
+
+test.describe("Passkeys in the browser", () => {
+  test.beforeAll(async () => {
+    await prisma.$connect();
+  });
+
+  test.afterAll(async () => {
+    await prisma.user.deleteMany({ where: { email: e2eEmail } });
+    await prisma.$disconnect();
+  });
+
+  test("registers a local credential and uses it to sign in", async ({
+    page,
+    context,
+  }) => {
+    const sessionToken = await createAuthenticatedSession();
+    await addSessionCookies(context, sessionToken);
+
+    const cdp = await context.newCDPSession(page);
+    await cdp.send("WebAuthn.enable");
+    await cdp.send("WebAuthn.addVirtualAuthenticator", {
+      options: {
+        protocol: "ctap2",
+        transport: "internal",
+        hasResidentKey: true,
+        hasUserVerification: true,
+        isUserVerified: true,
+        automaticPresenceSimulation: true,
+      },
+    });
+
+    await page.goto("/settings/security");
+    await expect(
+      page.getByRole("heading", { name: "Chaves de acesso" }),
+    ).toBeVisible();
+    await page
+      .getByRole("button", { name: "Adicionar nova chave de acesso" })
+      .click();
+    await expect(page.getByRole("status")).toContainText(
+      "Chave de acesso adicionada.",
+    );
+    await expect(page.getByText("Passkey")).toBeVisible();
+
+    await context.clearCookies();
+    await page.goto("/login");
+    await page
+      .getByRole("button", { name: "Entrar com chave de acesso" })
+      .click();
+    await page.waitForURL("**/dashboard", { waitUntil: "domcontentloaded" });
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
+});

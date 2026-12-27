@@ -59,6 +59,8 @@ jobs:
       API_RATE_LIMIT: "2"
       AUTH_EMAIL_RATE_LIMIT: "5"
       RUN_INTEGRATION: "true"
+      DZ23_WEBAUTHN_ORIGIN: https://localhost:3000
+      DZ23_WEBAUTHN_RP_ID: localhost
       DZ23_DKIM_MASTER_KEY: ci-dkim-master-key-01234567890123456789012345
       DZ23_MCP_INTERNAL_SECRET: ci-mcp-internal-secret-012345678901234567890
     services:
@@ -276,6 +278,12 @@ jobs:
 
       - name: Prepare test database schema
         run: pnpm --filter=web test:integration:prepare
+
+      - name: Install Chromium for browser security tests
+        run: pnpm --filter=web exec playwright install --with-deps chromium
+
+      - name: Run Passkey WebAuthn E2E
+        run: pnpm --filter=web test:e2e:webauthn
 
       - name: Run unit tests
         run: pnpm --filter=web test:unit

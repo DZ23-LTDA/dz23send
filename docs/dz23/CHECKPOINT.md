@@ -1,5 +1,31 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — SMTP AUTH falha fechada quando limiter local indisponível
+
+- **TASK-ID:** `SEC-005-SMTP-LIMITER-FAIL-CLOSED`.
+- **Branch/SHA do código:** `dz23/main` / `ded34df7`.
+- **Escopo:** `apps/smtp-server/src/smtp-options.ts` e seu teste de proteção
+  contra brute force.
+- **Falha encontrada:** a Promise de `authFailureLimiter.beforeAttempt()` era
+  disparada sem `.catch()`. Se o limiter rejeitasse, o callback do SMTP nunca
+  era chamado e a conexão podia permanecer pendente até timeout.
+- **Correção:** o fluxo agora captura a rejeição e chama o callback com erro
+  controlado `SMTP authentication unavailable`; também captura os campos
+  normalizados de usuário e senha após a validação inicial.
+- **Teste de falha:** `smtp-options.unit.test.ts` força a rejeição do limiter e
+  comprova que o callback termina com `SMTP authentication unavailable`.
+- **Verificação local:** `pnpm exec vitest run src/smtp-options.unit.test.ts
+  src/auth-failure-limiter.unit.test.ts` — **2 arquivos / 7 testes PASS**;
+  `pnpm run build` em `apps/smtp-server` — **PASS**; `git diff --check` —
+  **PASS**.
+- **Limite:** esta fatia corrige a disponibilidade fail-closed do limiter local;
+  fail2ban/CrowdSec e o restante da matriz `SEC-005` continuam pendentes de
+  homologação operacional.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** commit, regenerar/verificar manifesto, publicar e aguardar
+  o CI remoto completo.
+
 ## 2026-12-27 — auditoria SEC-004 de autenticação administrativa sem bypass novo
 
 - **TASK-ID:** `SEC-004-AUTH-ADMIN-NEGATIVE-AUDIT`.

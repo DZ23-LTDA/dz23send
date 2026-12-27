@@ -3,6 +3,10 @@ import { HTTPException } from "hono/http-exception";
 import { StatusCode, ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod4";
 import { logger } from "../logger/log";
+import {
+  safeErrorDetails,
+  safeErrorMessage,
+} from "../observability/safe-error";
 
 export const ErrorCode = z.enum([
   "BAD_REQUEST",
@@ -68,13 +72,7 @@ function statusToCode(status: StatusCode): ErrorCodeValue {
 export class UnsendApiError extends HTTPException {
   public readonly code: ErrorCodeValue;
 
-  constructor({
-    code,
-    message,
-  }: {
-    code: ErrorCodeValue;
-    message: string;
-  }) {
+  constructor({ code, message }: { code: ErrorCodeValue; message: string }) {
     super(codeToStatus(code), { message });
     this.code = code;
   }
@@ -87,8 +85,13 @@ export function handleError(err: Error, c: Context): Response {
   if (err instanceof UnsendApiError) {
     if (err.status >= 500) {
       logger.error(
-        { name: err.name, code: err.code, status: err.status, err },
-        err.message
+        {
+          name: err.name,
+          code: err.code,
+          status: err.status,
+          error: safeErrorDetails(err),
+        },
+        safeErrorMessage(err),
       );
     }
     return c.json(
@@ -98,7 +101,7 @@ export function handleError(err: Error, c: Context): Response {
           message: err.message,
         },
       },
-      { status: err.status }
+      { status: err.status },
     );
   }
 
@@ -109,8 +112,12 @@ export function handleError(err: Error, c: Context): Response {
   if (err instanceof HTTPException) {
     if (err.status >= 500) {
       logger.error(
-        { message: err.message, status: err.status, err },
-        "HTTPException"
+        {
+          message: safeErrorMessage(err),
+          status: err.status,
+          error: safeErrorDetails(err),
+        },
+        "HTTPException",
       );
     }
     const code = statusToCode(err.status);
@@ -121,7 +128,7 @@ export function handleError(err: Error, c: Context): Response {
           message: err.message,
         },
       },
-      { status: err.status }
+      { status: err.status },
     );
   }
 
@@ -130,13 +137,12 @@ export function handleError(err: Error, c: Context): Response {
    */
   logger.error(
     {
-      err,
+      error: safeErrorDetails(err),
       name: err.name,
-      message: err.message,
-      cause: err.cause,
-      stack: err.stack,
+      message: safeErrorMessage(err),
+      cause: safeErrorDetails(err.cause),
     },
-    "unhandled exception"
+    "unhandled exception",
   );
   return c.json(
     {
@@ -145,6 +151,6 @@ export function handleError(err: Error, c: Context): Response {
         message: "something unexpected happened",
       },
     },
-    { status: 500 }
+    { status: 500 },
   );
 }

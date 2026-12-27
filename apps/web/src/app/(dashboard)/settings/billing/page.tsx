@@ -57,11 +57,6 @@ export default function SettingsPage() {
     if (url) window.location.href = url;
   };
 
-  const paymentMethod =
-    subscription?.paymentMethod && subscription.paymentMethod !== "null"
-      ? JSON.parse(subscription.paymentMethod)
-      : {};
-
   if (!currentIsAdmin) {
     return null;
   }
@@ -105,11 +100,13 @@ export default function SettingsPage() {
           </p>
         </div>
         <div className="mt-6 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {([
-            ["SEND", "DZ23 Send", "API e SMTP para envio transacional"],
-            ["FORWARD", "DZ23 Forward", "MX, aliases e encaminhamento"],
-            ["MAILBOX", "DZ23 Mailbox", "Webmail, IMAP e JMAP"],
-          ] as const).map(([module, title, description]) => {
+          {(
+            [
+              ["SEND", "DZ23 Send", "API e SMTP para envio transacional"],
+              ["FORWARD", "DZ23 Forward", "MX, aliases e encaminhamento"],
+              ["MAILBOX", "DZ23 Mailbox", "Webmail, IMAP e JMAP"],
+            ] as const
+          ).map(([module, title, description]) => {
             const entitlement = moduleEntitlements?.[module];
             return (
               <div key={module} className="rounded-lg border p-4">
@@ -146,21 +143,23 @@ export default function SettingsPage() {
             {subscription ? (
               <div className="mt-2">
                 <div className="text-lg font-mono uppercase flex items-center gap-2">
-                  {subscription.paymentMethod &&
-                  subscription.paymentMethod !== "null" ? (
+                  {subscription.paymentMethod?.type === "card" ? (
                     <>
                       <span>💳</span>
                       <span className="capitalize">
-                        {paymentMethod?.card?.brand || ""} ••••{" "}
-                        {paymentMethod?.card?.last4 || ""}
+                        {subscription.paymentMethod.brand || "Card"} ••••{" "}
+                        {subscription.paymentMethod.last4 || ""}
                       </span>
-                      {paymentMethod?.card && (
-                        <span className="text-sm text-muted-foreground lowercase">
-                          (Expires: {paymentMethod.card.exp_month}/
-                          {paymentMethod.card.exp_year})
-                        </span>
-                      )}
+                      {subscription.paymentMethod.expMonth &&
+                        subscription.paymentMethod.expYear && (
+                          <span className="text-sm text-muted-foreground lowercase">
+                            (Expires: {subscription.paymentMethod.expMonth}/
+                            {subscription.paymentMethod.expYear})
+                          </span>
+                        )}
                     </>
+                  ) : subscription.paymentMethod?.type === "manual" ? (
+                    "Manual payment"
                   ) : (
                     "No Payment Method"
                   )}

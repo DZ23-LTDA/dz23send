@@ -14,6 +14,10 @@ import {
 import { db } from "~/server/db";
 import { TeamService } from "~/server/service/team-service";
 import { getModuleEntitlements } from "~/server/billing/module-entitlements";
+import {
+  SAFE_SUBSCRIPTION_SELECT,
+  toSafeSubscriptionDetails,
+} from "~/server/billing/subscription-dto";
 
 export const billingRouter = createTRPCRouter({
   createCheckoutSession: teamBillingProcedure
@@ -45,9 +49,10 @@ export const billingRouter = createTRPCRouter({
     const subscription = await db.subscription.findFirst({
       where: { teamId: ctx.team.id },
       orderBy: { status: "asc" },
+      select: SAFE_SUBSCRIPTION_SELECT,
     });
 
-    return subscription;
+    return toSafeSubscriptionDetails(subscription);
   }),
 
   getModuleEntitlements: teamBillingReadProcedure.query(async ({ ctx }) => {

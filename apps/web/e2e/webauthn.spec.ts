@@ -87,7 +87,13 @@ test.describe("Passkeys in the browser", () => {
       },
     });
 
-    await page.goto("/settings/security");
+    const settingsResponse = await page.goto("/settings/security");
+    console.log(
+      `Passkey E2E settings navigation: status=${settingsResponse?.status()} url=${page.url()}`,
+    );
+    if (!page.url().endsWith("/settings/security")) {
+      throw new Error(`Settings navigation redirected to ${page.url()}`);
+    }
     await expect(
       page.getByRole("heading", { name: "Chaves de acesso" }),
     ).toBeVisible();

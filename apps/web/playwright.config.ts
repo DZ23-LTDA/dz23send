@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.WEBAUTHN_E2E_BASE_URL ?? "https://localhost:3000";
+const baseURL = process.env.WEBAUTHN_E2E_BASE_URL ?? "http://localhost:3000";
 
 export default defineConfig({
   testDir: "./e2e",
@@ -17,7 +17,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "pnpm exec next dev --turbopack --experimental-https -p 3000",
+    command: "pnpm exec next start -p 3000",
     cwd: ".",
     url: baseURL,
     reuseExistingServer: !process.env.CI,

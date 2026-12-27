@@ -45,17 +45,17 @@ async function addSessionCookies(
     {
       name: "__Secure-next-auth.session-token",
       value: sessionToken,
-      url: "https://localhost:3000",
+      url: "http://localhost:3000",
       httpOnly: true,
-      secure: true,
+      secure: false,
       sameSite: "Lax",
     },
     {
       name: "next-auth.session-token",
       value: sessionToken,
-      url: "https://localhost:3000",
+      url: "http://localhost:3000",
       httpOnly: true,
-      secure: true,
+      secure: false,
       sameSite: "Lax",
     },
   ]);

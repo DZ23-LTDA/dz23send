@@ -9,8 +9,8 @@
 - **Correção:** o fixture agora cria o domínio real do segundo tenant antes da
   verificação e usa `otherDomain.id`, tornando a tentativa cross-tenant
   determinística e mantendo a constraint de produção intacta.
-- **EVIDENCE:** GitHub Actions `Web Tests`, run `52055787120`, SHA
-  `1225cae71f9bbf177ecd94883d821c677c33eb69`, `completed/success`; typecheck,
+- **EVIDENCE:** GitHub Actions `Web Tests`, run `52057215872`, SHA
+  `e96620eb69232c0af9ed165b4ed90a2c4bc37ed3`, `completed/success`; typecheck,
   lint, manifesto, supply-chain, ARM64, MCP, build, E2E WebAuthn, unit, tRPC,
   API e integração passaram. A integração executou 37 arquivos, 122 testes
   aprovados e 4 arquivos/13 testes ignorados conforme o escopo existente.

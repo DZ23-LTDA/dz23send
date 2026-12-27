@@ -9,6 +9,7 @@ const { mockDb, mockSendTeamInviteEmail } = vi.hoisted(() => ({
     },
     teamInvite: {
       findFirst: vi.fn(),
+      findMany: vi.fn(),
     },
   },
   mockSendTeamInviteEmail: vi.fn(),
@@ -57,6 +58,7 @@ describe("teamRouter.resendTeamInvite authorization", () => {
     mockDb.teamUser.findUnique.mockReset();
     mockDb.teamUser.findMany.mockReset();
     mockDb.teamInvite.findFirst.mockReset();
+    mockDb.teamInvite.findMany.mockReset();
     mockSendTeamInviteEmail.mockReset();
 
     const membership = {
@@ -189,5 +191,20 @@ describe("teamRouter.resendTeamInvite authorization", () => {
       code: "UNAUTHORIZED",
     });
     expect(mockDb.teamUser.findMany).not.toHaveBeenCalled();
+  });
+
+  it("blocks members from listing tenant invites", async () => {
+    mockDb.teamUser.findUnique.mockResolvedValue({
+      teamId: 1,
+      userId: 1,
+      role: "MEMBER",
+      team: { id: 1, name: "Team One" },
+    });
+
+    const caller = createCaller(getContext());
+    await expect(caller.getTeamInvites()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    expect(mockDb.teamInvite.findMany).not.toHaveBeenCalled();
   });
 });

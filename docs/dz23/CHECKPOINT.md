@@ -42,6 +42,26 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120
   requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — convites do tenant protegidos por administração
+
+- **Problema:** `getTeamInvites` usava `teamProcedure` e expunha a lista de
+  convites do tenant, incluindo endereços, a qualquer membro autenticado.
+  As demais operações de convite já exigiam administração.
+- **Correção aplicada:** `getTeamInvites` passou a usar `teamAdminProcedure`.
+  `deleteTeamUser` permaneceu em `teamProcedure` deliberadamente, pois o
+  serviço contém a regra de auto-saída que não deve ser substituída por uma
+  restrição administrativa genérica.
+- **Teste de falha:** `team-security.trpc.test.ts` confirma que um `MEMBER`
+  recebe `UNAUTHORIZED` e que `teamInvite.findMany` não é chamado.
+- **Evidência local:** suíte focalizada → 1 arquivo / 5 testes PASS, exit code
+  0; `pnpm --filter web typecheck` → PASS, exit code 0; Prettier e
+  `git diff --check` → PASS. Uma primeira execução reproduziu `ReferenceError`
+  por import removido; o reteste após restaurar a dependência passou.
+- **Limite:** o bloco não altera as regras de convite em produção nem promove
+  requisitos comerciais; a matriz oficial continua em 16,67%.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120
+  requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — router de e-mails com autorização SEND
 
 - **Problema:** `emails` e `exportEmails` usavam `teamProcedure`, e `getEmail`,

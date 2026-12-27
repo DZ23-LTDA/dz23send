@@ -33,7 +33,7 @@ export const teamRouter = createTRPCRouter({
     return TeamService.getTeamUsers(ctx.team.id);
   }),
 
-  getTeamInvites: teamProcedure.query(async ({ ctx }) => {
+  getTeamInvites: teamAdminProcedure.query(async ({ ctx }) => {
     return TeamService.getTeamInvites(ctx.team.id);
   }),
 

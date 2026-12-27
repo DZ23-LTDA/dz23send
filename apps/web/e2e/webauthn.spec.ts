@@ -86,6 +86,7 @@ test.describe("Passkeys in the browser", () => {
     context,
   }) => {
     const browserDiagnostics: string[] = [];
+    const passkeyAlert = page.locator('p[role="alert"]');
     page.on("pageerror", (error) => {
       browserDiagnostics.push(`pageerror:${error.name}:${error.message}`);
     });
@@ -146,11 +147,11 @@ test.describe("Passkeys in the browser", () => {
         timeout: 15_000,
       }),
       page
-        .getByRole("alert")
+        .locator('p[role="alert"]')
         .waitFor({ state: "visible", timeout: 15_000 })
         .then(async () => {
           throw new Error(
-            `Passkey login rejected: ${(await page.getByRole("alert").innerText()) || "empty alert"}; diagnostics=${browserDiagnostics.join(" | ") || "none"}`,
+            `Passkey login rejected: ${(await passkeyAlert.innerText()) || "empty alert"}; diagnostics=${browserDiagnostics.join(" | ") || "none"}`,
           );
         }),
     ]);

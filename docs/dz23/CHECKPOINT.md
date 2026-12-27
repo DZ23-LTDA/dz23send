@@ -58,6 +58,23 @@ vitest.trpc.config.ts src/server/api/trpc.trpc.test.ts` — **1 arquivo / 7
 - **Próximo passo exato:** gerar/verificar manifesto, publicar e confirmar CI
   remoto verde.
 
+## Bloco — remoção de caminho interno de anexos do webmail — 2026-12-27
+
+- **Branch/SHA de partida:** `dz23/main` em `a9bd151a`.
+- **Objetivo:** não expor `storageKey` interno no retorno de
+  `mailbox.message`.
+- **Correção:** removido `storageKey` do `select` dos anexos na resposta de
+  leitura; operações internas de exportação/envio não foram alteradas.
+- **Arquivo alterado:** `apps/web/src/server/api/routers/mailbox.ts`.
+- **Verificações locais:** typecheck PASS; lint PASS; Prettier PASS;
+  `git diff --check` PASS. A integração local ficou
+  `BLOCKED_BY_EXTERNAL_DEPENDENCY` antes da coleta por ausência de
+  `DATABASE_URL`, `NEXTAUTH_URL` e `REDIS_URL`; não foi contada como PASS.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** gerar/verificar manifesto, publicar e confirmar os
+  testes de integração no CI remoto.
+
 ## Bloco — proteção de tokens de destinos de encaminhamento — 2026-12-27
 
 - **Branch/SHA de partida:** `dz23/main` em `dd1c206d`.

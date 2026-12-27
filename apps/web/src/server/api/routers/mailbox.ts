@@ -910,7 +910,6 @@ export const mailboxRouter = createTRPCRouter({
               filename: true,
               mimeType: true,
               sizeBytes: true,
-              storageKey: true,
             },
           },
           labels: {

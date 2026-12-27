@@ -406,3 +406,17 @@ pendente para o SHA desta alteração.
 EVIDENCE: teste focalizado 1 arquivo / 2 testes, typecheck, lint, Prettier e
 `git diff --check` passaram localmente, todos com exit code 0. CI remoto
 pendente para o SHA desta alteração.
+
+## Remoção de storage key da resposta do webmail — 2026-12-27
+
+- `apps/web/src/server/api/routers/mailbox.ts`: a consulta `mailbox.message`
+  deixou de retornar `storageKey` dos anexos. O caminho de storage permanece
+  disponível somente em operações internas de exportação/envio e no endpoint
+  autorizado de download, que valida tenant, mailbox, mensagem e attachment.
+- O cliente continua usando `attachmentDownloadUrl`; não há consumidor de
+  `storageKey` na tela de leitura.
+
+EVIDENCE: typecheck, lint, Prettier e `git diff --check` passaram localmente,
+todos com exit code 0. O teste de integração do mailbox não coletou testes
+porque o ambiente local não possuía `DATABASE_URL`, `NEXTAUTH_URL` e
+`REDIS_URL`; o CI remoto permanece o gate de integração.

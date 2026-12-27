@@ -8,7 +8,7 @@ import { enforceApiRateLimit } from "~/server/public-api/rate-limit";
 import { getTeamFromToken } from "~/server/public-api/auth";
 import { UnsendApiError } from "./api-error";
 import { ApiPermission, ProductModule, Team } from "@prisma/client";
-import { logger } from "../logger/log";
+import { logPublicApiFailure } from "./logging";
 import {
   assertMcpCapability,
   getMcpModuleForPath,
@@ -127,7 +127,7 @@ export function getApp() {
       if (error instanceof UnsendApiError) {
         throw error;
       }
-      logger.error({ err: error }, "Error in getTeamFromToken middleware");
+      logPublicApiFailure(error, "Error in getTeamFromToken middleware");
       throw new UnsendApiError({
         code: "INTERNAL_SERVER_ERROR",
         message: "Authentication failed",

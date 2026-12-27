@@ -41,6 +41,28 @@
   PARTIAL; não há afirmação de fechamento global de RBAC.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120
   requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
+## Bloco 2026-12-27 — router de e-mails com autorização SEND
+
+- **Problema:** `emails` e `exportEmails` usavam `teamProcedure`, e `getEmail`,
+  `cancelEmail` e `updateEmailScheduledAt` usavam apenas `emailProcedure`.
+  Isso validava tenant/ID, mas não aplicava a matriz de recurso `SEND` ao
+  acesso a conteúdo e eventos de envio.
+- **Correção aplicada:** criada `emailResourceProcedure`, que compõe a busca
+  tenant-scoped do e-mail com `canAccessTeamResource(..., "SEND", action)`.
+  Listagem/exportação usam `SEND/read`; detalhe usa `read`; cancelamento e
+  reagendamento usam `write`.
+- **Teste de falha:** Support com e-mail pertencente ao tenant é rejeitado com
+  `UNAUTHORIZED` antes do handler (`emailReadPing`); isso cobre a tentativa de
+  ler dados de envio fora da matriz operacional.
+- **Evidência local:** `vitest.trpc.config.ts` → 1 arquivo / 15 testes PASS,
+  exit code 0; `pnpm --filter web typecheck` → PASS, exit code 0; Prettier e
+  `git diff --check` → PASS.
+- **Limite:** a proteção de autorização não substitui o E2E/API público de
+  envio nem homologa entregabilidade externa; requisitos SEND/F1/F2 continuam
+  classificados conforme a matriz.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120
+  requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** regenerar/verificar o manifesto, publicar este bloco
   e aguardar o Web Tests completo; tratar qualquer falha real antes de declarar
   CI verde.

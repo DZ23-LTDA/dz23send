@@ -6,8 +6,8 @@ import type { SesBounce } from "~/types/aws-types";
 
 import {
   createTRPCRouter,
-  emailProcedure,
-  teamProcedure,
+  emailResourceProcedure,
+  teamResourceProcedure,
 } from "~/server/api/trpc";
 import { db } from "~/server/db";
 import { env } from "~/env";
@@ -39,10 +39,7 @@ const getBounceReasonFromParsed = (
   if (diagnostic) return diagnostic;
 
   const type = (bounce.bounceType ?? "").toString().trim() as
-    | "Transient"
-    | "Permanent"
-    | "Undetermined"
-    | "";
+    "Transient" | "Permanent" | "Undetermined" | "";
   const subtype = (bounce.bounceSubType ?? "")
     .toString()
     .trim()
@@ -79,7 +76,7 @@ const getBounceReasonFromParsed = (
 };
 
 export const emailRouter = createTRPCRouter({
-  emails: teamProcedure
+  emails: teamResourceProcedure("SEND", "read")
     .input(
       z.object({
         page: z.number().optional(),
@@ -126,7 +123,7 @@ export const emailRouter = createTRPCRouter({
       return { emails };
     }),
 
-  exportEmails: teamProcedure
+  exportEmails: teamResourceProcedure("SEND", "read")
     .input(
       z.object({
         status: z.enum(statuses).optional().nullable(),
@@ -222,7 +219,7 @@ export const emailRouter = createTRPCRouter({
       });
     }),
 
-  getEmail: emailProcedure.query(async ({ input }) => {
+  getEmail: emailResourceProcedure("read").query(async ({ input }) => {
     const email = await db.email.findUnique({
       where: {
         id: input.id,
@@ -252,11 +249,11 @@ export const emailRouter = createTRPCRouter({
     return { ...email, contentRetentionDays: env.EMAIL_CLEANUP_DAYS ?? null };
   }),
 
-  cancelEmail: emailProcedure.mutation(async ({ input }) => {
+  cancelEmail: emailResourceProcedure("write").mutation(async ({ input }) => {
     await cancelEmail(input.id);
   }),
 
-  updateEmailScheduledAt: emailProcedure
+  updateEmailScheduledAt: emailResourceProcedure("write")
     .input(z.object({ scheduledAt: z.string().datetime() }))
     .mutation(async ({ input }) => {
       await updateEmail(input.id, { scheduledAt: input.scheduledAt });

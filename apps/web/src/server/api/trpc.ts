@@ -307,6 +307,17 @@ export const emailProcedure = teamProcedure
     return next({ ctx: { ...ctx, email } });
   });
 
+export const emailResourceProcedure = (action: "read" | "write" | "manage") =>
+  emailProcedure.use(async ({ ctx, next }) => {
+    if (!canAccessTeamResource(ctx.teamUser.role, "SEND", action)) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You are not authorized for email operations",
+      });
+    }
+    return next();
+  });
+
 export const apiKeyProcedure = teamProcedure
   .input(z.object({ id: z.number() }))
   .use(async ({ ctx, next, input }) => {

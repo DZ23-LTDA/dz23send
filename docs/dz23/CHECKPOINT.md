@@ -1,5 +1,30 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — boundaries WebAuthn não refletem detalhes internos
+
+- **TASK-ID:** `SEC-009-PASSKEY-ERROR-BOUNDARY`.
+- **Branch/SHA do código:** `dz23/main` / `2e80d9b9`.
+- **Causa encontrada:** as rotas de autenticação, registro, revogação e
+  step-up de passkeys devolviam `error.message` diretamente ao cliente; uma
+  exceção de banco, provedor ou validação poderia expor senha, token ou PII.
+- **Correção:** as sete rotas WebAuthn passaram a responder mensagens públicas
+  fixas por operação, sem refletir a exceção interna. O contrato de sucesso,
+  autenticação e status HTTP existente foi preservado.
+- **Teste de falha:** `apps/web/src/app/api/auth/passkeys/authenticate/options/route.api.test.ts`
+  injeta `database password bearer-secret@example.test` e comprova resposta
+  `400` fixa, sem nenhum valor sensível; a suíte focalizada executou **1
+  arquivo / 3 testes PASS**.
+- **Verificação local:** Prettier e `git diff --check` — PASS. ESLint
+  focalizado não produziu saída nem exit code por janela prolongada e foi
+  interrompido: `NOT_VERIFIED`; o gate autoritativo do CI ainda está pendente.
+- **Limite:** esta fatia fecha os boundaries de erro das rotas passkey, mas não
+  promove SEC-009: ainda é necessária a auditoria completa de fontes de erro,
+  logs e revisão independente.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** publicar o checkpoint, aguardar todos os gates do CI e
+  continuar com o próximo requisito MUST verificável.
+
 ## 2026-12-27 — boundary de recuperação não expõe detalhes de erro com CI verde
 
 - **TASK-ID:** `SEC-009-RECOVERY-CODE-ERROR-BOUNDARY`.

@@ -45,6 +45,21 @@
   e aguardar o Web Tests completo; tratar qualquer falha real antes de declarar
   CI verde.
 
+## Reteste do bloco de contatos — correção de tipagem
+
+- **Falha observada no CI:** Web Tests `52111000512` falhou no typecheck, antes
+  dos demais gates, porque a assinatura de `teamResourceProcedure` ainda usava
+  uma união local sem `CONTACTS`. O erro real foi `TS2345` em
+  `apps/web/src/server/api/routers/contacts.ts` nas rotas de listagem e criação.
+- **Correção aplicada:** `teamResourceProcedure` agora recebe o tipo central
+  `TeamResource` de `team-roles.ts`, eliminando a segunda fonte de verdade e
+  incluindo `CONTACTS` sem cast ou desativação de tipos.
+- **Reteste local:** `pnpm --filter web typecheck` → PASS, exit code 0;
+  `vitest.trpc.config.ts` → 1 arquivo / 13 testes PASS, exit code 0;
+  `git diff --check` → PASS.
+- **Estado do CI anterior:** `52111000512` → FAIL confirmado por erro de
+  compilação; o próximo run é obrigatório para validar a correção integrada.
+
 ## Bloco 2026-12-27 — ARC-011 campanhas na fronteira SEND
 
 - **Problema confirmado:** campanhas usavam `teamProcedure` genérico para

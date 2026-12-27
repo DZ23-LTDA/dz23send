@@ -21,7 +21,10 @@ import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
 import { parseActiveTeamCookie } from "~/server/team-selection";
 import { TeamService } from "~/server/service/team-service";
 import { isAdminMfaAuthorized } from "~/server/admin-mfa";
-import { canAccessTeamResource } from "~/server/team-roles";
+import {
+  canAccessTeamResource,
+  type TeamResource,
+} from "~/server/team-roles";
 
 /**
  * 1. CONTEXT
@@ -232,7 +235,7 @@ export const teamModuleScopedProcedure = (
   });
 
 export const teamResourceProcedure = (
-  resource: "TEMPLATES" | "DASHBOARD" | "SEND" | "FORWARD" | "MAILBOX",
+  resource: TeamResource,
   action: "read" | "write" | "manage",
 ) =>
   teamProcedure.use(async ({ ctx, next }) => {

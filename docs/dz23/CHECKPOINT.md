@@ -18,6 +18,33 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — RBAC de contatos por recurso
+
+- **Problema:** as rotas tRPC de contatos dependiam apenas de `teamProcedure` ou
+  `contactBookProcedure`; isso validava tenant e livro de contatos, mas não
+  aplicava a autorização por recurso/ação depois que o papel era carregado.
+- **Correção aplicada:** `CONTACTS` foi adicionado à matriz central de recursos.
+  Membros mantêm acesso operacional de leitura/escrita; Support não recebe
+  acesso operacional. Listagem/criação usam `teamResourceProcedure`, e detalhes,
+  edição, exclusão, inclusão, exclusão em lote, reenvio de double opt-in e
+  exportação usam `contactBookResourceProcedure`, sempre preservando a busca
+  do livro dentro do tenant.
+- **Teste de falha:** o teste tRPC `blocks Support from mutating a contact
+  book` cria um livro pertencente ao tenant e confirma que um papel `SUPPORT`
+  recebe `UNAUTHORIZED` antes da operação; o teste passou.
+- **Evidência local:** `vitest.trpc.config.ts` → 1 arquivo / 13 testes PASS,
+  exit code 0; `vitest.unit.config.ts` para `team-roles.unit.test.ts` → 1
+  arquivo / 14 testes PASS, exit code 0; Prettier e `git diff --check` PASS.
+- **Código:** commit `541ea401`.
+- **Limite:** a evidência local cobre middleware e matriz, não substitui o
+  workflow completo nem a homologação de cada tela de contatos. ARC-011 segue
+  PARTIAL; não há afirmação de fechamento global de RBAC.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120
+  requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar/verificar o manifesto, publicar este bloco
+  e aguardar o Web Tests completo; tratar qualquer falha real antes de declarar
+  CI verde.
+
 ## Bloco 2026-12-27 — ARC-011 campanhas na fronteira SEND
 
 - **Problema confirmado:** campanhas usavam `teamProcedure` genérico para

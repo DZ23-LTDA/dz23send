@@ -39,6 +39,7 @@ export function createSmtpServerOptions(
       "SMTP AUTH requires a tenant-scoped credential verifier; static authentication is disabled",
     );
   }
+  const verifyCredentials = config.verifyCredentials;
   const authFailureLimiter =
     config.authFailureLimiter ?? new SmtpAuthFailureLimiter();
   const authOptions: Pick<SMTPServerOptions, "onAuth"> = config.allowAuth
@@ -56,36 +57,42 @@ export function createSmtpServerOptions(
             callback(new Error("Invalid username or password"));
             return;
           }
+          const password = auth.password;
           const source =
             typeof session.remoteAddress === "string"
               ? session.remoteAddress
               : "unknown";
-          const key = smtpAuthLimiterKey(source, auth.username);
-          void authFailureLimiter.beforeAttempt(key).then((allowed) => {
-            if (!allowed) {
-              callback(new Error("Too many authentication attempts"));
-              return;
-            }
+          const username = auth.username ?? "";
+          const key = smtpAuthLimiterKey(source, username);
+          void authFailureLimiter
+            .beforeAttempt(key)
+            .then((allowed) => {
+              if (!allowed) {
+                callback(new Error("Too many authentication attempts"));
+                return;
+              }
 
-            const rejectInvalid = () => {
-              authFailureLimiter.recordFailure(key);
-              callback(new Error("Invalid username or password"));
-            };
+              const rejectInvalid = () => {
+                authFailureLimiter.recordFailure(key);
+                callback(new Error("Invalid username or password"));
+              };
 
-            config
-              .verifyCredentials(auth.username, auth.password, source)
-              .then((token) => {
-                if (token) {
-                  authFailureLimiter.recordSuccess(key);
-                  callback(undefined, { user: token });
-                } else {
-                  rejectInvalid();
-                }
-              })
-              .catch(() =>
-                callback(new Error("SMTP authentication unavailable")),
-              );
-          });
+              verifyCredentials!(username, password, source)
+                .then((token) => {
+                  if (token) {
+                    authFailureLimiter.recordSuccess(key);
+                    callback(undefined, { user: token });
+                  } else {
+                    rejectInvalid();
+                  }
+                })
+                .catch(() =>
+                  callback(new Error("SMTP authentication unavailable")),
+                );
+            })
+            .catch(() =>
+              callback(new Error("SMTP authentication unavailable")),
+            );
           return;
         },
       }

@@ -20,13 +20,13 @@ export async function addApiKey({
     // Validate domain ownership if domainId is provided
     if (domainId !== undefined) {
       const domain = await db.domain.findUnique({
-        where: { 
+        where: {
           id: domainId,
-          teamId: teamId 
+          teamId: teamId,
         },
         select: { id: true },
       });
-      
+
       if (!domain) {
         throw new Error("DOMAIN_NOT_FOUND");
       }
@@ -70,10 +70,13 @@ export async function getTeamAndApiKey(apiKey: string) {
     where: {
       clientId,
     },
-    include: {
-      domain: {
-        select: { id: true, name: true },
-      },
+    select: {
+      id: true,
+      name: true,
+      teamId: true,
+      tokenHash: true,
+      domainId: true,
+      permission: true,
     },
   });
 

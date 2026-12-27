@@ -420,3 +420,17 @@ EVIDENCE: typecheck, lint, Prettier e `git diff --check` passaram localmente,
 todos com exit code 0. O teste de integração do mailbox não coletou testes
 porque o ambiente local não possuía `DATABASE_URL`, `NEXTAUTH_URL` e
 `REDIS_URL`; o CI remoto permanece o gate de integração.
+
+## Select mínimo no autenticador de API keys — 2026-12-27
+
+- `apps/web/src/server/service/api-service.ts`: `getTeamAndApiKey` deixou de
+  carregar a relação `domain` e o registro amplo da chave. O lookup agora
+  seleciona somente `id`, `name`, `teamId`, `tokenHash`, `domainId` e
+  `permission`, necessários à autenticação e ao contrato interno.
+- `apps/web/src/server/service/api-service.unit.test.ts`: a regressão exige o
+  `select` explícito e preserva o campo seguro `name` usado pelo teste de
+  integração.
+
+EVIDENCE: teste focalizado 1 arquivo / 6 testes, typecheck, lint, Prettier e
+`git diff --check` passaram localmente, todos com exit code 0. CI remoto
+pendente para o SHA publicado.

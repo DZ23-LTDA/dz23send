@@ -89,7 +89,17 @@ describe("getTeamAndApiKey", () => {
     const result = await getTeamAndApiKey(`us_matchclient_${token}`);
 
     expect(mockDb.apiKey.findUnique).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { clientId: "matchclient" } }),
+      expect.objectContaining({
+        where: { clientId: "matchclient" },
+        select: {
+          id: true,
+          name: true,
+          teamId: true,
+          tokenHash: true,
+          domainId: true,
+          permission: true,
+        },
+      }),
     );
     expect(result).toEqual({ team: { id: 3 }, apiKey: apiKeyRow });
   });

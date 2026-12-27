@@ -75,6 +75,24 @@ vitest.trpc.config.ts src/server/api/trpc.trpc.test.ts` — **1 arquivo / 7
 - **Próximo passo exato:** gerar/verificar manifesto, publicar e confirmar os
   testes de integração no CI remoto.
 
+## Bloco — superfície mínima de API key — 2026-12-27
+
+- **Branch/SHA de partida:** `dz23/main` em `7f9573b6`.
+- **Objetivo:** impedir que a autenticação carregue relações/campos de API
+  key além do necessário.
+- **Correção:** `getTeamAndApiKey` usa `select` explícito com `id`, `name`,
+  `teamId`, `tokenHash`, `domainId` e `permission`; a relação `domain` não é
+  carregada.
+- **Arquivos alterados:**
+  `apps/web/src/server/service/api-service.ts` e
+  `apps/web/src/server/service/api-service.unit.test.ts`.
+- **Testes locais:** 6/6 focais PASS; typecheck PASS; lint PASS; Prettier
+  PASS; `git diff --check` PASS. CI remoto pendente neste checkpoint.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** gerar/verificar manifesto, publicar e confirmar CI
+  remoto verde.
+
 ## Bloco — proteção de tokens de destinos de encaminhamento — 2026-12-27
 
 - **Branch/SHA de partida:** `dz23/main` em `dd1c206d`.

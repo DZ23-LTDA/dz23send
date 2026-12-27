@@ -33,6 +33,13 @@
   o gate obrigatório do reteste.
 - **Estado:** correção no commit `63291abf`; checkpoint e manifesto ainda
   precisam ser regenerados antes do novo push.
+- **CI remoto do reteste:** Web Tests `52099215312` no SHA `41d04641`
+  terminou `completed/success` em 9m22s. Typecheck, lint, manifesto,
+  change-control, gates de segurança/supply chain, ARM64, MCP, builds,
+  WebAuthn E2E, unit, tRPC, API e integração passaram.
+- **Estado atualizado:** o código, checkpoint e manifesto foram publicados
+  em `41d04641`; o próximo commit documental registra esta confirmação sem
+  alterar o produto.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 

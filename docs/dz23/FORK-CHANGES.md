@@ -495,4 +495,6 @@ typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.
   testes cobrem tentativa de exfiltração por listagem/detalhe. Código:
   `cdc6d60a`. Evidência local: 28 testes do serviço e typecheck passaram. O
   primeiro CI (`52186176480`) falhou no manifesto stale, antes dos testes de
-  produto; manifesto foi regenerado para o commit documental seguinte.
+  produto; manifesto foi regenerado e o CI final `52186845521` no SHA
+  documental `7cf9def3` terminou `completed/success` em 8m20s, com todos os
+  gates do workflow aprovados.

@@ -10331,10 +10331,13 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   foi mascarada.
 - **Manifesto corrigido:** regenerado e verificado após o código, com 58
   artefatos.
-- **Estado de publicação:** código em `cdc6d60a`; documentação/manifesta
-  pendentes no próximo commit. O reteste remoto do commit documental ainda é
-  obrigatório antes de marcar este bloco como CI verde.
+- **Estado de publicação:** código em `cdc6d60a`; documentação/manifesta em
+  `7cf9def3`.
+- **CI final do bloco:** run `52186845521` no SHA `7cf9def3` terminou
+  `completed/success` em 8m20s. Typecheck, lint, manifesto, governança,
+  segurança/supply-chain, MCP, builds, Passkey E2E, unitários, tRPC, API e
+  integração passaram.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo exato:** publicar o manifesto e este checkpoint, acompanhar
-  o workflow até `completed/success` e registrar o run verde no estado final.
+- **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
+  este bloco está implementado, documentado e com CI remoto verde.

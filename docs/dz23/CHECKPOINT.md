@@ -1,5 +1,34 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — regressão dos serializers estruturados de erro com CI verde
+
+- **TASK-ID:** `SEC-009-LOG-SERIALIZER-REGRESSION`.
+- **Branch/SHA publicado:** `dz23/main` / `61c878dd` (teste de código:
+  `7ad36b2e`).
+- **Causa encontrada:** os serializers centrais `err` e `error` já aplicavam a
+  sanitização, mas não havia um teste direto garantindo que os dois boundaries
+  continuassem removendo e-mail, cartão e bearer token.
+- **Correção:** criado `apps/web/src/server/logger/log.unit.test.ts` com teste
+  de regressão para ambos os serializers. Nenhum bypass ou mudança de critério
+  foi usado; o teste valida o boundary central existente.
+- **Verificação local:** suíte focalizada — **5 arquivos / 10 testes PASS**;
+  Prettier e `git diff --check` — PASS.
+- **EVIDENCE:** o manifesto foi regenerado e verificado com **58 artefatos / 1
+  registro**. GitHub Actions `Web Tests`, run `52077583402`, SHA
+  `61c878ddfda6246190b93fc8006b127327b9eb87`, terminou
+  `completed/success`; typecheck, lint, manifesto, change-control,
+  segurança/supply-chain, ARM64, MCP, builds, WebAuthn E2E, unit, tRPC, API e
+  integração passaram.
+- **Limite:** SEC-003/SEC-009 continuam `PARTIAL`; esta fatia fortalece a
+  evidência dos serializers, mas não substitui a auditoria completa de todas
+  as fontes de log, telemetria operacional, retenção/rotação ou revisão
+  independente. A tentativa local de agentes independentes ficou limitada por
+  `agent thread limit reached`; nenhuma revisão independente foi simulada.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** selecionar o próximo requisito MUST com implementação,
+  teste negativo e CI completo verde, sem promover status por evidência estreita.
+
 ## 2026-12-27 — falha de autenticação da API pública sanitizada com CI verde
 
 - **TASK-ID:** `SEC-009-LOG-PUBLIC-API-AUTH`.

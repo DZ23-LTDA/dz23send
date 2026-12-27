@@ -13,6 +13,9 @@ const { mockDb } = vi.hoisted(() => ({
     campaign: {
       findUnique: vi.fn(),
     },
+    contactBook: {
+      findUnique: vi.fn(),
+    },
   },
 }));
 
@@ -33,6 +36,7 @@ import {
   teamBillingProcedure,
   domainAdminProcedure,
   campaignResourceProcedure,
+  contactBookResourceProcedure,
   teamSupportProcedure,
   teamProcedure,
 } from "~/server/api/trpc";
@@ -58,6 +62,9 @@ const testRouter = createTRPCRouter({
     role: ctx.teamUser.role,
   })),
   campaignWritePing: campaignResourceProcedure("write").query(({ ctx }) => ({
+    role: ctx.teamUser.role,
+  })),
+  contactWritePing: contactBookResourceProcedure("write").query(({ ctx }) => ({
     role: ctx.teamUser.role,
   })),
 });
@@ -86,6 +93,7 @@ describe("tRPC middleware procedures", () => {
     mockDb.teamUser.findUnique.mockReset();
     mockDb.domain.findUnique.mockReset();
     mockDb.campaign.findUnique.mockReset();
+    mockDb.contactBook.findUnique.mockReset();
   });
 
   it("blocks authed procedure without session", async () => {
@@ -242,6 +250,26 @@ describe("tRPC middleware procedures", () => {
     const caller = createCaller(getContext({ user: baseUser }));
     await expect(
       caller.campaignWritePing({ campaignId: "campaign-1" }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+  });
+
+  it("blocks Support from mutating a contact book", async () => {
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 10,
+        userId: 1,
+        role: "SUPPORT",
+        team: { id: 10, name: "Acme" },
+      },
+    ]);
+    mockDb.contactBook.findUnique.mockResolvedValue({
+      id: "contact-book-1",
+      teamId: 10,
+    });
+
+    const caller = createCaller(getContext({ user: baseUser }));
+    await expect(
+      caller.contactWritePing({ contactBookId: "contact-book-1" }),
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
   });
 

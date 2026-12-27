@@ -339,6 +339,19 @@ export const contactBookProcedure = teamProcedure
     return next({ ctx: { ...ctx, contactBook } });
   });
 
+export const contactBookResourceProcedure = (
+  action: "read" | "write" | "manage",
+) =>
+  contactBookProcedure.use(async ({ ctx, next }) => {
+    if (!canAccessTeamResource(ctx.teamUser.role, "CONTACTS", action)) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You are not authorized for contact operations",
+      });
+    }
+    return next();
+  });
+
 export const campaignProcedure = teamProcedure
   .input(
     z.object({

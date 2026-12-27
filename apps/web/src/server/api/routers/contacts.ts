@@ -4,20 +4,21 @@ import { z } from "zod/v3";
 
 import {
   contactBookProcedure,
+  contactBookResourceProcedure,
   createTRPCRouter,
-  teamProcedure,
+  teamResourceProcedure,
 } from "~/server/api/trpc";
 import * as contactService from "~/server/service/contact-service";
 import * as contactBookService from "~/server/service/contact-book-service";
 
 export const contactsRouter = createTRPCRouter({
-  getContactBooks: teamProcedure
+  getContactBooks: teamResourceProcedure("CONTACTS", "read")
     .input(z.object({ search: z.string().optional() }))
     .query(async ({ ctx: { team }, input }) => {
       return contactBookService.getContactBooks(team.id, input.search);
     }),
 
-  createContactBook: teamProcedure
+  createContactBook: teamResourceProcedure("CONTACTS", "write")
     .input(
       z.object({
         name: z.string(),
@@ -29,7 +30,7 @@ export const contactsRouter = createTRPCRouter({
       return contactBookService.createContactBook(team.id, name, variables);
     }),
 
-  getContactBookDetails: contactBookProcedure.query(
+  getContactBookDetails: contactBookResourceProcedure("read").query(
     async ({ ctx: { contactBook } }) => {
       const { totalContacts, unsubscribedContacts, campaigns } =
         await contactBookService.getContactBookDetails(contactBook.id);
@@ -43,7 +44,7 @@ export const contactsRouter = createTRPCRouter({
     },
   ),
 
-  updateContactBook: contactBookProcedure
+  updateContactBook: contactBookResourceProcedure("write")
     .input(
       z.object({
         contactBookId: z.string(),
@@ -62,13 +63,13 @@ export const contactsRouter = createTRPCRouter({
       return contactBookService.updateContactBook(contactBook.id, data);
     }),
 
-  deleteContactBook: contactBookProcedure
+  deleteContactBook: contactBookResourceProcedure("write")
     .input(z.object({ contactBookId: z.string() }))
     .mutation(async ({ ctx: { contactBook }, input: _input }) => {
       return contactBookService.deleteContactBook(contactBook.id);
     }),
 
-  contacts: contactBookProcedure
+  contacts: contactBookResourceProcedure("read")
     .input(
       z.object({
         page: z.number().optional(),
@@ -124,7 +125,7 @@ export const contactsRouter = createTRPCRouter({
       return { contacts, totalPage: Math.ceil(count / limit) };
     }),
 
-  addContacts: contactBookProcedure
+  addContacts: contactBookResourceProcedure("write")
     .input(
       z.object({
         contacts: z
@@ -148,7 +149,7 @@ export const contactsRouter = createTRPCRouter({
       );
     }),
 
-  updateContact: contactBookProcedure
+  updateContact: contactBookResourceProcedure("write")
     .input(
       z.object({
         contactId: z.string(),
@@ -178,7 +179,7 @@ export const contactsRouter = createTRPCRouter({
       return updatedContact;
     }),
 
-  deleteContact: contactBookProcedure
+  deleteContact: contactBookResourceProcedure("write")
     .input(z.object({ contactId: z.string() }))
     .mutation(async ({ ctx: { contactBook, team }, input }) => {
       const deletedContact = await contactService.deleteContactInContactBook(
@@ -197,7 +198,7 @@ export const contactsRouter = createTRPCRouter({
       return deletedContact;
     }),
 
-  bulkDeleteContacts: contactBookProcedure
+  bulkDeleteContacts: contactBookResourceProcedure("write")
     .input(z.object({ contactIds: z.array(z.string()).min(1).max(1000) }))
     .mutation(async ({ ctx: { contactBook, team }, input }) => {
       const deletedContacts =
@@ -210,7 +211,7 @@ export const contactsRouter = createTRPCRouter({
       return { count: deletedContacts.length };
     }),
 
-  resendDoubleOptInConfirmation: contactBookProcedure
+  resendDoubleOptInConfirmation: contactBookResourceProcedure("write")
     .input(z.object({ contactId: z.string() }))
     .mutation(async ({ ctx: { contactBook, team }, input }) => {
       try {
@@ -249,7 +250,7 @@ export const contactsRouter = createTRPCRouter({
       }
     }),
 
-  exportContacts: contactBookProcedure
+  exportContacts: contactBookResourceProcedure("read")
     .input(
       z.object({
         subscribed: z.boolean().optional(),

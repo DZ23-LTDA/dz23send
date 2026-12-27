@@ -10,7 +10,8 @@ export type TeamResource =
   | "FORWARD"
   | "MAILBOX"
   | "TEMPLATES"
-  | "DASHBOARD";
+  | "DASHBOARD"
+  | "CONTACTS";
 
 export type TeamAction = "read" | "write" | "manage";
 
@@ -58,7 +59,8 @@ export function canAccessTeamResource(
         resource === "FORWARD" ||
         resource === "MAILBOX" ||
         resource === "TEMPLATES" ||
-        resource === "DASHBOARD") &&
+        resource === "DASHBOARD" ||
+        resource === "CONTACTS") &&
       (action === "read" || action === "write")
     );
   }

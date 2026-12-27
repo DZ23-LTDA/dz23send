@@ -17,7 +17,7 @@ export default defineConfig({
     screenshot: "only-on-failure",
   },
   webServer: {
-    command: "pnpm dev -- --experimental-https -p 3000",
+    command: "pnpm exec next dev --turbopack --experimental-https -p 3000",
     cwd: ".",
     url: baseURL,
     reuseExistingServer: !process.env.CI,

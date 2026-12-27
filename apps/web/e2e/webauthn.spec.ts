@@ -97,9 +97,14 @@ test.describe("Passkeys in the browser", () => {
     });
     page.on("response", async (response) => {
       if (response.url().includes("/api/auth/passkeys/authenticate/")) {
-        browserDiagnostics.push(
-          `response:${response.status()}:${await response.text()}`,
-        );
+        let body = "unavailable";
+        try {
+          body = await response.text();
+        } catch {
+          // Playwright may lose the body after the page navigates; status and
+          // URL remain useful evidence and must not fail the product test.
+        }
+        browserDiagnostics.push(`response:${response.status()}:${body}`);
       }
     });
     const sessionToken = await createAuthenticatedSession();

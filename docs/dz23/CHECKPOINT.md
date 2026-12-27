@@ -60,6 +60,26 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — relatórios de autenticação restritos à administração
+
+- **Problema confirmado:** `mailAuthReports.list` e `roleStatus` usavam
+  `teamProcedure`, embora a navegação do painel marcasse a área como somente
+  administrativa. Membros comuns podiam consultar resumos DMARC/TLS-RPT e o
+  estado de caixas `postmaster`, `abuse` e `tlsrpt`.
+- **Correção aplicada:** ambas as consultas agora usam
+  `teamAdminProcedure`, alinhando a autorização server-side com a UX e
+  impedindo acesso de membros antes das consultas Prisma.
+- **Teste de falha:**
+  `apps/web/src/server/api/routers/mail-auth-reports.trpc.test.ts` prova que
+  administrador consulta os dados e que `MEMBER` recebe `UNAUTHORIZED` tanto
+  em `list` quanto em `roleStatus`, sem executar `mailAuthReport`, `domain` ou
+  `mailbox` queries. Resultado: **4/4 testes PASS**, exit 0.
+- **Verificação adicional:** `pnpm --filter web typecheck` → PASS, exit 0;
+  Prettier e `git diff --check` → PASS.
+- **Publicação:** pendente de commit, manifesto e CI remoto neste checkpoint.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — RBAC de contatos por recurso
 
 - **Problema:** as rotas tRPC de contatos dependiam apenas de `teamProcedure` ou

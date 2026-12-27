@@ -46,7 +46,7 @@ describe("mailAuthReportsRouter tenant boundary", () => {
     mockDb.teamUser.findFirst.mockResolvedValue({
       teamId: 42,
       userId: 7,
-      role: "MEMBER",
+      role: "ADMIN",
       team: { id: 42, name: "Tenant A" },
     });
     mockDb.mailAuthReport.findMany.mockResolvedValue([]);
@@ -109,5 +109,29 @@ describe("mailAuthReportsRouter tenant boundary", () => {
     expect(mockDb.mailbox.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { teamId: 42 } }),
     );
+  });
+
+  it("blocks members from reading mail authentication reports", async () => {
+    mockDb.teamUser.findFirst.mockResolvedValue({
+      teamId: 42,
+      userId: 7,
+      role: "MEMBER",
+      team: { id: 42, name: "Tenant A" },
+    });
+    mockDb.mailAuthReport.findMany.mockClear();
+    mockDb.domain.findMany.mockClear();
+    mockDb.mailbox.findMany.mockClear();
+
+    const caller = createCaller(getContext());
+
+    await expect(caller.list({ limit: 50 })).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    await expect(caller.roleStatus({})).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+    expect(mockDb.mailAuthReport.findMany).not.toHaveBeenCalled();
+    expect(mockDb.domain.findMany).not.toHaveBeenCalled();
+    expect(mockDb.mailbox.findMany).not.toHaveBeenCalled();
   });
 });

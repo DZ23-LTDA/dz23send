@@ -1,12 +1,12 @@
 import { MailAuthReportType, Prisma } from "@prisma/client";
 import { z } from "zod/v3";
 
-import { createTRPCRouter, teamProcedure } from "~/server/api/trpc";
+import { createTRPCRouter, teamAdminProcedure } from "~/server/api/trpc";
 
 const reportTypeSchema = z.nativeEnum(MailAuthReportType).optional();
 
 export const mailAuthReportsRouter = createTRPCRouter({
-  list: teamProcedure
+  list: teamAdminProcedure
     .input(
       z.object({
         domainId: z.number().int().positive().optional(),
@@ -52,7 +52,7 @@ export const mailAuthReportsRouter = createTRPCRouter({
 
       return reports;
     }),
-  roleStatus: teamProcedure
+  roleStatus: teamAdminProcedure
     .input(z.object({ domainId: z.number().int().positive().optional() }))
     .query(async ({ ctx, input }) => {
       const domains = await ctx.db.domain.findMany({

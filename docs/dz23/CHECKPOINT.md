@@ -1,5 +1,30 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — auditoria SEC-004 de autenticação administrativa sem bypass novo
+
+- **TASK-ID:** `SEC-004-AUTH-ADMIN-NEGATIVE-AUDIT`.
+- **Branch/SHA auditado:** `dz23/main` / `f52d3d09`.
+- **Escopo:** autenticação por e-mail verificado, OAuth opt-in, MFA/TOTP
+  administrativo, recovery codes de uso único, rate limit e autorização de
+  procedimentos administrativos.
+- **Verificação:** `pnpm exec vitest run --config vitest.unit.config.ts
+  src/server/admin-mfa.unit.test.ts src/server/auth.unit.test.ts` — **2 arquivos /
+  26 testes PASS**. A inspeção confirmou que produção exige
+  `ADMIN_MFA_REQUIRED=true`, OAuth só é registrado com `OAUTH_ENABLED=true`, o
+  callback de e-mail exige `emailVerified`, e o grant MFA é vinculado ao hash da
+  sessão atual.
+- **Resultado:** nenhum bypass novo foi reproduzido neste escopo; não houve
+  alteração de código neste bloco e, portanto, não há promoção artificial de
+  `SEC-004`, que permanece **PARTIAL** até os requisitos restantes da matriz
+  serem verificados.
+- **Limite:** esta auditoria não comprova o fluxo E2E de produção, rotação de
+  sessão, lockout completo da autenticação do usuário ou recuperação fora do
+  painel administrativo.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** regenerar manifesto, publicar o checkpoint e confirmar o
+  estado do CI no SHA auditado.
+
 ## 2026-12-27 — inbound mailbox usa allowlist de erros públicos
 
 - **TASK-ID:** `SEC-009-INBOUND-MAILBOX-ERROR-BOUNDARY`.

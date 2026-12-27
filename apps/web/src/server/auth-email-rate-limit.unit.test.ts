@@ -129,6 +129,19 @@ describe("auth email IP rate limit", () => {
     expect(getClientIp(request)).toBeNull();
   });
 
+  it("uses only loopback for the explicit localhost simulator", () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("DZ23_WEBAUTHN_LOCAL_SIMULATOR", "true");
+    vi.stubEnv("DZ23_WEBAUTHN_RP_ID", "localhost");
+    vi.stubEnv("DZ23_WEBAUTHN_ORIGIN", "http://localhost:3000");
+
+    const request = new Request("http://localhost", {
+      headers: { "x-forwarded-for": "198.51.100.10" },
+    });
+
+    expect(getClientIp(request)).toBe("127.0.0.1");
+  });
+
   it("accepts only the authenticated edge address in production", () => {
     vi.stubEnv("NODE_ENV", "production");
     vi.stubEnv(

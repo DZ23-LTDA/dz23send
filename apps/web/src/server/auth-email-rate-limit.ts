@@ -50,6 +50,16 @@ export function getClientIp(req: Request): string | null {
   const isProduction = process.env.NODE_ENV === "production";
   const trustedProxyToken = process.env.DZ23_TRUSTED_PROXY_TOKEN;
 
+  // `next start` runs with NODE_ENV=production even for the isolated browser
+  // simulator. Permit only the loopback bucket in that explicitly configured
+  // simulator; every real production request still requires the trusted
+  // proxy boundary below.
+  const localSimulator =
+    process.env.DZ23_WEBAUTHN_LOCAL_SIMULATOR === "true" &&
+    process.env.DZ23_WEBAUTHN_RP_ID?.toLowerCase() === "localhost" &&
+    process.env.DZ23_WEBAUTHN_ORIGIN?.startsWith("http://localhost:");
+  if (isProduction && localSimulator) return "127.0.0.1";
+
   // In production, the application must not accept client-controlled proxy
   // headers as the source of a security decision. The edge proxy injects the
   // client address and proves that it did so with a private, server-only

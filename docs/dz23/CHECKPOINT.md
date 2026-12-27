@@ -17,6 +17,36 @@
   defensivos de cross-tenant.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
+## Bloco 2026-12-27 — base de papéis RBAC do tenant
+
+- **Problema confirmado:** o schema só possuía `ADMIN` e `MEMBER`, enquanto
+  `ARC-011` exige uma matriz de papéis com Owner, Admin, Member, Billing e
+  Support. A fronteira administrativa também comparava literalmente apenas
+  `ADMIN`.
+- **Correção aplicada:** adicionados os papéis `OWNER`, `BILLING` e `SUPPORT`
+  ao enum Prisma, com migração aditiva; criada a política central
+  `team-roles.ts`; as barreiras de administração de tenant e de API keys agora
+  aceitam Owner/Admin; convites e alterações de papel aceitam o vocabulário
+  completo; somente Owner pode conceder/remover o papel Owner, e Admin não
+  pode promover ou remover Owner.
+- **Teste de regressão:** `team-roles.unit.test.ts` → 1 arquivo / 6 testes
+  PASS, exit code 0; `trpc.trpc.test.ts` → 1 arquivo / 8 testes PASS, exit
+  code 0. Os testes cobrem a fronteira Owner/Admin e a rejeição de tenant
+  estrangeiro já existente.
+- **Verificações adicionais:** `git diff --check` PASS. `prisma generate
+  --no-engine` PASS; o generate normal foi bloqueado localmente por lock do
+  arquivo Windows `query_engine-windows.dll.node`, e o typecheck local não
+  terminou após a geração sem engine — ambos aguardam validação no runner
+  limpo do CI, sem serem declarados PASS.
+- **Limite explícito:** Billing/Support ainda não têm autorização específica
+  conectada a cada recurso; o criador de tenant continua recebendo `ADMIN`
+  por compatibilidade. Portanto `ARC-011` permanece `PARTIAL`.
+- **Estado de publicação:** código no commit `eb2806be`; checkpoint e
+  manifesto ainda precisam ser publicados e o CI deste SHA precisa terminar
+  verde antes de promover o bloco.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo bloco:** regenerar/verificar manifesto, publicar e aguardar o CI.
 
 ## 2026-12-27 — SMTP AUTH falha fechada quando limiter local indisponível

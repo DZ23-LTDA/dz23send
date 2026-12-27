@@ -73,7 +73,25 @@ async function sendForwardingDestinationVerificationEmail({
 export async function listAliases(teamId: number) {
   return db.alias.findMany({
     where: { teamId },
-    include: { destinations: { include: { destination: true } } },
+    select: {
+      id: true,
+      address: true,
+      enabled: true,
+      createdAt: true,
+      updatedAt: true,
+      destinations: {
+        select: {
+          destination: {
+            select: {
+              id: true,
+              email: true,
+              verifiedAt: true,
+              createdAt: true,
+            },
+          },
+        },
+      },
+    },
     orderBy: { address: "asc" },
   });
 }
@@ -303,7 +321,25 @@ export async function createAlias(
     });
     return tx.alias.findUniqueOrThrow({
       where: { id: alias.id },
-      include: { destinations: { include: { destination: true } } },
+      select: {
+        id: true,
+        address: true,
+        enabled: true,
+        createdAt: true,
+        updatedAt: true,
+        destinations: {
+          select: {
+            destination: {
+              select: {
+                id: true,
+                email: true,
+                verifiedAt: true,
+                createdAt: true,
+              },
+            },
+          },
+        },
+      },
     });
   });
 }

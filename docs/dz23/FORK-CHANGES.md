@@ -391,3 +391,18 @@ SHA `30981be1`, com todos os gates do workflow concluídos sem falha.
 EVIDENCE: teste focalizado 1 arquivo / 8 testes, typecheck, lint, Prettier e
 `git diff --check` passaram localmente, todos com exit code 0. CI remoto
 pendente para o SHA desta alteração.
+
+## DTO seguro de destinos de encaminhamento — 2026-12-27
+
+- `apps/web/src/server/service/alias-service.ts`: `listAliases` e o retorno
+  de `createAlias` deixaram de usar `include: { destination: true }` e agora
+  selecionam somente os campos de alias e destino necessários ao painel/API.
+  `verificationTokenHash` e `verificationTokenExpiresAt` não fazem parte do
+  contrato de saída.
+- `apps/web/src/server/service/alias-service.security.unit.test.ts`: adiciona
+  regressões para a consulta de listagem e para o retorno pós-criação, exigindo
+  seleção explícita sem relação ampla.
+
+EVIDENCE: teste focalizado 1 arquivo / 2 testes, typecheck, lint, Prettier e
+`git diff --check` passaram localmente, todos com exit code 0. CI remoto
+pendente para o SHA desta alteração.

@@ -117,7 +117,7 @@ test.describe("Passkeys in the browser", () => {
     await expect(page.getByRole("status")).toContainText(
       "Chave de acesso adicionada.",
     );
-    await expect(page.getByText("Passkey")).toBeVisible();
+    await expect(page.getByText("Passkey", { exact: true })).toBeVisible();
 
     await context.clearCookies();
     await page.goto("/login");

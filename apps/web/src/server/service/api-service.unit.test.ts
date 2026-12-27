@@ -84,7 +84,11 @@ describe("getTeamAndApiKey", () => {
     const tokenHash = await createSecureHash(token);
     const apiKeyRow = { id: 7, teamId: 3, tokenHash, domainId: null };
     mockDb.apiKey.findUnique.mockResolvedValue(apiKeyRow);
-    mockDb.team.findUnique.mockResolvedValue({ id: 3 });
+    mockDb.team.findUnique.mockResolvedValue({
+      id: 3,
+      apiRateLimit: 2,
+      sesTenantId: null,
+    });
 
     const result = await getTeamAndApiKey(`us_matchclient_${token}`);
 
@@ -101,6 +105,13 @@ describe("getTeamAndApiKey", () => {
         },
       }),
     );
-    expect(result).toEqual({ team: { id: 3 }, apiKey: apiKeyRow });
+    expect(mockDb.team.findUnique).toHaveBeenCalledWith({
+      where: { id: 3 },
+      select: { id: true, apiRateLimit: true, sesTenantId: true },
+    });
+    expect(result).toEqual({
+      team: { id: 3, apiRateLimit: 2, sesTenantId: null },
+      apiKey: apiKeyRow,
+    });
   });
 });

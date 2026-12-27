@@ -21,9 +21,11 @@ import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
 import { createHash } from "node:crypto";
 
 // Define AppEnv for Hono context
+type PublicApiTeam = Pick<Team, "id" | "apiRateLimit" | "sesTenantId">;
+
 export type AppEnv = {
   Variables: {
-    team: Team & {
+    team: PublicApiTeam & {
       apiKeyId: number;
       apiKey: { domainId: number | null; permission?: ApiPermission };
     };

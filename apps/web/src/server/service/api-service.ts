@@ -94,6 +94,11 @@ export async function getTeamAndApiKey(apiKey: string) {
       where: {
         id: apiKeyRow.teamId,
       },
+      select: {
+        id: true,
+        apiRateLimit: true,
+        sesTenantId: true,
+      },
     });
 
     return { team, apiKey: apiKeyRow };

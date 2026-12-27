@@ -45,7 +45,14 @@ export async function authenticateApiKey(token: string) {
     if (!credential) {
       throw new UnsendApiError({ code: "FORBIDDEN", message: "Invalid API token" });
     }
-    const team = await db.team.findUnique({ where: { id: credential.teamId } });
+    const team = await db.team.findUnique({
+      where: { id: credential.teamId },
+      select: {
+        id: true,
+        apiRateLimit: true,
+        sesTenantId: true,
+      },
+    });
     if (!team) {
       throw new UnsendApiError({ code: "FORBIDDEN", message: "Invalid API token" });
     }

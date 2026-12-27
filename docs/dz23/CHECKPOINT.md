@@ -1,5 +1,32 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — inbound mailbox usa allowlist de erros públicos
+
+- **TASK-ID:** `SEC-009-INBOUND-MAILBOX-ERROR-BOUNDARY`.
+- **Branch/SHA do código:** `dz23/main` / `3621cad2`.
+- **Causa encontrada:** `apps/web/src/app/api/internal/inbound/mailbox/route.ts`
+  devolvia qualquer mensagem que começasse com `INVALID_`; uma exceção interna
+  com senha/token e esse prefixo poderia atravessar o boundary, apesar da rota
+  exigir bearer token interno.
+- **Correção:** criado `apps/web/src/server/inbound-api-errors.ts` com
+  allowlist explícita para `INVALID_MAILBOX_DELIVERY` e
+  `MAILBOX_MESSAGE_TOO_LARGE`; qualquer outra exceção retorna somente
+  `MAILBOX_DELIVERY_FAILED` com status `502`.
+- **Teste de falha:** `inbound-api-errors.unit.test.ts` injeta
+  `INVALID_MAILBOX_DELIVERY password=super-secret token=abc123` e comprova que
+  nenhum dado é refletido; também valida os dois códigos públicos permitidos.
+  Resultado: **1 arquivo / 2 testes PASS**.
+- **Verificação local:** Prettier e `git diff --check` — PASS. O scan local
+  completo do gitleaks foi iniciado com a imagem pinada `v8.24.2`, mas não
+  concluiu após vários minutos e foi interrompido; não foi contado como PASS.
+  O CI remoto continua sendo o gate autoritativo.
+- **Limite:** esta fatia cobre apenas o endpoint interno de entrega para caixa;
+  as demais rotas inbound e o corpus SEC-006 ainda precisam de auditoria.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** regenerar manifesto, publicar e aguardar todos os gates
+  remotos.
+
 ## 2026-12-27 — tRPC development logging usa boundary sanitizado
 
 - **TASK-ID:** `SEC-009-TRPC-DEV-LOG-BOUNDARY`.

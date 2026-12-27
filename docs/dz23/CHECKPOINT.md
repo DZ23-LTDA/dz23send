@@ -36,6 +36,10 @@ vitest.trpc.config.ts src/server/api/trpc.trpc.test.ts` — **1 arquivo / 7
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** gerar/verificar o manifesto, publicar o commit e
   confirmar o workflow remoto terminado com `success`.
+- **EVIDENCE UPDATE:** Web Tests run `52147415259` terminou `success` em
+  7m59s no SHA `30981be1`; todos os gates do workflow passaram, incluindo
+  typecheck, lint, manifesto, change-control, segurança/supply chain, MCP,
+  builds, Passkey WebAuthn E2E, unitários, tRPC, API e integração.
 
 ## Fechamento de evidência — convites DTO seguro — 2026-12-27
 

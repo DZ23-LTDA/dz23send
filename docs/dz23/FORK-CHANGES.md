@@ -376,3 +376,6 @@ unitários, tRPC, API e integração.
 EVIDENCE: teste focalizado 1 arquivo / 6 testes, typecheck, lint, Prettier e
 `git diff --check` passaram localmente, todos com exit code 0. CI remoto ainda
 será executado para o SHA publicado.
+
+EVIDENCE UPDATE: Web Tests run `52147415259` terminou `success` em 7m59s no
+SHA `30981be1`, com todos os gates do workflow concluídos sem falha.

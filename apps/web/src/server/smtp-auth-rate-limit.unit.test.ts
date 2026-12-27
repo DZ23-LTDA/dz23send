@@ -7,7 +7,11 @@ const { mockEval, mockDel, mockWarn } = vi.hoisted(() => ({
 }));
 
 vi.mock("~/env", () => ({
-  env: { SMTP_AUTH_RATE_LIMIT: 5, SMTP_AUTH_LOCKOUT_SECONDS: 900 },
+  env: {
+    SMTP_AUTH_RATE_LIMIT: 5,
+    SMTP_AUTH_SOURCE_RATE_LIMIT: 20,
+    SMTP_AUTH_LOCKOUT_SECONDS: 900,
+  },
 }));
 vi.mock("~/server/redis", () => ({
   getRedis: () => ({ eval: mockEval, del: mockDel }),
@@ -37,10 +41,12 @@ describe("distributed SMTP AUTH failure limiter", () => {
     ).resolves.toBe(true);
 
     expect(mockEval).toHaveBeenCalledWith(
-      expect.stringContaining("redis.call('INCR'"),
-      1,
+      expect.stringContaining("sourceCurrent"),
+      2,
       expect.stringMatching(/^smtp-auth-failure:[0-9a-f]{64}$/),
+      expect.stringMatching(/^smtp-auth-source-failure:[0-9a-f]{64}$/),
       "5",
+      "20",
       "900",
     );
     const redisKey = String((mockEval.mock.calls[0] as unknown[])[2]);
@@ -75,5 +81,18 @@ describe("distributed SMTP AUTH failure limiter", () => {
     expect(mockDel).toHaveBeenCalledWith(
       expect.stringMatching(/^smtp-auth-failure:[0-9a-f]{64}$/),
     );
+  });
+
+  it("uses a source-wide bucket so changing usernames cannot bypass lockout", async () => {
+    mockEval.mockResolvedValue(0);
+
+    await expect(
+      allowSmtpAuthAttempt("192.0.2.10", "different-user@example.test"),
+    ).resolves.toBe(false);
+
+    const args = mockEval.mock.calls[0] as unknown[];
+    expect(args[3]).toMatch(/^smtp-auth-source-failure:[0-9a-f]{64}$/);
+    expect(String(args[3])).not.toContain("192.0.2.10");
+    expect(String(args[3])).not.toContain("different-user@example.test");
   });
 });

@@ -125,6 +125,14 @@ export const env = createEnv({
       .default("5")
       .transform((str) => parseInt(str, 10))
       .refine((value) => value > 0, "SMTP auth rate limit must be positive"),
+    SMTP_AUTH_SOURCE_RATE_LIMIT: z
+      .string()
+      .default("20")
+      .transform((str) => parseInt(str, 10))
+      .refine(
+        (value) => value > 0,
+        "SMTP auth source rate limit must be positive",
+      ),
     SMTP_AUTH_LOCKOUT_SECONDS: z
       .string()
       .default("900")
@@ -307,6 +315,7 @@ export const env = createEnv({
     AUTH_EMAIL_RATE_LIMIT: process.env.AUTH_EMAIL_RATE_LIMIT,
     DZ23_TRUSTED_PROXY_TOKEN: process.env.DZ23_TRUSTED_PROXY_TOKEN || undefined,
     SMTP_AUTH_RATE_LIMIT: process.env.SMTP_AUTH_RATE_LIMIT,
+    SMTP_AUTH_SOURCE_RATE_LIMIT: process.env.SMTP_AUTH_SOURCE_RATE_LIMIT,
     SMTP_AUTH_LOCKOUT_SECONDS: process.env.SMTP_AUTH_LOCKOUT_SECONDS,
     EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE:
       process.env.EMAIL_RECIPIENT_RATE_LIMIT_PER_MINUTE,

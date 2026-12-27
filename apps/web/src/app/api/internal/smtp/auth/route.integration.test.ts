@@ -139,4 +139,29 @@ describeIntegration("SMTP auth control-plane integration", () => {
     expect(locked.status).toBe(429);
     expect(locked.headers.get("Retry-After")).toBeTruthy();
   });
+
+  it("locks out username rotation from one source", async () => {
+    const { POST } = await import("./route");
+    const request = (username: string) =>
+      POST(
+        new Request("http://localhost/api/internal/smtp/auth", {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${token}`,
+            "Content-Type": "application/json",
+            "X-DZ23-SMTP-Source": "198.51.100.20",
+          },
+          body: JSON.stringify({ username, secret: "wrong-secret" }),
+        }),
+      );
+
+    for (let attempt = 0; attempt < 20; attempt++) {
+      expect(
+        (await request(`rotating-user-${attempt}@example.test`)).status,
+      ).toBe(401);
+    }
+    expect((await request("rotating-user-final@example.test")).status).toBe(
+      429,
+    );
+  });
 });

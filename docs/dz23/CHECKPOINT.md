@@ -18,6 +18,31 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — ARC-011 matriz de autorização por recurso
+
+- **Problema confirmado:** a expansão anterior do enum não era suficiente:
+  Billing e Support existiam como valores, mas as rotas ainda não tinham uma
+  política central por recurso/ação.
+- **Correção aplicada:** `team-roles.ts` agora define a matriz deny-by-default
+  por papel, recurso e ação. Owner/Admin controlam recursos administrativos;
+  Billing pode ler/escrever somente Billing; Support pode ler somente o
+  recurso Support; Member e papéis desconhecidos são negados nessas fronteiras.
+  Billing foi conectado a `createCheckoutSession`, `getManageSessionUrl` e
+  `updateBillingEmail`; as barreiras tRPC de tenant, módulos e API keys usam a
+  matriz central.
+- **Teste de regressão:** `team-roles.unit.test.ts` → 1 arquivo / 12 testes
+  PASS; `trpc.trpc.test.ts` → 1 arquivo / 10 testes PASS; os testes cobrem
+  Owner/Admin, Billing permitido e Member negado, Support somente leitura e
+  deny-by-default.
+- **Limite explícito:** a matriz completa de cada recurso do produto ainda
+  precisa ser conectada às rotas de webmail, forwarding e envio; Support não
+  possui ainda um fluxo break-glass com consentimento e auditoria. ARC-011
+  continua `PARTIAL` até essa cobertura e sua revisão independente.
+- **Estado:** código no commit `54af03f1`; checkpoint e manifesto precisam ser
+  regenerados e o CI completo precisa terminar verde.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — reteste após falha de typecheck do RBAC
 
 - **Falha CI real:** Web Tests `52098199832` no commit `c187fbb2` falhou

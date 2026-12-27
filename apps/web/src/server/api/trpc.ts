@@ -21,7 +21,7 @@ import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
 import { parseActiveTeamCookie } from "~/server/team-selection";
 import { TeamService } from "~/server/service/team-service";
 import { isAdminMfaAuthorized } from "~/server/admin-mfa";
-import { isTeamAdminRole } from "~/server/team-roles";
+import { canAccessTeamResource } from "~/server/team-roles";
 
 /**
  * 1. CONTEXT
@@ -166,10 +166,32 @@ export const teamProcedure = protectedProcedure.use(async ({ ctx, next }) => {
 });
 
 export const teamAdminProcedure = teamProcedure.use(async ({ ctx, next }) => {
-  if (!isTeamAdminRole(ctx.teamUser.role)) {
+  if (!canAccessTeamResource(ctx.teamUser.role, "TEAM_ADMIN", "manage")) {
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "You are not authorized to perform this action",
+    });
+  }
+
+  return next();
+});
+
+export const teamBillingProcedure = teamProcedure.use(async ({ ctx, next }) => {
+  if (!canAccessTeamResource(ctx.teamUser.role, "BILLING", "write")) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You are not authorized to manage billing",
+    });
+  }
+
+  return next();
+});
+
+export const teamSupportProcedure = teamProcedure.use(async ({ ctx, next }) => {
+  if (!canAccessTeamResource(ctx.teamUser.role, "SUPPORT", "read")) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You are not authorized to access support operations",
     });
   }
 
@@ -189,7 +211,7 @@ export const teamModuleProcedure = (module: ProductModule) =>
 
 export const teamModuleAdminProcedure = (module: ProductModule) =>
   teamModuleProcedure(module).use(async ({ ctx, next }) => {
-    if (!isTeamAdminRole(ctx.teamUser.role)) {
+    if (!canAccessTeamResource(ctx.teamUser.role, "TEAM_ADMIN", "manage")) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "You are not authorized to perform this action",
@@ -239,7 +261,7 @@ export const apiKeyProcedure = teamProcedure
 
 export const apiKeyAdminProcedure = apiKeyProcedure.use(
   async ({ ctx, next }) => {
-    if (!isTeamAdminRole(ctx.teamUser.role)) {
+    if (!canAccessTeamResource(ctx.teamUser.role, "API_KEYS", "manage")) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "You are not authorized to manage API keys",

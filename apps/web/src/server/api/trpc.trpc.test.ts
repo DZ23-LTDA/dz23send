@@ -24,6 +24,8 @@ import {
   createTRPCRouter,
   protectedProcedure,
   teamAdminProcedure,
+  teamBillingProcedure,
+  teamSupportProcedure,
   teamProcedure,
 } from "~/server/api/trpc";
 
@@ -36,6 +38,12 @@ const testRouter = createTRPCRouter({
   })),
   teamPing: teamProcedure.query(({ ctx }) => ({ teamId: ctx.team.id })),
   teamAdminPing: teamAdminProcedure.query(({ ctx }) => ({
+    role: ctx.teamUser.role,
+  })),
+  teamBillingPing: teamBillingProcedure.query(({ ctx }) => ({
+    role: ctx.teamUser.role,
+  })),
+  teamSupportPing: teamSupportProcedure.query(({ ctx }) => ({
     role: ctx.teamUser.role,
   })),
 });
@@ -137,6 +145,51 @@ describe("tRPC middleware procedures", () => {
     const caller = createCaller(getContext({ user: baseUser }));
 
     await expect(caller.teamAdminPing()).resolves.toEqual({ role: "OWNER" });
+  });
+
+  it("allows Billing and denies Member at the billing boundary", async () => {
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 10,
+        userId: 1,
+        role: "BILLING",
+        team: { id: 10, name: "Acme" },
+      },
+    ]);
+
+    const billingCaller = createCaller(getContext({ user: baseUser }));
+    await expect(billingCaller.teamBillingPing()).resolves.toEqual({
+      role: "BILLING",
+    });
+
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 10,
+        userId: 1,
+        role: "MEMBER",
+        team: { id: 10, name: "Acme" },
+      },
+    ]);
+    const memberCaller = createCaller(getContext({ user: baseUser }));
+    await expect(memberCaller.teamBillingPing()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+
+  it("allows Support only at the support-read boundary", async () => {
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 10,
+        userId: 1,
+        role: "SUPPORT",
+        team: { id: 10, name: "Acme" },
+      },
+    ]);
+
+    const caller = createCaller(getContext({ user: baseUser }));
+    await expect(caller.teamSupportPing()).resolves.toEqual({
+      role: "SUPPORT",
+    });
   });
 
   it("fails team procedure when user has no team", async () => {

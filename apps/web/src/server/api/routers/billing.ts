@@ -4,7 +4,7 @@ import { getThisMonthUsage } from "~/server/service/usage-service";
 
 import {
   createTRPCRouter,
-  teamAdminProcedure,
+  teamBillingProcedure,
   teamProcedure,
 } from "~/server/api/trpc";
 import {
@@ -16,7 +16,7 @@ import { TeamService } from "~/server/service/team-service";
 import { getModuleEntitlements } from "~/server/billing/module-entitlements";
 
 export const billingRouter = createTRPCRouter({
-  createCheckoutSession: teamAdminProcedure
+  createCheckoutSession: teamBillingProcedure
     .input(
       z
         .object({
@@ -33,7 +33,7 @@ export const billingRouter = createTRPCRouter({
       ).url;
     }),
 
-  getManageSessionUrl: teamAdminProcedure.mutation(async ({ ctx }) => {
+  getManageSessionUrl: teamBillingProcedure.mutation(async ({ ctx }) => {
     return await getManageSessionUrl(ctx.team.id);
   }),
 
@@ -54,11 +54,11 @@ export const billingRouter = createTRPCRouter({
     return getModuleEntitlements(ctx.team.id);
   }),
 
-  updateBillingEmail: teamAdminProcedure
+  updateBillingEmail: teamBillingProcedure
     .input(
       z.object({
         billingEmail: z.string().email(),
-      })
+      }),
     )
     .mutation(async ({ ctx, input }) => {
       const { billingEmail } = input;

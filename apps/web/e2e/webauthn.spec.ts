@@ -124,7 +124,20 @@ test.describe("Passkeys in the browser", () => {
     await page
       .getByRole("button", { name: "Entrar com chave de acesso" })
       .click();
-    await page.waitForURL("**/dashboard", { waitUntil: "domcontentloaded" });
+    await Promise.race([
+      page.waitForURL("**/dashboard", {
+        waitUntil: "domcontentloaded",
+        timeout: 15_000,
+      }),
+      page
+        .getByRole("alert")
+        .waitFor({ state: "visible", timeout: 15_000 })
+        .then(async () => {
+          throw new Error(
+            `Passkey login rejected: ${await page.getByRole("alert").innerText()}`,
+          );
+        }),
+    ]);
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 });

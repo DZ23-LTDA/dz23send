@@ -96,7 +96,7 @@
   "devDependencies": {
     "@modelcontextprotocol/sdk": "1.32.2",
     "@next/eslint-plugin-next": "^15.5.18",
-    "@playwright/test": "1.51.1",
+    "@playwright/test": "1.55.1",
     "@tailwindcss/postcss": "^4.1.0",
     "@types/eslint": "^9.6.1",
     "@types/html-to-text": "^9.0.4",

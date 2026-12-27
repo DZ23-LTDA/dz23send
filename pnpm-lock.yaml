@@ -108,7 +108,7 @@ importers:
         version: 7.11.1(react@19.1.10)
       next:
         specifier: 15.5.29
-        version: 15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.51.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
+        version: 15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.55.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
       react:
         specifier: 19.1.10
         version: 19.1.10
@@ -276,7 +276,7 @@ importers:
         version: 11.18.0(@trpc/server@11.18.0(typescript@5.9.3))(typescript@5.9.3)
       '@trpc/next':
         specifier: ^11.17.0
-        version: 11.18.0(@tanstack/react-query@5.101.2(react@19.1.10))(@trpc/client@11.18.0(@trpc/server@11.18.0(typescript@5.9.3))(typescript@5.9.3))(@trpc/react-query@11.18.0(@tanstack/react-query@5.101.2(react@19.1.10))(@trpc/client@11.18.0(@trpc/server@11.18.0(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.18.0(typescript@5.9.3))(react@19.1.10)(typescript@5.9.3))(@trpc/server@11.18.0(typescript@5.9.3))(next@15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.51.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)(typescript@5.9.3)
+        version: 11.18.0(@tanstack/react-query@5.101.2(react@19.1.10))(@trpc/client@11.18.0(@trpc/server@11.18.0(typescript@5.9.3))(typescript@5.9.3))(@trpc/react-query@11.18.0(@tanstack/react-query@5.101.2(react@19.1.10))(@trpc/client@11.18.0(@trpc/server@11.18.0(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.18.0(typescript@5.9.3))(react@19.1.10)(typescript@5.9.3))(@trpc/server@11.18.0(typescript@5.9.3))(next@15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.55.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)(typescript@5.9.3)
       '@trpc/react-query':
         specifier: ^11.17.0
         version: 11.18.0(@tanstack/react-query@5.101.2(react@19.1.10))(@trpc/client@11.18.0(@trpc/server@11.18.0(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.18.0(typescript@5.9.3))(react@19.1.10)(typescript@5.9.3)
@@ -336,10 +336,10 @@ importers:
         version: 5.1.16
       next:
         specifier: 15.5.29
-        version: 15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.51.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
+        version: 15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.55.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
       next-auth:
         specifier: ^4.24.15
-        version: 4.24.15(next@15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.51.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10))(nodemailer@10.2.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
+        version: 4.24.15(next@15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.55.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10))(nodemailer@10.2.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
       nodemailer:
         specifier: ^10.2.1
         version: 10.2.1
@@ -405,8 +405,8 @@ importers:
         specifier: ^15.5.18
         version: 15.5.20
       '@playwright/test':
-        specifier: 1.51.1
-        version: 1.51.1
+        specifier: 1.55.1
+        version: 1.55.1
       '@tailwindcss/postcss':
         specifier: ^4.1.0
         version: 4.3.2
@@ -2189,8 +2189,8 @@ packages:
   '@pinojs/redact@0.4.0':
     resolution: {integrity: sha512-k2ENnmBugE/rzQfEcdWHcCY+/FM3VLzH9cYEsbdsoqrvzAKRhUZeRNhAZvB8OitQJ1TBed3yqWtdjzS6wJKBwg==}
 
-  '@playwright/test@1.51.1':
-    resolution: {integrity: sha512-nM+kEaTSAoVlXmMPH10017vn3FSiFqr/bh4fKg9vmAdMfd9SDqRZNvPSiAHADc/itWak+qPvMPZQOPwCBW7k7Q==}
+  '@playwright/test@1.55.1':
+    resolution: {integrity: sha512-IVAh/nOJaw6W9g+RJVlIQJ6gSiER+ae6mKQ5CX1bERzQgbC1VSeBlwdvczT7pxb0GWiyrxH4TGKbMfDb4Sq/ig==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -6765,13 +6765,13 @@ packages:
   pkg-types@2.3.1:
     resolution: {integrity: sha512-y+ichcgc2LrADuhLNAx8DFjVfgz91pRxfZdI3UDhxHvcVEZsenLO+7XaU5vOp0u/7V/wZ+plyuQxtrDlZJ+yeg==}
 
-  playwright-core@1.51.1:
-    resolution: {integrity: sha512-/crRMj8+j/Nq5s8QcvegseuyeZPxpQCZb6HNk3Sos3BlZyAknRjoyJPFWkpNn8v0+P3WiwqFF8P+zQo4eqiNuw==}
+  playwright-core@1.55.1:
+    resolution: {integrity: sha512-Z6Mh9mkwX+zxSlHqdr5AOcJnfp+xUWLCt9uKV18fhzA8eyxUd8NUWzAjxUh55RZKSYwDGX0cfaySdhZJGMoJ+w==}
     engines: {node: '>=18'}
     hasBin: true
 
-  playwright@1.51.1:
-    resolution: {integrity: sha512-kkx+MB2KQRkyxjYPc3a0wLZZoDczmppyGJIvQ43l+aZihkaVvmu/21kiyaHeHjiFxjxNNFnUncKmcGIyOojsaw==}
+  playwright@1.55.1:
+    resolution: {integrity: sha512-cJW4Xd/G3v5ovXtJJ52MAOclqeac9S/aGGgRzLabuF8TnIb6xHvMzKIa6JmrRzUkeXJgfL1MhukP0NK6l39h3A==}
     engines: {node: '>=18'}
     hasBin: true
 
@@ -9515,9 +9515,9 @@ snapshots:
 
   '@pinojs/redact@0.4.0': {}
 
-  '@playwright/test@1.51.1':
+  '@playwright/test@1.55.1':
     dependencies:
-      playwright: 1.51.1
+      playwright: 1.55.1
 
   '@popperjs/core@2.11.8': {}
 
@@ -11272,11 +11272,11 @@ snapshots:
       '@trpc/server': 11.18.0(typescript@5.9.3)
       typescript: 5.9.3
 
-  '@trpc/next@11.18.0(@tanstack/react-query@5.101.2(react@19.1.10))(@trpc/client@11.18.0(@trpc/server@11.18.0(typescript@5.9.3))(typescript@5.9.3))(@trpc/react-query@11.18.0(@tanstack/react-query@5.101.2(react@19.1.10))(@trpc/client@11.18.0(@trpc/server@11.18.0(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.18.0(typescript@5.9.3))(react@19.1.10)(typescript@5.9.3))(@trpc/server@11.18.0(typescript@5.9.3))(next@15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.51.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)(typescript@5.9.3)':
+  '@trpc/next@11.18.0(@tanstack/react-query@5.101.2(react@19.1.10))(@trpc/client@11.18.0(@trpc/server@11.18.0(typescript@5.9.3))(typescript@5.9.3))(@trpc/react-query@11.18.0(@tanstack/react-query@5.101.2(react@19.1.10))(@trpc/client@11.18.0(@trpc/server@11.18.0(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.18.0(typescript@5.9.3))(react@19.1.10)(typescript@5.9.3))(@trpc/server@11.18.0(typescript@5.9.3))(next@15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.55.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)(typescript@5.9.3)':
     dependencies:
       '@trpc/client': 11.18.0(@trpc/server@11.18.0(typescript@5.9.3))(typescript@5.9.3)
       '@trpc/server': 11.18.0(typescript@5.9.3)
-      next: 15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.51.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
+      next: 15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.55.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
       react: 19.1.10
       react-dom: 19.1.10(react@19.1.10)
       typescript: 5.9.3
@@ -14857,13 +14857,13 @@ snapshots:
     dependencies:
       content-type: 2.1.0
 
-  next-auth@4.24.15(next@15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.51.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10))(nodemailer@10.2.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10):
+  next-auth@4.24.15(next@15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.55.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10))(nodemailer@10.2.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10):
     dependencies:
       '@babel/runtime': 7.29.7
       '@panva/hkdf': 1.2.1
       cookie: 0.7.2
       jose: 4.15.9
-      next: 15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.51.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
+      next: 15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.55.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
       oauth: 0.9.15
       openid-client: 5.7.1
       preact: 10.29.7(preact-render-to-string@5.2.6)
@@ -14879,7 +14879,7 @@ snapshots:
       react: 19.1.10
       react-dom: 19.3.1(react@19.1.10)
 
-  next@15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.51.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10):
+  next@15.5.29(@babel/core@7.29.7(supports-color@10.2.2))(@playwright/test@1.55.1)(@types/node@22.20.1)(react-dom@19.1.10(react@19.1.10))(react@19.1.10):
     dependencies:
       '@next/env': 15.5.29
       '@swc/helpers': 0.5.15
@@ -14897,7 +14897,7 @@ snapshots:
       '@next/swc-linux-x64-musl': 15.5.29
       '@next/swc-win32-arm64-msvc': 15.5.29
       '@next/swc-win32-x64-msvc': 15.5.29
-      '@playwright/test': 1.51.1
+      '@playwright/test': 1.55.1
       sharp: 0.35.5(@types/node@22.20.1)
     transitivePeerDependencies:
       - '@babel/core'
@@ -15243,11 +15243,11 @@ snapshots:
       exsolve: 1.1.0
       pathe: 2.0.3
 
-  playwright-core@1.51.1: {}
+  playwright-core@1.55.1: {}
 
-  playwright@1.51.1:
+  playwright@1.55.1:
     dependencies:
-      playwright-core: 1.51.1
+      playwright-core: 1.55.1
     optionalDependencies:
       fsevents: 2.3.2
 

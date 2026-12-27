@@ -4,8 +4,8 @@ import { getThisMonthUsage } from "~/server/service/usage-service";
 
 import {
   createTRPCRouter,
+  teamBillingReadProcedure,
   teamBillingProcedure,
-  teamProcedure,
 } from "~/server/api/trpc";
 import {
   createCheckoutSessionForTeam,
@@ -37,11 +37,11 @@ export const billingRouter = createTRPCRouter({
     return await getManageSessionUrl(ctx.team.id);
   }),
 
-  getThisMonthUsage: teamProcedure.query(async ({ ctx }) => {
+  getThisMonthUsage: teamBillingReadProcedure.query(async ({ ctx }) => {
     return await getThisMonthUsage(ctx.team.id);
   }),
 
-  getSubscriptionDetails: teamProcedure.query(async ({ ctx }) => {
+  getSubscriptionDetails: teamBillingReadProcedure.query(async ({ ctx }) => {
     const subscription = await db.subscription.findFirst({
       where: { teamId: ctx.team.id },
       orderBy: { status: "asc" },
@@ -50,7 +50,7 @@ export const billingRouter = createTRPCRouter({
     return subscription;
   }),
 
-  getModuleEntitlements: teamProcedure.query(async ({ ctx }) => {
+  getModuleEntitlements: teamBillingReadProcedure.query(async ({ ctx }) => {
     return getModuleEntitlements(ctx.team.id);
   }),
 

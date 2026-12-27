@@ -34,6 +34,7 @@ import {
   protectedProcedure,
   teamAdminProcedure,
   teamBillingProcedure,
+  teamBillingReadProcedure,
   domainAdminProcedure,
   campaignResourceProcedure,
   contactBookResourceProcedure,
@@ -53,6 +54,9 @@ const testRouter = createTRPCRouter({
     role: ctx.teamUser.role,
   })),
   teamBillingPing: teamBillingProcedure.query(({ ctx }) => ({
+    role: ctx.teamUser.role,
+  })),
+  teamBillingReadPing: teamBillingReadProcedure.query(({ ctx }) => ({
     role: ctx.teamUser.role,
   })),
   teamSupportPing: teamSupportProcedure.query(({ ctx }) => ({
@@ -152,6 +156,36 @@ describe("tRPC middleware procedures", () => {
     );
 
     await expect(caller.teamAdminPing()).rejects.toMatchObject({
+      code: "UNAUTHORIZED",
+    });
+  });
+
+  it("allows Billing to read billing data but blocks Member", async () => {
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 10,
+        userId: 1,
+        role: "BILLING",
+        team: { id: 10, name: "Acme" },
+      },
+    ]);
+
+    const billingCaller = createCaller(getContext({ user: baseUser }));
+    await expect(billingCaller.teamBillingReadPing()).resolves.toEqual({
+      role: "BILLING",
+    });
+
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 10,
+        userId: 1,
+        role: "MEMBER",
+        team: { id: 10, name: "Acme" },
+      },
+    ]);
+
+    const memberCaller = createCaller(getContext({ user: baseUser }));
+    await expect(memberCaller.teamBillingReadPing()).rejects.toMatchObject({
       code: "UNAUTHORIZED",
     });
   });

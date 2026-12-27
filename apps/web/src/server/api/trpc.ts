@@ -21,10 +21,7 @@ import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
 import { parseActiveTeamCookie } from "~/server/team-selection";
 import { TeamService } from "~/server/service/team-service";
 import { isAdminMfaAuthorized } from "~/server/admin-mfa";
-import {
-  canAccessTeamResource,
-  type TeamResource,
-} from "~/server/team-roles";
+import { canAccessTeamResource, type TeamResource } from "~/server/team-roles";
 
 /**
  * 1. CONTEXT
@@ -189,6 +186,19 @@ export const teamBillingProcedure = teamProcedure.use(async ({ ctx, next }) => {
 
   return next();
 });
+
+export const teamBillingReadProcedure = teamProcedure.use(
+  async ({ ctx, next }) => {
+    if (!canAccessTeamResource(ctx.teamUser.role, "BILLING", "read")) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You are not authorized to read billing data",
+      });
+    }
+
+    return next();
+  },
+);
 
 export const teamSupportProcedure = teamProcedure.use(async ({ ctx, next }) => {
   if (!canAccessTeamResource(ctx.teamUser.role, "SUPPORT", "read")) {

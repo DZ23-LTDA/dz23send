@@ -72,6 +72,27 @@
 - **Estado do CI:** `52111885017` → FAIL confirmado somente no lint; o próximo
   run é obrigatório para confirmar todos os gates.
 
+## Bloco 2026-12-27 — leitura de billing protegida por recurso
+
+- **Problema:** `getThisMonthUsage`, `getSubscriptionDetails` e
+  `getModuleEntitlements` usavam `teamProcedure`, permitindo que qualquer
+  membro autenticado do tenant lesse dados de cobrança.
+- **Correção aplicada:** criada `teamBillingReadProcedure`, com autorização
+  central `BILLING/read`; mutações continuam em `teamBillingProcedure`, que
+  exige `BILLING/write`. As três consultas do router de billing passaram a usar
+  a fronteira de leitura explícita.
+- **Teste de falha:** o middleware confirma que `BILLING` consegue ler e que
+  `MEMBER` recebe `UNAUTHORIZED` antes do handler; isso evita depender apenas da
+  UI para ocultar dados financeiros.
+- **Evidência local:** `vitest.trpc.config.ts` → 1 arquivo / 14 testes PASS,
+  exit code 0; `pnpm --filter web typecheck` → PASS, exit code 0; Prettier e
+  `git diff --check` → PASS.
+- **Limite:** não é homologação de ciclo Stripe nem promoção de C14/BIL-006;
+  esses requisitos continuam PARTIAL por dependerem de reconciliação e
+  ensaios de billing mais amplos.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em 120
+  requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — ARC-011 campanhas na fronteira SEND
 
 - **Problema confirmado:** campanhas usavam `teamProcedure` genérico para

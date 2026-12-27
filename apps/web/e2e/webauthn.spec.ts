@@ -7,6 +7,7 @@ const prisma = new PrismaClient();
 const e2eEmail = "passkey-e2e@example.test";
 const e2eBaseURL = process.env.WEBAUTHN_E2E_BASE_URL ?? "http://localhost:3000";
 const secureCookies = e2eBaseURL.startsWith("https:");
+let e2eTeamId: number | undefined;
 
 async function createAuthenticatedSession() {
   const user = await prisma.user.upsert({
@@ -22,6 +23,16 @@ async function createAuthenticatedSession() {
       passkeyOnboardingDismissedAt: new Date(),
     },
   });
+
+  const team = await prisma.team.create({
+    data: {
+      name: "Passkey E2E Team",
+      teamUsers: {
+        create: { userId: user.id, role: "ADMIN" },
+      },
+    },
+  });
+  e2eTeamId = team.id;
 
   await prisma.passkeyCredential.deleteMany({ where: { userId: user.id } });
   await prisma.webAuthnChallenge.deleteMany({ where: { userId: user.id } });
@@ -63,6 +74,9 @@ test.describe("Passkeys in the browser", () => {
   });
 
   test.afterAll(async () => {
+    if (e2eTeamId !== undefined) {
+      await prisma.team.delete({ where: { id: e2eTeamId } });
+    }
     await prisma.user.deleteMany({ where: { email: e2eEmail } });
     await prisma.$disconnect();
   });

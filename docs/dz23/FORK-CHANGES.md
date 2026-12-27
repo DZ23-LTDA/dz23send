@@ -472,5 +472,5 @@ typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.
   servidor continuam sendo usados.
 - Verificação local: suíte focalizada **7/7 PASS**; Prettier e `git diff --check`
   **PASS**.
-- CI remoto: ainda pendente para este SHA; não tratar a verificação local como
-  aprovação de integração.
+- CI remoto: run `52174424951` no SHA `e3955696` terminou `completed/success`
+  em 10m21s; todos os gates, incluindo integração, passaram.

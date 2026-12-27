@@ -10265,10 +10265,14 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   `pnpm --filter web exec vitest run -c vitest.config.ts
   src/server/utils/email-headers.unit.test.ts` → **7/7 PASS**, exit 0;
   Prettier e `git diff --check` → PASS.
-- **Estado de publicação:** código e evidência ainda aguardam commit, push e
-  CI remoto. Nenhum PASS remoto foi declarado neste bloco.
+- **Estado de publicação:** código em `83271dcf`; manifesto corrigido em
+  `e3955696`. O CI remoto `52174015556` falhou antes da correção porque o
+  manifesto estava stale; isso foi corrigido sem mascarar a falha.
+- **CI final do código:** run `52174424951` no SHA `e3955696` terminou
+  `completed/success` em 10m21s. Typecheck, lint, manifesto, governança,
+  segurança/supply chain, MCP, builds, Passkey E2E, unitários, tRPC, API e
+  integração passaram.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo exato:** registrar o manifesto, publicar o commit e acompanhar
-  o workflow até estado terminal verde; se falhar, corrigir a causa antes de
-  qualquer novo bloco.
+- **Próximo passo exato:** manter a evidência deste bloco no commit documental
+  seguinte e acompanhar o respectivo workflow até estado terminal verde.

@@ -85,6 +85,22 @@ test.describe("Passkeys in the browser", () => {
     page,
     context,
   }) => {
+    const browserDiagnostics: string[] = [];
+    page.on("pageerror", (error) => {
+      browserDiagnostics.push(`pageerror:${error.name}:${error.message}`);
+    });
+    page.on("console", (message) => {
+      if (message.type() === "error") {
+        browserDiagnostics.push(`console:${message.text()}`);
+      }
+    });
+    page.on("response", async (response) => {
+      if (response.url().includes("/api/auth/passkeys/authenticate/")) {
+        browserDiagnostics.push(
+          `response:${response.status()}:${await response.text()}`,
+        );
+      }
+    });
     const sessionToken = await createAuthenticatedSession();
     await addSessionCookies(context, sessionToken);
 
@@ -134,7 +150,7 @@ test.describe("Passkeys in the browser", () => {
         .waitFor({ state: "visible", timeout: 15_000 })
         .then(async () => {
           throw new Error(
-            `Passkey login rejected: ${await page.getByRole("alert").innerText()}`,
+            `Passkey login rejected: ${(await page.getByRole("alert").innerText()) || "empty alert"}; diagnostics=${browserDiagnostics.join(" | ") || "none"}`,
           );
         }),
     ]);

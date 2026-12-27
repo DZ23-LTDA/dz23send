@@ -151,4 +151,22 @@ describe("tRPC middleware procedures", () => {
       message: "TEAM_SELECTION_REQUIRED",
     });
   });
+
+  it("rejects an active team selector that is not the user's membership", async () => {
+    mockDb.teamUser.findUnique.mockResolvedValue(null);
+
+    const caller = createCaller({
+      ...getContext({ user: baseUser }),
+      activeTeamId: 20,
+    } as any);
+
+    await expect(caller.teamPing()).rejects.toMatchObject({
+      code: "NOT_FOUND",
+      message: "Team not found",
+    });
+    expect(mockDb.teamUser.findUnique).toHaveBeenCalledWith({
+      where: { teamId_userId: { teamId: 20, userId: 1 } },
+      include: { team: true },
+    });
+  });
 });

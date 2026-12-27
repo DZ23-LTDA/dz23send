@@ -41,6 +41,23 @@ vitest.trpc.config.ts src/server/api/trpc.trpc.test.ts` — **1 arquivo / 7
   typecheck, lint, manifesto, change-control, segurança/supply chain, MCP,
   builds, Passkey WebAuthn E2E, unitários, tRPC, API e integração.
 
+## Bloco — DTO explícito de convites do tenant — 2026-12-27
+
+- **Branch/SHA de partida:** `dz23/main` em `b0162a51`.
+- **Objetivo:** impedir que `team.getTeamInvites` devolva campos Prisma
+  internos por acidente.
+- **Correção:** `TeamService.getTeamInvites` agora usa `select` explícito para
+  `id`, `email`, `role`, `createdAt` e `updatedAt`.
+- **Arquivos alterados:**
+  `apps/web/src/server/service/team-service.ts` e
+  `apps/web/src/server/api/routers/team-security.trpc.test.ts`.
+- **Testes locais:** 8/8 focais PASS; typecheck PASS; lint PASS; Prettier PASS;
+  `git diff --check` PASS. CI remoto pendente neste checkpoint.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** gerar/verificar manifesto, publicar e confirmar CI
+  remoto verde.
+
 ## Fechamento de evidência — convites DTO seguro — 2026-12-27
 
 - **CI:** o primeiro attempt `52141189858` falhou somente no Passkey WebAuthn

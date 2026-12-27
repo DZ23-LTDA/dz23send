@@ -379,3 +379,15 @@ será executado para o SHA publicado.
 
 EVIDENCE UPDATE: Web Tests run `52147415259` terminou `success` em 7m59s no
 SHA `30981be1`, com todos os gates do workflow concluídos sem falha.
+
+## DTO seguro para convites do tenant — 2026-12-27
+
+- `apps/web/src/server/service/team-service.ts`: `getTeamInvites` passou a
+  selecionar explicitamente apenas `id`, `email`, `role`, `createdAt` e
+  `updatedAt`, evitando expor novas colunas internas por retorno Prisma amplo.
+- `apps/web/src/server/api/routers/team-security.trpc.test.ts`: adiciona
+  regressão do contrato público de convites e da seleção explícita por tenant.
+
+EVIDENCE: teste focalizado 1 arquivo / 8 testes, typecheck, lint, Prettier e
+`git diff --check` passaram localmente, todos com exit code 0. CI remoto
+pendente para o SHA desta alteração.

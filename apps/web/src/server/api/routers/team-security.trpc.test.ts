@@ -151,6 +151,41 @@ describe("teamRouter.resendTeamInvite authorization", () => {
     ]);
   });
 
+  it("returns only the public invite DTO", async () => {
+    const createdAt = new Date("2026-01-03T00:00:00.000Z");
+    const updatedAt = new Date("2026-01-04T00:00:00.000Z");
+    mockDb.teamInvite.findMany.mockResolvedValue([
+      {
+        id: "invite_1",
+        email: "member@example.com",
+        role: "MEMBER",
+        createdAt,
+        updatedAt,
+      },
+    ]);
+
+    await expect(createCaller(getContext()).getTeamInvites()).resolves.toEqual([
+      {
+        id: "invite_1",
+        email: "member@example.com",
+        role: "MEMBER",
+        createdAt,
+        updatedAt,
+      },
+    ]);
+
+    expect(mockDb.teamInvite.findMany).toHaveBeenCalledWith({
+      where: { teamId: 1 },
+      select: {
+        id: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+      },
+    });
+  });
+
   it("does not resend invites that belong to another team", async () => {
     mockDb.teamInvite.findFirst.mockResolvedValue(null);
 

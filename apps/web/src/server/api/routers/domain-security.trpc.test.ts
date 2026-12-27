@@ -1,12 +1,20 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockDb, mockGetDomain, mockGetDomains } = vi.hoisted(() => ({
+const {
+  mockDb,
+  mockGetDomain,
+  mockGetDomains,
+  mockSendEmail,
+  mockHasModuleEntitlement,
+} = vi.hoisted(() => ({
   mockDb: {
     teamUser: { findUnique: vi.fn(), findMany: vi.fn() },
-    domain: { findUnique: vi.fn() },
+    domain: { findUnique: vi.fn(), findFirst: vi.fn() },
   },
   mockGetDomain: vi.fn(),
   mockGetDomains: vi.fn(),
+  mockSendEmail: vi.fn(),
+  mockHasModuleEntitlement: vi.fn(),
 }));
 
 vi.mock("~/server/db", () => ({ db: mockDb }));
@@ -18,7 +26,10 @@ vi.mock("~/server/service/domain-service", () => ({
   getDomains: mockGetDomains,
   updateDomain: vi.fn(),
 }));
-vi.mock("~/server/service/email-service", () => ({ sendEmail: vi.fn() }));
+vi.mock("~/server/service/email-service", () => ({ sendEmail: mockSendEmail }));
+vi.mock("~/server/billing/module-entitlements", () => ({
+  hasModuleEntitlement: mockHasModuleEntitlement,
+}));
 vi.mock("~/server/service/ses-settings-service", () => ({
   SesSettingsService: { getAllSettings: vi.fn() },
 }));
@@ -53,8 +64,12 @@ describe("domainRouter domains authorization", () => {
   beforeEach(() => {
     mockDb.teamUser.findUnique.mockReset();
     mockDb.domain.findUnique.mockReset();
+    mockDb.domain.findFirst.mockReset();
     mockGetDomain.mockReset();
     mockGetDomains.mockReset();
+    mockSendEmail.mockReset();
+    mockHasModuleEntitlement.mockReset();
+    mockHasModuleEntitlement.mockResolvedValue(true);
     mockDb.teamUser.findUnique.mockResolvedValue({
       teamId: 42,
       userId: 7,
@@ -67,6 +82,12 @@ describe("domainRouter domains authorization", () => {
       teamId: 42,
       name: "example.test",
     });
+    mockDb.domain.findFirst.mockResolvedValue({
+      id: 9,
+      teamId: 42,
+      name: "example.test",
+    });
+    mockSendEmail.mockResolvedValue({ id: "email_1" });
     mockGetDomain.mockResolvedValue({ id: 9, name: "example.test" });
   });
 
@@ -114,5 +135,35 @@ describe("domainRouter domains authorization", () => {
     ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
     expect(mockDb.domain.findUnique).not.toHaveBeenCalled();
     expect(mockGetDomain).not.toHaveBeenCalled();
+  });
+
+  it("allows SEND members to send a test email for a tenant domain", async () => {
+    await expect(
+      createCaller(getContext()).sendTestEmailFromDomain({ id: 9 }),
+    ).resolves.toEqual({ id: "email_1" });
+    expect(mockDb.domain.findFirst).toHaveBeenCalledWith({
+      where: { id: 9, teamId: 42 },
+    });
+    expect(mockSendEmail).toHaveBeenCalledWith(
+      expect.objectContaining({
+        teamId: 42,
+        from: "hello@example.test",
+      }),
+    );
+  });
+
+  it("blocks BILLING members before looking up or sending a test email", async () => {
+    mockDb.teamUser.findUnique.mockResolvedValue({
+      teamId: 42,
+      userId: 7,
+      role: "BILLING",
+      team: { id: 42, name: "Tenant A" },
+    });
+
+    await expect(
+      createCaller(getContext()).sendTestEmailFromDomain({ id: 9 }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(mockDb.domain.findFirst).not.toHaveBeenCalled();
+    expect(mockSendEmail).not.toHaveBeenCalled();
   });
 });

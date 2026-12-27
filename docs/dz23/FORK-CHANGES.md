@@ -361,3 +361,18 @@ EVIDENCE UPDATE: `Web Tests` run `52141189858` terminou `success` no SHA
 `9af67a1a`; o primeiro attempt falhou somente no Passkey WebAuthn E2E com
 `SessionRequired` e o rerun passou todos os gates, incluindo Passkey E2E,
 unitários, tRPC, API e integração.
+
+## Papel obrigatório no envio de e-mail de teste — 2026-12-27
+
+- `apps/web/src/server/api/routers/domain.ts`: `sendTestEmailFromDomain`
+  deixou de exigir somente o entitlement do módulo SEND e passou a exigir
+  também a permissão de recurso `write` via `teamModuleScopedProcedure`.
+  Assim, BILLING não pode enviar e-mail de teste apenas por ter o módulo
+  habilitado.
+- `apps/web/src/server/api/routers/domain-security.trpc.test.ts`: adiciona
+  regressões para membro SEND autorizado e BILLING rejeitado antes da busca do
+  domínio ou do envio.
+
+EVIDENCE: teste focalizado 1 arquivo / 6 testes, typecheck, lint, Prettier e
+`git diff --check` passaram localmente, todos com exit code 0. CI remoto ainda
+será executado para o SHA publicado.

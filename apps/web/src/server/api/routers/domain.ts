@@ -5,7 +5,7 @@ import {
   createTRPCRouter,
   teamAdminProcedure,
   teamResourceProcedure,
-  teamModuleProcedure,
+  teamModuleScopedProcedure,
   protectedProcedure,
   domainProcedure,
   domainAdminProcedure,
@@ -79,7 +79,10 @@ export const domainRouter = createTRPCRouter({
     return { success: true };
   }),
 
-  sendTestEmailFromDomain: teamModuleProcedure(ProductModule.SEND)
+  sendTestEmailFromDomain: teamModuleScopedProcedure(
+    ProductModule.SEND,
+    "write",
+  )
     .input(z.object({ id: z.number() }))
     .mutation(
       async ({

@@ -18,6 +18,25 @@ vitest.trpc.config.ts src/server/api/trpc.trpc.test.ts` — **1 arquivo / 7
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco — autorização do envio de teste por domínio — 2026-12-27
+
+- **Branch/SHA de partida:** `dz23/main` em `a95e5b66`.
+- **Objetivo:** impedir que a permissão de módulo SEND, sozinha, permita a
+  um membro BILLING disparar `sendTestEmailFromDomain`.
+- **Causa:** a rota usava `teamModuleProcedure(ProductModule.SEND)`, que
+  verificava entitlement mas não a permissão de recurso `write`.
+- **Correção:** a rota usa `teamModuleScopedProcedure(ProductModule.SEND,
+  "write")`; o domínio continua sendo consultado com `id` e `teamId`.
+- **Arquivos alterados:**
+  `apps/web/src/server/api/routers/domain.ts` e
+  `apps/web/src/server/api/routers/domain-security.trpc.test.ts`.
+- **Testes locais:** 6/6 focais PASS; typecheck PASS; lint PASS; Prettier PASS;
+  `git diff --check` PASS. CI remoto pendente neste checkpoint.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** gerar/verificar o manifesto, publicar o commit e
+  confirmar o workflow remoto terminado com `success`.
+
 ## Fechamento de evidência — convites DTO seguro — 2026-12-27
 
 - **CI:** o primeiro attempt `52141189858` falhou somente no Passkey WebAuthn

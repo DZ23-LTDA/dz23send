@@ -63,4 +63,18 @@ describe("passkey authentication challenge rate limit", () => {
     });
     expect(mocks.beginAuthentication).toHaveBeenCalledOnce();
   });
+
+  it("does not expose internal challenge errors", async () => {
+    mocks.beginAuthentication.mockRejectedValue(
+      new Error("database password bearer-secret@example.test"),
+    );
+
+    const response = await POST(request());
+    const body = await response.json();
+
+    expect(response.status).toBe(400);
+    expect(body).toEqual({ error: "Unable to start authentication" });
+    expect(JSON.stringify(body)).not.toContain("database password");
+    expect(JSON.stringify(body)).not.toContain("bearer-secret@example.test");
+  });
 });

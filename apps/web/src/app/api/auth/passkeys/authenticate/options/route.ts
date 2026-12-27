@@ -11,14 +11,9 @@ export async function POST(request: Request) {
     );
     if (limited) return limited;
     return NextResponse.json(await beginAuthentication());
-  } catch (error) {
+  } catch {
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Unable to start authentication",
-      },
+      { error: "Unable to start authentication" },
       { status: 400 },
     );
   }

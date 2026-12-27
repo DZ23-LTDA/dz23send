@@ -18,6 +18,32 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — ARC-011 conectado aos módulos de correio
+
+- **Problema confirmado:** `aliases` e `mailbox` usavam somente a checagem de
+  entitlement do módulo; o papel do usuário não era avaliado por ação do
+  recurso.
+- **Correção aplicada:** criada `teamModuleScopedProcedure`, que combina
+  entitlement com a matriz RBAC. SEND, FORWARD e MAILBOX agora reconhecem
+  `read/write` operacional para Member e mantêm `manage` para Owner/Admin;
+  papéis Billing/Support não recebem acesso implícito ao conteúdo de correio.
+  As rotas de aliases e mailbox passaram a usar a fronteira scoped.
+- **Teste de regressão:** `team-roles.unit.test.ts` → 1 arquivo / 13 testes
+  PASS; `trpc.trpc.test.ts` → 1 arquivo / 10 testes PASS; `git diff --check`
+  PASS.
+- **CI remoto:** Web Tests `52103028039` no SHA `6f02da3c` terminou
+  `completed/success` em 7m21s, incluindo typecheck, lint, manifesto,
+  segurança/supply chain, ARM64, MCP, builds, WebAuthn E2E e testes de
+  integração.
+- **Limite explícito:** domínio, templates, webhooks, suppression e algumas
+  rotas de dashboard ainda precisam ser classificados e conectados à matriz;
+  Support break-glass com consentimento/auditoria ainda não está implementado.
+  ARC-011 permanece `PARTIAL`.
+- **Estado:** código no commit `dd2ab267`; checkpoint e manifesto precisam ser
+  regenerados e o CI completo do novo SHA precisa terminar verde.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — ARC-011 matriz de autorização por recurso
 
 - **Problema confirmado:** a expansão anterior do enum não era suficiente:

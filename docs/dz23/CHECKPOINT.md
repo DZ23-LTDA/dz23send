@@ -1,5 +1,35 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — falha de autenticação da API pública sanitizada com CI verde
+
+- **TASK-ID:** `SEC-009-LOG-PUBLIC-API-AUTH`.
+- **Branch/SHA publicado:** `dz23/main` / `f1d313b9` (código da fatia:
+  `27442578`).
+- **Causa encontrada:** o middleware público registrava o erro de
+  `getTeamFromToken` como `{ err: error }`, deixando a serialização do objeto
+  fora do boundary central de sanitização.
+- **Correção:** criado `public-api/logging.ts` com `logPublicApiFailure`, que
+  aplica `safeErrorDetails`; o middleware agora usa esse helper e não envia o
+  erro cru ao logger.
+- **Teste de falha local:** `logging.unit.test.ts` injeta e-mail, cartão e
+  bearer token no erro de autenticação e comprova que os valores brutos não
+  aparecem no payload registrado. A fatia executou **4 arquivos / 8 testes
+  PASS**, incluindo os testes dos dois boundaries anteriores; Prettier e
+  `git diff --check` — PASS.
+- **EVIDENCE:** o primeiro run do código (`52074663667`) falhou no gate de
+  manifesto porque o artefato não havia sido regenerado após a alteração.
+  O manifesto foi regenerado e verificado (`58` artefatos, `1` registro),
+  publicado em `f1d313b9`, e o `Web Tests` run `52074931718` terminou
+  `completed/success`; todos os gates completos, incluindo typecheck, lint,
+  segurança, builds, WebAuthn E2E, unit, tRPC, API e integração, passaram.
+- **Limite:** SEC-003/SEC-009 continuam `PARTIAL`; esta fatia cobre o
+  middleware de autenticação da API pública, não a auditoria completa de todas
+  as fontes de log, telemetria operacional, rotação e revisão independente.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** consolidar a atualização automática do manifesto no fluxo
+  de evidência e seguir para outro requisito MUST verificável.
+
 ## 2026-12-27 — boundary de erro da API pública sanitizado com CI verde
 
 - **TASK-ID:** `SEC-009-LOG-PUBLIC-API-BOUNDARY`.

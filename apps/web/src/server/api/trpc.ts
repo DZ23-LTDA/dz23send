@@ -359,7 +359,23 @@ export const campaignProcedure = teamProcedure
     return next({ ctx: { ...ctx, campaign } });
   });
 
-export const campaignSendProcedure = teamModuleProcedure(ProductModule.SEND)
+export const campaignResourceProcedure = (
+  action: "read" | "write" | "manage",
+) =>
+  campaignProcedure.use(async ({ ctx, next }) => {
+    if (!canAccessTeamResource(ctx.teamUser.role, "SEND", action)) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You are not authorized for campaign operations",
+      });
+    }
+    return next();
+  });
+
+export const campaignSendProcedure = teamModuleScopedProcedure(
+  ProductModule.SEND,
+  "write",
+)
   .input(
     z.object({
       campaignId: z.string(),

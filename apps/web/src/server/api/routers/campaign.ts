@@ -4,10 +4,10 @@ import { EmailRenderer } from "@usesend/email-editor/src/renderer";
 import { z } from "zod/v3";
 import { env } from "~/env";
 import {
-  teamProcedure,
   createTRPCRouter,
-  campaignProcedure,
+  campaignResourceProcedure,
   campaignSendProcedure,
+  teamResourceProcedure,
   publicProcedure,
 } from "~/server/api/trpc";
 import { nanoid } from "~/server/nanoid";
@@ -22,7 +22,7 @@ import { reviewHoldFor } from "~/server/service/guard-service";
 const statuses = Object.values(CampaignStatus) as [CampaignStatus];
 
 export const campaignRouter = createTRPCRouter({
-  getCampaigns: teamProcedure
+  getCampaigns: teamResourceProcedure("SEND", "read")
     .input(
       z.object({
         page: z.number().optional(),
@@ -90,7 +90,7 @@ export const campaignRouter = createTRPCRouter({
       return { campaigns, totalPage: Math.ceil(count / limit) };
     }),
 
-  createCampaign: teamProcedure
+  createCampaign: teamResourceProcedure("SEND", "write")
     .input(
       z.object({
         name: z.string(),
@@ -112,7 +112,7 @@ export const campaignRouter = createTRPCRouter({
       return campaign;
     }),
 
-  updateCampaign: campaignProcedure
+  updateCampaign: campaignResourceProcedure("write")
     .input(
       z.object({
         name: z.string().optional(),
@@ -211,40 +211,44 @@ export const campaignRouter = createTRPCRouter({
       });
     }),
 
-  deleteCampaign: campaignProcedure.mutation(async ({ ctx: { team }, input }) => {
-    return await campaignService.deleteCampaign(input.campaignId, team.id);
-  }),
+  deleteCampaign: campaignResourceProcedure("write").mutation(
+    async ({ ctx: { team }, input }) => {
+      return await campaignService.deleteCampaign(input.campaignId, team.id);
+    },
+  ),
 
-  getCampaign: campaignProcedure.query(async ({ ctx: { db, team }, input }) => {
-    const campaign = await db.campaign.findUnique({
-      where: { id: input.campaignId, teamId: team.id },
-    });
-
-    if (!campaign) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "Campaign not found",
+  getCampaign: campaignResourceProcedure("read").query(
+    async ({ ctx: { db, team }, input }) => {
+      const campaign = await db.campaign.findUnique({
+        where: { id: input.campaignId, teamId: team.id },
       });
-    }
 
-    const imageUploadSupported = isStorageConfigured();
-    const guardHold = await campaignService.guardHoldFor(campaign);
+      if (!campaign) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Campaign not found",
+        });
+      }
 
-    if (campaign?.contactBookId) {
-      const contactBook = await db.contactBook.findUnique({
-        where: { id: campaign.contactBookId, teamId: team.id },
-      });
-      return { ...campaign, contactBook, imageUploadSupported, guardHold };
-    }
-    return {
-      ...campaign,
-      contactBook: null,
-      imageUploadSupported,
-      guardHold,
-    };
-  }),
+      const imageUploadSupported = isStorageConfigured();
+      const guardHold = await campaignService.guardHoldFor(campaign);
 
-  latestEmails: campaignProcedure.query(
+      if (campaign?.contactBookId) {
+        const contactBook = await db.contactBook.findUnique({
+          where: { id: campaign.contactBookId, teamId: team.id },
+        });
+        return { ...campaign, contactBook, imageUploadSupported, guardHold };
+      }
+      return {
+        ...campaign,
+        contactBook: null,
+        imageUploadSupported,
+        guardHold,
+      };
+    },
+  ),
+
+  latestEmails: campaignResourceProcedure("read").query(
     async ({ ctx: { db, team, campaign } }) => {
       const emails = await db.email.findMany({
         where: {
@@ -279,7 +283,7 @@ export const campaignRouter = createTRPCRouter({
       await campaignService.subscribeContact(input.id, input.hash);
     }),
 
-  duplicateCampaign: campaignProcedure.mutation(
+  duplicateCampaign: campaignResourceProcedure("write").mutation(
     async ({ ctx: { db, team, campaign } }) => {
       const newCampaign = await db.campaign.create({
         data: {
@@ -320,23 +324,27 @@ export const campaignRouter = createTRPCRouter({
       return { ok: true };
     }),
 
-  pauseCampaign: campaignProcedure.mutation(async ({ ctx: { campaign } }) => {
-    await campaignService.pauseCampaign({
-      campaignId: campaign.id,
-      teamId: campaign.teamId,
-    });
-    return { ok: true };
-  }),
+  pauseCampaign: campaignResourceProcedure("write").mutation(
+    async ({ ctx: { campaign } }) => {
+      await campaignService.pauseCampaign({
+        campaignId: campaign.id,
+        teamId: campaign.teamId,
+      });
+      return { ok: true };
+    },
+  ),
 
-  resumeCampaign: campaignSendProcedure.mutation(async ({ ctx: { campaign } }) => {
-    await campaignService.resumeCampaign({
-      campaignId: campaign.id,
-      teamId: campaign.teamId,
-    });
-    return { ok: true };
-  }),
+  resumeCampaign: campaignSendProcedure.mutation(
+    async ({ ctx: { campaign } }) => {
+      await campaignService.resumeCampaign({
+        campaignId: campaign.id,
+        teamId: campaign.teamId,
+      });
+      return { ok: true };
+    },
+  ),
 
-  generateImagePresignedUrl: campaignProcedure
+  generateImagePresignedUrl: campaignResourceProcedure("write")
     .input(
       z.object({
         name: z.string(),

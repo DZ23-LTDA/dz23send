@@ -34,7 +34,7 @@ import {
 } from "@usesend/ui/src/select";
 
 const teamUserSchema = z.object({
-  role: z.enum(["MEMBER", "ADMIN"]),
+  role: z.enum(["MEMBER", "ADMIN", "OWNER", "BILLING", "SUPPORT"]),
 });
 
 export const EditTeamMember: React.FC<{
@@ -67,7 +67,7 @@ export const EditTeamMember: React.FC<{
         onError: async (error) => {
           toast.error(error.message);
         },
-      }
+      },
     );
   }
 
@@ -109,6 +109,9 @@ export const EditTeamMember: React.FC<{
                       <SelectContent>
                         <SelectItem value="MEMBER">Member</SelectItem>
                         <SelectItem value="ADMIN">Admin</SelectItem>
+                        <SelectItem value="OWNER">Owner</SelectItem>
+                        <SelectItem value="BILLING">Billing</SelectItem>
+                        <SelectItem value="SUPPORT">Support</SelectItem>
                       </SelectContent>
                     </Select>
                     <FormMessage />

@@ -3,6 +3,7 @@
 import { createContext, useContext } from "react";
 import { useState } from "react";
 import { api } from "~/trpc/react";
+import type { TeamRole } from "~/server/team-roles";
 
 // Define the Team type based on the Prisma schema
 type Team = {
@@ -17,7 +18,7 @@ type Team = {
   sendingPausedAt?: Date | string | null;
   stripeCustomerId?: string | null;
   billingEmail?: string | null;
-  role?: "ADMIN" | "MEMBER" | null;
+  role?: TeamRole | null;
   selected?: boolean;
 };
 
@@ -26,7 +27,7 @@ interface TeamContextType {
   activeTeamId: number | null;
   teams: Team[];
   isLoading: boolean;
-  currentRole: "ADMIN" | "MEMBER";
+  currentRole: TeamRole;
   currentIsAdmin: boolean;
 }
 
@@ -47,7 +48,8 @@ export function TeamProvider({ children }: { children: React.ReactNode }) {
     teams: teams || [],
     isLoading: status === "pending",
     currentRole: currentTeam?.role ?? "MEMBER",
-    currentIsAdmin: currentTeam?.role === "ADMIN",
+    currentIsAdmin:
+      currentTeam?.role === "ADMIN" || currentTeam?.role === "OWNER",
   };
 
   return <TeamContext.Provider value={value}>{children}</TeamContext.Provider>;

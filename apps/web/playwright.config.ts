@@ -27,6 +27,7 @@ export default defineConfig({
       NEXTAUTH_URL: baseURL,
       DZ23_WEBAUTHN_ORIGIN: baseURL,
       DZ23_WEBAUTHN_RP_ID: "localhost",
+      DZ23_WEBAUTHN_LOCAL_SIMULATOR: "true",
       DZ23_DISABLE_STARTUP_JOBS: "true",
       SKIP_ENV_VALIDATION: "true",
     },

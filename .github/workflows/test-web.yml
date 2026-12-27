@@ -61,6 +61,7 @@ jobs:
       RUN_INTEGRATION: "true"
       DZ23_WEBAUTHN_ORIGIN: http://localhost:3000
       DZ23_WEBAUTHN_RP_ID: localhost
+      DZ23_WEBAUTHN_LOCAL_SIMULATOR: "true"
       DZ23_DKIM_MASTER_KEY: ci-dkim-master-key-01234567890123456789012345
       DZ23_MCP_INTERNAL_SECRET: ci-mcp-internal-secret-012345678901234567890
     services:

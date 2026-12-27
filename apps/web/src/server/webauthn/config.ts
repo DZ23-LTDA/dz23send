@@ -13,7 +13,16 @@ export function getWebAuthnConfig(): WebAuthnConfig {
   const origin = new URL(env.DZ23_WEBAUTHN_ORIGIN);
   const rpID = env.DZ23_WEBAUTHN_RP_ID.toLowerCase().replace(/\.$/, "");
 
-  if (origin.protocol !== "https:" && env.NODE_ENV === "production") {
+  const localSimulator =
+    env.DZ23_WEBAUTHN_LOCAL_SIMULATOR &&
+    origin.hostname.toLowerCase() === "localhost" &&
+    rpID === "localhost";
+
+  if (
+    origin.protocol !== "https:" &&
+    env.NODE_ENV === "production" &&
+    !localSimulator
+  ) {
     throw new Error("WebAuthn production origin must use HTTPS");
   }
 

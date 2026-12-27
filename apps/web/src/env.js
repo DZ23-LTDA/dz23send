@@ -70,6 +70,10 @@ export const env = createEnv({
               "Production requires DZ23_WEBAUTHN_ORIGIN to use HTTPS",
             )
         : z.string().url().default("http://localhost:3000"),
+    DZ23_WEBAUTHN_LOCAL_SIMULATOR: z
+      .string()
+      .default("false")
+      .transform((str) => str === "true"),
     GITHUB_ID: z.string().optional(),
     GITHUB_SECRET: z.string().optional(),
     AWS_ACCESS_KEY_ID: z.string().optional(),
@@ -279,6 +283,7 @@ export const env = createEnv({
     NEXTAUTH_URL: process.env.NEXTAUTH_URL,
     DZ23_WEBAUTHN_RP_ID: process.env.DZ23_WEBAUTHN_RP_ID,
     DZ23_WEBAUTHN_ORIGIN: process.env.DZ23_WEBAUTHN_ORIGIN,
+    DZ23_WEBAUTHN_LOCAL_SIMULATOR: process.env.DZ23_WEBAUTHN_LOCAL_SIMULATOR,
     DZ23_SAAS_MODE: process.env.DZ23_SAAS_MODE,
     DZ23_MODULE_SEND_ENABLED: process.env.DZ23_MODULE_SEND_ENABLED,
     DZ23_MODULE_FORWARD_ENABLED: process.env.DZ23_MODULE_FORWARD_ENABLED,

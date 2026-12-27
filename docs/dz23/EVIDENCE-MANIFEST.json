@@ -6,21 +6,21 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "6fdce68f767f79681fcc3351ae703d5956a35c8e",
+      "commit": "8b009f243883210a1034ff85ae160fa05234a7ef",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-27T02:11:44.505Z",
-    "finished_at": "2026-12-27T02:11:44.505Z",
+    "started_at": "2026-12-27T02:24:25.136Z",
+    "finished_at": "2026-12-27T02:24:25.136Z",
     "status": "PASS",
     "evidence": [
       {
         "id": "EVID-TST006-3e1b54d344ea",
         "type": "sanitized-artifact",
         "path": ".github/workflows/test-web.yml",
-        "sha256": "f2db4f9b856845e7a7e68077c8d5a829e9d0179e50a9f749963648d6b1cecc3f",
+        "sha256": "b3d2fad4b9bcf5cda663f5ee041659c5d0365efbce91e62a7c9868f6af8e9e46",
         "sanitized": true
       },
       {

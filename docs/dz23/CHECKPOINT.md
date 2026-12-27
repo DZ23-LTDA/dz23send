@@ -99,6 +99,33 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — política de autorização por tipo de limite
+
+- **Problema confirmado:** `limits.get` usava `teamProcedure` para quatro
+  limites de recursos diferentes (`DOMAIN`, `CONTACT_BOOK`, `TEAM_MEMBER` e
+  `WEBHOOK`). Qualquer membro do tenant podia consultar limites administrativos
+  ou de outro recurso; a autorização ficava dependente apenas da UI.
+- **Correção aplicada:** foi criada a política central
+  `assertTeamLimitAccess` em `apps/web/src/server/api/trpc.ts`, aplicada após a
+  validação Zod e antes de qualquer `LimitService`: domínio → `SEND/read`,
+  contatos → `CONTACTS/read`, membro e webhook → `TEAM_ADMIN/manage`.
+- **Teste de falha:**
+  `apps/web/src/server/api/routers/limits-security.trpc.test.ts` cobre membro
+  autorizado para contatos, membro bloqueado para limite administrativo,
+  billing bloqueado para domínio e administrador autorizado para webhook.
+  Resultado: **4/4 testes PASS**, exit 0; serviços não são chamados após
+  negativas.
+- **Falha reproduzida e corrigida:** a primeira implementação tentou ler o
+  input numa middleware dinâmica antes do contrato tRPC disponibilizá-lo e
+  negou inclusive casos válidos. A política foi movida para a asserção após o
+  input parseado; o reteste passou. O fixture também foi tipado com o enum
+  `LimitReason` após o typecheck apontar strings literais incompatíveis.
+- **Verificação adicional:** `pnpm --filter web typecheck` → PASS, exit 0;
+  Prettier e `git diff --check` → PASS.
+- **Publicação:** pendente de commit, manifesto e CI remoto neste checkpoint.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — RBAC de contatos por recurso
 
 - **Problema:** as rotas tRPC de contatos dependiam apenas de `teamProcedure` ou

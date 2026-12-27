@@ -1,5 +1,9 @@
 import { z } from "zod/v3";
-import { createTRPCRouter, teamProcedure } from "~/server/api/trpc";
+import {
+  assertTeamLimitAccess,
+  createTRPCRouter,
+  teamProcedure,
+} from "~/server/api/trpc";
 import { LimitService } from "~/server/service/limit-service";
 import { LimitReason } from "~/lib/constants/plans";
 
@@ -11,6 +15,8 @@ export const limitsRouter = createTRPCRouter({
       }),
     )
     .query(async ({ ctx, input }) => {
+      assertTeamLimitAccess(ctx.teamUser.role, input.type);
+
       switch (input.type) {
         case LimitReason.CONTACT_BOOK:
           return LimitService.checkContactBookLimit(ctx.team.id);

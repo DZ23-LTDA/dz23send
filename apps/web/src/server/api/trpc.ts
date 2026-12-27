@@ -22,6 +22,7 @@ import { parseActiveTeamCookie } from "~/server/team-selection";
 import { TeamService } from "~/server/service/team-service";
 import { isAdminMfaAuthorized } from "~/server/admin-mfa";
 import { canAccessTeamResource, type TeamResource } from "~/server/team-roles";
+import { LimitReason } from "~/lib/constants/plans";
 
 /**
  * 1. CONTEXT
@@ -257,6 +258,31 @@ export const teamResourceProcedure = (
     }
     return next();
   });
+
+const limitResourcePolicy: Partial<
+  Record<LimitReason, { resource: TeamResource; action: "read" | "manage" }>
+> = {
+  [LimitReason.DOMAIN]: { resource: "SEND", action: "read" },
+  [LimitReason.CONTACT_BOOK]: { resource: "CONTACTS", action: "read" },
+  [LimitReason.TEAM_MEMBER]: { resource: "TEAM_ADMIN", action: "manage" },
+  [LimitReason.WEBHOOK]: { resource: "TEAM_ADMIN", action: "manage" },
+};
+
+/**
+ * Tenant limit reads are scoped to the resource whose limit is being checked.
+ * UI limit checks must not become a generic tenant-data oracle for unrelated
+ * roles or resources.
+ */
+export const assertTeamLimitAccess = (role: string, type: LimitReason) => {
+  const policy = limitResourcePolicy[type];
+
+  if (!policy || !canAccessTeamResource(role, policy.resource, policy.action)) {
+    throw new TRPCError({
+      code: "UNAUTHORIZED",
+      message: "You are not authorized to read this tenant limit",
+    });
+  }
+};
 
 export const teamModuleAdminProcedure = (module: ProductModule) =>
   teamModuleProcedure(module).use(async ({ ctx, next }) => {

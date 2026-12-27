@@ -18,6 +18,17 @@ vitest.trpc.config.ts src/server/api/trpc.trpc.test.ts` — **1 arquivo / 7
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Fechamento de evidência — convites DTO seguro — 2026-12-27
+
+- **CI:** o primeiro attempt `52141189858` falhou somente no Passkey WebAuthn
+  E2E com `SessionRequired`; o rerun do mesmo workflow passou em 8m48s.
+- **Resultado remoto:** `success` no SHA `9af67a1a`, com typecheck, lint,
+  manifesto, gates de segurança/supply-chain, builds, Passkey E2E, unitários,
+  tRPC, API e integração aprovados.
+- **Estado:** bloco publicado e verificado; a falha inicial foi registrada como
+  intermitência do E2E porque não reproduziu no rerun e não tocava o diff do
+  DTO de convites.
+
 ## Bloco 2026-12-27 — DTO seguro de convites
 
 - **Problema:** `getUserInvites` usava `include: { team: true }`, devolvendo o

@@ -356,3 +356,8 @@ será executado para o SHA publicado.
 
 EVIDENCE: teste focalizado, typecheck, Prettier e diff-check serão executados
 antes do push; o CI remoto será o gate final.
+
+EVIDENCE UPDATE: `Web Tests` run `52141189858` terminou `success` no SHA
+`9af67a1a`; o primeiro attempt falhou somente no Passkey WebAuthn E2E com
+`SessionRequired` e o rerun passou todos os gates, incluindo Passkey E2E,
+unitários, tRPC, API e integração.

@@ -33,8 +33,14 @@ vitest.config.ts src/server/service/api-service.unit.test.ts` — **1 arquivo /
 - **Correção:** `apps/web/src/server/service/dashboard-service.ts` agora
   recebe `Pick<Team, "id">` nos dois serviços; isso corresponde ao único
   campo acessado e mantém o DTO mínimo.
-- **Estado:** correção local aplicada; novo typecheck focal/completo e CI
-  remoto ainda pendentes. O run vermelho foi investigado e não será ocultado.
+- **Estado:** correção integrada e validada.
+- **EVIDENCE/CI:** Web Tests run `52170359699` terminou
+  `completed/success` em 10m37s no SHA `f2e744c4`; typecheck, lint,
+  manifesto, change-control, gates de segurança/supply chain, MCP, builds,
+  Passkey WebAuthn E2E, unitários, tRPC, API e integração passaram.
+- O run anterior `52169190345` ficou registrado como `FAIL` por exigir `Team`
+  completo nos dois consumidores de analytics; a causa foi corrigida em
+  `f2e744c4` e não foi mascarada.
 
 ## 2026-12-27 — teste tRPC rejeita seletor de tenant sem membership
 

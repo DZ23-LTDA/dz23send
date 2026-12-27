@@ -458,3 +458,6 @@ serviços chamados pela API pública com `Pick<Team, "id">`, porque nenhum deles
 usa os demais campos do tenant. A alteração é a correção de integração
 necessária após o primeiro CI da projeção mínima; não amplia o payload nem
 altera a consulta de dados.
+
+EVIDENCE/CI: Web Tests `52170359699` — `completed/success`, 10m37s, com
+typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.

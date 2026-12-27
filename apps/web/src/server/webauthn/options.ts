@@ -25,7 +25,10 @@ export async function createRegistrationOptions(args: {
     // Deliberately omit authenticatorAttachment: hybrid/QR and local devices
     // must both remain available. UV is preferred, not required.
     authenticatorSelection: {
-      residentKey: "preferred",
+      // Passwordless login starts without an email and therefore uses a
+      // discoverable credential. Cross-device/QR and local authenticators
+      // remain available because authenticatorAttachment is still omitted.
+      residentKey: "required",
       userVerification: "preferred",
     },
   });

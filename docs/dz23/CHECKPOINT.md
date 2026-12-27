@@ -18,6 +18,23 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — ARC-011 proteção de supressões
+
+- **Problema confirmado:** Member podia adicionar, remover, importar em massa
+  e exportar supressões, alterando controles de entregabilidade do tenant.
+- **Correção aplicada:** mutações manuais/bulk e exportação agora usam
+  `teamAdminProcedure`, exigindo Owner/Admin. Consultas de lista, check e
+  estatísticas permanecem autenticadas e tenant-scoped.
+- **Teste de falha:** `suppression.trpc.test.ts` → 1 arquivo / 2 testes PASS;
+  Member é rejeitado antes da chamada do serviço e Admin consegue adicionar
+  uma supressão. Prettier e `git diff --check` PASS.
+- **Limite explícito:** a matriz ainda precisa classificar templates,
+  dashboard e suporte break-glass; ARC-011 permanece `PARTIAL`.
+- **Estado:** código no commit `fd4c6635`; checkpoint e manifesto precisam ser
+  regenerados e o CI completo do novo SHA precisa terminar verde.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — ARC-011 proteção de mutações de webhook
 
 - **Problema confirmado:** criação, atualização/rotação de segredo, mudança

@@ -60,6 +60,18 @@
 - **Estado do CI anterior:** `52111000512` → FAIL confirmado por erro de
   compilação; o próximo run é obrigatório para validar a correção integrada.
 
+## Reteste do bloco de contatos — correção de lint
+
+- **Falha observada no CI:** Web Tests `52111885017` passou no typecheck, mas
+  falhou no lint porque `contactBookProcedure` permaneceu importado sem uso em
+  `contacts.ts` após a migração das rotas para `contactBookResourceProcedure`.
+- **Correção aplicada:** import não utilizado removido; nenhuma regra de
+  autorização ou comportamento de rota foi relaxado.
+- **Reteste local:** Prettier e ESLint focalizado de `contacts.ts` → PASS;
+  `pnpm --filter web typecheck` → PASS, exit code 0; `git diff --check` → PASS.
+- **Estado do CI:** `52111885017` → FAIL confirmado somente no lint; o próximo
+  run é obrigatório para confirmar todos os gates.
+
 ## Bloco 2026-12-27 — ARC-011 campanhas na fronteira SEND
 
 - **Problema confirmado:** campanhas usavam `teamProcedure` genérico para

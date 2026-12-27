@@ -1,20 +1,22 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { mockDb, mockCheckTeamMemberLimit, mockRevokeUserSessions } = vi.hoisted(() => ({
-  mockCheckTeamMemberLimit: vi.fn(),
-  mockRevokeUserSessions: vi.fn(),
-  mockDb: {
-    teamInvite: {
-      findFirst: vi.fn(),
-      findMany: vi.fn(),
-      delete: vi.fn(),
+const { mockDb, mockCheckTeamMemberLimit, mockRevokeUserSessions } = vi.hoisted(
+  () => ({
+    mockCheckTeamMemberLimit: vi.fn(),
+    mockRevokeUserSessions: vi.fn(),
+    mockDb: {
+      teamInvite: {
+        findFirst: vi.fn(),
+        findMany: vi.fn(),
+        delete: vi.fn(),
+      },
+      teamUser: {
+        create: vi.fn(),
+      },
+      $transaction: vi.fn(),
     },
-    teamUser: {
-      create: vi.fn(),
-    },
-    $transaction: vi.fn(),
-  },
-}));
+  }),
+);
 
 vi.mock("~/server/db", () => ({
   db: mockDb,
@@ -144,7 +146,20 @@ describe("invitationRouter is bound to the invited email", () => {
 
     expect(mockDb.teamInvite.findMany).toHaveBeenCalledWith({
       where: { email: emailFilter("member@example.com"), id: "inv_other" },
-      include: { team: true },
+      select: {
+        id: true,
+        teamId: true,
+        email: true,
+        role: true,
+        createdAt: true,
+        updatedAt: true,
+        team: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+      },
     });
   });
 

@@ -18,6 +18,18 @@ vitest.trpc.config.ts src/server/api/trpc.trpc.test.ts` — **1 arquivo / 7
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — DTO seguro de convites
+
+- **Problema:** `getUserInvites` usava `include: { team: true }`, devolvendo o
+  objeto completo do tenant a um usuário convidado.
+- **Correção:** retorno com `select` explícito e somente `team.id`/`team.name`.
+- **Teste de falha:** a suíte de segurança mantém a filtragem por e-mail e
+  verifica o contrato de seleção sem campos internos.
+- **Estado:** implementação feita; falta executar gates locais, manifesto,
+  push e CI remoto.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — DTO seguro de tenants
 
 - **Problema:** `team.getTeams` espalhava o objeto completo de `Team` no

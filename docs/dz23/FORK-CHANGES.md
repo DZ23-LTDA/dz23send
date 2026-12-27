@@ -344,3 +344,15 @@ homologação externa.
 EVIDENCE: teste focalizado 1 arquivo / 7 testes, typecheck web, Prettier e
 `git diff --check` passaram localmente, todos com exit code 0. CI remoto ainda
 será executado para o SHA publicado.
+
+## DTO seguro na consulta de convites — 2026-12-27
+
+- `apps/web/src/server/api/routers/invitiation.ts`: `getUserInvites` deixou de
+  usar `include: { team: true }` e passou a selecionar apenas os campos do
+  convite e `team.id`/`team.name` necessários ao onboarding. Identificadores de
+  billing e de infraestrutura do tenant não chegam ao cliente convidado.
+- `apps/web/src/server/api/routers/invitation-security.trpc.test.ts`: atualiza
+  a asserção do contrato e preserva a prova de vínculo por e-mail.
+
+EVIDENCE: teste focalizado, typecheck, Prettier e diff-check serão executados
+antes do push; o CI remoto será o gate final.

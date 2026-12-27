@@ -31,8 +31,19 @@ export const invitationRouter = createTRPCRouter({
           email: inviteEmailFilter(ctx.session.user.email),
           ...(input.inviteId ? { id: input.inviteId } : {}),
         },
-        include: {
-          team: true,
+        select: {
+          id: true,
+          teamId: true,
+          email: true,
+          role: true,
+          createdAt: true,
+          updatedAt: true,
+          team: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
         },
       });
 

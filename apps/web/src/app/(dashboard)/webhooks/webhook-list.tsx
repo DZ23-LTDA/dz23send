@@ -151,7 +151,7 @@ function WebhookActions({
   onToggleStatus,
   isToggling,
 }: {
-  webhook: Webhook;
+  webhook: Omit<Webhook, "secret" | "teamId">;
   onEdit: () => void;
   onToggleStatus: () => void;
   isToggling: boolean;

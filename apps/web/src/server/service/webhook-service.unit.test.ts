@@ -98,7 +98,10 @@ vi.mock("~/server/redis", () => ({
   redisKey: (key: string) => key,
 }));
 
-import { WebhookService } from "~/server/service/webhook-service";
+import {
+  WEBHOOK_READ_SELECT,
+  WebhookService,
+} from "~/server/service/webhook-service";
 
 function buildCall(overrides?: {
   consecutiveFailures?: number;
@@ -192,6 +195,63 @@ describe("WebhookService documented behavior", () => {
 
       return Promise.all(input as Array<Promise<unknown>>);
     });
+  });
+
+  it("never selects or returns webhook signing secrets from list reads", async () => {
+    const safeWebhook = {
+      id: "wh_123",
+      domainIds: [],
+      url: "https://example.com/webhook",
+      description: null,
+      status: WebhookStatus.ACTIVE,
+      eventTypes: [],
+      apiVersion: null,
+      consecutiveFailures: 0,
+      lastFailureAt: null,
+      lastSuccessAt: null,
+      createdByUserId: null,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    };
+    mockDb.webhook.findMany.mockResolvedValue([safeWebhook]);
+
+    const result = await WebhookService.listWebhooks(77);
+
+    expect(mockDb.webhook.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ select: WEBHOOK_READ_SELECT }),
+    );
+    expect(result[0]).toEqual(safeWebhook);
+    expect(result[0]).not.toHaveProperty("secret");
+  });
+
+  it("never selects or returns a webhook signing secret from detail reads", async () => {
+    const safeWebhook = {
+      id: "wh_123",
+      domainIds: [],
+      url: "https://example.com/webhook",
+      description: null,
+      status: WebhookStatus.ACTIVE,
+      eventTypes: [],
+      apiVersion: null,
+      consecutiveFailures: 0,
+      lastFailureAt: null,
+      lastSuccessAt: null,
+      createdByUserId: null,
+      createdAt: new Date("2026-01-01T00:00:00.000Z"),
+      updatedAt: new Date("2026-01-01T00:00:00.000Z"),
+    };
+    mockDb.webhook.findFirst.mockResolvedValue(safeWebhook);
+
+    const result = await WebhookService.getWebhook({
+      id: "wh_123",
+      teamId: 77,
+    });
+
+    expect(mockDb.webhook.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ select: WEBHOOK_READ_SELECT }),
+    );
+    expect(result).toEqual(safeWebhook);
+    expect(result).not.toHaveProperty("secret");
   });
 
   it("sends documented webhook headers with retry=false on first attempt", async () => {

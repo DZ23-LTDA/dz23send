@@ -12,14 +12,7 @@ import {
   BreadcrumbSeparator,
 } from "@usesend/ui/src/breadcrumb";
 import { Button } from "@usesend/ui/src/button";
-import {
-  Edit3,
-  Key,
-  MoreVertical,
-  Pause,
-  Play,
-  TestTube,
-} from "lucide-react";
+import { Edit3, Key, MoreVertical, Pause, Play, TestTube } from "lucide-react";
 import { toast } from "@usesend/ui/src/toaster";
 import { WebhookInfo } from "./webhook-info";
 import { WebhookCallsTable } from "./webhook-calls-table";
@@ -43,7 +36,7 @@ function WebhookDetailActions({
   isToggling,
   isRotating,
 }: {
-  webhook: Webhook;
+  webhook: Omit<Webhook, "secret" | "teamId">;
   onTest: () => void;
   onEdit: () => void;
   onToggleStatus: () => void;

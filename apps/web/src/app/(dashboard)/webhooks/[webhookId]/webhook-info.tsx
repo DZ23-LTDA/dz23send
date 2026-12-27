@@ -2,17 +2,15 @@
 
 import { type Webhook } from "@prisma/client";
 import { formatDistanceToNow } from "date-fns";
-import { Copy, Eye, EyeOff } from "lucide-react";
-import { useState } from "react";
-import { Button } from "@usesend/ui/src/button";
-import { toast } from "@usesend/ui/src/toaster";
 import { api } from "~/trpc/react";
 import { Badge } from "@usesend/ui/src/badge";
 import { WebhookStatusBadge } from "../webhook-status-badge";
 
-export function WebhookInfo({ webhook }: { webhook: Webhook }) {
-  const [showSecret, setShowSecret] = useState(false);
-
+export function WebhookInfo({
+  webhook,
+}: {
+  webhook: Omit<Webhook, "secret" | "teamId">;
+}) {
   const domainsQuery = api.domain.domains.useQuery();
 
   const domainNameById = new Map(
@@ -21,11 +19,6 @@ export function WebhookInfo({ webhook }: { webhook: Webhook }) {
   const selectedDomainLabels = (webhook.domainIds ?? []).map(
     (domainId) => domainNameById.get(domainId) ?? `Domain #${domainId}`,
   );
-
-  const handleCopySecret = () => {
-    navigator.clipboard.writeText(webhook.secret);
-    toast.success("Secret copied to clipboard");
-  };
 
   return (
     <div className="flex items-start gap-6 justify-between mt-5 mb-10">
@@ -86,34 +79,10 @@ export function WebhookInfo({ webhook }: { webhook: Webhook }) {
       </div>
 
       <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-muted-foreground">Signing Secret</span>
-          <div className="flex gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => setShowSecret(!showSecret)}
-              className="h-5 w-5 text-muted-foreground hover:text-foreground"
-            >
-              {showSecret ? (
-                <EyeOff className="h-3 w-3" />
-              ) : (
-                <Eye className="h-3 w-3" />
-              )}
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleCopySecret}
-              className="h-5 w-5 text-muted-foreground hover:text-foreground"
-            >
-              <Copy className="h-3 w-3" />
-            </Button>
-          </div>
-        </div>
-        <code className="text-xs bg-muted px-2 py-1 rounded font-mono w-[240px] inline-block truncate">
-          {showSecret ? webhook.secret : "whsec_••••••••••••••••••••••••"}
-        </code>
+        <span className="text-sm text-muted-foreground">Signing Secret</span>
+        <span className="text-xs text-muted-foreground max-w-[240px]">
+          Hidden after creation. Rotate the secret to issue a new one.
+        </span>
       </div>
     </div>
   );

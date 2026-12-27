@@ -39,6 +39,24 @@ const WEBHOOK_AUTO_DISABLE_THRESHOLD = 30;
 const WEBHOOK_REQUEST_TIMEOUT_MS = 10_000;
 const WEBHOOK_RESPONSE_TEXT_LIMIT = 4_096;
 
+// Webhook secrets are write-only credentials. Keep the read projection explicit
+// so a dashboard/API listing cannot accidentally serialize the secret column.
+export const WEBHOOK_READ_SELECT = {
+  id: true,
+  domainIds: true,
+  url: true,
+  description: true,
+  status: true,
+  eventTypes: true,
+  apiVersion: true,
+  consecutiveFailures: true,
+  lastFailureAt: true,
+  lastSuccessAt: true,
+  createdByUserId: true,
+  createdAt: true,
+  updatedAt: true,
+} as const;
+
 type WebhookCallJobData = {
   callId: string;
   teamId?: number;
@@ -308,6 +326,7 @@ export class WebhookService {
         teamId,
         ...(domainId == null ? {} : { domainIds: { has: domainId } }),
       },
+      select: WEBHOOK_READ_SELECT,
       orderBy: { createdAt: "desc" },
     });
     return domainId == null
@@ -328,6 +347,7 @@ export class WebhookService {
         id: params.id,
         teamId: params.teamId,
       },
+      select: WEBHOOK_READ_SELECT,
     });
 
     if (!webhook) {

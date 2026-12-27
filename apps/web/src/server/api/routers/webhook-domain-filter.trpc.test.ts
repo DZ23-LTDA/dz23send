@@ -118,4 +118,23 @@ describe("webhookRouter domain filters", () => {
       secret: undefined,
     });
   });
+
+  it("rejects webhook mutations for a Member", async () => {
+    mockDb.teamUser.findFirst.mockResolvedValue({
+      teamId: 10,
+      userId: 42,
+      role: "MEMBER",
+      team: { id: 10, name: "Acme" },
+    });
+
+    const caller = createCaller(getContext());
+
+    await expect(
+      caller.create({
+        url: "https://example.com/webhook",
+        eventTypes: ["email.sent"],
+      }),
+    ).rejects.toMatchObject({ code: "UNAUTHORIZED" });
+    expect(mockWebhookService.createWebhook).not.toHaveBeenCalled();
+  });
 });

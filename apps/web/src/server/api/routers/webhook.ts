@@ -1,5 +1,9 @@
 import { z } from "zod/v3";
-import { createTRPCRouter, teamProcedure } from "~/server/api/trpc";
+import {
+  createTRPCRouter,
+  teamAdminProcedure,
+  teamProcedure,
+} from "~/server/api/trpc";
 import { WebhookCallStatus, WebhookStatus } from "@prisma/client";
 import { WebhookEvents } from "@usesend/lib/src/webhook/webhook-events";
 import { WebhookService } from "~/server/service/webhook-service";
@@ -20,7 +24,7 @@ export const webhookRouter = createTRPCRouter({
       });
     }),
 
-  create: teamProcedure
+  create: teamAdminProcedure
     .input(
       z.object({
         url: z.string().url(),
@@ -42,7 +46,7 @@ export const webhookRouter = createTRPCRouter({
       });
     }),
 
-  update: teamProcedure
+  update: teamAdminProcedure
     .input(
       z.object({
         id: z.string(),
@@ -67,7 +71,7 @@ export const webhookRouter = createTRPCRouter({
       });
     }),
 
-  setStatus: teamProcedure
+  setStatus: teamAdminProcedure
     .input(
       z.object({
         id: z.string(),
@@ -82,7 +86,7 @@ export const webhookRouter = createTRPCRouter({
       });
     }),
 
-  delete: teamProcedure
+  delete: teamAdminProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
       return WebhookService.deleteWebhook({
@@ -91,7 +95,7 @@ export const webhookRouter = createTRPCRouter({
       });
     }),
 
-  test: teamProcedure
+  test: teamAdminProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
       return WebhookService.testWebhook({
@@ -128,7 +132,7 @@ export const webhookRouter = createTRPCRouter({
       });
     }),
 
-  retryCall: teamProcedure
+  retryCall: teamAdminProcedure
     .input(z.object({ id: z.string() }))
     .mutation(async ({ ctx, input }) => {
       return WebhookService.retryCall({

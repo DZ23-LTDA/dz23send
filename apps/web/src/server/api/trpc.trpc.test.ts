@@ -124,6 +124,21 @@ describe("tRPC middleware procedures", () => {
     });
   });
 
+  it("allows the owner role through the team admin boundary", async () => {
+    mockDb.teamUser.findMany.mockResolvedValue([
+      {
+        teamId: 10,
+        userId: 1,
+        role: "OWNER",
+        team: { id: 10, name: "Acme" },
+      },
+    ]);
+
+    const caller = createCaller(getContext({ user: baseUser }));
+
+    await expect(caller.teamAdminPing()).resolves.toEqual({ role: "OWNER" });
+  });
+
   it("fails team procedure when user has no team", async () => {
     mockDb.teamUser.findMany.mockResolvedValue([]);
 

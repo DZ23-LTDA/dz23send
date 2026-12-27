@@ -21,6 +21,7 @@ import { hasModuleEntitlement } from "~/server/billing/module-entitlements";
 import { parseActiveTeamCookie } from "~/server/team-selection";
 import { TeamService } from "~/server/service/team-service";
 import { isAdminMfaAuthorized } from "~/server/admin-mfa";
+import { isTeamAdminRole } from "~/server/team-roles";
 
 /**
  * 1. CONTEXT
@@ -165,7 +166,7 @@ export const teamProcedure = protectedProcedure.use(async ({ ctx, next }) => {
 });
 
 export const teamAdminProcedure = teamProcedure.use(async ({ ctx, next }) => {
-  if (ctx.teamUser.role !== "ADMIN") {
+  if (!isTeamAdminRole(ctx.teamUser.role)) {
     throw new TRPCError({
       code: "UNAUTHORIZED",
       message: "You are not authorized to perform this action",
@@ -188,7 +189,7 @@ export const teamModuleProcedure = (module: ProductModule) =>
 
 export const teamModuleAdminProcedure = (module: ProductModule) =>
   teamModuleProcedure(module).use(async ({ ctx, next }) => {
-    if (ctx.teamUser.role !== "ADMIN") {
+    if (!isTeamAdminRole(ctx.teamUser.role)) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "You are not authorized to perform this action",
@@ -238,7 +239,7 @@ export const apiKeyProcedure = teamProcedure
 
 export const apiKeyAdminProcedure = apiKeyProcedure.use(
   async ({ ctx, next }) => {
-    if (ctx.teamUser.role !== "ADMIN") {
+    if (!isTeamAdminRole(ctx.teamUser.role)) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "You are not authorized to manage API keys",

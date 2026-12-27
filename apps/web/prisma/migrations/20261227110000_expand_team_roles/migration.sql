@@ -1,0 +1,4 @@
+-- Expand the tenant RBAC vocabulary without rewriting existing ADMIN/MEMBER rows.
+ALTER TYPE "Role" ADD VALUE IF NOT EXISTS 'OWNER';
+ALTER TYPE "Role" ADD VALUE IF NOT EXISTS 'BILLING';
+ALTER TYPE "Role" ADD VALUE IF NOT EXISTS 'SUPPORT';

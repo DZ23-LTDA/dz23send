@@ -541,7 +541,10 @@ model Subscription {
 }
 
 enum Role {
+  OWNER
   ADMIN
+  BILLING
+  SUPPORT
   MEMBER
 }
 

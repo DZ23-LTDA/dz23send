@@ -11,6 +11,7 @@ import { LimitService } from "./limit-service";
 import { withPlanLimitLock } from "./plan-limit-lock";
 import { renderUsageLimitReachedEmail } from "../email-templates/UsageLimitReachedEmail";
 import { renderUsageWarningEmail } from "../email-templates/UsageWarningEmail";
+import { isTeamAdminRole, type TeamRole } from "~/server/team-roles";
 
 // Cache stores exactly Prisma Team shape (no counts)
 
@@ -225,10 +226,17 @@ export class TeamService {
   static async createTeamInvite(
     teamId: number,
     email: string,
-    role: "MEMBER" | "ADMIN",
+    role: TeamRole,
+    requestorRole: string,
     teamName: string,
     sendEmail: boolean = true,
   ): Promise<TeamInvite> {
+    if (role === "OWNER" && requestorRole !== "OWNER") {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Only the team owner can invite an owner",
+      });
+    }
     return withPlanLimitLock(teamId, "teamMember", () =>
       TeamService.createTeamInviteUnlocked(
         teamId,
@@ -243,7 +251,7 @@ export class TeamService {
   private static async createTeamInviteUnlocked(
     teamId: number,
     email: string,
-    role: "MEMBER" | "ADMIN",
+    role: TeamRole,
     teamName: string,
     sendEmail: boolean = true,
   ): Promise<TeamInvite> {
@@ -298,7 +306,9 @@ export class TeamService {
   static async updateTeamUserRole(
     teamId: number,
     userId: string,
-    role: "MEMBER" | "ADMIN",
+    role: TeamRole,
+    requestorRole: string,
+    requestorId: number,
   ) {
     const teamUser = await db.teamUser.findUnique({
       where: {
@@ -316,15 +326,32 @@ export class TeamService {
       });
     }
 
+    if (
+      (role === "OWNER" || teamUser.role === "OWNER") &&
+      requestorRole !== "OWNER"
+    ) {
+      throw new TRPCError({
+        code: "FORBIDDEN",
+        message: "Only the team owner can manage the owner role",
+      });
+    }
+
+    if (role === "OWNER" && requestorId === Number(userId)) {
+      throw new TRPCError({
+        code: "BAD_REQUEST",
+        message: "The current owner already has owner access",
+      });
+    }
+
     // Check if this is the last admin
     const adminCount = await db.teamUser.count({
       where: {
         teamId,
-        role: "ADMIN",
+        role: { in: ["OWNER", "ADMIN"] },
       },
     });
 
-    if (adminCount === 1 && teamUser.role === "ADMIN") {
+    if (adminCount === 1 && isTeamAdminRole(teamUser.role)) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "Need at least one admin",
@@ -371,7 +398,14 @@ export class TeamService {
       });
     }
 
-    if (requestorRole !== "ADMIN" && requestorId !== Number(userId)) {
+    if (teamUser.role === "OWNER" && requestorRole !== "OWNER") {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "Only the team owner can remove the owner",
+      });
+    }
+
+    if (!isTeamAdminRole(requestorRole) && requestorId !== Number(userId)) {
       throw new TRPCError({
         code: "UNAUTHORIZED",
         message: "You are not authorized to delete this team member",
@@ -382,11 +416,11 @@ export class TeamService {
     const adminCount = await db.teamUser.count({
       where: {
         teamId,
-        role: "ADMIN",
+        role: { in: ["OWNER", "ADMIN"] },
       },
     });
 
-    if (adminCount === 1 && teamUser.role === "ADMIN") {
+    if (adminCount === 1 && isTeamAdminRole(teamUser.role)) {
       throw new TRPCError({
         code: "FORBIDDEN",
         message: "Need at least one admin",

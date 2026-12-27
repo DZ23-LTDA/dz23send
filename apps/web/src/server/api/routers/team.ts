@@ -41,7 +41,7 @@ export const teamRouter = createTRPCRouter({
     .input(
       z.object({
         email: z.string(),
-        role: z.enum(["MEMBER", "ADMIN"]),
+        role: z.enum(["MEMBER", "ADMIN", "OWNER", "BILLING", "SUPPORT"]),
         sendEmail: z.boolean().default(true),
       }),
     )
@@ -50,6 +50,7 @@ export const teamRouter = createTRPCRouter({
         ctx.team.id,
         input.email,
         input.role,
+        ctx.teamUser.role,
         ctx.team.name,
         input.sendEmail,
       );
@@ -59,7 +60,7 @@ export const teamRouter = createTRPCRouter({
     .input(
       z.object({
         userId: z.string(),
-        role: z.enum(["MEMBER", "ADMIN"]),
+        role: z.enum(["MEMBER", "ADMIN", "OWNER", "BILLING", "SUPPORT"]),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -67,6 +68,8 @@ export const teamRouter = createTRPCRouter({
         ctx.team.id,
         input.userId,
         input.role,
+        ctx.teamUser.role,
+        ctx.session.user.id,
       );
     }),
 

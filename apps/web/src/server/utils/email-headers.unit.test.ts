@@ -8,6 +8,17 @@ import {
 describe("email header sanitization", () => {
   it("removes reserved and invalid headers", () => {
     expect(sanitizeHeader("x-usesend-email-id", "123")).toBeUndefined();
+    expect(sanitizeHeader("X-Entity-Ref-ID", "spoofed")).toBeUndefined();
+    expect(
+      sanitizeHeader("List-Unsubscribe", "<https://attacker.test>"),
+    ).toBeUndefined();
+    expect(sanitizeHeader("Precedence", "normal")).toBeUndefined();
+    expect(
+      sanitizeHeader("In-Reply-To", "<attacker@example.test>"),
+    ).toBeUndefined();
+    expect(
+      sanitizeHeader("References", "<attacker@example.test>"),
+    ).toBeUndefined();
     expect(sanitizeHeader("Content-Type", "text/html")).toBeUndefined();
     expect(sanitizeHeader("DKIM-Signature", "v=1; stale")).toBeUndefined();
     expect(sanitizeHeader("ARC-Seal", "i=1; stale")).toBeUndefined();
@@ -40,6 +51,32 @@ describe("email header sanitization", () => {
     expect(headers["List-Unsubscribe"]).toBe("<https://example.com/unsub>");
     expect(headers["Precedence"]).toBe("bulk");
     expect(headers["X-Entity-Ref-ID"]).toBeTypeOf("string");
+  });
+
+  it("does not allow client headers to override server-owned delivery headers", () => {
+    const headers = buildHeaders({
+      emailId: "em_1",
+      headers: {
+        "X-Entity-Ref-ID": "spoofed-entity",
+        "X-Usesend-Email-ID": "spoofed-email",
+        "List-Unsubscribe": "<https://attacker.test/unsub>",
+        "List-Unsubscribe-Post": "spoofed",
+        Precedence: "normal",
+        "In-Reply-To": "<attacker@example.test>",
+        References: "<attacker@example.test>",
+      },
+      unsubUrl: "https://example.com/unsub",
+      isBulk: true,
+      inReplyToMessageId: "<incoming@example.test>",
+    });
+
+    expect(headers["X-Usesend-Email-ID"]).toBe("em_1");
+    expect(headers["X-Entity-Ref-ID"]).not.toBe("spoofed-entity");
+    expect(headers["List-Unsubscribe"]).toBe("<https://example.com/unsub>");
+    expect(headers["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+    expect(headers.Precedence).toBe("bulk");
+    expect(headers["In-Reply-To"]).toBe("<incoming@example.test>");
+    expect(headers.References).toBe("<incoming@example.test>");
   });
 
   it("preserves an RFC message id for reply threading", () => {

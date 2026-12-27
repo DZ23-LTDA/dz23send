@@ -4,9 +4,9 @@ import { EmailRenderer } from "@usesend/email-editor/src/renderer";
 import { z } from "zod/v3";
 import { env } from "~/env";
 import {
-  teamProcedure,
   createTRPCRouter,
-  templateProcedure,
+  teamResourceProcedure,
+  templateResourceProcedure,
 } from "~/server/api/trpc";
 import { nanoid } from "~/server/nanoid";
 import {
@@ -15,7 +15,7 @@ import {
 } from "~/server/service/storage-service";
 
 export const templateRouter = createTRPCRouter({
-  getTemplates: teamProcedure
+  getTemplates: teamResourceProcedure("TEMPLATES", "read")
     .input(
       z.object({
         page: z.number().optional(),
@@ -54,7 +54,7 @@ export const templateRouter = createTRPCRouter({
       return { templates, totalPage: Math.ceil(count / limit) };
     }),
 
-  createTemplate: teamProcedure
+  createTemplate: teamResourceProcedure("TEMPLATES", "write")
     .input(
       z.object({
         name: z.string(),
@@ -72,7 +72,7 @@ export const templateRouter = createTRPCRouter({
       return template;
     }),
 
-  updateTemplate: templateProcedure
+  updateTemplate: templateResourceProcedure("write")
     .input(
       z.object({
         name: z.string().optional(),
@@ -101,7 +101,7 @@ export const templateRouter = createTRPCRouter({
       return template;
     }),
 
-  deleteTemplate: templateProcedure.mutation(
+  deleteTemplate: templateResourceProcedure("write").mutation(
     async ({ ctx: { db, team }, input }) => {
       const template = await db.template.delete({
         where: { id: input.templateId, teamId: team.id },
@@ -110,27 +110,29 @@ export const templateRouter = createTRPCRouter({
     },
   ),
 
-  getTemplate: templateProcedure.query(async ({ ctx: { db, team }, input }) => {
-    const template = await db.template.findUnique({
-      where: { id: input.templateId, teamId: team.id },
-    });
-
-    if (!template) {
-      throw new TRPCError({
-        code: "BAD_REQUEST",
-        message: "Template not found",
+  getTemplate: templateResourceProcedure("read").query(
+    async ({ ctx: { db, team }, input }) => {
+      const template = await db.template.findUnique({
+        where: { id: input.templateId, teamId: team.id },
       });
-    }
 
-    const imageUploadSupported = isStorageConfigured();
+      if (!template) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "Template not found",
+        });
+      }
 
-    return {
-      ...template,
-      imageUploadSupported,
-    };
-  }),
+      const imageUploadSupported = isStorageConfigured();
 
-  duplicateTemplate: templateProcedure.mutation(
+      return {
+        ...template,
+        imageUploadSupported,
+      };
+    },
+  ),
+
+  duplicateTemplate: templateResourceProcedure("write").mutation(
     async ({ ctx: { db, team, template }, input: _input }) => {
       const newTemplate = await db.template.create({
         data: {
@@ -145,7 +147,7 @@ export const templateRouter = createTRPCRouter({
     },
   ),
 
-  generateImagePresignedUrl: templateProcedure
+  generateImagePresignedUrl: templateResourceProcedure("write")
     .input(
       z.object({
         name: z.string(),

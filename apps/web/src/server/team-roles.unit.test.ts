@@ -73,5 +73,14 @@ describe("tenant RBAC role boundaries", () => {
       expect(canAccessTeamResource("MEMBER", resource, "write")).toBe(true);
       expect(canAccessTeamResource("MEMBER", resource, "manage")).toBe(false);
     }
+    expect(canAccessTeamResource("MEMBER", "TEMPLATES", "read")).toBe(true);
+    expect(canAccessTeamResource("MEMBER", "TEMPLATES", "write")).toBe(true);
+    expect(canAccessTeamResource("MEMBER", "DASHBOARD", "read")).toBe(true);
+    expect(canAccessTeamResource("MEMBER", "DASHBOARD", "manage")).toBe(false);
+  });
+
+  it("allows Billing to read dashboard metrics without template access", () => {
+    expect(canAccessTeamResource("BILLING", "DASHBOARD", "read")).toBe(true);
+    expect(canAccessTeamResource("BILLING", "TEMPLATES", "read")).toBe(false);
   });
 });

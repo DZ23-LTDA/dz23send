@@ -8,7 +8,9 @@ export type TeamResource =
   | "SUPPORT"
   | "SEND"
   | "FORWARD"
-  | "MAILBOX";
+  | "MAILBOX"
+  | "TEMPLATES"
+  | "DASHBOARD";
 
 export type TeamAction = "read" | "write" | "manage";
 
@@ -40,7 +42,10 @@ export function canAccessTeamResource(
   if (isTeamAdminRole(role)) return true;
 
   if (role === "BILLING") {
-    return resource === "BILLING" && (action === "read" || action === "write");
+    return (
+      (resource === "BILLING" && (action === "read" || action === "write")) ||
+      (resource === "DASHBOARD" && action === "read")
+    );
   }
 
   if (role === "SUPPORT") {
@@ -51,7 +56,9 @@ export function canAccessTeamResource(
     return (
       (resource === "SEND" ||
         resource === "FORWARD" ||
-        resource === "MAILBOX") &&
+        resource === "MAILBOX" ||
+        resource === "TEMPLATES" ||
+        resource === "DASHBOARD") &&
       (action === "read" || action === "write")
     );
   }

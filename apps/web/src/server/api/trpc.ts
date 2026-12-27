@@ -231,6 +231,20 @@ export const teamModuleScopedProcedure = (
     return next();
   });
 
+export const teamResourceProcedure = (
+  resource: "TEMPLATES" | "DASHBOARD" | "SEND" | "FORWARD" | "MAILBOX",
+  action: "read" | "write" | "manage",
+) =>
+  teamProcedure.use(async ({ ctx, next }) => {
+    if (!canAccessTeamResource(ctx.teamUser.role, resource, action)) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You are not authorized for this tenant resource action",
+      });
+    }
+    return next();
+  });
+
 export const teamModuleAdminProcedure = (module: ProductModule) =>
   teamModuleProcedure(module).use(async ({ ctx, next }) => {
     if (!canAccessTeamResource(ctx.teamUser.role, "TEAM_ADMIN", "manage")) {
@@ -383,6 +397,19 @@ export const templateProcedure = teamProcedure
     }
 
     return next({ ctx: { ...ctx, template } });
+  });
+
+export const templateResourceProcedure = (
+  action: "read" | "write" | "manage",
+) =>
+  templateProcedure.use(async ({ ctx, next }) => {
+    if (!canAccessTeamResource(ctx.teamUser.role, "TEMPLATES", action)) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You are not authorized for template operations",
+      });
+    }
+    return next();
   });
 
 /**

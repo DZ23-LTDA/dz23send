@@ -5,6 +5,7 @@ import { sendUsageToStripe } from "~/server/billing/usage";
 import { getRedis, BULL_PREFIX } from "~/server/redis";
 import { DEFAULT_QUEUE_OPTIONS } from "../queue/queue-constants";
 import { logger } from "../logger/log";
+import { safeErrorMessage } from "~/server/observability/safe-error";
 
 const USAGE_QUEUE_NAME = "usage-reporting";
 
@@ -57,14 +58,7 @@ const worker = new Worker(
           `[Usage Reporting] Reported usage for team`,
         );
       } catch (error) {
-        logger.error(
-          {
-            err: error,
-            teamId: team.id,
-            message: error instanceof Error ? error.message : error,
-          },
-          `[Usage Reporting] Failed to report usage for team`,
-        );
+        logUsageReportingFailure(error, team.id);
       }
     }
   },
@@ -92,6 +86,17 @@ await usageQueue.upsertJobScheduler(
 worker.on("completed", (job) => {
   logger.info({ jobId: job.id }, `[Usage Reporting] Job completed`);
 });
+
+export function logUsageReportingFailure(error: unknown, teamId: number) {
+  logger.error(
+    {
+      err: error,
+      teamId,
+      message: safeErrorMessage(error),
+    },
+    `[Usage Reporting] Failed to report usage for team`,
+  );
+}
 
 worker.on("failed", (job, err) => {
   logger.error({ err, jobId: job?.id }, `[Usage Reporting] Job failed`);

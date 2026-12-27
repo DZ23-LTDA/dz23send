@@ -20,6 +20,7 @@ import {
 describe("auth email IP rate limit", () => {
   beforeEach(() => {
     vi.unstubAllEnvs();
+    vi.stubEnv("DZ23_WEBAUTHN_LOCAL_SIMULATOR", "false");
     mockRedis.eval.mockReset();
     mockLogger.warn.mockReset();
     mockLogger.error.mockReset();

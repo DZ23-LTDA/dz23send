@@ -434,3 +434,19 @@ porque o ambiente local não possuía `DATABASE_URL`, `NEXTAUTH_URL` e
 EVIDENCE: teste focalizado 1 arquivo / 6 testes, typecheck, lint, Prettier e
 `git diff --check` passaram localmente, todos com exit code 0. CI remoto
 pendente para o SHA publicado.
+## Projeção mínima do tenant na autenticação pública — 2026-12-27
+
+- `apps/web/src/server/service/api-service.ts`: a autenticação por API key
+  agora seleciona somente `id`, `apiRateLimit` e `sesTenantId` do tenant,
+  além da seleção mínima já existente da credencial.
+- `apps/web/src/server/public-api/auth.ts`: o caminho de credencial SMTP usa a
+  mesma projeção mínima.
+- `apps/web/src/server/public-api/hono.ts`: o contexto público passou a
+  declarar `Pick<Team, "id" | "apiRateLimit" | "sesTenantId">`, evitando que
+  campos internos de billing/configuração sejam transportados por acidente.
+- `apps/web/src/server/service/api-service.unit.test.ts`: regressão verifica
+  a consulta explícita e o DTO retornado.
+
+Esta mudança altera apenas o contrato interno da autenticação pública; não
+altera autorização, escopo de tenant ou permissões da API key.
+

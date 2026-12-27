@@ -1,5 +1,31 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## Bloco — projeção mínima do tenant na autenticação pública — 2026-12-27
+
+- **TASK-ID:** `SEC-DTO-PUBLIC-TENANT-PROJECTION`.
+- **Branch/SHA:** `dz23/main` / `c053a70c`.
+- **Problema:** a validação da API key já selecionava poucos campos da
+  credencial, mas ainda carregava o registro completo de `Team` e o espalhava
+  no contexto da API pública. O caminho SMTP também carregava o registro
+  completo.
+- **Correção:** os dois caminhos agora selecionam somente `id`,
+  `apiRateLimit` e `sesTenantId`; `AppEnv` usa um tipo `Pick<Team, ...>` que
+  impede reintroduzir campos internos no contrato do contexto.
+- **Arquivos:** `apps/web/src/server/service/api-service.ts`,
+  `apps/web/src/server/service/api-service.unit.test.ts`,
+  `apps/web/src/server/public-api/auth.ts` e
+  `apps/web/src/server/public-api/hono.ts`.
+- **Teste focalizado:** `pnpm --filter web exec vitest run -c
+  vitest.config.ts src/server/service/api-service.unit.test.ts` — **1 arquivo /
+  6 testes PASS**, exit code 0. Prettier e `git diff --check` também PASS.
+- **Limite:** o typecheck/lint completo local ficou indisponível por
+  bloqueio/timeout do ambiente e não foi convertido em PASS; o workflow
+  remoto é o gate obrigatório antes do push/aceite deste bloco.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar/verificar o manifesto, publicar e
+  confirmar o CI remoto verde.
+
 ## 2026-12-27 — teste tRPC rejeita seletor de tenant sem membership
 
 - **TASK-ID:** `ARC-010-TRPC-FOREIGN-ACTIVE-TEAM`.

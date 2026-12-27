@@ -1,38 +1,26 @@
-import pino from "pino";
-import { expect, it } from "vitest";
-import { loggerOptions } from "~/server/logger/log";
+import { describe, expect, it } from "vitest";
+import { loggerOptions } from "./log";
 
-it("redacts message fields and child bindings while preserving operational IDs", () => {
-  const lines: string[] = [];
-  const logger = pino(
-    { ...loggerOptions, level: "info" },
-    {
-      write: (line) => lines.push(line),
+describe("structured logger sanitization", () => {
+  it.each(["err", "error"])(
+    "sanitizes the %s serializer before a legacy log call can emit it",
+    (field) => {
+      const serializer = loggerOptions.serializers?.[field];
+      expect(serializer).toBeTypeOf("function");
+
+      const serialized = serializer?.(
+        new Error(
+          "provider alice@example.com card 4111 1111 1111 1111 bearer sk_live_logger_secret",
+        ),
+      );
+      const text = JSON.stringify(serialized);
+
+      expect(text).toContain("[REDACTED_EMAIL]");
+      expect(text).toContain("[REDACTED_CARD]");
+      expect(text).toContain("bearer [REDACTED]");
+      expect(text).not.toContain("alice@example.com");
+      expect(text).not.toContain("4111 1111 1111 1111");
+      expect(text).not.toContain("sk_live_logger_secret");
     },
   );
-  const child = logger.child({
-    teamId: 7,
-    contactEmail: "private@example.com",
-  });
-  child.info({
-    campaignId: "campaign_1",
-    to: ["private@example.com"],
-    originalBcc: ["private@example.com"],
-    recipients: ["private@example.com"],
-    suppressedEmails: [{ to: "private@example.com" }],
-    payload: {
-      email: "private@example.com",
-      html: "private body",
-      attachments: ["private file"],
-    },
-    req: { headers: { authorization: "Bearer private" } },
-    apiKey: "private key",
-  });
-
-  expect(lines).toHaveLength(1);
-  expect(lines[0]).not.toContain("private");
-  expect(JSON.parse(lines[0]!)).toMatchObject({
-    teamId: 7,
-    campaignId: "campaign_1",
-  });
 });

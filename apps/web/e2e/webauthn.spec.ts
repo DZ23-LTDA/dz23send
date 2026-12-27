@@ -5,6 +5,8 @@ import type { BrowserContext } from "@playwright/test";
 
 const prisma = new PrismaClient();
 const e2eEmail = "passkey-e2e@example.test";
+const e2eBaseURL = process.env.WEBAUTHN_E2E_BASE_URL ?? "http://localhost:3000";
+const secureCookies = e2eBaseURL.startsWith("https:");
 
 async function createAuthenticatedSession() {
   const user = await prisma.user.upsert({
@@ -43,19 +45,13 @@ async function addSessionCookies(
 ) {
   await context.addCookies([
     {
-      name: "__Secure-next-auth.session-token",
+      name: secureCookies
+        ? "__Secure-next-auth.session-token"
+        : "next-auth.session-token",
       value: sessionToken,
-      url: "http://localhost:3000",
+      url: e2eBaseURL,
       httpOnly: true,
-      secure: false,
-      sameSite: "Lax",
-    },
-    {
-      name: "next-auth.session-token",
-      value: sessionToken,
-      url: "http://localhost:3000",
-      httpOnly: true,
-      secure: false,
+      secure: secureCookies,
       sameSite: "Lax",
     },
   ]);

@@ -1,5 +1,37 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — boundary de recuperação não expõe detalhes de erro com CI verde
+
+- **TASK-ID:** `SEC-009-RECOVERY-CODE-ERROR-BOUNDARY`.
+- **Branch/SHA publicado:** `dz23/main` / `e7fde494` (código da fatia:
+  `9339d74a`).
+- **Causa encontrada:** `apps/web/src/app/api/auth/recovery-codes/route.ts`
+  devolvia `error.message` diretamente no JSON de erro, permitindo que
+  detalhes de banco/provedor, e-mail ou token aparecessem no navegador.
+- **Correção:** o endpoint agora responde sempre com mensagem genérica
+  `Unable to generate recovery codes` no caminho de falha; o erro interno não
+  é refletido ao cliente.
+- **Teste de falha:** `route.api.test.ts` injeta erro contendo senha, bearer
+  token e e-mail e comprova resposta `400` sem nenhum desses valores; também
+  prova que a chamada sem sessão retorna `401` sem executar o serviço.
+- **Verificação local:** API focalizada — **1 arquivo / 2 testes PASS**;
+  Prettier, ESLint focalizado e `git diff --check` — PASS. O `tsc --noEmit`
+  local ficou `NOT_VERIFIED` após não produzir saída/exit code por uma janela
+  prolongada e foi interrompido; o typecheck autoritativo do CI passou.
+- **EVIDENCE:** o primeiro CI do código (`52081418110`) falhou somente em
+  `Verify evidence manifest`, antes dos gates de produto, porque o manifesto
+  não incluía o novo SHA. O manifesto foi regenerado/verificado com **58
+  artefatos / 1 registro**, publicado em `e7fde494`, e o reteste completo
+  `52081872305` terminou `completed/success`; typecheck, lint, segurança,
+  builds, WebAuthn E2E, unit, tRPC, API e integração passaram.
+- **Limite:** esta fatia fecha apenas o boundary de erro deste endpoint; SEC-009
+  continua `PARTIAL` até a auditoria completa das fontes de log/erro e revisão
+  independente. O percentual geral não foi promovido artificialmente.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** seguir para o próximo requisito MUST de segurança ou
+  multitenancy com reprodução, correção e teste negativo.
+
 ## 2026-12-27 — regressão dos serializers estruturados de erro com CI verde
 
 - **TASK-ID:** `SEC-009-LOG-SERIALIZER-REGRESSION`.

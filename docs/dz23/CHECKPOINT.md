@@ -18,6 +18,28 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — ARC-011 campanhas na fronteira SEND
+
+- **Problema confirmado:** campanhas usavam `teamProcedure` genérico para
+  leitura, edição, duplicação, agendamento, pausa e envio, sem declarar a
+  ação do recurso SEND.
+- **Correção aplicada:** criada `campaignResourceProcedure`; leitura usa
+  SEND/read, mutações usam SEND/write e o caminho de envio combina entitlement
+  SEND com SEND/write. Member mantém o uso operacional autorizado; Support é
+  negado para mutações de campanha.
+- **Verificação local:** `team-roles.unit.test.ts` → 1 arquivo / 14 testes
+  PASS; `campaign-security.trpc.test.ts` → 1 arquivo / 6 testes PASS;
+  `trpc.trpc.test.ts` → 1 arquivo / 12 testes PASS; Prettier e
+  `git diff --check` PASS. Um teste inicial que esperava negar Member foi
+  corrigido para Support, pois Member é autorizado a operar SEND.
+- **Limite explícito:** contatos e e-mail operacional ainda precisam de
+  classificação equivalente; Support break-glass com consentimento/auditoria
+  permanece pendente; ARC-011 continua `PARTIAL`.
+- **Estado:** código no commit `64f55bde`; checkpoint e manifesto precisam ser
+  regenerados e o CI completo do novo SHA precisa terminar verde.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — ARC-011 templates e dashboard
 
 - **Problema confirmado:** templates e métricas de dashboard usavam

@@ -18,6 +18,26 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — ARC-011 templates e dashboard
+
+- **Problema confirmado:** templates e métricas de dashboard usavam
+  `teamProcedure` genérico, sem recurso/ação explícitos na matriz RBAC.
+- **Correção aplicada:** criada a fronteira `teamResourceProcedure` e
+  `templateResourceProcedure`. Member pode ler/escrever templates e ler
+  dashboard; Billing pode ler dashboard sem receber acesso a templates;
+  papéis desconhecidos permanecem deny-by-default; Owner/Admin mantêm acesso
+  administrativo.
+- **Verificação local:** `team-roles.unit.test.ts` → 1 arquivo / 14 testes
+  PASS; `trpc.trpc.test.ts` → 1 arquivo / 11 testes PASS; Prettier e
+  `git diff --check` PASS.
+- **Limite explícito:** a classificação precisa continuar em outras rotas e o
+  Support break-glass com consentimento/auditoria ainda não existe; ARC-011
+  permanece `PARTIAL`.
+- **Estado:** código no commit `df31de7e`; checkpoint e manifesto precisam ser
+  regenerados e o CI completo do novo SHA precisa terminar verde.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — ARC-011 proteção de supressões
 
 - **Problema confirmado:** Member podia adicionar, remover, importar em massa

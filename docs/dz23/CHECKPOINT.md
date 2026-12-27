@@ -1,5 +1,35 @@
 # Checkpoint DZ23SEND V7 — 2026-12-12
 
+## 2026-12-27 — boundary de erro da API pública sanitizado com CI verde
+
+- **TASK-ID:** `SEC-009-LOG-PUBLIC-API-BOUNDARY`.
+- **Branch/SHA publicado:** `dz23/main` / `b2a6d2ad`.
+- **Causa encontrada:** `public-api/api-error.ts` enviava `err.message`,
+  `cause`, `stack` e o objeto de erro bruto ao logger em caminhos de exceção;
+  isso permitia que e-mail, cartão ou bearer token presentes em uma falha do
+  provedor fossem serializados sem o boundary central.
+- **Correção:** o boundary agora usa `safeErrorDetails` e `safeErrorMessage`
+  para campos de log, preservando o contrato de resposta da API e removendo o
+  texto bruto dos dados estruturados.
+- **Teste de falha local:** `api-error.unit.test.ts` injeta e-mail, cartão e
+  dois bearer tokens no erro e em seu `cause`; **3 arquivos / 7 testes PASS**
+  junto com os testes de `usage-job` e `safe-error`. Prettier, typecheck local
+  e `git diff --check` — PASS.
+- **EVIDENCE:** o primeiro run do código (`52071418026`) falhou corretamente
+  no gate de manifesto porque o código havia sido publicado antes da
+  regeneração do `EVIDENCE-MANIFEST.json`. O manifesto foi regenerado e
+  verificado (`58` artefatos, `1` registro), publicado em `b2a6d2ad`, e o CI
+  `Web Tests` run `52071767382` terminou `completed/success`; typecheck, lint,
+  manifesto, change-control, segurança, SBOM/Trivy, ARM64, MCP, builds,
+  WebAuthn E2E, unit, tRPC, API e integração passaram.
+- **Limite:** esta correção cobre mais um boundary de logging, mas SEC-003 e
+  SEC-009 continuam `PARTIAL` até a auditoria completa das fontes de log,
+  telemetria operacional, rotação e revisão independente.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo bloco:** selecionar outro requisito MUST com implementação e teste
+  negativo, sem promover status por evidência estreita.
+
 ## 2026-12-27 — sanitização de erro no worker de uso com CI verde
 
 - **TASK-ID:** `SEC-009-LOG-SAFE-USAGE-WORKER`.

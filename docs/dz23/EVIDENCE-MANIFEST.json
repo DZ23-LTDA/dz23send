@@ -6,14 +6,14 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "5defc4c07fcfd90382afa1a99fbcc059584cec62",
+      "commit": "ba0eb1f29b4d3bc4a90235bdbe13635a762499dc",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-27T10:22:09.506Z",
-    "finished_at": "2026-12-27T10:22:09.506Z",
+    "started_at": "2026-12-27T10:39:29.782Z",
+    "finished_at": "2026-12-27T10:39:29.782Z",
     "status": "PASS",
     "evidence": [
       {
@@ -146,7 +146,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "cff148009cb1e750895fae5e1cd2d614b71971b98939a472a233e62d2df4484d",
+        "sha256": "7f6afec5aae3ee8a34bb2333513bcc7f08ecd08a0b8aab4742be673931c4f014",
         "sanitized": true
       },
       {

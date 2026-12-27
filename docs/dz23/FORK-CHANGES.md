@@ -487,4 +487,5 @@ typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.
 - A página de billing passou a consumir o objeto seguro, sem parsear o valor
   bruto persistido.
 - Verificação local: 4/4 testes PASS; Prettier e `git diff --check` PASS.
-- CI remoto: pendente para este bloco.
+- CI remoto: run `52180251651` no SHA `54e2a4d2` terminou `completed/success`
+  em 8m33s; todos os gates, incluindo integração, passaram.

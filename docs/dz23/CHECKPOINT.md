@@ -10296,9 +10296,13 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   Prettier e `git diff --check` → PASS. O teste tRPC de rota foi descartado
   porque ficou preso no carregamento do grafo tRPC local por vários minutos e
   não chegou a executar; isso permanece `NOT_VERIFIED` localmente, não PASS.
-- **Estado de publicação:** código em `c1d4ed67`, ainda aguardando push, CI e
-  evidência remota. Nenhuma aprovação de integração foi declarada.
+- **Estado de publicação:** código em `c1d4ed67`; documentação/manifesta em
+  `54e2a4d2`. O CI remoto `52180251651` terminou verde no SHA documental.
+- **CI remoto:** run `52180251651` terminou `completed/success` em 8m33s, com
+  typecheck, lint, manifesto, governança, segurança/supply chain, MCP, builds,
+  Passkey E2E, unitários, tRPC, API e integração aprovados.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo exato:** publicar o código, regenerar/verificar o manifesto,
-  acompanhar o CI completo e registrar o resultado sem ocultar falhas.
+- **Próximo passo exato:** registrar este resultado no commit documental final,
+  acompanhar o respectivo workflow até estado terminal verde e então iniciar o
+  próximo achado de segurança.

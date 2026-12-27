@@ -18,6 +18,24 @@
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 
+## Bloco 2026-12-27 — reteste após falha de typecheck do RBAC
+
+- **Falha CI real:** Web Tests `52098199832` no commit `c187fbb2` falhou
+  somente no typecheck porque `edit-team-member.tsx` e `team-context.tsx`
+  ainda restringiam `Role` a `ADMIN | MEMBER` depois da expansão do enum.
+- **Correção aplicada:** os formulários e o contexto do painel agora usam o
+  mesmo vocabulário `TeamRole` (`OWNER`, `ADMIN`, `BILLING`, `SUPPORT`,
+  `MEMBER`), incluindo a exibição dos novos papéis e a regra Owner/Admin no
+  indicador de administração.
+- **Verificação local:** `team-roles.unit.test.ts` → 6/6 PASS; `trpc.trpc.test.ts`
+  → 8/8 PASS; `git diff --check` PASS. O typecheck local excedeu 90s e foi
+  interrompido sem resultado conclusivo (`NOT_VERIFIED` local); o CI limpo é
+  o gate obrigatório do reteste.
+- **Estado:** correção no commit `63291abf`; checkpoint e manifesto ainda
+  precisam ser regenerados antes do novo push.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-27 — base de papéis RBAC do tenant
 
 - **Problema confirmado:** o schema só possuía `ADMIN` e `MEMBER`, enquanto

@@ -1,7 +1,14 @@
 export type TeamRole = "OWNER" | "ADMIN" | "BILLING" | "SUPPORT" | "MEMBER";
 
 export type TeamResource =
-  "TEAM_ADMIN" | "BILLING" | "API_KEYS" | "AUDIT_LOG" | "SUPPORT";
+  | "TEAM_ADMIN"
+  | "BILLING"
+  | "API_KEYS"
+  | "AUDIT_LOG"
+  | "SUPPORT"
+  | "SEND"
+  | "FORWARD"
+  | "MAILBOX";
 
 export type TeamAction = "read" | "write" | "manage";
 
@@ -38,6 +45,15 @@ export function canAccessTeamResource(
 
   if (role === "SUPPORT") {
     return resource === "SUPPORT" && action === "read";
+  }
+
+  if (role === "MEMBER") {
+    return (
+      (resource === "SEND" ||
+        resource === "FORWARD" ||
+        resource === "MAILBOX") &&
+      (action === "read" || action === "write")
+    );
   }
 
   return false;

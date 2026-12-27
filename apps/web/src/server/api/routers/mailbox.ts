@@ -10,7 +10,7 @@ import { z } from "zod/v3";
 import {
   createTRPCRouter,
   teamModuleAdminProcedure,
-  teamModuleProcedure,
+  teamModuleScopedProcedure,
 } from "~/server/api/trpc";
 import { sendEmail } from "~/server/service/email-service";
 import {
@@ -66,7 +66,10 @@ function mailboxThreadId() {
 }
 
 const folder = z.nativeEnum(MailboxFolder).default(MailboxFolder.INBOX);
-const mailboxProcedure = teamModuleProcedure(ProductModule.MAILBOX);
+const mailboxProcedure = teamModuleScopedProcedure(
+  ProductModule.MAILBOX,
+  "write",
+);
 const mailboxAdminProcedure = teamModuleAdminProcedure(ProductModule.MAILBOX);
 const activeMailboxMessage = { deletedAt: null } as const;
 // Sending from a mailbox is both a MAILBOX and SEND operation. Enforce the

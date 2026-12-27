@@ -209,6 +209,28 @@ export const teamModuleProcedure = (module: ProductModule) =>
     return next();
   });
 
+const moduleResource: Record<ProductModule, "SEND" | "FORWARD" | "MAILBOX"> = {
+  [ProductModule.SEND]: "SEND",
+  [ProductModule.FORWARD]: "FORWARD",
+  [ProductModule.MAILBOX]: "MAILBOX",
+};
+
+export const teamModuleScopedProcedure = (
+  module: ProductModule,
+  action: "read" | "write" | "manage",
+) =>
+  teamModuleProcedure(module).use(async ({ ctx, next }) => {
+    if (
+      !canAccessTeamResource(ctx.teamUser.role, moduleResource[module], action)
+    ) {
+      throw new TRPCError({
+        code: "UNAUTHORIZED",
+        message: "You are not authorized for this mail resource action",
+      });
+    }
+    return next();
+  });
+
 export const teamModuleAdminProcedure = (module: ProductModule) =>
   teamModuleProcedure(module).use(async ({ ctx, next }) => {
     if (!canAccessTeamResource(ctx.teamUser.role, "TEAM_ADMIN", "manage")) {

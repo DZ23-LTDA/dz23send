@@ -4,7 +4,7 @@ import { ProductModule } from "@prisma/client";
 import {
   createTRPCRouter,
   teamModuleAdminProcedure,
-  teamModuleProcedure,
+  teamModuleScopedProcedure,
 } from "~/server/api/trpc";
 import {
   createAlias,
@@ -27,7 +27,10 @@ import {
   verifyMxCutoverPlan,
 } from "~/server/service/mx-cutover-service";
 
-const forwardingProcedure = teamModuleProcedure(ProductModule.FORWARD);
+const forwardingProcedure = teamModuleScopedProcedure(
+  ProductModule.FORWARD,
+  "write",
+);
 const forwardingAdminProcedure = teamModuleAdminProcedure(
   ProductModule.FORWARD,
 );

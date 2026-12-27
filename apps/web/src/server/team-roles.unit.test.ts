@@ -66,4 +66,12 @@ describe("tenant RBAC role boundaries", () => {
       expect(canAccessTeamResource(role, "SUPPORT", "read")).toBe(false);
     },
   );
+
+  it("allows Member operational access but not module administration", () => {
+    for (const resource of ["SEND", "FORWARD", "MAILBOX"] as const) {
+      expect(canAccessTeamResource("MEMBER", resource, "read")).toBe(true);
+      expect(canAccessTeamResource("MEMBER", resource, "write")).toBe(true);
+      expect(canAccessTeamResource("MEMBER", resource, "manage")).toBe(false);
+    }
+  });
 });

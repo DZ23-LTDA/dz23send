@@ -489,3 +489,10 @@ typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.
 - Verificação local: 4/4 testes PASS; Prettier e `git diff --check` PASS.
 - CI remoto: run `52180251651` no SHA `54e2a4d2` terminou `completed/success`
   em 8m33s; todos os gates, incluindo integração, passaram.
+- 2026-12-27 — **Webhook secrets write-only**: `WebhookService.listWebhooks`
+  e `getWebhook` passaram a usar `WEBHOOK_READ_SELECT`, removendo `secret` das
+  leituras do painel; a UI deixou de revelar/copiar segredo persistido e os
+  testes cobrem tentativa de exfiltração por listagem/detalhe. Código:
+  `cdc6d60a`. Evidência local: 28 testes do serviço e typecheck passaram. O
+  primeiro CI (`52186176480`) falhou no manifesto stale, antes dos testes de
+  produto; manifesto foi regenerado para o commit documental seguinte.

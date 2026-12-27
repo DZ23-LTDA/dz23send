@@ -10306,3 +10306,35 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** registrar este resultado no commit documental final,
   acompanhar o respectivo workflow até estado terminal verde e então iniciar o
   próximo achado de segurança.
+
+## Bloco 2026-12-27 — segredos de webhook somente para escrita
+
+- **Falha reproduzida por inspeção:** `WebhookService.listWebhooks()` e
+  `getWebhook()` consultavam o modelo Prisma sem `select`, permitindo que o
+  campo `secret` atravessasse as leituras do painel. A interface também tinha
+  controles para revelar/copiar esse valor persistido.
+- **Correção aplicada:** `WEBHOOK_READ_SELECT` agora lista explicitamente os
+  campos permitidos e exclui `secret` e `teamId` das consultas de listagem e
+  detalhe. O painel usa o contrato sem segredo e informa que o segredo fica
+  oculto após a criação; criação/rotação continuam sendo operações separadas
+  para emissão de um segredo novo.
+- **Teste de falha:** `apps/web/src/server/service/webhook-service.unit.test.ts`
+  verifica que listagem e detalhe usam a projeção segura e que o resultado não
+  contém `secret`.
+- **Evidência local:**
+  `pnpm --filter web exec vitest run -c vitest.config.ts
+  src/server/service/webhook-service.unit.test.ts` → **28/28 PASS**, exit 0;
+  `pnpm --filter web typecheck` → **PASS**, exit 0; `git diff --check` → PASS.
+- **CI remoto inicial:** o run `52186176480` do SHA `cdc6d60a` falhou somente
+  no gate `Verify evidence manifest`, porque o manifesto ainda apontava para o
+  commit documental anterior. Typecheck e lint já estavam verdes; a falha não
+  foi mascarada.
+- **Manifesto corrigido:** regenerado e verificado após o código, com 58
+  artefatos.
+- **Estado de publicação:** código em `cdc6d60a`; documentação/manifesta
+  pendentes no próximo commit. O reteste remoto do commit documental ainda é
+  obrigatório antes de marcar este bloco como CI verde.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** publicar o manifesto e este checkpoint, acompanhar
+  o workflow até `completed/success` e registrar o run verde no estado final.

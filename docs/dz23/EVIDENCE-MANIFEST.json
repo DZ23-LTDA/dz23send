@@ -6,21 +6,21 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "26c8389c91e10b2fd7c1480bdb98dd941d01bab8",
+      "commit": "58ea62bd5328c7b77a119a34f03a0a00e0f06b13",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-28T03:28:51.938Z",
-    "finished_at": "2026-12-28T03:28:51.938Z",
+    "started_at": "2026-12-28T03:32:20.023Z",
+    "finished_at": "2026-12-28T03:32:20.023Z",
     "status": "PASS",
     "evidence": [
       {
         "id": "EVID-TST006-3e1b54d344ea",
         "type": "sanitized-artifact",
         "path": ".github/workflows/test-web.yml",
-        "sha256": "ede038912f82c33eb9fb90d7500aa599397a3aeea200adb7c75b40ef3c7fb526",
+        "sha256": "8d9b58f47668a76a7c01ef7b6a660e282d7f12de2ff63c6327c50901849923b7",
         "sanitized": true
       },
       {
@@ -146,7 +146,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "69b9311b01d0462167323cf984cd8b9f0cb69205c4c8d919f61ece31f7509e4a",
+        "sha256": "9181cf815ecadf48be7a73d792eeaa6785449898bb27e0edfe543012b2f08e80",
         "sanitized": true
       },
       {

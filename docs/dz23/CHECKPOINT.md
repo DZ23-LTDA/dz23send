@@ -10401,6 +10401,10 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** executar o CI completo e, se verde, auditar a
   próxima lacuna obrigatória sem promover SEC-003 integralmente sem evidência
   externa.
+- **CI inicial:** run `52217228122` falhou no verificador de topologia porque o
+  novo secret obrigatório do overlay não estava declarado no ambiente efêmero
+  do workflow. A falha foi de configuração do teste, não foi mascarada; o valor
+  de CI agora é explícito e não é um secret de produção.
 
 ## Bloco 2026-12-28 — gates de supply chain antes da publicação de imagem
 

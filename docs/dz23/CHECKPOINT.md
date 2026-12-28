@@ -10344,6 +10344,28 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
   este bloco está implementado, documentado e com CI remoto verde.
 
+## Bloco 2026-12-28 — bloqueio de imagens remotas no preview de e-mail
+
+- **Falha reproduzida:** o novo E2E de segurança observou uma requisição para
+  `https://attacker.test/pixel.gif`, embora CSP e sandbox impedissem a execução
+  do conteúdo. Isso não satisfazia o requisito de bloquear o carregamento
+  remoto antes do request.
+- **Correção aplicada:** o sanitizador remove `src` e `srcset` de elementos
+  `img` e `source` antes de construir o `srcDoc`; foi adicionada regressão
+  unitária para imagem remota, `srcset` e conteúdo SVG.
+- **Evidência local:** teste focal `email-preview.unit.test.ts` → **11/11
+  PASS**, exit 0; `git diff --check` e manifesto → PASS.
+- **Evidência CI:** run `52236710852` no SHA `4c085ad070cd1690c75ae4b840722ea70c45748c`
+  terminou `completed/success`. Typecheck, lint, manifesto, governança,
+  segurança/supply-chain, builds, Chromium, Passkey E2E, unitários, tRPC, API
+  e integração passaram.
+- **Estado de publicação:** `main` remoto aponta para o mesmo SHA
+  `4c085ad070cd1690c75ae4b840722ea70c45748c`; worktree limpo.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** auditar a próxima lacuna obrigatória; este bloco
+  está implementado, documentado e com CI remoto verde.
+
 ## Bloco 2026-12-28 — TST-001 valida versão real do pnpm e isolamento Docker
 
 - **Falha encontrada:** `verify-search-fixture.mjs` comparava Node com `.nvmrc`,

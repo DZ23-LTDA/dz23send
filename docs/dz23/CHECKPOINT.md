@@ -10415,6 +10415,28 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** regenerar o manifesto, publicar a alteração e
   confirmar o teste no CI remoto antes de promover qualquer requisito.
 
+## Bloco 2026-12-28 — SEC-006-10 corpus XSS do preview de e-mail
+
+- **Lacuna reproduzida por inspeção:** o sanitizador unitário de
+  `getEmailPreviewSrcDoc()` já cobria tags ativas, handlers e URLs perigosas,
+  mas não havia um ensaio Playwright que verificasse o comportamento no
+  navegador real, incluindo sandbox e tentativa de requisição externa.
+- **Correção aplicada:** criado `apps/web/e2e/email-preview-security.spec.ts`
+  com payload sintético contendo script, handler, SVG, formulário e imagem
+  externa. O teste monta o iframe com `sandbox="allow-same-origin"`, exige o
+  CSP `script-src 'none'`, verifica o conteúdo seguro e falha se houver
+  requisição para o domínio controlado do atacante.
+- **Evidência local:** a execução foi tentada, mas ficou `NOT_VERIFIED` porque
+  o binário local do Chromium não existia e a instalação local não concluiu;
+  não é resultado de falha do produto. O CI possui instalação explícita do
+  Chromium e será a evidência autoritativa deste teste.
+- **Status:** SEC-006-10 continua `NOT_TESTED` até o Playwright E2E passar no
+  runner limpo; não houve promoção por falta de evidência runtime.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar o manifesto, publicar o teste e aguardar
+  o gate E2E do CI antes de atualizar o status da matriz.
+
 ## Bloco 2026-12-28 — BIL-003: reativação e revogação por reembolso
 
 - **Lacuna reproduzida por inspeção:** a suíte tinha a transição abstrata de

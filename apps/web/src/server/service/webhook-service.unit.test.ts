@@ -608,6 +608,36 @@ describe("WebhookService documented behavior", () => {
     });
   });
 
+  it("does not return the persisted signing secret for a metadata-only update", async () => {
+    mockDb.webhook.findFirst.mockResolvedValue({
+      id: "wh_123",
+      teamId: 1,
+      domainIds: [],
+      url: "https://old.example.com/webhook",
+      description: "Old webhook",
+      eventTypes: ["email.sent"],
+      secret: "whsec_persisted",
+    });
+    mockDb.webhook.update.mockResolvedValue({
+      id: "wh_123",
+      teamId: 1,
+      domainIds: [],
+      url: "https://old.example.com/webhook",
+      description: "Updated webhook",
+      eventTypes: ["email.sent"],
+      secret: "whsec_persisted",
+    });
+
+    const result = await WebhookService.updateWebhook({
+      id: "wh_123",
+      teamId: 1,
+      description: "Updated webhook",
+    });
+
+    expect(result).not.toHaveProperty("secret");
+    expect(result).not.toHaveProperty("teamId");
+  });
+
   it("rejects a domain-scoped key from updating another domain webhook", async () => {
     mockDb.webhook.findFirst.mockResolvedValue({
       id: "wh_123",

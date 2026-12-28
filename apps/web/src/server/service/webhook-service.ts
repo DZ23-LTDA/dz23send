@@ -473,7 +473,7 @@ export class WebhookService {
       );
     }
 
-    return db.webhook.update({
+    const updatedWebhook = await db.webhook.update({
       where: { id: webhook.id },
       data: {
         url: params.url ?? webhook.url,
@@ -486,6 +486,18 @@ export class WebhookService {
         secret: secret ?? webhook.secret,
       },
     });
+
+    // Signing secrets are write-only credentials. A normal metadata update
+    // must never return the persisted secret; a rotation may expose only the
+    // newly generated value so the caller can store it once.
+    const {
+      secret: persistedSecret,
+      teamId: _teamId,
+      ...safeWebhook
+    } = updatedWebhook;
+    return params.rotateSecret === true
+      ? { ...safeWebhook, secret: persistedSecret }
+      : safeWebhook;
   }
 
   private static async assertAllowedWebhookUrl(url: string) {

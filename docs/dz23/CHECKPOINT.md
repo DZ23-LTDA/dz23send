@@ -10366,6 +10366,28 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** auditar a próxima lacuna obrigatória; este bloco
   está implementado, documentado e com CI remoto verde.
 
+## Bloco 2026-12-28 — prova browser contra session fixation
+
+- **Lacuna reproduzida por inspeção:** o E2E de Passkeys criava uma sessão
+  sintética antes do login, mas não comparava o token pré-autenticação com o
+  token emitido após a autenticação. Assim, a suíte não provava rejeição de
+  reuso de sessão.
+- **Correção de cobertura:** `apps/web/e2e/webauthn.spec.ts` agora captura o
+  cookie semeado, autentica com Passkey e exige um token diferente, além de
+  `HttpOnly` e `SameSite=Lax` no cookie autenticado.
+- **Evidência local:** `service.unit.test.ts` + `guards.unit.test.ts` → **2
+  arquivos / 6 testes PASS**, exit 0; Prettier e `git diff --check` → PASS.
+  O typecheck local foi interrompido após 90s sem saída em razão do processo
+  persistente do workspace; não foi promovido a PASS e será validado no CI
+  limpo.
+- **Escopo:** esta prova cobre a rotação de sessão no login WebAuthn e os
+  atributos do cookie; logout, origem cruzada e a matriz completa de papéis
+  continuam necessários para fechar `SEC-006-11`.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** executar o E2E no CI remoto e analisar o resultado
+  antes de promover qualquer requisito.
+
 ## Bloco 2026-12-28 — TST-001 valida versão real do pnpm e isolamento Docker
 
 - **Falha encontrada:** `verify-search-fixture.mjs` comparava Node com `.nvmrc`,

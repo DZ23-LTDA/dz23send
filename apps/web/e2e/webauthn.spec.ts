@@ -109,6 +109,10 @@ test.describe("Passkeys in the browser", () => {
     });
     const sessionToken = await createAuthenticatedSession();
     await addSessionCookies(context, sessionToken);
+    const seededSessionCookie = (await context.cookies()).find((cookie) =>
+      cookie.name.includes("next-auth.session-token"),
+    );
+    expect(seededSessionCookie?.value).toBe(sessionToken);
 
     const cdp = await context.newCDPSession(page);
     await cdp.send("WebAuthn.enable");
@@ -161,5 +165,15 @@ test.describe("Passkeys in the browser", () => {
         }),
     ]);
     await expect(page).toHaveURL(/\/dashboard$/);
+
+    const authenticatedSessionCookie = (await context.cookies()).find(
+      (cookie) => cookie.name.includes("next-auth.session-token"),
+    );
+    expect(authenticatedSessionCookie?.value).toBeTruthy();
+    expect(authenticatedSessionCookie?.value).not.toBe(sessionToken);
+    expect(authenticatedSessionCookie).toMatchObject({
+      httpOnly: true,
+      sameSite: "Lax",
+    });
   });
 });

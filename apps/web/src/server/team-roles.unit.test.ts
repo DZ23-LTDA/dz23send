@@ -8,6 +8,74 @@ import {
 } from "./team-roles";
 
 describe("tenant RBAC role boundaries", () => {
+  it("covers every role/resource/action decision in the deny-by-default matrix", () => {
+    const resources = [
+      "TEAM_ADMIN",
+      "BILLING",
+      "API_KEYS",
+      "AUDIT_LOG",
+      "SUPPORT",
+      "SEND",
+      "FORWARD",
+      "MAILBOX",
+      "TEMPLATES",
+      "DASHBOARD",
+      "CONTACTS",
+    ] as const;
+    const actions = ["read", "write", "manage"] as const;
+    const memberExpected: Record<
+      (typeof resources)[number],
+      Partial<Record<(typeof actions)[number], boolean>>
+    > = {
+      TEAM_ADMIN: { read: false, write: false, manage: false },
+      BILLING: { read: false, write: false, manage: false },
+      API_KEYS: { read: false, write: false, manage: false },
+      AUDIT_LOG: { read: false, write: false, manage: false },
+      SUPPORT: { read: false, write: false, manage: false },
+      SEND: { read: true, write: true, manage: false },
+      FORWARD: { read: true, write: true, manage: false },
+      MAILBOX: { read: true, write: true, manage: false },
+      TEMPLATES: { read: true, write: true, manage: false },
+      DASHBOARD: { read: true, write: true, manage: false },
+      CONTACTS: { read: true, write: true, manage: false },
+    };
+
+    for (const role of ["OWNER", "ADMIN"] as const) {
+      for (const resource of resources) {
+        for (const action of actions) {
+          expect(canAccessTeamResource(role, resource, action)).toBe(true);
+        }
+      }
+    }
+
+    for (const resource of resources) {
+      for (const action of actions) {
+        const memberAllowed = canAccessTeamResource("MEMBER", resource, action);
+        expect(memberAllowed, `MEMBER ${resource}/${action}`).toBe(
+          memberExpected[resource][action] ?? false,
+        );
+        const supportAllowed = canAccessTeamResource(
+          "SUPPORT",
+          resource,
+          action,
+        );
+        expect(supportAllowed, `SUPPORT ${resource}/${action}`).toBe(
+          resource === "SUPPORT" && action === "read",
+        );
+      }
+    }
+
+    for (const resource of resources) {
+      for (const action of actions) {
+        expect(canAccessTeamResource("BILLING", resource, action)).toBe(
+          (resource === "BILLING" &&
+            (action === "read" || action === "write")) ||
+            (resource === "DASHBOARD" && action === "read"),
+        );
+      }
+    }
+  });
+
   it.each(["OWNER", "ADMIN"])("allows %s to administer a tenant", (role) => {
     expect(isTeamAdminRole(role)).toBe(true);
   });

@@ -10344,6 +10344,26 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
   este bloco está implementado, documentado e com CI remoto verde.
 
+## Bloco 2026-12-28 — matriz server-side de autorização por tenant
+
+- **Lacuna auditada:** os testes de papéis cobriam exemplos isolados, mas não
+  demonstravam sistematicamente as decisões para todos os papéis, recursos e
+  ações definidos em `team-roles.ts`.
+- **Correção aplicada:** `team-roles.unit.test.ts` agora executa uma matriz
+  table-driven com 5 papéis, 11 recursos e 3 ações, totalizando 165 decisões;
+  inclui as fronteiras explícitas de OWNER/ADMIN, MEMBER, BILLING e SUPPORT.
+- **Evidência local:** `pnpm --filter web exec vitest run -c
+  vitest.unit.config.ts src/server/team-roles.unit.test.ts` → **15/15 PASS**,
+  exit 0; Prettier e `git diff --check` → **PASS**.
+- **Limite de aceite:** a matriz server-side está coberta, mas a matriz de
+  integração API/UI, tenant real e papéis efetivamente provisionados ainda não
+  foi executada neste bloco; `SEC-006-12` permanece **PARTIAL**, sem promoção
+  indevida a PASS.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar/verificar o manifesto, publicar este
+  checkpoint e validar o workflow remoto antes de iniciar a próxima lacuna.
+
 ## Bloco 2026-12-28 — bloqueio de imagens remotas no preview de e-mail
 
 - **Falha reproduzida:** o novo E2E de segurança observou uma requisição para

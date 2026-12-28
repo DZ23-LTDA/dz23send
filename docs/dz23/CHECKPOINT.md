@@ -10372,6 +10372,25 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** regenerar o manifesto, enviar a correção e observar
   o gate remoto `Verify TST-001 clean fixture harness` antes de prosseguir.
 
+## Bloco 2026-12-28 — TST-001 gate remoto concluído
+
+- **Evidência remota:** o workflow `Web Tests` no run `52227614940`, SHA
+  `22e2a5db5bc4ebdc7bc033708ad2b405b4ca682c`, terminou `completed/success`.
+- **Gates observados:** typecheck, lint, manifesto, governança,
+  segurança/supply-chain, segmentação de egress, orçamento de recursos,
+  smoke ARM64, MCP, build de produção, WebAuthn E2E, unitários, tRPC, API e
+  integração passaram. O gate `Verify TST-001 clean fixture harness` também
+  passou sem `DZ23_ALLOW_VERSION_DRIFT`.
+- **Sincronização:** `git status --short` limpo; `HEAD` local e
+  `refs/heads/main` remoto apontam para `22e2a5db5bc4ebdc7bc033708ad2b405b4ca682c`.
+- **Status:** TST-001 permanece `PARTIAL`, pois a matriz exige revisão
+  independente e o gate não comprova ARM64 real, Oracle, produção, restore, MX
+  ou homologação externa. A evidência CI não é ampliada além do que executou.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** manter a matriz conservadora e auditar a próxima
+  lacuna obrigatória; o SHA atual está verde no GitHub.
+
 ## Bloco 2026-12-28 — BIL-003: reativação e revogação por reembolso
 
 - **Lacuna reproduzida por inspeção:** a suíte tinha a transição abstrata de

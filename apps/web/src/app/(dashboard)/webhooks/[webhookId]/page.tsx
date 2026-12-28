@@ -135,6 +135,7 @@ export default function WebhookDetailPage({
   const { webhookId } = use(params);
   const [selectedCallId, setSelectedCallId] = useState<string | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [rotatedSecret, setRotatedSecret] = useState<string | null>(null);
 
   const webhookQuery = api.webhook.getById.useQuery({ id: webhookId });
   const testWebhook = api.webhook.test.useMutation();
@@ -191,9 +192,12 @@ export default function WebhookDetailPage({
     updateWebhook.mutate(
       { id: webhookId, rotateSecret: true },
       {
-        onSuccess: async () => {
+        onSuccess: async (rotatedWebhook) => {
+          setRotatedSecret(rotatedWebhook.secret);
           await utils.webhook.getById.invalidate();
-          toast.success("Secret rotated successfully");
+          toast.success(
+            "Secret rotated. Copy it now; it will not be shown again.",
+          );
         },
         onError: (error) => {
           toast.error(error.message);
@@ -251,7 +255,7 @@ export default function WebhookDetailPage({
         />
       </div>
 
-      <WebhookInfo webhook={webhook} />
+      <WebhookInfo webhook={webhook} oneTimeSecret={rotatedSecret} />
 
       <div className="h-[calc(100vh-280px)] min-h-[600px] flex gap-6">
         <div className="w-1/2 flex flex-col">

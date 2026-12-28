@@ -246,6 +246,11 @@ jobs:
           test "$(docker image inspect dz23send-inbound:arm64-ci --format '{{.Config.User}}')" = "dz23"
           docker compose -f docker/mail-own/compose.yml config --quiet
 
+      - name: Verify container hardening policy
+        run: |
+          pnpm container-hardening:verify
+          node --test scripts/verify-container-hardening.test.mjs
+
       - name: MCP tests, build, and type check
         run: |
           pnpm mcp:boundary:verify

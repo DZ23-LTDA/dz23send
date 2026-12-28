@@ -8,6 +8,8 @@ services:
     mem_limit: ${POSTGRES_MEMORY_LIMIT:-2g}
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     environment:
       - POSTGRES_USER=${POSTGRES_USER:?err}
       - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?err}
@@ -29,6 +31,8 @@ services:
     mem_limit: ${REDIS_MEMORY_LIMIT:-512m}
     security_opt:
       - no-new-privileges:true
+    cap_drop:
+      - ALL
     # ports:
     #   - "6379:6379"
     volumes:

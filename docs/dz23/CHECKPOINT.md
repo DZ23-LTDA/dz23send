@@ -10342,6 +10342,31 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
   este bloco está implementado, documentado e com CI remoto verde.
 
+## Bloco 2026-12-28 — SEC-002 hardening estático de containers
+
+- **Falha reproduzida por inspeção:** os compose de produção/mail-own já tinham
+  partes do hardening, mas alguns serviços não declaravam `cap_drop: ALL`, e não
+  havia um gate que impedisse a regressão. A verificação de runtime/OCI não foi
+  inventada e continua fora desta evidência.
+- **Correção aplicada:** `docker/prod/compose.yml`,
+  `docker/mail-own/compose.yml` e `docker/mail-own/compose.controlled-mx.yml`
+  receberam capability drop explícito onde faltava. Foi criado
+  `scripts/verify-container-hardening.mjs`, com gate no workflow, verificando
+  `no-new-privileges`, ausência de `privileged`/host network, imagens sem tag
+  flutuante, `cap_drop: ALL` e `USER` não-root nos Dockerfiles próprios.
+- **Teste de falha:** `scripts/verify-container-hardening.test.mjs` cobre serviço
+  endurecido, perda de `cap_drop`, `privileged`/host network e runtime sem
+  usuário não-root.
+- **Evidência local:** `pnpm container-hardening:verify` → PASS, exit 0;
+  `node --test scripts/verify-container-hardening.test.mjs` → **4/4 PASS**,
+  exit 0; os dois compose foram validados com variáveis efêmeras → PASS;
+  `git diff --check` → PASS.
+- **CI inicial do código:** run `52213581689` no SHA `6f562cc0` falhou antes
+  dos testes por `EVIDENCE_MANIFEST_STALE_COMMIT`; o manifesto ainda apontava
+  para `316dfae6`.
+- **Próximo passo exato:** regenerar o manifesto, executar o CI completo no
+  SHA documental e só então avaliar promoção do requisito SEC-002.
+
 ## Bloco 2026-12-28 — gates de supply chain antes da publicação de imagem
 
 - **Falha reproduzida por inspeção:** `.github/workflows/publish-dz23-image.yml`

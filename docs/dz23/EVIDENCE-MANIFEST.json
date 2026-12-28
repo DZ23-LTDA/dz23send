@@ -6,21 +6,21 @@
     "env": {
       "host": "local",
       "arch": "x64",
-      "commit": "316dfae6ee74f48e8f164b5b86d3d056e99e63af",
+      "commit": "6f562cc0d4358219bb049007acb59edd357573f2",
       "versions": {
         "node": "v26.13.1",
         "packageManager": "pnpm@11.11.0"
       }
     },
-    "started_at": "2026-12-28T02:44:23.494Z",
-    "finished_at": "2026-12-28T02:44:23.494Z",
+    "started_at": "2026-12-28T03:02:29.657Z",
+    "finished_at": "2026-12-28T03:02:29.657Z",
     "status": "PASS",
     "evidence": [
       {
         "id": "EVID-TST006-3e1b54d344ea",
         "type": "sanitized-artifact",
         "path": ".github/workflows/test-web.yml",
-        "sha256": "b3d2fad4b9bcf5cda663f5ee041659c5d0365efbce91e62a7c9868f6af8e9e46",
+        "sha256": "615f7d80bd3816e0c5776118a29f763fe1bee8e40472922edb6cf4df69f4be61",
         "sanitized": true
       },
       {
@@ -48,7 +48,7 @@
         "id": "EVID-TST006-d46c8fb7dcbb",
         "type": "sanitized-artifact",
         "path": "docker/mail-own/compose.controlled-mx.yml",
-        "sha256": "49165136d77863d617e563f579a7572b6dc22fd9beac599cbaf88c7f3b29bcb5",
+        "sha256": "2bfef37dd445017619b776c81c5c4a5451584a330cb30df9f9e8062ed3c2c5d9",
         "sanitized": true
       },
       {
@@ -62,7 +62,7 @@
         "id": "EVID-TST006-e6165eb8a411",
         "type": "sanitized-artifact",
         "path": "docker/mail-own/compose.yml",
-        "sha256": "69a6738a710b065913f6122bf93f6fad3ed2f3bcfdd6e076670470d571ef1ef1",
+        "sha256": "5ffd339b50c2ad5794d5638e22515ad52a6866e3c1054984c1f4368296c2549e",
         "sanitized": true
       },
       {
@@ -146,7 +146,7 @@
         "id": "EVID-TST006-bca7d4dce31b",
         "type": "sanitized-artifact",
         "path": "docs/dz23/CHECKPOINT.md",
-        "sha256": "73dd13700035cfd1b20bde7e5a2d8b9ba5512086b7085e6e1204562400bf6888",
+        "sha256": "cd0bb4d88021eba0edcf7d7aba338f5acb321f5b47f11c01dfe2a10e202d7ac3",
         "sanitized": true
       },
       {

@@ -1,4 +1,5 @@
 import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { PrismaClient } from "@prisma/client";
@@ -20,12 +21,32 @@ function versionOf(value) {
 
 const actualNode = versionOf(process.version);
 const nodeVersionMatches = actualNode === versionOf(expectedNode);
+const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+let actualPnpm = "";
+try {
+  actualPnpm = versionOf(
+    execFileSync(pnpmCommand, ["--version"], {
+      cwd: root,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    }),
+  );
+} catch {
+  throw new Error(`TST001_PNPM_UNAVAILABLE:${pnpmCommand}`);
+}
+const pnpmVersionMatches = actualPnpm === versionOf(expectedPnpm);
 const db = new PrismaClient();
 
 try {
   if (!nodeVersionMatches && process.env.DZ23_ALLOW_VERSION_DRIFT !== "1") {
     throw new Error(
       `TST001_VERSION_MISMATCH: expected Node ${expectedNode}, got ${process.version}; ` +
+        "set DZ23_ALLOW_VERSION_DRIFT=1 only for diagnostic runs",
+    );
+  }
+  if (!pnpmVersionMatches && process.env.DZ23_ALLOW_VERSION_DRIFT !== "1") {
+    throw new Error(
+      `TST001_PNPM_VERSION_MISMATCH: expected pnpm ${expectedPnpm}, got ${actualPnpm}; ` +
         "set DZ23_ALLOW_VERSION_DRIFT=1 only for diagnostic runs",
     );
   }
@@ -59,6 +80,11 @@ try {
       expected: expectedNode,
       actual: process.version,
       matches: nodeVersionMatches,
+    },
+    pnpmVersion: {
+      expected: expectedPnpm,
+      actual: actualPnpm,
+      matches: pnpmVersionMatches,
     },
     tenantCount: teams.length,
     mailboxCount: mailboxIds.length,

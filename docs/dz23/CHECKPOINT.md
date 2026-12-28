@@ -10344,6 +10344,34 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
   este bloco está implementado, documentado e com CI remoto verde.
 
+## Bloco 2026-12-28 — TST-001 valida versão real do pnpm e isolamento Docker
+
+- **Falha encontrada:** `verify-search-fixture.mjs` comparava Node com `.nvmrc`,
+  mas apenas imprimia `packageManager` do `package.json`; não verificava a
+  versão de pnpm que realmente executava o seed. O bootstrap também fixava a
+  composição Docker no projeto `unsend-test`, podendo conflitar com outra
+  fixture e tornando o teardown perigoso para execuções paralelas.
+- **Correção aplicada:** o verificador agora executa `pnpm --version`, compara
+  com `packageManager` e falha fechado por drift, salvo o modo diagnóstico
+  explícito `DZ23_ALLOW_VERSION_DRIFT=1`. `bootstrap-test-fixture.mjs` usa
+  `COMPOSE_PROJECT_NAME` parametrizável (default preservado) e verifica
+  containers, volumes e redes pelo mesmo projeto.
+- **Evidência local:** `node --check` nos dois scripts, `pnpm --filter web
+  typecheck` e `git diff --check` terminaram com exit code `0`.
+- **Tentativa de fixture isolada:** o compose `dz23-tst001-codex` subiu e as
+  131 migrations foram aplicadas em portas descartáveis. O seed local falhou
+  antes de criar tenants com `P6001` exigindo URL `prisma://`, apesar de a
+  variável de processo ter sido observada como PostgreSQL. A regeneração do
+  Prisma Client reproduziu `EPERM` ao renomear o query engine Windows, devido
+  a processos locais que mantêm o arquivo bloqueado. Esta tentativa não é
+  evidência de PASS; o projeto isolado deve ser desmontado antes do próximo
+  ensaio e o CI limpo é o verificador autoritativo desta alteração.
+- **Status:** TST-001 continua `PARTIAL`; não há promoção por este bloco.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar o manifesto, enviar a correção e observar
+  o gate remoto `Verify TST-001 clean fixture harness` antes de prosseguir.
+
 ## Bloco 2026-12-28 — BIL-003: reativação e revogação por reembolso
 
 - **Lacuna reproduzida por inspeção:** a suíte tinha a transição abstrata de

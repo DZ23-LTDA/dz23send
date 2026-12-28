@@ -2,8 +2,10 @@ import { spawnSync } from "node:child_process";
 
 const composeFile = "docker/testing/compose.yml";
 const pnpm = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+const composeProject = process.env.COMPOSE_PROJECT_NAME ?? "unsend-test";
 const env = {
   ...process.env,
+  COMPOSE_PROJECT_NAME: composeProject,
   DATABASE_URL:
     process.env.DATABASE_URL ??
     "postgresql://usesend:password@127.0.0.1:54329/usesend_test",
@@ -46,7 +48,7 @@ function assertClean() {
         "ls",
         "-q",
         "--filter",
-        "label=com.docker.compose.project=unsend-test",
+        `label=com.docker.compose.project=${composeProject}`,
       ],
     ],
     [
@@ -56,7 +58,7 @@ function assertClean() {
         "ls",
         "-q",
         "--filter",
-        "label=com.docker.compose.project=unsend-test",
+        `label=com.docker.compose.project=${composeProject}`,
       ],
     ],
   ];

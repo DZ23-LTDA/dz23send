@@ -10342,6 +10342,33 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
   este bloco está implementado, documentado e com CI remoto verde.
 
+## Bloco 2026-12-28 — gates de supply chain antes da publicação de imagem
+
+- **Falha reproduzida por inspeção:** `.github/workflows/publish-dz23-image.yml`
+  assinava e atestava a imagem, mas podia chegar ao build/push sem gitleaks,
+  SBOM CycloneDX ou Trivy prévios.
+- **Correção aplicada:** o workflow manual agora executa gitleaks, valida a
+  política, gera SBOM CycloneDX com Syft, roda Trivy no filesystem e publica os
+  artefatos de evidência antes do Buildx/login/push. `verify-supply-chain-policy.mjs`
+  falha se qualquer um dos três gates for removido; imagens e actions usados no
+  gate estão pinned.
+- **Evidência local:** `node scripts/verify-supply-chain-policy.mjs` → PASS,
+  exit 0; `pnpm evidence:manifest generate` e `pnpm evidence:manifest verify`
+  → `verified 1 manifest records and 58 evidence artifacts`, exit 0; `git diff
+  --check` → PASS, exit 0.
+- **CI inicial do código:** run `52210031188` no SHA `e939a8d5` falhou antes
+  dos testes do produto por `EVIDENCE_MANIFEST_STALE_COMMIT`; o manifesto
+  apontava para `5b10a6bc` em vez do novo SHA exigido.
+- **Correção do gate de evidência:** manifesto regenerado e publicado no
+  commit `316dfae6`.
+- **CI final do bloco:** run `52210536776` no SHA `316dfae6` terminou
+  `completed/success`. Manifesto, lint, governança, segurança/supply-chain,
+  MCP, builds, Passkey E2E, unitários, tRPC, API e integração passaram.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
+  este bloco está implementado, documentado e com CI remoto verde.
+
 ## Bloco 2026-12-28 — segredo persistido write-only também em atualização
 
 - **Falha reproduzida por inspeção:** `WebhookService.updateWebhook()` retornava

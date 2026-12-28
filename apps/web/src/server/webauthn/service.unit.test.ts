@@ -15,7 +15,10 @@ vi.mock("~/server/webauthn/options", () => ({
   createAuthenticationOptions: vi.fn(),
 }));
 
-import { beginRegistration } from "~/server/webauthn/service";
+import {
+  beginRegistration,
+  shouldUseSecureSessionCookie,
+} from "~/server/webauthn/service";
 
 describe("WebAuthn registration account boundary", () => {
   beforeEach(() => {
@@ -83,5 +86,16 @@ describe("WebAuthn registration account boundary", () => {
       user: { id: "7", name: "verified@example.test", displayName: "Verified" },
       challengeId: "challenge-row",
     });
+  });
+});
+
+describe("WebAuthn session cookie security", () => {
+  it("follows the configured auth URL instead of NODE_ENV", () => {
+    expect(shouldUseSecureSessionCookie("http://localhost:3000")).toBe(false);
+    expect(shouldUseSecureSessionCookie("https://app.example.test")).toBe(true);
+  });
+
+  it("fails closed when the configured URL is invalid", () => {
+    expect(shouldUseSecureSessionCookie("not a url")).toBe(true);
   });
 });

@@ -1,6 +1,10 @@
 import { NextResponse } from "next/server";
 import { env } from "~/env";
-import { finishAuthentication, sessionCookie } from "~/server/webauthn/service";
+import {
+  finishAuthentication,
+  sessionCookie,
+  shouldUseSecureSessionCookie,
+} from "~/server/webauthn/service";
 
 export async function POST(request: Request) {
   try {
@@ -24,7 +28,10 @@ export async function POST(request: Request) {
     });
     response.headers.append(
       "Set-Cookie",
-      sessionCookie(result.sessionToken, env.NODE_ENV === "production"),
+      sessionCookie(
+        result.sessionToken,
+        shouldUseSecureSessionCookie(env.NEXTAUTH_URL),
+      ),
     );
     return response;
   } catch {

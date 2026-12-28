@@ -243,6 +243,20 @@ export function sessionCookie(sessionToken: string, secure: boolean) {
   return `${secure ? "__Secure-" : ""}next-auth.session-token=${sessionToken}; Path=/; HttpOnly; SameSite=Lax${secure ? "; Secure" : ""}`;
 }
 
+/**
+ * Next.js `next start` runs with NODE_ENV=production even in the isolated
+ * browser fixture. Cookie security must therefore follow the actual auth URL,
+ * not the process mode; a Secure cookie over the HTTP localhost simulator is
+ * silently discarded by the browser.
+ */
+export function shouldUseSecureSessionCookie(nextAuthUrl: string) {
+  try {
+    return new URL(nextAuthUrl).protocol === "https:";
+  } catch {
+    return true;
+  }
+}
+
 export function hashSessionToken(sessionToken: string) {
   return hashOpaqueToken(sessionToken);
 }

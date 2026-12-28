@@ -10430,6 +10430,23 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   final e só então consulta `/api/auth/session`, exigindo `/dashboard` e a
   identidade sintética. O próximo run fornecerá a evidência final da causa.
 
+### Correção de causa raiz — cookie WebAuthn incompatível com simulador HTTP
+
+- **Falha confirmada:** o run `52247146440` estabilizou em
+  `/login?...SessionRequired` e `/api/auth/session` respondeu `{}`. O servidor
+  do browser é iniciado por `next start`, que usa `NODE_ENV=production`; a rota
+  WebAuthn usava esse modo para emitir `__Secure-next-auth.session-token` mesmo
+  com `NEXTAUTH_URL=http://localhost:3000`. O navegador não envia cookie
+  `Secure` nesse origin HTTP.
+- **Correção aplicada:** `shouldUseSecureSessionCookie()` agora deriva o
+  atributo pelo protocolo da URL configurada; HTTP local não usa `Secure`, HTTPS
+  usa `Secure`, e URL inválida falha fechada. A rota de verificação WebAuthn
+  usa essa função centralizada.
+- **Teste de falha:** `service.unit.test.ts` cobre HTTP local, HTTPS de produção
+  e URL inválida; execução real: **1 arquivo / 4 testes PASS**, exit 0.
+- **Estado:** o fluxo browser ainda precisa de reteste oficial após esta
+  correção; `SEC-006-11` continua `PARTIAL` até o run verde.
+
 ## Bloco 2026-12-28 — TST-001 valida versão real do pnpm e isolamento Docker
 
 - **Falha encontrada:** `verify-search-fixture.mjs` comparava Node com `.nvmrc`,

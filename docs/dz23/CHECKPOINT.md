@@ -10353,19 +10353,26 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   receberam capability drop explícito onde faltava. Foi criado
   `scripts/verify-container-hardening.mjs`, com gate no workflow, verificando
   `no-new-privileges`, ausência de `privileged`/host network, imagens sem tag
-  flutuante, `cap_drop: ALL` e `USER` não-root nos Dockerfiles próprios.
+  flutuante, `cap_drop: ALL` e `USER` não-root nos Dockerfiles próprios. O
+  Stalwart mantém `cap_drop: ALL` e recebe somente `NET_BIND_SERVICE`, exigido
+  pela capability do binário assinado para iniciar como usuário `stalwart`.
 - **Teste de falha:** `scripts/verify-container-hardening.test.mjs` cobre serviço
   endurecido, perda de `cap_drop`, `privileged`/host network e runtime sem
   usuário não-root.
 - **Evidência local:** `pnpm container-hardening:verify` → PASS, exit 0;
   `node --test scripts/verify-container-hardening.test.mjs` → **4/4 PASS**,
   exit 0; os dois compose foram validados com variáveis efêmeras → PASS;
-  `git diff --check` → PASS.
+  execução local do Stalwart com `cap_drop: ALL` + `NET_BIND_SERVICE` iniciou o
+  processo não-root; `git diff --check` → PASS.
 - **CI inicial do código:** run `52213581689` no SHA `6f562cc0` falhou antes
   dos testes por `EVIDENCE_MANIFEST_STALE_COMMIT`; o manifesto ainda apontava
   para `316dfae6`.
-- **Próximo passo exato:** regenerar o manifesto, executar o CI completo no
-  SHA documental e só então avaliar promoção do requisito SEC-002.
+- **CI de reteste:** run `52213925035` no SHA `4ee8551d` alcançou o runtime e
+  falhou porque Stalwart saiu com `exec ... operation not permitted` ao usar
+  `cap_drop: ALL` sem a capability mínima. A causa foi reproduzida localmente;
+  a correção adiciona somente `NET_BIND_SERVICE`, sem remover o drop geral.
+- **Próximo passo exato:** regenerar o manifesto após essa correção, executar o
+  CI completo no novo SHA e só então avaliar promoção do requisito SEC-002.
 
 ## Bloco 2026-12-28 — gates de supply chain antes da publicação de imagem
 

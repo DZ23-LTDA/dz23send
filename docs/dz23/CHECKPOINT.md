@@ -10408,6 +10408,18 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Estado:** reteste obrigatório no CI; nenhum resultado vermelho foi
   promovido a evidência de sucesso.
 
+### Diagnóstico adicional do reteste
+
+- O run `52243801749` falhou novamente antes do menu de logout: após o
+  redirecionamento para `/dashboard`, o `SessionProvider` navegou para
+  `/api/auth/signin?error=SessionRequired`. O log não continha o corpo de
+  `/api/auth/session`, portanto a causa ainda não foi inventada nem classificada
+  como falha de cookie.
+- **Ação:** o E2E agora consulta explicitamente `/api/auth/session` logo após
+  o login WebAuthn, registra somente status/corpo de sessão sintético e exige
+  status 200 com o e-mail de fixture. O próximo run distinguirá sessão emitida
+  mas não reconhecida de falha posterior no menu/logout.
+
 ## Bloco 2026-12-28 — TST-001 valida versão real do pnpm e isolamento Docker
 
 - **Falha encontrada:** `verify-search-fixture.mjs` comparava Node com `.nvmrc`,

@@ -166,6 +166,14 @@ test.describe("Passkeys in the browser", () => {
     ]);
     await expect(page).toHaveURL(/\/dashboard$/);
 
+    const sessionProbe = await page.evaluate(async () => {
+      const response = await fetch("/api/auth/session");
+      return { status: response.status, body: await response.text() };
+    });
+    console.log(`Passkey E2E session probe: ${JSON.stringify(sessionProbe)}`);
+    expect(sessionProbe.status).toBe(200);
+    expect(sessionProbe.body).toContain(e2eEmail);
+
     const authenticatedSessionCookie = (await context.cookies()).find(
       (cookie) => cookie.name.includes("next-auth.session-token"),
     );

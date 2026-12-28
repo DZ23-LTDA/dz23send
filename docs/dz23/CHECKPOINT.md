@@ -10364,12 +10364,17 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **CI seguinte:** run `52203841186` no SHA `9617f291` falhou antes dos testes
   no gate `Verify evidence manifest`, porque o manifesto ainda apontava para
   `606f43de`; nenhuma falha de produto foi alegada.
-- **Estado atual:** manifesto regenerado e verificado localmente para o SHA
-  `9617f291`; documentação pendente de publicação e CI final deste bloco.
+- **Manifesto/documentação:** manifesto regenerado e verificado para o SHA
+  `9617f291`; checkpoint e `FORK-CHANGES.md` registram a causa das duas
+  tentativas reprovadas sem esconder os erros.
+- **CI final do bloco:** run `52204284531` no SHA documental `dd8cc462`
+  terminou `completed/success` em 8m02s. Typecheck, lint, manifesto,
+  governança, segurança/supply-chain, MCP, builds, Passkey E2E, unitários,
+  tRPC, API e integração passaram.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo exato:** publicar o manifesto/checkpoint, aguardar o CI
-  completo verde e então auditar a próxima lacuna obrigatória.
+- **Próximo passo exato:** auditar a próxima lacuna obrigatória; este bloco
+  está implementado, documentado e com CI remoto verde.
 
 ## Bloco 2026-12-28 — rotação de webhook exibida uma única vez
 

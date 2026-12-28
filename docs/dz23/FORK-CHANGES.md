@@ -503,5 +503,6 @@ typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.
   bypass por rotação de usernames. Código: `56d58bd2`; declaração de env no
   Turbo: `d7d8e56c`. Teste unitário 4/4 PASS; integração focal local SKIPPED
   sem infraestrutura. Os runs `52191257112` (lint) e `52192162649` (manifesto
-  stale) falharam antes dos testes de produto; a evidência será regenerada no
-  commit documental seguinte.
+  stale) falharam antes dos testes de produto; a evidência foi regenerada no
+  commit documental `00f04e74` e o CI final `52192683024` terminou
+  `completed/success`, com todos os gates do workflow aprovados.

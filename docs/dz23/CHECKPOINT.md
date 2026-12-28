@@ -10366,10 +10366,12 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   no commit `d7d8e56c`. O reteste `52192162649` parou antes dos testes por
   `EVIDENCE_MANIFEST_STALE_COMMIT`, pois o manifesto ainda apontava para
   `7cf9def3`/`56d58bd2`.
-- **Estado atual:** código corrigido em `d7d8e56c`; manifesto e checkpoint
-  precisam ser regenerados no próximo commit documental. O bloco ainda não
-  pode ser marcado como CI verde.
+- **Estado de publicação:** código corrigido em `d7d8e56c`; documentação e
+  manifesto publicados em `00f04e74`.
+- **CI final do bloco:** run `52192683024` no SHA `00f04e74` terminou
+  `completed/success`. Lint, manifesto, governança, segurança/supply-chain,
+  MCP, builds, Passkey E2E, unitários, tRPC, API e integração passaram.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo exato:** regenerar o manifesto, publicar a evidência e
-  acompanhar o CI final do bloco até `completed/success`.
+- **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
+  este bloco está implementado, documentado e com CI remoto verde.

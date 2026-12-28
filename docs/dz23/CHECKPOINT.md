@@ -10420,6 +10420,16 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   status 200 com o e-mail de fixture. O próximo run distinguirá sessão emitida
   mas não reconhecida de falha posterior no menu/logout.
 
+### Reteste de diagnóstico
+
+- **Run `52245829808`:** a consulta perdeu o contexto porque a asserção de URL
+  aceitou um `/dashboard` transitório antes da navegação terminar. Não há corpo
+  de sessão válido neste log; o resultado permanece `FAIL` de teste, não uma
+  promoção de segurança.
+- **Correção:** o E2E agora aguarda a navegação estabilizar, registra a URL
+  final e só então consulta `/api/auth/session`, exigindo `/dashboard` e a
+  identidade sintética. O próximo run fornecerá a evidência final da causa.
+
 ## Bloco 2026-12-28 — TST-001 valida versão real do pnpm e isolamento Docker
 
 - **Falha encontrada:** `verify-search-fixture.mjs` comparava Node com `.nvmrc`,

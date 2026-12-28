@@ -164,13 +164,17 @@ test.describe("Passkeys in the browser", () => {
           );
         }),
     ]);
-    await expect(page).toHaveURL(/\/dashboard$/);
+    await page.waitForTimeout(1_000);
+    const settledUrl = page.url();
 
     const sessionProbe = await page.evaluate(async () => {
       const response = await fetch("/api/auth/session");
       return { status: response.status, body: await response.text() };
     });
-    console.log(`Passkey E2E session probe: ${JSON.stringify(sessionProbe)}`);
+    console.log(
+      `Passkey E2E settled URL: ${settledUrl}; session probe: ${JSON.stringify(sessionProbe)}`,
+    );
+    expect(settledUrl).toMatch(/\/dashboard$/);
     expect(sessionProbe.status).toBe(200);
     expect(sessionProbe.body).toContain(e2eEmail);
 

@@ -9,17 +9,28 @@ const { mockDb, mockSendTeamInviteEmail } = vi.hoisted(() => ({
       findFirst: vi.fn(),
       findUnique: vi.fn(),
       findMany: vi.fn(),
+      count: vi.fn(),
+      update: vi.fn(),
     },
     teamInvite: {
       findFirst: vi.fn(),
       findMany: vi.fn(),
     },
+    session: {
+      deleteMany: vi.fn(),
+    },
+    $transaction: vi.fn(),
   },
   mockSendTeamInviteEmail: vi.fn(),
 }));
 
 vi.mock("~/server/db", () => ({
   db: mockDb,
+}));
+
+vi.mock("~/server/redis", () => ({
+  getRedis: () => ({ del: vi.fn().mockResolvedValue(1) }),
+  redisKey: (key: string) => `test:${key}`,
 }));
 
 vi.mock("~/server/auth", () => ({
@@ -61,8 +72,12 @@ describe("teamRouter.resendTeamInvite authorization", () => {
     mockDb.teamUser.findFirst.mockReset();
     mockDb.teamUser.findUnique.mockReset();
     mockDb.teamUser.findMany.mockReset();
+    mockDb.teamUser.count.mockReset();
+    mockDb.teamUser.update.mockReset();
     mockDb.teamInvite.findFirst.mockReset();
     mockDb.teamInvite.findMany.mockReset();
+    mockDb.session.deleteMany.mockReset();
+    mockDb.$transaction.mockReset();
     mockSendTeamInviteEmail.mockReset();
 
     const membership = {
@@ -73,6 +88,9 @@ describe("teamRouter.resendTeamInvite authorization", () => {
     };
     mockDb.teamUser.findUnique.mockResolvedValue(membership);
     mockDb.teamUser.findMany.mockResolvedValue([membership]);
+    mockDb.$transaction.mockImplementation(
+      async (callback: (tx: unknown) => unknown) => callback(mockDb),
+    );
   });
 
   it("returns an explicit safe team DTO and hides billing data from members", async () => {
@@ -321,5 +339,42 @@ describe("teamRouter.resendTeamInvite authorization", () => {
       code: "UNAUTHORIZED",
     });
     expect(mockDb.teamInvite.findMany).not.toHaveBeenCalled();
+  });
+
+  it("revokes every active session when a tenant role changes", async () => {
+    mockDb.teamUser.findUnique
+      .mockResolvedValueOnce({
+        teamId: 1,
+        userId: 1,
+        role: "ADMIN",
+        team: { id: 1, name: "Team One" },
+      })
+      .mockResolvedValueOnce({
+        teamId: 1,
+        userId: 7,
+        role: "MEMBER",
+        team: { id: 1, name: "Team One" },
+      });
+    mockDb.teamUser.count.mockResolvedValue(2);
+    mockDb.teamUser.update.mockResolvedValue({
+      teamId: 1,
+      userId: 7,
+      role: "ADMIN",
+    });
+
+    await expect(
+      createCaller(getContext()).updateTeamUserRole({
+        userId: "7",
+        role: "ADMIN",
+      }),
+    ).resolves.toMatchObject({ userId: 7, role: "ADMIN" });
+
+    expect(mockDb.teamUser.update).toHaveBeenCalledWith({
+      where: { teamId_userId: { teamId: 1, userId: 7 } },
+      data: { role: "ADMIN" },
+    });
+    expect(mockDb.session.deleteMany).toHaveBeenCalledWith({
+      where: { userId: 7 },
+    });
   });
 });

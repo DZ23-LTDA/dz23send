@@ -10391,6 +10391,30 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** manter a matriz conservadora e auditar a próxima
   lacuna obrigatória; o SHA atual está verde no GitHub.
 
+## Bloco 2026-12-28 — SEC-004 revogação de sessões após mudança de permissão
+
+- **Lacuna reproduzida por inspeção:** `TeamService.updateTeamUserRole()` já
+  executava `session.deleteMany` na transação, mas `team-security.trpc.test.ts`
+  não tinha um cenário que provasse a invalidação das sessões existentes depois
+  de uma alteração de role.
+- **Correção aplicada:** adicionado teste negativo tenant-scoped com solicitante
+  administrador e usuário-alvo separado; o teste exige a atualização do role e
+  a revogação de todas as sessões do usuário-alvo. A regra de produção foi
+  preservada e não foi enfraquecida.
+- **Evidência local:** Vitest executou o arquivo direcionado e reportou **9/9
+  testes PASS**; o processo local não entregou exit code porque havia processos
+  Node persistentes no workspace e foi interrompido após a saída dos testes.
+  `git diff --check` passou. O typecheck local também não entregou exit code
+  antes do mesmo problema de encerramento; o CI limpo é obrigatório para a
+  confirmação final.
+- **Status:** cobertura da revogação de sessão implementada; SEC-004 continua
+  `PARTIAL` porque o requisito inclui TOTP obrigatório, recovery offline e
+  auditoria completa de todos os fluxos administrativos.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar o manifesto, publicar a alteração e
+  confirmar o teste no CI remoto antes de promover qualquer requisito.
+
 ## Bloco 2026-12-28 — BIL-003: reativação e revogação por reembolso
 
 - **Lacuna reproduzida por inspeção:** a suíte tinha a transição abstrata de

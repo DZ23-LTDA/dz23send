@@ -10355,13 +10355,16 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   `pnpm --filter web typecheck` → **PASS**, exit 0.
 - **CI inicial:** run `52197502312` no SHA `05fec9fc` parou em
   `Verify evidence manifest` por manifesto stale, antes dos testes de produto.
-- **Estado atual:** código em `05fec9fc`; documentação/manifesta pendentes de
-  regeneração no próximo commit. O bloco ainda não pode ser marcado como CI
-  verde.
+- **Estado de publicação:** código em `05fec9fc`; documentação/manifesta em
+  `606f43de`.
+- **CI final do bloco:** run `52197870237` no SHA `606f43de` terminou
+  `completed/success`; typecheck, lint, manifesto, governança,
+  segurança/supply-chain, MCP, builds, Passkey E2E, unitários, tRPC, API e
+  integração passaram.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo exato:** regenerar o manifesto, publicar a evidência e
-  acompanhar o CI final até `completed/success`.
+- **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
+  este bloco está implementado, documentado e com CI remoto verde.
 
 ## Bloco 2026-12-28 — limite SMTP por origem além da identidade
 

@@ -510,4 +510,5 @@ typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.
   segredo somente na resposta imediata da mutation, permitindo cópia na tela
   sem reintroduzir o segredo em listagem/detalhe. Código: `05fec9fc`.
   Typecheck e diff local passaram; o CI `52197502312` parou no manifesto stale
-  antes dos testes. Manifesto será regenerado no commit documental seguinte.
+  antes dos testes. Manifesto foi regenerado em `606f43de` e o CI final
+  `52197870237` terminou `completed/success`, com todos os gates aprovados.

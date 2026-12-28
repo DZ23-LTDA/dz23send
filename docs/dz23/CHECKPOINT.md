@@ -10455,6 +10455,28 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** regenerar o manifesto, publicar a correção e
   observar o novo run completo.
 
+## Bloco 2026-12-28 — SEC-006-10 bloqueio de imagem remota antes do request
+
+- **Falha real do E2E:** o run `52235351154`, SHA `2538f9a4`, executou o novo
+  spec no Chromium, mas registrou uma requisição para
+  `https://attacker.test/pixel.gif`. O CSP impedia o uso do conteúdo, porém a
+  tentativa de carregamento já acontecia; isso não satisfaz o bloqueio inicial
+  de imagens remotas.
+- **Correção aplicada:** o sanitizador agora remove `src` e `srcset` de
+  elementos `img` e `source` antes do documento chegar ao navegador. Foi
+  adicionada regressão unitária para confirmar que o domínio externo não fica
+  no `srcDoc`.
+- **Evidência local:** `email-preview.unit.test.ts` passou **11/11**, exit 0;
+  Prettier e `git diff --check` passaram. O E2E anterior falhou com evidência
+  concreta e não é contado como PASS.
+- **Status:** SEC-006-10 continua `NOT_TESTED` até o novo E2E passar no CI
+  limpo; a alteração reduz o comportamento observado, mas ainda precisa de
+  reteste no navegador.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar o manifesto, publicar o sanitizador e
+  retestar o workflow completo.
+
 ## Bloco 2026-12-28 — BIL-003: reativação e revogação por reembolso
 
 - **Lacuna reproduzida por inspeção:** a suíte tinha a transição abstrata de

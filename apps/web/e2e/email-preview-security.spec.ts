@@ -26,15 +26,14 @@ test.describe("email preview defensive XSS corpus", () => {
       }
     });
 
-    await page.setContent('<iframe id="preview" title="Email preview"></iframe>');
-    const iframe = page.locator("#preview");
-    await iframe.evaluate(
-      (node, documentHtml) => {
-        node.setAttribute("sandbox", "allow-same-origin");
-        (node as HTMLIFrameElement).srcdoc = documentHtml;
-      },
-      srcDoc,
+    await page.setContent(
+      '<iframe id="preview" title="Email preview"></iframe>',
     );
+    const iframe = page.locator("#preview");
+    await iframe.evaluate((node, documentHtml) => {
+      node.setAttribute("sandbox", "allow-same-origin");
+      (node as HTMLIFrameElement).srcdoc = documentHtml;
+    }, srcDoc);
 
     await expect(page.frameLocator("#preview").locator("#safe")).toHaveText(
       "Synthetic untrusted message",

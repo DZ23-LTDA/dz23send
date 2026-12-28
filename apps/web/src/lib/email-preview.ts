@@ -62,6 +62,12 @@ function removeDangerousUrlAttributes(html: string) {
   );
 }
 
+function removeRemoteImageSources(html: string) {
+  return html.replace(/<(img|source)\b[^>]*>/gi, (tag) =>
+    tag.replace(/\s+(src|srcset)\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, ""),
+  );
+}
+
 /**
  * Email HTML is untrusted content. The iframe is sandboxed by the caller, but
  * we also apply defense in depth here so the document cannot execute scripts,
@@ -82,7 +88,7 @@ function sanitizeEmailHtml(html: string): string {
     .replace(/\s+style\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, (match) =>
       /url\s*\(|@import|expression\s*\(/i.test(match) ? "" : match,
     );
-  return removeDangerousUrlAttributes(sanitized);
+  return removeRemoteImageSources(removeDangerousUrlAttributes(sanitized));
 }
 
 function addPreviewCsp(html: string): string {

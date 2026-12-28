@@ -50,6 +50,15 @@ describe("getEmailPreviewSrcDoc", () => {
     expect(srcDoc).toContain("Safe");
   });
 
+  it("removes image sources before the browser can attempt remote loads", () => {
+    const srcDoc = getEmailPreviewSrcDoc(
+      '<img src="https://attacker.test/pixel.gif" srcset="https://attacker.test/2x.gif 2x"><source src="https://attacker.test/source.gif"><p>Safe</p>',
+      null,
+    );
+    expect(srcDoc).not.toContain("attacker.test");
+    expect(srcDoc).toContain("<p>Safe</p>");
+  });
+
   it("does not throw on malformed numeric entities", () => {
     expect(() =>
       getEmailPreviewSrcDoc(

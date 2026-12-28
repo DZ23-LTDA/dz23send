@@ -193,6 +193,10 @@ export default function WebhookDetailPage({
       { id: webhookId, rotateSecret: true },
       {
         onSuccess: async (rotatedWebhook) => {
+          if (!("secret" in rotatedWebhook)) {
+            toast.error("Secret rotation did not return a new secret");
+            return;
+          }
           setRotatedSecret(rotatedWebhook.secret);
           await utils.webhook.getById.invalidate();
           toast.success(

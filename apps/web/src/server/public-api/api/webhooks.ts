@@ -365,9 +365,12 @@ export default function registerWebhookRoutes(app: PublicAPIApp) {
           details: auditDetails(team, "update_webhook", c),
           after: safeWebhook(webhook),
         });
+        const rotatedSecret = "secret" in webhook ? webhook.secret : undefined;
         return {
           ...safeWebhook(webhook),
-          ...(body.rotateSecret ? { secret: webhook.secret } : {}),
+          ...(body.rotateSecret && rotatedSecret
+            ? { secret: rotatedSecret }
+            : {}),
         };
       },
     });

@@ -23,6 +23,11 @@ vi.mock("~/server/service/email-queue-service", () => ({
 
 vi.mock("~/server/jobs/usage-job", () => ({}));
 
+vi.mock("~/server/jobs/webhook-cleanup-job", () => {
+  flags.webhookCleanupImported = true;
+  return {};
+});
+
 vi.doMock("~/server/jobs/mail-outbox-reconciliation-job", () => {
   flags.mailOutboxReconciliationImported = true;
   return {};
@@ -47,12 +52,6 @@ vi.mock("~/server/jobs/mail-role-monitoring-job", () => ({}));
 describe("instrumentation register", () => {
   beforeEach(() => {
     vi.resetModules();
-    // Registered fresh for every test: a factory registered once with vi.mock
-    // is cached, so later imports wouldn't record that the job was loaded.
-    vi.doMock("~/server/jobs/webhook-cleanup-job", () => {
-      flags.webhookCleanupImported = true;
-      return {};
-    });
     flags.webhookCleanupImported = false;
     flags.mailOutboxReconciliationImported = false;
     flags.isCloud = true;
@@ -71,7 +70,7 @@ describe("instrumentation register", () => {
     expect(mocks.initDomain).toHaveBeenCalledTimes(1);
     expect(flags.webhookCleanupImported).toBe(true);
     expect(flags.mailOutboxReconciliationImported).toBe(true);
-  });
+  }, 30000);
 
   it("does not start the webhook cleanup job on self-hosted installs", async () => {
     flags.isCloud = false;

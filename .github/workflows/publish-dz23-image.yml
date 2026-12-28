@@ -25,6 +25,51 @@ jobs:
           ref: ${{ inputs.ref }}
           fetch-depth: 0
 
+      - name: Prepare supply-chain artifact directory
+        run: mkdir -p ci-artifacts
+
+      - name: Scan repository for secrets before publish
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo" \
+            zricethezav/gitleaks:v8.24.2 detect --source=/repo --no-banner --redact
+
+      - name: Verify supply-chain policy before publish
+        run: node scripts/verify-supply-chain-policy.mjs
+
+      - name: Generate CycloneDX SBOM before publish
+        run: |
+          docker run --rm \
+            -v "$PWD:/src:ro" \
+            -v "$PWD/ci-artifacts:/out" \
+            anchore/syft:v1.18.1 dir:/src -o cyclonedx-json=/out/dz23send-publish.cdx.json
+          test -s ci-artifacts/dz23send-publish.cdx.json
+
+      - name: Scan source filesystem before publish
+        run: |
+          docker run --rm \
+            -v "$PWD:/repo" \
+            aquasec/trivy:0.58.1 fs /repo \
+            --scanners vuln,secret,misconfig \
+            --skip-check-update \
+            --ignore-unfixed \
+            --severity HIGH,CRITICAL \
+            --ignorefile /repo/.trivyignore \
+            --skip-files /repo/apps/smtp-server/src/__fixtures__/tls/key-a.pem \
+            --skip-files /repo/apps/smtp-server/src/__fixtures__/tls/key-b.pem \
+            --format sarif \
+            --output /repo/ci-artifacts/trivy-publish.sarif \
+            --exit-code 1
+          test -s ci-artifacts/trivy-publish.sarif
+
+      - name: Upload pre-publish supply-chain evidence
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f
+        with:
+          name: dz23send-publish-supply-chain-${{ github.sha }}
+          path: ci-artifacts/
+          if-no-files-found: warn
+
       - name: Set up Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f
 

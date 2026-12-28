@@ -10388,6 +10388,15 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** executar o E2E no CI remoto e analisar o resultado
   antes de promover qualquer requisito.
 
+### Complemento — logout observável no navegador
+
+- O mesmo E2E agora abre o menu real do usuário, aciona `Sair`, recarrega a
+  rota protegida e exige o botão `Entrar com chave de acesso`. A prova cobre a
+  invalidação observável da sessão pelo fluxo de UI existente.
+- Prettier e `git diff --check` passaram localmente. O resultado funcional
+  depende do próximo CI oficial; `SEC-006-11` permanece `PARTIAL` até esse
+  reteste e aos cenários de origem cruzada.
+
 ## Bloco 2026-12-28 — TST-001 valida versão real do pnpm e isolamento Docker
 
 - **Falha encontrada:** `verify-search-fixture.mjs` comparava Node com `.nvmrc`,

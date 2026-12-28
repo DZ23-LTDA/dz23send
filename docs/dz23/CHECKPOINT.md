@@ -10380,6 +10380,28 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** regenerar o manifesto após essa correção, executar o
   CI completo no novo SHA e só então avaliar promoção do requisito SEC-002.
 
+## Bloco 2026-12-28 — SEC-003 boundary estático de secrets
+
+- **Falha reproduzida por inspeção:** não havia um gate que comprovasse a
+  fronteira entre variáveis server-only e client-side, nem que os compose de
+  produção exigissem referências de secret no deploy. O overlay
+  `compose.mail-own.yml` aceitava `DZ23_RSPAMD_CONTROLLER_PASSWORD` vazio.
+- **Correção aplicada:** criado `scripts/verify-secret-boundary.mjs`, integrado
+  ao CI, que rejeita variáveis não `NEXT_PUBLIC_*` no schema client e rejeita
+  secrets literais ou referências sem `:?` nos compose de produção. O password
+  do controller Rspamd agora é obrigatório.
+- **Teste de falha:** `scripts/verify-secret-boundary.test.mjs` cobre schema
+  client com secret, secret literal e secret opcional/fallback.
+- **Evidência local:** `pnpm security:secret-boundary` → PASS, exit 0;
+  `node --test scripts/verify-secret-boundary.test.mjs` → **3/3 PASS**, exit 0;
+  Prettier e `git diff --check` → PASS.
+- **Limite:** isto comprova a fronteira estática e a exigência de projeção; não
+  comprova SOPS/age, Docker Secrets, OCI Vault, rotação operacional ou escrow
+  offline, que continuam pendentes em SEC-003.
+- **Próximo passo exato:** executar o CI completo e, se verde, auditar a
+  próxima lacuna obrigatória sem promover SEC-003 integralmente sem evidência
+  externa.
+
 ## Bloco 2026-12-28 — gates de supply chain antes da publicação de imagem
 
 - **Falha reproduzida por inspeção:** `.github/workflows/publish-dz23-image.yml`

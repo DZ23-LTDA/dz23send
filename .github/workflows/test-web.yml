@@ -251,6 +251,11 @@ jobs:
           pnpm container-hardening:verify
           node --test scripts/verify-container-hardening.test.mjs
 
+      - name: Verify secret boundary policy
+        run: |
+          pnpm security:secret-boundary
+          node --test scripts/verify-secret-boundary.test.mjs
+
       - name: MCP tests, build, and type check
         run: |
           pnpm mcp:boundary:verify

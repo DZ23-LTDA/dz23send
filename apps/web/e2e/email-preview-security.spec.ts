@@ -9,7 +9,9 @@ test.describe("email preview defensive XSS corpus", () => {
     const srcDoc = getEmailPreviewSrcDoc(
       `<html><body>
         <script>document.body.dataset.xss = "executed"</script>
-        <img src="https://attacker.test/pixel.gif" onerror="alert(1)">
+        <img src="https://attacker.test/pixel.gif" srcset="https://attacker.test/2x.gif 2x" onerror="alert(1)">
+        <a href="java&#x73;cript:alert(3)">Unsafe link</a>
+        <div style="background-image:url(https://attacker.test/bg.gif)">Styled</div>
         <form action="https://attacker.test/submit"><button>Send</button></form>
         <svg onload="alert(2)"><circle /></svg>
         <p id="safe">Synthetic untrusted message</p>
@@ -43,6 +45,10 @@ test.describe("email preview defensive XSS corpus", () => {
     expect(srcDoc).not.toContain("<script");
     expect(srcDoc).not.toContain("<form");
     expect(srcDoc).not.toContain("<svg");
+    expect(srcDoc).not.toMatch(
+      /(?:href|src|srcset|action)\s*=\s*[^>]*(?:javascript|attacker\.test)/i,
+    );
+    expect(srcDoc).not.toMatch(/style\s*=\s*[^>]*url\s*\(/i);
     expect(externalRequests).toEqual([]);
   });
 });

@@ -10264,7 +10264,7 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   todos os cabeçalhos protegidos e verifica que o spoofing não prevalece.
 - **Evidência local:**
   `pnpm --filter web exec vitest run -c vitest.config.ts
-  src/server/utils/email-headers.unit.test.ts` → **7/7 PASS**, exit 0;
+src/server/utils/email-headers.unit.test.ts` → **7/7 PASS**, exit 0;
   Prettier e `git diff --check` → PASS.
 - **Estado de publicação:** código em `83271dcf`; manifesto corrigido em
   `e3955696`. O CI remoto `52174015556` falhou antes da correção porque o
@@ -10294,7 +10294,7 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   quatro testes verificam que somente o contrato mínimo é retornado.
 - **Evidência local:**
   `pnpm --filter web exec vitest run -c vitest.config.ts
-  src/server/billing/subscription-dto.unit.test.ts` → **4/4 PASS**, exit 0;
+src/server/billing/subscription-dto.unit.test.ts` → **4/4 PASS**, exit 0;
   Prettier e `git diff --check` → PASS. O teste tRPC de rota foi descartado
   porque ficou preso no carregamento do grafo tRPC local por vários minutos e
   não chegou a executar; isso permanece `NOT_VERIFIED` localmente, não PASS.
@@ -10325,7 +10325,7 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   contém `secret`.
 - **Evidência local:**
   `pnpm --filter web exec vitest run -c vitest.config.ts
-  src/server/service/webhook-service.unit.test.ts` → **28/28 PASS**, exit 0;
+src/server/service/webhook-service.unit.test.ts` → **28/28 PASS**, exit 0;
   `pnpm --filter web typecheck` → **PASS**, exit 0; `git diff --check` → PASS.
 - **CI remoto inicial:** o run `52186176480` do SHA `cdc6d60a` falhou somente
   no gate `Verify evidence manifest`, porque o manifesto ainda apontava para o
@@ -10353,7 +10353,7 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   table-driven com 5 papéis, 11 recursos e 3 ações, totalizando 165 decisões;
   inclui as fronteiras explícitas de OWNER/ADMIN, MEMBER, BILLING e SUPPORT.
 - **Evidência local:** `pnpm --filter web exec vitest run -c
-  vitest.unit.config.ts src/server/team-roles.unit.test.ts` → **15/15 PASS**,
+vitest.unit.config.ts src/server/team-roles.unit.test.ts` → **15/15 PASS**,
   exit 0; Prettier e `git diff --check` → **PASS**.
 - **Limite de aceite:** a matriz server-side está coberta, mas a matriz de
   integração API/UI, tenant real e papéis efetivamente provisionados ainda não
@@ -10378,7 +10378,7 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   chamadas pelo middleware tRPC; as combinações permitidas resolvem o tenant e
   as proibidas retornam `UNAUTHORIZED`.
 - **Evidência local:** `pnpm --filter web exec vitest run -c vitest.config.ts
-  src/server/api/trpc.trpc.test.ts` → **16/16 PASS**, exit 0; Prettier e
+src/server/api/trpc.trpc.test.ts` → **16/16 PASS**, exit 0; Prettier e
   `git diff --check` → **PASS**.
 - **Limite de aceite:** a matriz API tRPC está coberta, mas a matriz de telas
   reais e papéis provisionados em ambiente persistente ainda não foi executada;
@@ -10390,6 +10390,25 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** regenerar/verificar o manifesto, publicar o teste e
   validar o workflow remoto completo.
+
+## Bloco 2026-12-28 — expansão do corpus XSS do preview
+
+- **Lacuna auditada:** `SEC006-10` estava `NOT_TESTED` no corpus, embora o
+  preview já tivesse sanitização e um E2E básico.
+- **Correção aplicada:** o E2E `email-preview-security.spec.ts` passou a cobrir
+  URL JavaScript com entidade HTML, `srcset` remoto e CSS com `url(...)`, além
+  dos vetores de script, evento, SVG e formulário já existentes.
+- **Status honesto:** `SEC006-10` foi promovido apenas a **PARTIAL** no corpus,
+  pois a renderização completa de mailbox/admin ainda não foi ensaiada.
+- **Evidência local:** o comando Playwright foi executado, mas terminou
+  **NOT_TESTED**, exit 1, porque o executável Chromium não está instalado neste
+  ambiente (`Executable doesn't exist ... ms-playwright ...`). O CI limpo instala
+  Chromium e fará a verificação autoritativa; não houve instalação local
+  silenciosa de dependência.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar/verificar o manifesto, publicar a expansão
+  do corpus e confirmar o CI remoto.
 
 ## Bloco 2026-12-28 — bloqueio de imagens remotas no preview de e-mail
 
@@ -10534,7 +10553,7 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   `COMPOSE_PROJECT_NAME` parametrizável (default preservado) e verifica
   containers, volumes e redes pelo mesmo projeto.
 - **Evidência local:** `node --check` nos dois scripts, `pnpm --filter web
-  typecheck` e `git diff --check` terminaram com exit code `0`.
+typecheck` e `git diff --check` terminaram com exit code `0`.
 - **Tentativa de fixture isolada:** o compose `dz23-tst001-codex` subiu e as
   131 migrations foram aplicadas em portas descartáveis. O seed local falhou
   antes de criar tenants com `P6001` exigindo URL `prisma://`, apesar de a
@@ -10668,7 +10687,7 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Testes de falha/regressão:** o cenário reativado exige `plan: BASIC`,
   `isActive: true`, entitlement SEND habilitado e auditoria
   `STRIPE_BILLING_ACTIVE`; o cenário reembolsado exige `FREE`, `isActive:
-  false` e entitlement desabilitado mesmo com status Stripe `active`.
+false` e entitlement desabilitado mesmo com status Stripe `active`.
 - **Evidência local:**
   `pnpm exec vitest run -c vitest.unit.config.ts src/server/billing/payments.unit.test.ts src/server/billing/billing-lifecycle.unit.test.ts`
   → **2 arquivos / 16 testes PASS**, exit 0. A suíte completa `test:unit`
@@ -10761,7 +10780,7 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Evidência local:** `node scripts/verify-supply-chain-policy.mjs` → PASS,
   exit 0; `pnpm evidence:manifest generate` e `pnpm evidence:manifest verify`
   → `verified 1 manifest records and 58 evidence artifacts`, exit 0; `git diff
-  --check` → PASS, exit 0.
+--check` → PASS, exit 0.
 - **CI inicial do código:** run `52210031188` no SHA `e939a8d5` falhou antes
   dos testes do produto por `EVIDENCE_MANIFEST_STALE_COMMIT`; o manifesto
   apontava para `5b10a6bc` em vez do novo SHA exigido.
@@ -10875,9 +10894,9 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   de integração executa 20 usuários diferentes na mesma origem e exige `429`
   no usuário seguinte.
 - **Evidência local:** `pnpm --filter web exec vitest run -c vitest.config.ts
-  src/server/smtp-auth-rate-limit.unit.test.ts` → **4/4 PASS**, exit 0;
+src/server/smtp-auth-rate-limit.unit.test.ts` → **4/4 PASS**, exit 0;
   `pnpm --filter web typecheck` → **PASS**, exit 0; `pnpm --filter web exec
-  vitest run -c vitest.config.ts src/app/api/internal/smtp/auth/route.integration.test.ts`
+vitest run -c vitest.config.ts src/app/api/internal/smtp/auth/route.integration.test.ts`
   → **4 SKIPPED** por integração local desabilitada, não promovido a PASS;
   lint focal e `git diff --check` → PASS.
 - **CI inicial do código:** run `52191257112` no SHA `56d58bd2` falhou no

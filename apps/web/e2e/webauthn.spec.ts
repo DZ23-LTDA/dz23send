@@ -178,7 +178,7 @@ test.describe("Passkeys in the browser", () => {
 
     await page.getByRole("button", { name: /Passkey E2E/i }).click();
     await page.getByRole("menuitem", { name: "Sair" }).click();
-    await page.reload();
+    await expect(page).toHaveURL(/\/login\?/);
     await expect(
       page.getByRole("button", { name: "Entrar com chave de acesso" }),
     ).toBeVisible();

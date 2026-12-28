@@ -10397,6 +10397,17 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   depende do próximo CI oficial; `SEC-006-11` permanece `PARTIAL` até esse
   reteste e aos cenários de origem cruzada.
 
+### Correção do primeiro reteste
+
+- **Falha real no CI `52242078163`:** o logout invalidou a sessão e navegou
+  para `/login?error=SessionRequired`, mas o teste procurava novamente o botão
+  do usuário após a navegação e expirou por timeout. O comportamento do
+  produto foi de logout; a asserção estava desalinhada com a navegação real.
+- **Correção:** a asserção agora espera a URL `/login` e o botão de entrada
+  após `Sair`, sem recarregar uma página já redirecionada.
+- **Estado:** reteste obrigatório no CI; nenhum resultado vermelho foi
+  promovido a evidência de sucesso.
+
 ## Bloco 2026-12-28 — TST-001 valida versão real do pnpm e isolamento Docker
 
 - **Falha encontrada:** `verify-search-fixture.mjs` comparava Node com `.nvmrc`,

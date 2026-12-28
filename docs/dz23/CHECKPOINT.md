@@ -10248,6 +10248,7 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   API e integração.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+
 ## Bloco 2026-12-26 — cabeçalhos de entrega gerados pelo servidor
 
 - **Falha reproduzida por inspeção:** `buildHeaders()` aceitava cabeçalhos
@@ -10276,6 +10277,7 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** manter a evidência deste bloco no commit documental
   seguinte e acompanhar o respectivo workflow até estado terminal verde.
+
 ## Bloco 2026-12-27 — DTO mínimo para detalhes de assinatura
 
 - **Falha reproduzida:** `billing.getSubscriptionDetails` retornava diretamente
@@ -10341,6 +10343,36 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
   este bloco está implementado, documentado e com CI remoto verde.
+
+## Bloco 2026-12-28 — BIL-003: reativação e revogação por reembolso
+
+- **Lacuna reproduzida por inspeção:** a suíte tinha a transição abstrata de
+  `SUSPENDED` para `ACTIVE` e o caminho de estorno, mas não exercitava o
+  `syncStripeData()` para provar que a reativação habilita novamente o tenant
+  nem que uma revogação por reembolso permanece efetiva quando o provedor
+  reporta a assinatura como ativa.
+- **Correção aplicada:** adicionados testes de regressão em
+  `apps/web/src/server/billing/payments.unit.test.ts`. A implementação de
+  cobrança não foi alterada: os testes confirmam a semântica existente de
+  reativação normal e revogação sticky de reembolso.
+- **Testes de falha/regressão:** o cenário reativado exige `plan: BASIC`,
+  `isActive: true`, entitlement SEND habilitado e auditoria
+  `STRIPE_BILLING_ACTIVE`; o cenário reembolsado exige `FREE`, `isActive:
+  false` e entitlement desabilitado mesmo com status Stripe `active`.
+- **Evidência local:**
+  `pnpm exec vitest run -c vitest.unit.config.ts src/server/billing/payments.unit.test.ts src/server/billing/billing-lifecycle.unit.test.ts`
+  → **2 arquivos / 16 testes PASS**, exit 0. A suíte completa `test:unit`
+  não foi declarada verde: reproduziu falhas preexistentes fora deste bloco
+  em `alias-service.delivery.unit.test.ts` e `instrumentation.unit.test.ts`
+  antes de ser interrompida; essas falhas permanecem pendentes para o próximo
+  bloco de CI.
+- **Status do requisito:** permanece `PARTIAL`, pois o teste usa mocks locais e
+  ainda falta o ciclo completo com Stripe CLI, DB rows reais, webhook fora de
+  ordem e revisão independente exigidos pelo BIL-003.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** fechar as duas falhas da suíte unitária e depois
+  executar o CI remoto no SHA documental, sem publicar commit com gate vermelho.
 
 ## Bloco 2026-12-28 — SEC-002 hardening estático de containers
 

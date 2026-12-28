@@ -385,6 +385,120 @@ describe("createCheckoutSessionForTeam", () => {
     );
   });
 
+  it("reactivates entitlements after a suspended subscription becomes active", async () => {
+    dbState.team.findUnique.mockResolvedValue({
+      id: 23,
+      isActive: false,
+      plan: "FREE",
+    });
+    dbState.subscription.findUnique.mockResolvedValue({
+      status: "past_due",
+      priceIds: ["price_send"],
+      currentPeriodEnd: new Date("2027-01-01T00:00:00.000Z"),
+      revokedAt: null,
+      revocationReason: null,
+    });
+    dbState.subscription.upsert.mockResolvedValue({});
+    dbState.team.update.mockResolvedValue({});
+    dbState.teamModuleEntitlement.upsert.mockResolvedValue({});
+    stripeState.subscriptionsList.mockResolvedValue({
+      data: [
+        {
+          id: "sub_reactivated",
+          status: "active",
+          cancel_at: null,
+          default_payment_method: null,
+          items: {
+            data: [
+              {
+                price: { id: "price_send" },
+                current_period_end: 1_803_000_000,
+                current_period_start: 1_800_000_000,
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    const now = new Date("2027-01-02T00:00:00.000Z");
+    await syncStripeData("cus_test", undefined, { now });
+
+    expect(dbState.team.update).toHaveBeenCalledWith({
+      where: { id: 23 },
+      data: { plan: "BASIC", isActive: true },
+    });
+    expect(dbState.teamModuleEntitlement.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          teamId_module: { teamId: 23, module: ProductModule.SEND },
+        },
+        update: expect.objectContaining({ enabled: true }),
+      }),
+    );
+    expect(auditState.appendAuditLog).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: "STRIPE_BILLING_ACTIVE",
+        createdAt: now,
+      }),
+    );
+  });
+
+  it("keeps a refunded subscription revoked when Stripe later reports it active", async () => {
+    dbState.team.findUnique.mockResolvedValue({
+      id: 23,
+      isActive: false,
+      plan: "FREE",
+    });
+    dbState.subscription.findUnique.mockResolvedValue({
+      status: "active",
+      priceIds: ["price_send"],
+      currentPeriodEnd: new Date("2027-01-01T00:00:00.000Z"),
+      revokedAt: new Date("2027-01-01T12:00:00.000Z"),
+      revocationReason: "STRIPE_REFUND",
+    });
+    dbState.subscription.upsert.mockResolvedValue({});
+    dbState.team.update.mockResolvedValue({});
+    dbState.teamModuleEntitlement.upsert.mockResolvedValue({});
+    stripeState.subscriptionsList.mockResolvedValue({
+      data: [
+        {
+          id: "sub_refund_sticky",
+          status: "active",
+          cancel_at: null,
+          default_payment_method: null,
+          items: {
+            data: [
+              {
+                price: { id: "price_send" },
+                current_period_end: 1_803_000_000,
+                current_period_start: 1_800_000_000,
+              },
+            ],
+          },
+        },
+      ],
+    });
+
+    await syncStripeData("cus_test", undefined, {
+      now: new Date("2027-01-03T00:00:00.000Z"),
+    });
+
+    expect(dbState.team.update).toHaveBeenCalledWith({
+      where: { id: 23 },
+      data: { plan: "FREE", isActive: false },
+    });
+    expect(dbState.teamModuleEntitlement.upsert).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          teamId_module: { teamId: 23, module: ProductModule.SEND },
+        },
+        update: expect.objectContaining({ enabled: false }),
+      }),
+    );
+  });
+
   it("revokes entitlements and audits a Stripe refund", async () => {
     dbState.team.findUnique.mockResolvedValue({
       id: 23,

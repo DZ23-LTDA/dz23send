@@ -188,6 +188,20 @@ test.describe("Passkeys in the browser", () => {
       sameSite: "Lax",
     });
 
+    const crossOriginSignOut = await context.request.post(
+      `${e2eBaseURL}/api/auth/signout`,
+      {
+        maxRedirects: 0,
+        headers: {
+          origin: "https://attacker.example.test",
+          referer: "https://attacker.example.test/",
+        },
+        form: { callbackUrl: "/" },
+      },
+    );
+    expect([302, 303]).toContain(crossOriginSignOut.status());
+    expect(crossOriginSignOut.headers().location).toContain("csrf=true");
+
     await page.getByRole("button", { name: /Passkey E2E/i }).click();
     await page.getByRole("menuitem", { name: "Sair" }).click();
     await expect(page).toHaveURL(/\/login\?/);

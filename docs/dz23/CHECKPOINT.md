@@ -10394,12 +10394,15 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   `Verify evidence manifest` com `EVIDENCE_MANIFEST_STALE_COMMIT`, antes dos
   testes de produto. O log foi capturado; não há evidência de falha funcional
   nesse run.
-- **Estado atual:** manifesto pendente de regeneração/publicação para este
-  bloco.
+- **Manifesto e CI:** manifesto regenerado no commit documental `5b10a6bc` e
+  verificado localmente. O CI final `52207449908` terminou
+  `completed/success` em 8m16s, com typecheck, lint, manifesto, governança,
+  segurança/supply-chain, MCP, builds, Passkey E2E, unitários, tRPC, API e
+  integração aprovados.
 - **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
-- **Próximo passo exato:** publicar manifesto/checkpoint e comprovar CI final
-  verde antes de iniciar o próximo achado.
+- **Próximo passo exato:** auditar a próxima lacuna obrigatória; este bloco
+  está implementado, documentado e com CI remoto verde.
 
 ## Bloco 2026-12-28 — rotação de webhook exibida uma única vez
 

@@ -10409,6 +10409,10 @@ src/server/api/trpc.trpc.test.ts` → **16/16 PASS**, exit 0; Prettier e
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** regenerar/verificar o manifesto, publicar a expansão
   do corpus e confirmar o CI remoto.
+- **CI final do bloco:** run `52266136110` no SHA `a17f2fbf` terminou
+  `completed/success` em 8m21s; typecheck, lint, manifesto, governança,
+  segurança/supply-chain, builds, Chromium, Passkey E2E, unitários, tRPC, API e
+  integração passaram. O E2E de preview foi executado no runner com Chromium.
 
 ## Bloco 2026-12-28 — bloqueio de imagens remotas no preview de e-mail
 

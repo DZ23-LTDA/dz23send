@@ -10342,6 +10342,35 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
   este bloco está implementado, documentado e com CI remoto verde.
 
+## Bloco 2026-12-28 — segredo persistido write-only também em atualização
+
+- **Falha reproduzida por inspeção:** `WebhookService.updateWebhook()` retornava
+  diretamente a linha Prisma completa. Uma atualização de descrição/status sem
+  rotação podia devolver o `secret` persistido ao chamador, mesmo que as
+  leituras de listagem e detalhe já usassem projeção segura.
+- **Correção aplicada:** o retorno da atualização agora remove `secret` e
+  `teamId` por padrão. Somente uma rotação que gera segredo novo inclui o valor
+  na resposta imediata; a UI e a API pública estreitam explicitamente essa
+  união tipada.
+- **Teste de falha:**
+  `webhook-service.unit.test.ts` executa atualização sem rotação com segredo
+  persistido e comprova que o resultado não contém `secret` nem `teamId`.
+- **Evidência local:** suíte focalizada **29/29 PASS**, exit 0;
+  `pnpm --filter web typecheck` → **PASS**, exit 0; lint focal, Prettier e
+  `git diff --check` → **PASS**.
+- **CI inicial:** run `52203288559` no SHA `ed654ec5` falhou no typecheck por
+  os consumidores ainda não estreitarem a união de retorno; a falha foi
+  reproduzida no log e corrigida em `9617f291`.
+- **CI seguinte:** run `52203841186` no SHA `9617f291` falhou antes dos testes
+  no gate `Verify evidence manifest`, porque o manifesto ainda apontava para
+  `606f43de`; nenhuma falha de produto foi alegada.
+- **Estado atual:** manifesto regenerado e verificado localmente para o SHA
+  `9617f291`; documentação pendente de publicação e CI final deste bloco.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** publicar o manifesto/checkpoint, aguardar o CI
+  completo verde e então auditar a próxima lacuna obrigatória.
+
 ## Bloco 2026-12-28 — rotação de webhook exibida uma única vez
 
 - **Regressão encontrada:** após tornar `secret` write-only nas leituras, a

@@ -512,3 +512,11 @@ typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.
   Typecheck e diff local passaram; o CI `52197502312` parou no manifesto stale
   antes dos testes. Manifesto foi regenerado em `606f43de` e o CI final
   `52197870237` terminou `completed/success`, com todos os gates aprovados.
+- 2026-12-28 — **persisted webhook secret write-only on update**:
+  `WebhookService.updateWebhook` deixou de devolver o segredo persistido em
+  atualizações sem rotação; apenas o segredo recém-gerado por rotação pode ser
+  retornado uma vez. A regressão negativa está em
+  `webhook-service.unit.test.ts` (29/29 PASS local). Os runs `52203288559` e
+  `52203841186` falharam antes da validação final: o primeiro por consumidores
+  sem narrowing de tipos e o segundo por manifesto stale; ambos foram
+  reproduzidos e corrigidos, sem mascarar falhas.

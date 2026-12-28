@@ -10363,6 +10363,10 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** regenerar/verificar o manifesto, publicar este
   checkpoint e validar o workflow remoto antes de iniciar a próxima lacuna.
+- **CI final do bloco:** run `52258352692` no SHA `6a938004` terminou
+  `completed/success` em 10m30s; typecheck, lint, manifesto, governança,
+  segurança/supply-chain, MCP, builds, Passkey E2E, unitários, tRPC, API e
+  integração passaram.
 
 ## Bloco 2026-12-28 — bloqueio de imagens remotas no preview de e-mail
 

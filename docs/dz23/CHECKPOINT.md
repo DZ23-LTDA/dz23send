@@ -10376,6 +10376,31 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** auditar a próxima lacuna obrigatória; este bloco
   está implementado, documentado e com CI remoto verde.
 
+## Bloco 2026-12-28 — buckets independentes para MFA administrativo
+
+- **Falha reproduzida por inspeção:** `admin-mfa-rate-limit.ts` usava somente
+  uma chave combinada `userId:IP`. Isso não limitava o mesmo usuário quando as
+  tentativas eram distribuídas por IPs, nem limitava uma origem que alternasse
+  usuários.
+- **Correção aplicada:** Redis Lua agora incrementa atomicamente dois buckets
+  independentes, por usuário e por origem, com o mesmo limite e janela de 300s.
+  Falha em descobrir a origem ou em acessar o Redis continua fail-closed.
+- **Teste de falha:** novo `admin-mfa-rate-limit.unit.test.ts` cobre incremento
+  dos dois buckets, bloqueio quando o limite é atingido e resposta 503 quando a
+  origem não pode ser estabelecida.
+- **Evidência local:** **3/3 PASS**, exit 0; typecheck, lint, Prettier e
+  `git diff --check` → **PASS**.
+- **CI inicial:** run `52207019975` no SHA `3bbc80a2` parou no gate
+  `Verify evidence manifest` com `EVIDENCE_MANIFEST_STALE_COMMIT`, antes dos
+  testes de produto. O log foi capturado; não há evidência de falha funcional
+  nesse run.
+- **Estado atual:** manifesto pendente de regeneração/publicação para este
+  bloco.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** publicar manifesto/checkpoint e comprovar CI final
+  verde antes de iniciar o próximo achado.
+
 ## Bloco 2026-12-28 — rotação de webhook exibida uma única vez
 
 - **Regressão encontrada:** após tornar `secret` write-only nas leituras, a

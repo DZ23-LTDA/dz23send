@@ -10341,3 +10341,35 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
 - **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
   este bloco está implementado, documentado e com CI remoto verde.
+
+## Bloco 2026-12-28 — limite SMTP por origem além da identidade
+
+- **Falha reproduzida por inspeção:** o limiter distribuído de SMTP AUTH
+  contabilizava somente o par `origem + usuário`. A troca contínua de nomes de
+  usuário permitia evitar o limite individual da origem.
+- **Correção aplicada:** foi adicionado um segundo balde Redis, por origem
+  normalizada e anonimizada, com `SMTP_AUTH_SOURCE_RATE_LIMIT` configurável
+  (default 20). O balde de identidade continua em 5 tentativas e ambos usam
+  incremento atômico e expiração compartilhada; sucesso só limpa a identidade,
+  nunca o limite da origem.
+- **Teste de falha:** o teste unitário verifica as duas chaves/buckets; o teste
+  de integração executa 20 usuários diferentes na mesma origem e exige `429`
+  no usuário seguinte.
+- **Evidência local:** `pnpm --filter web exec vitest run -c vitest.config.ts
+  src/server/smtp-auth-rate-limit.unit.test.ts` → **4/4 PASS**, exit 0;
+  `pnpm --filter web typecheck` → **PASS**, exit 0; `pnpm --filter web exec
+  vitest run -c vitest.config.ts src/app/api/internal/smtp/auth/route.integration.test.ts`
+  → **4 SKIPPED** por integração local desabilitada, não promovido a PASS;
+  lint focal e `git diff --check` → PASS.
+- **CI inicial do código:** run `52191257112` no SHA `56d58bd2` falhou no
+  lint por variável não declarada em `turbo.json`; a declaração foi corrigida
+  no commit `d7d8e56c`. O reteste `52192162649` parou antes dos testes por
+  `EVIDENCE_MANIFEST_STALE_COMMIT`, pois o manifesto ainda apontava para
+  `7cf9def3`/`56d58bd2`.
+- **Estado atual:** código corrigido em `d7d8e56c`; manifesto e checkpoint
+  precisam ser regenerados no próximo commit documental. O bloco ainda não
+  pode ser marcado como CI verde.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar o manifesto, publicar a evidência e
+  acompanhar o CI final do bloco até `completed/success`.

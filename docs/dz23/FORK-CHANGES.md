@@ -498,3 +498,10 @@ typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.
   produto; manifesto foi regenerado e o CI final `52186845521` no SHA
   documental `7cf9def3` terminou `completed/success` em 8m20s, com todos os
   gates do workflow aprovados.
+- 2026-12-28 — **SMTP source-wide rate limit**: além do bucket por identidade,
+  o endpoint SMTP AUTH passou a limitar a origem/IP anonimizada, impedindo
+  bypass por rotação de usernames. Código: `56d58bd2`; declaração de env no
+  Turbo: `d7d8e56c`. Teste unitário 4/4 PASS; integração focal local SKIPPED
+  sem infraestrutura. Os runs `52191257112` (lint) e `52192162649` (manifesto
+  stale) falharam antes dos testes de produto; a evidência será regenerada no
+  commit documental seguinte.

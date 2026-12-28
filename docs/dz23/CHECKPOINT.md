@@ -10461,6 +10461,19 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   atributos do cookie e logout; origem cruzada/CSRF e a matriz completa de
   papéis ainda não foram homologados.
 
+### Evidência CSRF de origem cruzada
+
+- **Teste browser:** uma requisição POST para o endpoint real
+  `/api/auth/signout`, com `Origin`/`Referer` sintéticos externos, sem
+  `csrfToken`, recebeu redirecionamento com `csrf=true`; a sessão não foi
+  apagada. O logout legítimo pelo menu foi executado depois e redirecionou
+  para `/login`.
+- **CI:** run `52252302106` no SHA `12dfee7f` terminou `completed/success`,
+  incluindo Passkey E2E, unitários, tRPC, API e integração.
+- **Estado:** a proteção CSRF de logout agora tem evidência browser real, mas
+  `SEC-006-11` continua `PARTIAL` até cobrir também outras mutações sensíveis
+  e a matriz completa de papéis/origens.
+
 ## Bloco 2026-12-28 — TST-001 valida versão real do pnpm e isolamento Docker
 
 - **Falha encontrada:** `verify-search-fixture.mjs` comparava Node com `.nvmrc`,

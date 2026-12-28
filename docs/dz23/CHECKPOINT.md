@@ -10342,6 +10342,27 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** iniciar o próximo achado de segurança verificável;
   este bloco está implementado, documentado e com CI remoto verde.
 
+## Bloco 2026-12-28 — rotação de webhook exibida uma única vez
+
+- **Regressão encontrada:** após tornar `secret` write-only nas leituras, a
+  ação de rotação criava um segredo novo, mas a tela descartava a resposta e o
+  administrador não conseguia copiar o valor recém-emitido.
+- **Correção aplicada:** a resposta da mutation de rotação alimenta estado
+  efêmero da tela; o segredo pode ser copiado imediatamente e não reaparece em
+  `getById`, `list` ou após recarregar a página. A mensagem informa que ele não
+  será mostrado novamente.
+- **Evidência local:** Prettier, `git diff --check` e
+  `pnpm --filter web typecheck` → **PASS**, exit 0.
+- **CI inicial:** run `52197502312` no SHA `05fec9fc` parou em
+  `Verify evidence manifest` por manifesto stale, antes dos testes de produto.
+- **Estado atual:** código em `05fec9fc`; documentação/manifesta pendentes de
+  regeneração no próximo commit. O bloco ainda não pode ser marcado como CI
+  verde.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar o manifesto, publicar a evidência e
+  acompanhar o CI final até `completed/success`.
+
 ## Bloco 2026-12-28 — limite SMTP por origem além da identidade
 
 - **Falha reproduzida por inspeção:** o limiter distribuído de SMTP AUTH

@@ -506,3 +506,8 @@ typecheck, lint, manifesto, segurança, build, Passkey E2E e integração PASS.
   stale) falharam antes dos testes de produto; a evidência foi regenerada no
   commit documental `00f04e74` e o CI final `52192683024` terminou
   `completed/success`, com todos os gates do workflow aprovados.
+- 2026-12-28 — **one-time rotated webhook secret**: a rotação agora entrega o
+  segredo somente na resposta imediata da mutation, permitindo cópia na tela
+  sem reintroduzir o segredo em listagem/detalhe. Código: `05fec9fc`.
+  Typecheck e diff local passaram; o CI `52197502312` parou no manifesto stale
+  antes dos testes. Manifesto será regenerado no commit documental seguinte.

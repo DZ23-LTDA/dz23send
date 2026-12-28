@@ -10437,6 +10437,24 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Próximo passo exato:** regenerar o manifesto, publicar o teste e aguardar
   o gate E2E do CI antes de atualizar o status da matriz.
 
+## Bloco 2026-12-28 — SEC-006-10 correção de tipo no teste Playwright
+
+- **Falha real do CI:** o primeiro run `52234805935`, SHA `5c67df26`, falhou
+  no typecheck porque `getEmailPreviewSrcDoc()` retorna `string | null` e o
+  valor era passado ao `srcdoc` sem narrowing.
+- **Correção aplicada:** guard explícito `if (srcDoc === null) throw ...` no
+  spec, preservando a asserção de que o documento de preview é obrigatório.
+- **Evidência:** log oficial do run registrou `TS2322` em
+  `e2e/email-preview-security.spec.ts:33`; typecheck local foi iniciado, mas
+  não entregou exit code antes do encerramento devido a processos Node
+  persistentes. O próximo CI limpo é a verificação autoritativa.
+- **Status:** SEC-006-10 permanece `NOT_TESTED` até o novo CI executar e
+  aprovar o E2E; o primeiro run vermelho não é ocultado.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar o manifesto, publicar a correção e
+  observar o novo run completo.
+
 ## Bloco 2026-12-28 — BIL-003: reativação e revogação por reembolso
 
 - **Lacuna reproduzida por inspeção:** a suíte tinha a transição abstrata de

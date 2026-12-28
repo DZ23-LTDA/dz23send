@@ -17,6 +17,7 @@ test.describe("email preview defensive XSS corpus", () => {
       null,
     );
     expect(srcDoc).not.toBeNull();
+    if (srcDoc === null) throw new Error("Expected a preview document");
 
     const externalRequests: string[] = [];
     page.on("request", (request) => {

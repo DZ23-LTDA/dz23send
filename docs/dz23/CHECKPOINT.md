@@ -10447,6 +10447,20 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
 - **Estado:** o fluxo browser ainda precisa de reteste oficial após esta
   correção; `SEC-006-11` continua `PARTIAL` até o run verde.
 
+### Evidência final do bloco
+
+- **CI final:** run `52248954694` no SHA `33efb98e` terminou
+  `completed/success`. O pipeline executou typecheck, lint, manifesto,
+  segurança/supply-chain, builds, Chromium, Passkey WebAuthn E2E, unitários,
+  tRPC, API e integração.
+- **E2E observado:** o cookie WebAuthn HTTP local foi aceito pelo NextAuth;
+  `/api/auth/session` retornou a identidade sintética, o token pós-login foi
+  diferente do token semeado, o cookie manteve `HttpOnly`/`SameSite=Lax` e o
+  menu `Sair` redirecionou para a tela de login.
+- **Limite:** `SEC-006-11` continua `PARTIAL`: esta execução cobre rotação,
+  atributos do cookie e logout; origem cruzada/CSRF e a matriz completa de
+  papéis ainda não foram homologados.
+
 ## Bloco 2026-12-28 — TST-001 valida versão real do pnpm e isolamento Docker
 
 - **Falha encontrada:** `verify-search-fixture.mjs` comparava Node com `.nvmrc`,

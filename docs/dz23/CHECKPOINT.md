@@ -10371,6 +10371,12 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   falhou porque Stalwart saiu com `exec ... operation not permitted` ao usar
   `cap_drop: ALL` sem a capability mínima. A causa foi reproduzida localmente;
   a correção adiciona somente `NET_BIND_SERVICE`, sem remover o drop geral.
+- **Segundo reteste remoto:** run `52214667175` executou o novo gate, mas o
+  orçamento falhou porque `mail-cache` saiu com código 127. A causa foi
+  reproduzida localmente: o entrypoint oficial do Valkey precisa de
+  `CHOWN/SETGID/SETUID` para o `setpriv` de bootstrap. A correção mantém
+  `cap_drop: ALL` e adiciona apenas essas três capabilities ao `mail-cache`,
+  `postgres` e `redis` de produção.
 - **Próximo passo exato:** regenerar o manifesto após essa correção, executar o
   CI completo no novo SHA e só então avaliar promoção do requisito SEC-002.
 

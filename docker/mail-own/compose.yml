@@ -185,6 +185,11 @@ services:
     read_only: true
     cap_drop:
       - ALL
+    # The official entrypoint uses setpriv after fixing the volume owner.
+    cap_add:
+      - CHOWN
+      - SETGID
+      - SETUID
     tmpfs:
       - /tmp
     networks: [mail]

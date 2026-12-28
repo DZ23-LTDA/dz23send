@@ -10368,6 +10368,29 @@ marketing lint` → PASS. O lint isolado do dashboard não concluiu dentro do
   segurança/supply-chain, MCP, builds, Passkey E2E, unitários, tRPC, API e
   integração passaram.
 
+## Bloco 2026-12-28 — autorização integrada na fronteira tRPC
+
+- **Lacuna auditada:** a matriz anterior verificava o helper de decisão, mas
+  não exercitava todas as combinações através de `teamResourceProcedure`, que
+  resolve a associação do usuário ao tenant antes de aplicar a autorização.
+- **Correção aplicada:** `apps/web/src/server/api/trpc.trpc.test.ts` adiciona
+  uma matriz table-driven de 5 papéis × 11 recursos × 3 ações, totalizando 165
+  chamadas pelo middleware tRPC; as combinações permitidas resolvem o tenant e
+  as proibidas retornam `UNAUTHORIZED`.
+- **Evidência local:** `pnpm --filter web exec vitest run -c vitest.config.ts
+  src/server/api/trpc.trpc.test.ts` → **16/16 PASS**, exit 0; Prettier e
+  `git diff --check` → **PASS**.
+- **Limite de aceite:** a matriz API tRPC está coberta, mas a matriz de telas
+  reais e papéis provisionados em ambiente persistente ainda não foi executada;
+  `SEC-006-12` permanece **PARTIAL** até o CI e a integração complementar.
+- **Typecheck local:** não concluído neste ambiente; o processo `tsc` ficou sem
+  saída após o início e foi interrompido. O typecheck do runner limpo do GitHub
+  será a evidência remota correspondente, sem promoção local indevida.
+- **Progresso oficial:** **16,67% (20 PASS / 79 PARTIAL / 21 NOT_TESTED em
+  120 requisitos)**. **ETA:** **5–11 dias úteis adicionais**.
+- **Próximo passo exato:** regenerar/verificar o manifesto, publicar o teste e
+  validar o workflow remoto completo.
+
 ## Bloco 2026-12-28 — bloqueio de imagens remotas no preview de e-mail
 
 - **Falha reproduzida:** o novo E2E de segurança observou uma requisição para

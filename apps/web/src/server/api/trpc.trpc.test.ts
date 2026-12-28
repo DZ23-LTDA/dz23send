@@ -44,7 +44,9 @@ import {
   emailResourceProcedure,
   teamSupportProcedure,
   teamProcedure,
+  teamResourceProcedure,
 } from "~/server/api/trpc";
+import type { TeamResource } from "~/server/team-roles";
 
 const testRouter = createTRPCRouter({
   authedPing: authedProcedure.query(({ ctx }) => ({
@@ -379,5 +381,81 @@ describe("tRPC middleware procedures", () => {
       where: { teamId_userId: { teamId: 20, userId: 1 } },
       include: { team: true },
     });
+  });
+
+  it("enforces the complete role/resource/action matrix through tenant middleware", async () => {
+    const resources: TeamResource[] = [
+      "TEAM_ADMIN",
+      "BILLING",
+      "API_KEYS",
+      "AUDIT_LOG",
+      "SUPPORT",
+      "SEND",
+      "FORWARD",
+      "MAILBOX",
+      "TEMPLATES",
+      "DASHBOARD",
+      "CONTACTS",
+    ];
+    const actions = ["read", "write", "manage"] as const;
+    const roles = ["OWNER", "ADMIN", "MEMBER", "BILLING", "SUPPORT"] as const;
+    const memberExpected: Record<
+      TeamResource,
+      Record<(typeof actions)[number], boolean>
+    > = {
+      TEAM_ADMIN: { read: false, write: false, manage: false },
+      BILLING: { read: false, write: false, manage: false },
+      API_KEYS: { read: false, write: false, manage: false },
+      AUDIT_LOG: { read: false, write: false, manage: false },
+      SUPPORT: { read: false, write: false, manage: false },
+      SEND: { read: true, write: true, manage: false },
+      FORWARD: { read: true, write: true, manage: false },
+      MAILBOX: { read: true, write: true, manage: false },
+      TEMPLATES: { read: true, write: true, manage: false },
+      DASHBOARD: { read: true, write: true, manage: false },
+      CONTACTS: { read: true, write: true, manage: false },
+    };
+
+    for (const role of roles) {
+      for (const resource of resources) {
+        for (const action of actions) {
+          mockDb.teamUser.findMany.mockResolvedValue([
+            {
+              teamId: 10,
+              userId: 1,
+              role,
+              team: { id: 10, name: "Acme" },
+            },
+          ]);
+
+          const matrixRouter = createTRPCRouter({
+            ping: teamResourceProcedure(resource, action).query(({ ctx }) => ({
+              role: ctx.teamUser.role,
+            })),
+          });
+          const matrixCaller = createCallerFactory(matrixRouter)(
+            getContext({ user: baseUser }),
+          );
+          const expected =
+            role === "OWNER" || role === "ADMIN"
+              ? true
+              : role === "MEMBER"
+                ? memberExpected[resource][action]
+                : role === "SUPPORT"
+                  ? resource === "SUPPORT" && action === "read"
+                  : (resource === "BILLING" &&
+                      (action === "read" || action === "write")) ||
+                    (resource === "DASHBOARD" && action === "read");
+
+          if (expected) {
+            await expect(matrixCaller.ping()).resolves.toEqual({ role });
+          } else {
+            await expect(matrixCaller.ping()).rejects.toMatchObject({
+              code: "UNAUTHORIZED",
+            });
+          }
+        }
+      }
+    }
   });
 });
